@@ -519,6 +519,45 @@
             ]
         },
         {
+            "name": "Social_Engineer",
+            "type": "other",
+            "versions": [
+                {
+                    "version": 1,
+                    "cost": 5000,
+                    "size": 2,
+                    "description": [
+                        "SOCIAL ENGINEER V1.0",
+                        "TYPE: software.Other",
+                        "",
+                        "Phishing emails and pretext calls against a company's staff, from cover story templates. A win mails you a low-level login. Failed tries make the company suspicious"
+                    ]
+                },
+                {
+                    "version": 2,
+                    "cost": 12000,
+                    "size": 2,
+                    "description": [
+                        "SOCIAL ENGINEER V2.0",
+                        "TYPE: software.Other",
+                        "",
+                        "Better scripts and voice coaching. Wins can yield mid-level logins"
+                    ]
+                },
+                {
+                    "version": 3,
+                    "cost": 25000,
+                    "size": 2,
+                    "description": [
+                        "SOCIAL ENGINEER V3.0",
+                        "TYPE: software.Other",
+                        "",
+                        "Full playbook with deep research on the target. Wins can yield administrator logins"
+                    ]
+                }
+            ]
+        },
+        {
             "name": "IP_Probe",
             "type": "other",
             "versions": [
