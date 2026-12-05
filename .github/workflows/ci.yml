@@ -63,6 +63,12 @@ jobs:
       - name: Smoke tests (boot to menu, save/load round trip)
         run: tools/ci/smoke-linux.sh build/linux/bin build/smoke
 
+      # B1: the base game's data-defined servers exist in a new world and their screens draw.
+      - name: Smoke test (B1 servers)
+        env:
+          UPLINK_SMOKE_SERVERS: "IBI Case Files Database:0,1,4,5"
+        run: tools/ci/smoke-linux.sh build/linux/bin build/smoke servers
+
       - name: Upload screenshots and logs
         if: always()
         uses: actions/upload-artifact@v5

@@ -302,7 +302,8 @@ mainframe 80, Global Criminal Database 180.
 ```
 
 Every person the world generates (at the start and later) gets one record on
-this server, with `Name` first and then `fields` in order. `who`: `everyone`
+this server. (The records screen lists a record's fields in alphabetical order,
+whatever their order in the file.) `who`: `everyone`
 (default), `people` (not Uplink agents) or `agents`. `chance`: percent of them
 (default 100). The player always gets one unless `"player": false`, made from
 `player_fields` if given.
@@ -364,6 +365,17 @@ Without `systems`, the LAN is a random cluster like every company's, with
 when a new world is generated: whether it was created, its IP and how many
 screens, records, files and logs it got. Problems are in `debug.log`, starting
 with `DATA :`.
+
+### Base game servers (B1)
+
+The base game's own new servers are data too, one file per feature in
+`uplink/content/data/servers/` and `data/companies/`. A mod can patch them by
+`id` (for example make one easier) or remove them with `"remove": true`.
+
+| File | Adds |
+|---|---|
+| `law-enforcement.json` | International Bureau of Investigation (government agency, not a mission target) and the **IBI Case Files Database**: high-security login (user ID + elliptic-curve cypher, difficulty 260), proxy/firewall/monitor 3, 8 s trace with legal action. A case file on every person and agent (status, case officer, associates, surveillance), an evidence file store. |
+
 
 ## Saves
 
