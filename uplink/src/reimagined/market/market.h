@@ -221,6 +221,12 @@ struct RiMarketTuning
 };
 
 
+// Called from ApplyShock for every outside event, before prices move (player
+// trading uses it to compare the player's positions with the player's hacks).
+// 'negative' is true for events that hurt the company.
+typedef void (*RiShockObserverFn) ( const RiMktCompany &company, int kind, bool negative, bool byPlayer, const char *beneficiary );
+
+
 // === The market =============================================================
 
 class RiMarket
@@ -231,6 +237,7 @@ public:
     RiMarket ();
 
     RiMarketTuning tuning;              // not saved; survives Reset
+    RiShockObserverFn shockObserver;    // not saved; survives Reset; may be NULL
 
     void Reset ();
     void Seed ( uint64_t seed );

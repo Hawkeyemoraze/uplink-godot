@@ -27,12 +27,21 @@
 #include "reimagined/market/market.h"
 #include "reimagined/market/market_game.h"
 #include "reimagined/market/market_monitor.h"
+#include "reimagined/market/trading_game.h"
+
+#include "world/world.h"
+#include "world/player.h"
 
 #define ROW_H       17
 #define MAX_ROWS    48
 #define GRAPH_H     60
 
-enum { PAGE_OVERVIEW = 0, PAGE_LIST, PAGE_DETAIL };
+enum { PAGE_OVERVIEW = 0, PAGE_LIST, PAGE_DETAIL, PAGE_TRADE, PAGE_PORTFOLIO, PAGE_POSITION };
+
+// What a click on a row does (0 = open the company named in g_rowCompany).
+enum { ACT_NONE = 0, ACT_OPEN_TRADE, ACT_OPEN_PORTFOLIO, ACT_BUY_SHARES, ACT_SELL_SHARES,
+       ACT_CYCLE_KIND, ACT_CYCLE_STRIKE, ACT_CYCLE_EXPIRY, ACT_CYCLE_QTY, ACT_BUY_OPTION,
+       ACT_OPEN_POSITION, ACT_SELL_OPTION };
 
 static int          g_page = PAGE_OVERVIEW;
 static int          g_back = PAGE_OVERVIEW;     // where "back" from the detail page goes
@@ -42,6 +51,18 @@ static int          g_x0, g_y0, g_w, g_h;
 static std::string  g_company;                  // detail page
 static std::string  g_rowCompany [MAX_ROWS];    // what a click on row i opens ("" = nothing)
 static long long    g_shownHour = -1;
+static int          g_rowAct [MAX_ROWS];        // ACT_* for row i
+static int          g_rowArg [MAX_ROWS];
+static std::string  g_message;                  // result of the last order, shown in the status line
+
+// The option ticket on the trade page.
+static int          g_tKind = RI_TRADE_PUT;
+static int          g_tStrike = 2;              // slot: at the price
+static int          g_tExpiry = 0;
+static int          g_tQty = 2;                 // index into kQty
+static int          g_position = 0;             // option id on the position page
+static const int    kQty [] = { 10, 25, 50, 100, 250, 500, 0 };     // 0 = as many as the limit allows
+#define NUM_QTY     ( (int) ( sizeof ( kQty ) / sizeof ( kQty [0] ) ) )
 
 static void Rebuild ();
 
@@ -139,6 +160,8 @@ static void RemoveRows ()
         RowName ( n, sizeof ( n ), "label", i ); EclRemoveButton ( n );
         RowName ( n, sizeof ( n ), "value", i ); EclRemoveButton ( n );
         g_rowCompany [i].clear ();
+        g_rowAct [i] = ACT_NONE;
+        g_rowArg [i] = 0;
     }
     EclRemoveButton ( "ri_b5_graph" );
 }
@@ -152,12 +175,19 @@ static void OpenCompany ( const std::string &name )
     Rebuild ();
 }
 
+static void DoAction ( int act, int arg, const std::string &company );
+
 static void RowClick ( Button *button )
 {
     int i = -1;
     const char *space = strrchr ( button->name, ' ' );
     if ( space ) i = atoi ( space + 1 );
     if ( i < 0 || i >= MAX_ROWS ) return;
+    if ( g_rowAct [i] != ACT_NONE ) {
+        std::string company = g_rowCompany [i];
+        DoAction ( g_rowAct [i], g_rowArg [i], company );
+        return;
+    }
     std::string name = g_rowCompany [i];        // copy: Rebuild clears the table
     OpenCompany ( name );
 }
@@ -183,6 +213,17 @@ static int Row ( int i, int yoffset, const char *label, const char *tip, const c
         if ( valuew ) EclRegisterButtonCallbacks ( v, textbutton_draw, NULL, NULL, NULL );
     }
     return i + 1;
+}
+
+// A row that does something when clicked.
+static int ActRow ( int i, int yoffset, const char *label, const char *tip, const char *value, int act, int arg = 0, const char *company = NULL )
+{
+    if ( i >= MAX_ROWS ) return i;
+    int next = Row ( i, yoffset, label, tip, value, company && *company ? company : " " );
+    g_rowAct [i] = act;
+    g_rowArg [i] = arg;
+    if ( !company || !*company ) g_rowCompany [i].clear ();
+    return next;
 }
 
 static void SetCaption ( const char *name, const char *text )
@@ -248,6 +289,114 @@ static void AddGraph ( int y, const char *tip )
     EclRegisterButtonCallbacks ( "ri_b5_graph", GraphDraw, NULL, NULL, NULL );
 }
 
+// --- trading helpers ------------------------------------------------------------------
+
+// 1234567 -> "1,234,567"
+static std::string Credits ( long long value )
+{
+    char digits [32];
+    UplinkSnprintf ( digits, sizeof ( digits ), "%lld", value < 0 ? -value : value );
+    std::string out;
+    int n = (int) strlen ( digits );
+    for ( int i = 0; i < n; ++i ) {
+        if ( i > 0 && ( n - i ) % 3 == 0 ) out += ',';
+        out += digits [i];
+    }
+    return value < 0 ? "-" + out : out;
+}
+
+static int PlayerBalance ()
+{
+    return game->GetWorld ()->GetPlayer ()->GetBalance ();
+}
+
+// Shares at today's prices plus what the options would fetch if sold back now.
+static long long PortfolioValue ()
+{
+    RiMarket &m = RiMarketGet ();
+    RiTrading &t = RiTradingGet ();
+    long long total = 0;
+    for ( int k = 0; k < m.NumCompanies (); ++k ) {
+        const RiMktCompany *c = m.GetCompany ( k );
+        if ( !c->IsListed () ) continue;
+        int owned = RiTradeSharesOwned ( c->name.c_str () );
+        if ( owned > 0 ) total += (long long) owned * (int) ( c->price + 0.5 );
+    }
+    for ( int k = 0; k < t.NumOptions (); ++k )
+        total += t.OptionWorth ( *t.GetOption ( k ), m, RiMarketHourNow () );
+    return total;
+}
+
+static int TicketQty ( const char *company )
+{
+    int qty = kQty [g_tQty];
+    return qty > 0 ? qty : RiTradeOptionRoom ( company );
+}
+
+static std::string DaysLeft ( const RiOptionPos &o )
+{
+    char b [48];
+    long long hours = o.expiryHour - RiMarketHourNow ();
+    if ( hours < 0 ) hours = 0;
+    if ( hours >= 48 ) UtFormat ( b, sizeof ( b ), UT ( "trade.mon.days_left", "{1} days" ), UtArg ( (int) ( hours / 24 ) ) );
+    else               UtFormat ( b, sizeof ( b ), UT ( "trade.mon.hours_left", "{1} hours" ), UtArg ( (int) hours ) );
+    return b;
+}
+
+static void DoAction ( int act, int arg, const std::string &company )
+{
+    char b [160];
+    int result = RI_TRADE_OK, cost = 0;
+    const char *name = g_company.c_str ();
+
+    switch ( act ) {
+        case ACT_OPEN_TRADE:
+            if ( !company.empty () ) g_company = company;
+            g_page = PAGE_TRADE;
+            break;
+        case ACT_OPEN_PORTFOLIO:
+            g_page = PAGE_PORTFOLIO;
+            break;
+        case ACT_BUY_SHARES: {
+            int qty = arg > 0 ? arg : RiTradeMaxSharesAffordable ( name );
+            result = RiTradeShares ( name, qty > 0 ? qty : 1 );
+            if ( result == RI_TRADE_OK ) UtFormat ( b, sizeof ( b ), UT ( "trade.mon.bought_shares", "Bought {1} shares." ), UtArg ( qty ) );
+            break;
+        }
+        case ACT_SELL_SHARES: {
+            int owned = RiTradeSharesOwned ( name );
+            int qty = arg > 0 && arg < owned ? arg : owned;
+            result = RiTradeShares ( name, -qty );
+            if ( result == RI_TRADE_OK ) UtFormat ( b, sizeof ( b ), UT ( "trade.mon.sold_shares", "Sold {1} shares." ), UtArg ( qty ) );
+            break;
+        }
+        case ACT_CYCLE_KIND:    g_tKind = g_tKind == RI_TRADE_PUT ? RI_TRADE_CALL : RI_TRADE_PUT;  break;
+        case ACT_CYCLE_STRIKE:  g_tStrike = ( g_tStrike + 1 ) % RI_TRADE_NUM_STRIKES;              break;
+        case ACT_CYCLE_EXPIRY:  g_tExpiry = ( g_tExpiry + 1 ) % RI_TRADE_NUM_EXPIRIES;             break;
+        case ACT_CYCLE_QTY:     g_tQty = ( g_tQty + 1 ) % NUM_QTY;                                 break;
+        case ACT_BUY_OPTION:
+            result = RiTradeBuyOption ( name, g_tKind, g_tStrike, g_tExpiry, TicketQty ( name ), &cost );
+            if ( result == RI_TRADE_OK ) UtFormat ( b, sizeof ( b ), UT ( "trade.mon.bought_option", "Option bought for {1}c." ), Credits ( cost ).c_str () );
+            break;
+        case ACT_OPEN_POSITION:
+            g_position = arg;
+            g_page = PAGE_POSITION;
+            break;
+        case ACT_SELL_OPTION:
+            result = RiTradeCloseOption ( arg, &cost );
+            if ( result == RI_TRADE_OK ) {
+                UtFormat ( b, sizeof ( b ), UT ( "trade.mon.sold_option", "Option sold back for {1}c." ), Credits ( cost ).c_str () );
+                g_page = PAGE_PORTFOLIO;
+            }
+            break;
+        default: return;
+    }
+
+    bool order = act == ACT_BUY_SHARES || act == ACT_SELL_SHARES || act == ACT_BUY_OPTION || act == ACT_SELL_OPTION;
+    if ( order ) g_message = result == RI_TRADE_OK ? b : RiTradeResultText ( result );
+    Rebuild ();
+}
+
 // --- pages ------------------------------------------------------------------------
 
 struct ByChange {
@@ -269,6 +418,9 @@ static void BuildOverview ( char *status, size_t statusSize )
     i = Row ( i, 0, UT ( "market.mon.mood", "Market mood" ), UT ( "market.mon.mood_tip", "Frightened markets mean defensive companies and security work" ), MoodLabel ( m.Mood () ) );
     UplinkSnprintf ( v, sizeof ( v ), "%d / 100", (int) ( m.Notoriety () + 0.5 ) );
     i = Row ( i, 0, UT ( "market.mon.notoriety", "Your notoriety" ), UT ( "market.mon.notoriety_tip", "How well the corporate world knows what you do. Fades slowly." ), v );
+
+    UplinkSnprintf ( v, sizeof ( v ), "%sc", Credits ( PortfolioValue () ).c_str () );
+    i = ActRow ( i, 0, UT ( "trade.mon.portfolio", "Your portfolio" ), UT ( "trade.mon.portfolio_tip", "Your shares and options, and what the regulator has on you. Click to open." ), v, ACT_OPEN_PORTFOLIO );
 
     AddGraph ( g_y0 + 44 + i * ROW_H + 2, UT ( "market.mon.graph_index", "The index over the last 60 days" ) );
     int yoff = GRAPH_H + 6;
@@ -331,6 +483,8 @@ static void BuildDetail ( char *status, size_t statusSize )
     if ( c->IsTrading () ) UplinkSnprintf ( v, sizeof ( v ), "%d %+.1f%%", (int) ( c->price + 0.5 ), c->DayChangePct () )
     else                   UplinkSnprintf ( v, sizeof ( v ), "%s", LifeLabel ( c->life ) )
     i = Row ( i, 0, UT ( "market.mon.price", "Share price" ), UT ( "market.mon.price_tip", "Latest price and the change since yesterday's close" ), v );
+    UplinkSnprintf ( v, sizeof ( v ), "%d", RiTradeSharesOwned ( c->name.c_str () ) );
+    i = ActRow ( i, 0, UT ( "trade.mon.trade", "Trade (you hold)" ), UT ( "trade.mon.trade_tip", "Buy and sell shares, calls and puts in this company. Click to open." ), v, ACT_OPEN_TRADE );
 
     AddGraph ( g_y0 + 44 + i * ROW_H + 2, UT ( "market.mon.graph_company", "Daily closing prices, up to 60 days" ) );
     int yoff = GRAPH_H + 6;
@@ -392,6 +546,212 @@ static void BuildDetail ( char *status, size_t statusSize )
     snprintf ( status, statusSize, "%s", UT ( "market.mon.status_detail", "Click the name to go back" ) );
 }
 
+
+// Shares and the option ticket for one company.
+static void BuildTrade ( char *status, size_t statusSize )
+{
+    RiMarket &m = RiMarketGet ();
+    RiTrading &t = RiTradingGet ();
+    const RiMktCompany *c = m.Find ( g_company.c_str () );
+    if ( !c ) { g_page = PAGE_OVERVIEW; Rebuild (); return; }
+    const char *name = c->name.c_str ();
+
+    char cap [160];
+    UtFormat ( cap, sizeof ( cap ), UT ( "trade.mon.page_trade", "Trade {1}" ), name );
+    SetCaption ( "ri_b5_page", cap );
+
+    char v [64], l [96];
+    int i = 0;
+    const char *none = "";
+    int price = (int) ( c->price + 0.5 );
+    int owned = RiTradeSharesOwned ( name );
+
+    i = Row ( i, 0, UT ( "market.mon.price", "Share price" ), none, PriceAndChange ( *c ).c_str () );
+    UplinkSnprintf ( v, sizeof ( v ), "%sc", Credits ( PlayerBalance () ).c_str () );
+    i = Row ( i, 0, UT ( "trade.mon.cash", "Your balance" ), none, v );
+    UplinkSnprintf ( v, sizeof ( v ), "%d", owned );
+    i = Row ( i, 0, UT ( "trade.mon.held", "Shares you hold" ), none, v );
+
+    if ( !c->IsTrading () ) {
+        i = Row ( i, 0, UT ( "trade.mon.no_trading", "No trading while it is suspended." ), LifeTip ( c->life ), none );
+        snprintf ( status, statusSize, "%s", UT ( "trade.mon.status_back", "Click the name to go back" ) );
+        return;
+    }
+
+    const char *buyTip = UT ( "trade.mon.buy_tip", "Buy at the current price. Clean profit, unless the regulator ties it to your own hacks." );
+    static const int lots [] = { 10, 100 };
+    for ( int k = 0; k < 2; ++k ) {
+        UtFormat ( l, sizeof ( l ), UT ( "trade.mon.buy_n", "Buy {1} shares" ), UtArg ( lots [k] ) );
+        UplinkSnprintf ( v, sizeof ( v ), "%sc", Credits ( (long long) lots [k] * price ).c_str () );
+        i = ActRow ( i, 0, l, buyTip, v, ACT_BUY_SHARES, lots [k] );
+    }
+    int most = RiTradeMaxSharesAffordable ( name );
+    if ( most > 100 ) {
+        UtFormat ( l, sizeof ( l ), UT ( "trade.mon.buy_max", "Buy {1} (all you can)" ), UtArg ( most ) );
+        UplinkSnprintf ( v, sizeof ( v ), "%sc", Credits ( (long long) most * price ).c_str () );
+        i = ActRow ( i, 0, l, buyTip, v, ACT_BUY_SHARES, most );
+    }
+    if ( owned > 0 ) {
+        const char *sellTip = UT ( "trade.mon.sell_tip", "Sell at the current price" );
+        if ( owned > 10 ) {
+            UplinkSnprintf ( v, sizeof ( v ), "%sc", Credits ( 10LL * price ).c_str () );
+            i = ActRow ( i, 0, UT ( "trade.mon.sell_10", "Sell 10 shares" ), sellTip, v, ACT_SELL_SHARES, 10 );
+        }
+        UtFormat ( l, sizeof ( l ), UT ( "trade.mon.sell_all", "Sell all {1}" ), UtArg ( owned ) );
+        UplinkSnprintf ( v, sizeof ( v ), "%sc", Credits ( (long long) owned * price ).c_str () );
+        i = ActRow ( i, 0, l, sellTip, v, ACT_SELL_SHARES, 0 );
+    }
+
+    // The option ticket: click a line to change it.
+    i = Row ( i, 6, UT ( "trade.mon.options", "OPTION (click a line to change it)" ), none, none );
+    int yoff = 6;
+
+    i = ActRow ( i, yoff, UT ( "trade.mon.kind", "Type" ),
+                 g_tKind == RI_TRADE_PUT ? UT ( "trade.mon.put_tip", "A put pays when the price is below the strike at expiry. This is how to bet against a company." )
+                                         : UT ( "trade.mon.call_tip", "A call pays when the price is above the strike at expiry." ),
+                 g_tKind == RI_TRADE_PUT ? UT ( "trade.mon.put", "Put (falls)" ) : UT ( "trade.mon.call", "Call (rises)" ), ACT_CYCLE_KIND );
+
+    double strike = t.StrikeFor ( *c, g_tStrike );
+    int pct = t.tuning.strikePct [g_tStrike];
+    if ( pct == 0 )     UplinkSnprintf ( l, sizeof ( l ), "%s", UT ( "trade.mon.strike_at", "Strike (at the price)" ) )
+    else if ( pct < 0 ) UtFormat ( l, sizeof ( l ), UT ( "trade.mon.strike_below", "Strike ({1}% below)" ), UtArg ( -pct ) );
+    else                UtFormat ( l, sizeof ( l ), UT ( "trade.mon.strike_above", "Strike ({1}% above)" ), UtArg ( pct ) );
+    UplinkSnprintf ( v, sizeof ( v ), "%dc", (int) strike );
+    i = ActRow ( i, yoff, l, UT ( "trade.mon.strike_tip", "The price the option is measured against" ), v, ACT_CYCLE_STRIKE );
+
+    UtFormat ( v, sizeof ( v ), UT ( "trade.mon.days", "{1} days" ), UtArg ( t.tuning.expiryDays [g_tExpiry] ) );
+    i = ActRow ( i, yoff, UT ( "trade.mon.expiry", "Expires in" ), UT ( "trade.mon.expiry_tip", "Settled in cash on that day. You can sell it back earlier." ), v, ACT_CYCLE_EXPIRY );
+
+    int qty = TicketQty ( name );
+    UplinkSnprintf ( v, sizeof ( v ), "%d", qty );
+    i = ActRow ( i, yoff, kQty [g_tQty] > 0 ? UT ( "trade.mon.qty", "Shares covered" ) : UT ( "trade.mon.qty_max", "Shares covered (limit)" ),
+                 UT ( "trade.mon.qty_tip", "How many shares the option is on" ), v, ACT_CYCLE_QTY );
+
+    int cost = 0;
+    int result = RiTradeQuoteOption ( name, g_tKind, g_tStrike, g_tExpiry, qty, &cost );
+    if ( cost > 0 ) {
+        UplinkSnprintf ( v, sizeof ( v ), "%sc", Credits ( cost ).c_str () );
+        i = Row ( i, yoff, UT ( "trade.mon.premium", "Costs" ), UT ( "trade.mon.premium_tip", "The premium. It is the most you can lose." ), v );
+        double perShare = qty > 0 ? (double) cost / qty : 0;
+        UplinkSnprintf ( v, sizeof ( v ), "%dc", (int) ( ( g_tKind == RI_TRADE_PUT ? strike - perShare : strike + perShare ) + 0.5 ) );
+        i = Row ( i, yoff, g_tKind == RI_TRADE_PUT ? UT ( "trade.mon.even_put", "Profit if price below" ) : UT ( "trade.mon.even_call", "Profit if price above" ),
+                  UT ( "trade.mon.even_tip", "The share price at expiry where the option has paid for itself" ), v );
+    }
+    if ( result == RI_TRADE_OK )
+        i = ActRow ( i, yoff, UT ( "trade.mon.buy_option", "Buy this option" ), UT ( "trade.mon.buy_option_tip", "Pays the premium now" ), UT ( "trade.mon.buy", "Buy" ), ACT_BUY_OPTION );
+    else
+        i = Row ( i, yoff, RiTradeResultText ( result ), none, none );
+
+    double left = t.NotionalLimit ( RiTradeRatingLevel () ) - t.NotionalUsed ( name );
+    UplinkSnprintf ( v, sizeof ( v ), "%sc", Credits ( left > 0 ? (long long) left : 0 ).c_str () );
+    i = Row ( i, yoff, UT ( "trade.mon.limit", "Limit left here" ), UT ( "trade.mon.limit_tip", "Shares x price your options on one company may cover. Rises with your Uplink rating." ), v );
+
+    snprintf ( status, statusSize, "%s", UT ( "trade.mon.status_back", "Click the name to go back" ) );
+}
+
+// Everything the player holds, and the regulator's view.
+static void BuildPortfolio ( char *status, size_t statusSize )
+{
+    RiMarket &m = RiMarketGet ();
+    RiTrading &t = RiTradingGet ();
+    SetCaption ( "ri_b5_page", UT ( "trade.mon.page_portfolio", "Your portfolio (click for overview)" ) );
+
+    char v [64], l [128];
+    int i = 0;
+    const char *none = "";
+    long long now = RiMarketHourNow ();
+
+    UplinkSnprintf ( v, sizeof ( v ), "%sc", Credits ( PlayerBalance () ).c_str () );
+    i = Row ( i, 0, UT ( "trade.mon.cash", "Your balance" ), none, v );
+    UplinkSnprintf ( v, sizeof ( v ), "%sc", Credits ( PortfolioValue () ).c_str () );
+    i = Row ( i, 0, UT ( "trade.mon.worth", "Shares and options" ), UT ( "trade.mon.worth_tip", "What it would all fetch if sold now" ), v );
+    UplinkSnprintf ( v, sizeof ( v ), "%sc", Credits ( t.RealisedProfit () ).c_str () );
+    i = Row ( i, 0, UT ( "trade.mon.realised", "Profit taken so far" ), UT ( "trade.mon.realised_tip", "Gains and losses on everything you have closed" ), v );
+
+    if ( t.Banned ( now ) ) {
+        UtFormat ( v, sizeof ( v ), UT ( "trade.mon.days", "{1} days" ), UtArg ( (int) ( ( t.BannedUntil () - now + 23 ) / 24 ) ) );
+        i = Row ( i, 0, UT ( "trade.mon.banned", "Account suspended for" ), UT ( "trade.mon.banned_tip", "The regulator has suspended your account. You can close positions, not open them." ), v );
+    }
+    if ( t.Priors () > 0 || t.FinesPaid () > 0 ) {
+        UplinkSnprintf ( v, sizeof ( v ), "%d", t.Priors () );
+        i = Row ( i, 0, UT ( "trade.mon.priors", "Regulator findings on file" ), UT ( "trade.mon.priors_tip", "Each one raises the next fine and the odds of being caught. Three suspend the account. They lapse one a month." ), v );
+        UplinkSnprintf ( v, sizeof ( v ), "%sc", Credits ( t.FinesPaid () ).c_str () );
+        i = Row ( i, 0, UT ( "trade.mon.fines", "Fines paid" ), none, v );
+    }
+    if ( t.NumCases () > 0 ) {
+        UplinkSnprintf ( v, sizeof ( v ), "%d", t.NumCases () );
+        i = Row ( i, 0, UT ( "trade.mon.cases", "Trades under review" ), UT ( "trade.mon.cases_tip", "Profits that lined up with your own hacks. The regulator decides within three days." ), v );
+    }
+
+    i = Row ( i, 6, UT ( "trade.mon.shares", "SHARES" ), none, none );
+    int held = 0;
+    for ( int k = 0; k < m.NumCompanies () && i < g_rows - 2; ++k ) {
+        const RiMktCompany *c = m.GetCompany ( k );
+        int owned = c->IsListed () ? RiTradeSharesOwned ( c->name.c_str () ) : 0;
+        if ( owned <= 0 ) continue;
+        ++held;
+        UplinkSnprintf ( l, sizeof ( l ), "%d %s", owned, c->name.c_str () );
+        UplinkSnprintf ( v, sizeof ( v ), "%sc", Credits ( (long long) owned * (int) ( c->price + 0.5 ) ).c_str () );
+        i = ActRow ( i, 6, l, UT ( "trade.mon.open_trade_tip", "Click to trade this company" ), v, ACT_OPEN_TRADE, 0, c->name.c_str () );
+    }
+    if ( !held ) i = Row ( i, 6, UT ( "trade.mon.no_shares", "  None" ), none, none );
+
+    i = Row ( i, 12, UT ( "trade.mon.option_list", "OPTIONS (now worth)" ), none, none );
+    for ( int k = 0; k < t.NumOptions () && i < g_rows - 1; ++k ) {
+        const RiOptionPos *o = t.GetOption ( k );
+        UplinkSnprintf ( l, sizeof ( l ), "%s %d %s", o->kind == RI_TRADE_PUT ? UT ( "trade.mon.put_short", "Put" ) : UT ( "trade.mon.call_short", "Call" ),
+                         (int) o->strike, o->company.c_str () );
+        UplinkSnprintf ( v, sizeof ( v ), "%sc", Credits ( t.OptionWorth ( *o, m, now ) ).c_str () );
+        i = ActRow ( i, 12, l, UT ( "trade.mon.open_position_tip", "Click for the details, and to sell it back" ), v, ACT_OPEN_POSITION, o->id );
+    }
+    if ( t.NumOptions () == 0 ) i = Row ( i, 12, UT ( "trade.mon.no_options", "  None" ), none, none );
+
+    UtFormat ( status, statusSize, UT ( "trade.mon.status_portfolio", "{1} option(s) of {2} allowed" ), UtArg ( t.NumOptions () ), UtArg ( t.tuning.maxOptions ) );
+}
+
+// One open option.
+static void BuildPosition ( char *status, size_t statusSize )
+{
+    RiMarket &m = RiMarketGet ();
+    RiTrading &t = RiTradingGet ();
+    const RiOptionPos *o = t.FindOption ( g_position );
+    if ( !o ) { g_page = PAGE_PORTFOLIO; Rebuild (); return; }
+    const RiMktCompany *c = m.Find ( o->company.c_str () );
+
+    char v [64], l [160];
+    int i = 0;
+    const char *none = "";
+
+    UplinkSnprintf ( l, sizeof ( l ), "%s: %s", o->kind == RI_TRADE_PUT ? UT ( "trade.mon.put_short", "Put" ) : UT ( "trade.mon.call_short", "Call" ), o->company.c_str () );
+    SetCaption ( "ri_b5_page", l );
+
+    if ( c ) i = Row ( i, 0, UT ( "market.mon.price", "Share price" ), none, PriceAndChange ( *c ).c_str () );
+    UplinkSnprintf ( v, sizeof ( v ), "%dc", (int) o->strike );
+    i = Row ( i, 0, UT ( "trade.mon.strike", "Strike" ), o->kind == RI_TRADE_PUT ? UT ( "trade.mon.put_tip", "A put pays when the price is below the strike at expiry. This is how to bet against a company." )
+                                                                                 : UT ( "trade.mon.call_tip", "A call pays when the price is above the strike at expiry." ), v );
+    UplinkSnprintf ( v, sizeof ( v ), "%d", o->qty );
+    i = Row ( i, 0, UT ( "trade.mon.qty", "Shares covered" ), none, v );
+    i = Row ( i, 0, UT ( "trade.mon.expiry", "Expires in" ), none, DaysLeft ( *o ).c_str () );
+    UplinkSnprintf ( v, sizeof ( v ), "%sc", Credits ( o->premium ).c_str () );
+    i = Row ( i, 0, UT ( "trade.mon.paid", "You paid" ), none, v );
+
+    double spot = c && c->IsListed () ? c->price : 0.0;
+    UplinkSnprintf ( v, sizeof ( v ), "%sc", Credits ( (long long) ( RiTrading::Intrinsic ( o->kind, spot, o->strike ) * o->qty ) ).c_str () );
+    i = Row ( i, 0, UT ( "trade.mon.at_expiry", "If it expired now" ), UT ( "trade.mon.at_expiry_tip", "What it would pay at today's share price" ), v );
+
+    int worth = t.OptionWorth ( *o, m, RiMarketHourNow () );
+    if ( c && c->IsTrading () ) {
+        UplinkSnprintf ( v, sizeof ( v ), "%sc", Credits ( worth ).c_str () );
+        i = ActRow ( i, 6, UT ( "trade.mon.sell_back", "Sell it back now" ), UT ( "trade.mon.sell_back_tip", "Closes the position at today's value, less the desk's cut" ), v, ACT_SELL_OPTION, o->id );
+        UplinkSnprintf ( v, sizeof ( v ), "%sc", Credits ( (long long) worth - o->premium ).c_str () );
+        i = Row ( i, 6, UT ( "trade.mon.gain", "Gain or loss if sold" ), none, v );
+    }
+    else
+        i = Row ( i, 6, UT ( "trade.mon.frozen", "Frozen while trading is suspended." ), none, none );
+
+    snprintf ( status, statusSize, "%s", UT ( "trade.mon.status_back", "Click the name to go back" ) );
+}
+
 static void Rebuild ()
 {
     RemoveRows ();
@@ -409,9 +769,15 @@ static void Rebuild ()
     int page = g_page;
     if      ( page == PAGE_OVERVIEW )   BuildOverview ( status, sizeof ( status ) );
     else if ( page == PAGE_LIST )       BuildList ( status, sizeof ( status ) );
-    else                                BuildDetail ( status, sizeof ( status ) );
+    else if ( page == PAGE_DETAIL )     BuildDetail ( status, sizeof ( status ) );
+    else if ( page == PAGE_TRADE )      BuildTrade ( status, sizeof ( status ) );
+    else if ( page == PAGE_PORTFOLIO )  BuildPortfolio ( status, sizeof ( status ) );
+    else                                BuildPosition ( status, sizeof ( status ) );
 
-    if ( page == g_page ) SetCaption ( "ri_b5_status", status );       // BuildDetail may have fallen back
+    if ( page == g_page ) {                                             // a page may have fallen back
+        SetCaption ( "ri_b5_status", g_message.empty () ? status : g_message.c_str () );
+        g_message.clear ();
+    }
 }
 
 // --- buttons ------------------------------------------------------------------------
@@ -421,6 +787,9 @@ static void TitleClick ( Button * ) { game->GetInterface ()->GetLocalInterface (
 static void PageClick ( Button * )
 {
     if      ( g_page == PAGE_DETAIL )   g_page = g_back;
+    else if ( g_page == PAGE_TRADE )    g_page = PAGE_DETAIL;
+    else if ( g_page == PAGE_POSITION ) g_page = PAGE_PORTFOLIO;
+    else if ( g_page == PAGE_PORTFOLIO ) g_page = PAGE_OVERVIEW;
     else if ( g_page == PAGE_OVERVIEW ) g_page = PAGE_LIST;
     else                                g_page = PAGE_OVERVIEW;
     Rebuild ();
@@ -522,7 +891,63 @@ bool RiMarketMonitorSelfTest ( std::string &report )
         OpenCompany ( m.GetCompany ( k )->name );
         if ( g_page != PAGE_DETAIL || !EclGetButton ( "ri_b5_label 3" ) ) { report += "market monitor detail failed. "; return false; }
     }
-    g_page = PAGE_OVERVIEW; g_top = 0; g_company.clear ();
+
+    // Trading: every company's trade page, then real orders through the rows' own actions.
+    Player *player = game->GetWorld ()->GetPlayer ();
+    RiTrading &t = RiTradingGet ();
+    int balance = player->GetBalance ();
+    t.Reset ();
+    player->ChangeBalance ( 200000, "self test" );
+    std::string target;
+    for ( int k = 0; k < m.NumCompanies (); ++k ) {
+        const RiMktCompany *c = m.GetCompany ( k );
+        DoAction ( ACT_OPEN_TRADE, 0, c->name );
+        if ( g_page != PAGE_TRADE || !EclGetButton ( "ri_b5_label 3" ) ) { report += "trade page failed. "; return false; }
+        if ( target.empty () && c->IsTrading () && !c->isProtected && !c->isBank ) target = c->name;
+    }
+    if ( target.empty () ) { report += "no company to trade. "; return false; }
+    DoAction ( ACT_OPEN_TRADE, 0, target );
+    DoAction ( ACT_BUY_SHARES, 100, "" );
+    if ( RiTradeSharesOwned ( target.c_str () ) != 100 ) { report += "the Buy 100 row bought nothing. "; return false; }
+    DoAction ( ACT_SELL_SHARES, 10, "" );
+    if ( RiTradeSharesOwned ( target.c_str () ) != 90 ) { report += "the Sell 10 row sold nothing. "; return false; }
+    for ( int k = 0; k < RI_TRADE_NUM_STRIKES * RI_TRADE_NUM_EXPIRIES * NUM_QTY * 2; ++k ) {      // every ticket there is
+        DoAction ( ACT_CYCLE_KIND, 0, "" );
+        if ( k % 2 == 1 ) DoAction ( ACT_CYCLE_STRIKE, 0, "" );
+        if ( k % ( 2 * RI_TRADE_NUM_STRIKES ) == 2 * RI_TRADE_NUM_STRIKES - 1 ) DoAction ( ACT_CYCLE_EXPIRY, 0, "" );
+        if ( k % ( 2 * RI_TRADE_NUM_STRIKES * RI_TRADE_NUM_EXPIRIES ) == 2 * RI_TRADE_NUM_STRIKES * RI_TRADE_NUM_EXPIRIES - 1 ) DoAction ( ACT_CYCLE_QTY, 0, "" );
+        if ( g_page != PAGE_TRADE || !EclGetButton ( "ri_b5_label 8" ) ) { report += "the option ticket broke. "; return false; }
+    }
+    g_tKind = RI_TRADE_PUT; g_tStrike = 2; g_tExpiry = 1; g_tQty = 0;      // 10 shares: two of them fit any limit
+    Rebuild ();
+    DoAction ( ACT_BUY_OPTION, 0, "" );
+    g_tKind = RI_TRADE_CALL; g_tStrike = 3; g_tExpiry = 2;
+    DoAction ( ACT_BUY_OPTION, 0, "" );
+    if ( t.NumOptions () != 2 ) { report += "the Buy this option row bought nothing. "; return false; }
+    g_tKind = RI_TRADE_PUT; g_tStrike = 2; g_tExpiry = 0; g_tQty = 2;
+
+    DoAction ( ACT_OPEN_PORTFOLIO, 0, "" );
+    if ( g_page != PAGE_PORTFOLIO || !EclGetButton ( "ri_b5_label 7" ) ) { report += "portfolio page is empty. "; return false; }
+    DoAction ( ACT_OPEN_POSITION, t.GetOption ( 0 )->id, "" );
+    if ( g_page != PAGE_POSITION || !EclGetButton ( "ri_b5_label 6" ) ) { report += "position page is empty. "; return false; }
+
+    if ( getenv ( "RI_TRADE_DEMO" ) ) {
+        // For screenshots: leave the positions and stay on the named page.
+        const char *demo = getenv ( "RI_TRADE_DEMO" );
+        g_company = target;
+        g_page = strcmp ( demo, "portfolio" ) == 0 ? PAGE_PORTFOLIO : ( strcmp ( demo, "position" ) == 0 ? PAGE_POSITION : PAGE_TRADE );
+    }
+    else {
+        DoAction ( ACT_SELL_OPTION, t.GetOption ( 0 )->id, "" );
+        if ( g_page != PAGE_PORTFOLIO || t.NumOptions () != 1 ) { report += "selling an option back failed. "; return false; }
+        DoAction ( ACT_OPEN_TRADE, 0, target );
+        DoAction ( ACT_SELL_SHARES, 0, "" );
+        if ( RiTradeSharesOwned ( target.c_str () ) != 0 ) { report += "the Sell all row left shares behind. "; return false; }
+        t.Reset ();
+        player->ChangeBalance ( balance - player->GetBalance (), "self test" );
+        g_page = PAGE_OVERVIEW; g_top = 0; g_company.clear ();
+    }
+    g_message.clear ();
     li->RunScreen ( SCREEN_NONE );
     if ( EclGetButton ( "ri_b5_title" ) || EclGetButton ( "ri_b5_label 0" ) || EclGetButton ( "ri_b5_graph" ) ) { report += "market monitor left buttons behind. "; return false; }
     report += "market monitor OK. ";
