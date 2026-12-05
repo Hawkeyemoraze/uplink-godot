@@ -235,6 +235,8 @@ void Options::CreateDefaultOptions ()
 		SetOptionValue ( "graphics_displaysetup", 1, "z", false, false );
 	}
 	if ( !GetOption ( "graphics_buttonanimations" ) )	SetOptionValue ( "graphics_buttonanimations", 1, "Enables or disables button animations", true, true );
+	// ReImagined: the options screens appear in place; 1 brings back the original slide-in
+	if ( !GetOption ( "graphics_menuslide" ) )			SetOptionValue ( "graphics_menuslide", 0, "Options screens slide into place (the original animation)", true, true );
 	if ( !GetOption ( "graphics_safemode" ) )			SetOptionValue ( "graphics_safemode", 0, "Enables graphical safemode for troubleshooting", true, true );
 	if ( !GetOption ( "graphics_softwaremouse" ) )		SetOptionValue ( "graphics_softwaremouse", 0, "Render a software mouse.  Use to correct mouse problems.", true, true );
 	if ( !GetOption ( "graphics_fasterbuttonanimations" ) )	SetOptionValue ( "graphics_fasterbuttonanimations", 0, "Increase the speed of button animations.", true, true );

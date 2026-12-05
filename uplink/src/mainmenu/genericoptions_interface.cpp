@@ -22,6 +22,7 @@
 #include "mainmenu/login_interface.h"
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
+#include "reimagined/ui/menumotion.h"		// ReImagined: options screens appear in place
 #include "mmgr.h"
 
 
@@ -175,7 +176,7 @@ void GenericOptionsInterface::SetOptionTYPE ( char *newtype )
 	UtFormat ( title, sizeof ( title ), UT("mainmenu.genericoptions.options", "{1} options"), optionTYPE );		// ReImagined (D1-bulk)
 	EclRegisterButton ( screenw - 210, screenh - 40, 200, 15, title, UT("mainmenu.genericoptions.close_this_options_screen_tip", "Close this options screen"), "generic_title" );		// ReImagined (D1-bulk)
 	EclRegisterButtonCallback ( "generic_title", ReturnToMainMenuClick );
-	EclRegisterMovement ( "generic_title", screenw - 210, screenh - 100 - options->Size () * 20, 500 );
+	RiMenuMovement ( "generic_title", screenw - 210, screenh - 100 - options->Size () * 20, 500 );
 
 	//
 	// Create Each option name and text edit box
@@ -216,8 +217,8 @@ void GenericOptionsInterface::SetOptionTYPE ( char *newtype )
 		}
 
 		int timems = (int) ( 500 * ((float) (i + 1) / (float) options->Size ()) );
-		EclRegisterMovement ( name1, screenw - 210, screenh - 90 - i * 20, timems );
-		EclRegisterMovement ( name2, screenw - 60, screenh - 90 - i * 20, timems );
+		RiMenuMovement ( name1, screenw - 210, screenh - 90 - i * 20, timems );
+		RiMenuMovement ( name2, screenw - 60, screenh - 90 - i * 20, timems );
 
 	}
 

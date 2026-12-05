@@ -13,6 +13,7 @@
 
 #include "reimagined/localization/localization.h"     // ReImagined: D1-core
 
+#include "reimagined/ui/menumotion.h"		// ReImagined: options screens appear in place
 #include "mmgr.h"
 
 //////////////////////////////////////////////////////////////////////
@@ -143,17 +144,17 @@ void OptionsInterface::Create ()
         EclRegisterButtonCallback ( "themeoptions",     ThemeOptionsClick );
 #endif
 
-		EclRegisterMovement ( "mainmenu",		screenw - 40, screenh - 50, 975 );
-        EclRegisterMovement ( "themeoptions",   screenw - 80, screenh - 50, 1200 );
+		RiMenuMovement ( "mainmenu",		screenw - 40, screenh - 50, 975 );
+        RiMenuMovement ( "themeoptions",   screenw - 80, screenh - 50, 1200 );
 #ifdef MULTIMONITOR_SUPPORT
-		EclRegisterMovement ( "networkoptions", screenw - 120, screenh - 50, 1425 );
-		EclRegisterMovement ( "soundoptions",   screenw - 160, screenh - 50, 1650 );
-		EclRegisterMovement ( "graphicsoptions",screenw - 200, screenh - 50, 1875 );
-		EclRegisterMovement ( "gameoptions",    screenw - 240, screenh - 50, 2100 );
+		RiMenuMovement ( "networkoptions", screenw - 120, screenh - 50, 1425 );
+		RiMenuMovement ( "soundoptions",   screenw - 160, screenh - 50, 1650 );
+		RiMenuMovement ( "graphicsoptions",screenw - 200, screenh - 50, 1875 );
+		RiMenuMovement ( "gameoptions",    screenw - 240, screenh - 50, 2100 );
 #else
-		EclRegisterMovement ( "soundoptions",   screenw - 120, screenh - 50, 1425 );
-		EclRegisterMovement ( "graphicsoptions",screenw - 160, screenh - 50, 1650 );
-		EclRegisterMovement ( "gameoptions",    screenw - 200, screenh - 50, 1875 );
+		RiMenuMovement ( "soundoptions",   screenw - 120, screenh - 50, 1425 );
+		RiMenuMovement ( "graphicsoptions",screenw - 160, screenh - 50, 1650 );
+		RiMenuMovement ( "gameoptions",    screenw - 200, screenh - 50, 1875 );
 #endif
 
 	}

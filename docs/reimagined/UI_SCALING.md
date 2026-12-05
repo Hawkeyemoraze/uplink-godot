@@ -22,8 +22,14 @@ game's drawing code changed, so `glScissor`, `glReadPixels`, `glBitmap` and
 
 Automatic size (`uiscale 0`): a window grows to fill most of the desktop
 (1024x768 becomes about 180% on a 1440p display); fullscreen aims for a logical
-screen about 720 lines high and uses a whole multiple when one is close (1440p and
-4K become exactly 2x and 3x of 1280x720; 1080p becomes 150%, also 1280x720).
+screen about 540 lines high and uses a whole multiple when one is close (1080p and
+4K become exactly 2x and 4x of 960x540; 1440p becomes 267%, also 960x540). Larger
+logical screens (720 and 800 lines were tried) left the text too small to read on a
+1080p laptop. Every screen has to fit 960x540; the hard minimum is still 640x480.
+
+The main menu, login and loading screens place their parts with `SX()`/`SY()`. Those
+factors are set from the logical screen in `opengl_initialise`, not from the configured
+resolution, so these screens stay centred and on screen at any scale.
 
 The game starts in borderless desktop fullscreen (`graphics_fullscreen 1`,
 `graphics_borderless 1`), so the first launch already fills the display at its own
@@ -39,7 +45,7 @@ uplink.exe !graphics_uiscale 150 -graphics_integerscale    # fractional scale, s
 ```
 
 The scale is reduced automatically when the result would not fit: a window must fit
-the desktop, and the logical screen never drops below 640x480 (1024x720 for the
+the desktop, and the logical screen never drops below 640x480 (960x540 for the
 automatic choice). Fractional scales use "sharp bilinear" filtering (nearest up to
 the next whole multiple, then linear down).
 
