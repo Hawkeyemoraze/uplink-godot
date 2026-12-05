@@ -13,6 +13,7 @@
 #include "opengl_interface.h"
 #include "soundgarden.h"
 #include "gucci.h"
+#include "gucci_utf8.h"                  // ReImagined: D1-core
 #include "redshirt.h"
 
 #include "options/options.h"
@@ -401,6 +402,16 @@ void border_draw ( Button *button )
 
 }
 
+// ReImagined (D1-core): word wrap counts characters, not bytes, so UTF-8 text
+// wraps at the same visual width and is never cut inside a character.
+static char *wordwrap_advance ( char *pos, int numchars )
+{
+	unsigned int cp;
+	while ( numchars-- > 0 && *pos )
+		pos += GciUtf8Decode ( pos, &cp );
+	return pos;
+}
+
 LList <char *> *wordwraptext ( const char *string, int linesize ) 
 {
 
@@ -451,19 +462,23 @@ LList <char *> *wordwraptext ( const char *string, int linesize )
 		char *nextnewline = strchr ( currentpos, '\n' );
 		if ( !nextnewline ) break;
 
-		if ( nextnewline - currentpos > linewidth ) {
+		char *linestart = currentpos;                                   // ReImagined: UTF-8 aware, see wordwrap_advance
+		char *lineend = wordwrap_advance ( currentpos, linewidth );
+
+		if ( nextnewline > lineend ) {
 
 			// This line is too long and needs trimming down
 			// Ignore the newline char we found - it will be dealt with
 			// as part of the next line
 			// Place a terminater in the space between the last 2 words
-			currentpos += linewidth;
-			char oldchar = *(currentpos - 1);
-			*(currentpos - 1) = 0;
-			char *space = strrchr ( currentpos - linewidth, ' ' );
+			currentpos = lineend;
+			char *lastchar = linestart + GciUtf8CharStart ( linestart, (currentpos - 1) - linestart );
+			char oldchar = *lastchar;
+			*lastchar = 0;
+			char *space = strrchr ( linestart, ' ' );
 			
 			if ( space ) {
-				*(currentpos - 1) = oldchar;
+				*lastchar = oldchar;
 				currentpos = space + 1;
 				*space = 0;
 				llist->PutData ( currentpos );
@@ -622,8 +637,9 @@ void textbutton_keypress ( Button *button, char key )
 
 		// Backspace key
 
+		// ReImagined (D1-core): remove a whole character, which may be several UTF-8 bytes
 		if ( strlen(button->caption) > 0 )
-			*((button->caption) + strlen(button->caption) - 1) = 0;
+			*((button->caption) + GciUtf8CharStart ( button->caption, strlen(button->caption) - 1 )) = 0;
 	
 	}
 	else if ( key == 27 ) {

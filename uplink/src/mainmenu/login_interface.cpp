@@ -33,6 +33,8 @@
 #include "mainmenu/mainmenu.h"
 #include "mainmenu/login_interface.h"
 
+#include "reimagined/localization/localization.h"     // ReImagined: D1-core
+
 #include "mmgr.h"
 
 
@@ -160,13 +162,14 @@ void LoginInterface::RetireAgentClick ( Button *button )
 	}
 
 	char caption [384];
+	// ReImagined: D1-core demo of UT() + UtFormat ({1} placeholders instead of printf conversions).
 	if ( found ) {
-		UplinkSnprintf ( caption, sizeof ( caption ), "Are you sure you want to remove '%s' from the roster?", agentfile );
-		create_yesnomsgbox ( "Retire", caption, RetireAgentMsgboxClick );
+		UtFormat ( caption, sizeof ( caption ), UT("mainmenu.login.retire_confirm", "Are you sure you want to remove '{1}' from the roster?"), agentfile );
+		create_yesnomsgbox ( UT("mainmenu.login.retire_title", "Retire"), caption, RetireAgentMsgboxClick );
 	}
 	else {
-		UplinkSnprintf ( caption, sizeof ( caption ), "Impossible to remove '%s' from the roster.", agentfile );
-		create_msgbox ( "Retire", caption );
+		UtFormat ( caption, sizeof ( caption ), UT("mainmenu.login.retire_impossible", "Impossible to remove '{1}' from the roster."), agentfile );
+		create_msgbox ( UT("mainmenu.login.retire_title", "Retire"), caption );
 	}
 
 }
@@ -377,16 +380,17 @@ void LoginInterface::Create ()
         int buttonsX = SX(600);
         int buttonsY = SY(270);
 
-		EclRegisterButton ( buttonsX, buttonsY, 32, 32, "", "Create a new user's account", "newgame" );		
+		// ReImagined: D1-core demo, the login screen's text goes through UT().
+		EclRegisterButton ( buttonsX, buttonsY, 32, 32, "", UT("mainmenu.login.newuser_tip", "Create a new user's account"), "newgame" );		
 		button_assignbitmaps ( "newgame", "mainmenu/newgame.tif", "mainmenu/newgame_h.tif", "mainmenu/newgame_c.tif" );	
-		EclRegisterButton ( buttonsX - 95, buttonsY + 5, 100, 20, "New User", "Create a new user's account", "newgame_text" );
+		EclRegisterButton ( buttonsX - 95, buttonsY + 5, 100, 20, UT("mainmenu.login.newuser", "New User"), UT("mainmenu.login.newuser_tip", "Create a new user's account"), "newgame_text" );
 		EclRegisterButtonCallbacks ( "newgame_text", LargeTextBoxDraw, NewGameClick, button_click, button_highlight );
 
 		// Retire agent 
 
-		EclRegisterButton ( buttonsX, buttonsY + 40, 32, 32, "", "Remove agents from the roster", "retireagent" );		
+		EclRegisterButton ( buttonsX, buttonsY + 40, 32, 32, "", UT("mainmenu.login.retire_tip_icon", "Remove agents from the roster"), "retireagent" );		
 		button_assignbitmaps ( "retireagent", "mainmenu/loadgame.tif", "mainmenu/loadgame_h.tif", "mainmenu/loadgame_c.tif" );
-		EclRegisterButton ( buttonsX - 68, buttonsY + 45, 50, 20, "Retire", "Remove an agent from the roster", "retireagent_text" );
+		EclRegisterButton ( buttonsX - 68, buttonsY + 45, 50, 20, UT("mainmenu.login.retire", "Retire"), UT("mainmenu.login.retire_tip", "Remove an agent from the roster"), "retireagent_text" );
 		EclRegisterButtonCallbacks ( "retireagent_text", LargeTextBoxDraw, RetireAgentClick, button_click, button_highlight );
 
 		// TODO : Look at this alpha stuff - it don't work no more
@@ -403,20 +407,20 @@ void LoginInterface::Create ()
 		
 		// Options
 
-		EclRegisterButton ( buttonsX, buttonsY + 80, 32, 32, "", "Advanced options", "options" );		
+		EclRegisterButton ( buttonsX, buttonsY + 80, 32, 32, "", UT("mainmenu.login.options_tip", "Advanced options"), "options" );		
 		button_assignbitmaps ( "options", "mainmenu/options.tif", "mainmenu/options_h.tif", "mainmenu/options_c.tif" );
 		EclRegisterButtonCallbacks ( "options", imagebutton_draw, OptionsClick, button_click, button_highlight ) ;
 
-		EclRegisterButton ( buttonsX - 81, buttonsY + 85, 80, 20, "Options", "Advanced options", "options_text" );
+		EclRegisterButton ( buttonsX - 81, buttonsY + 85, 80, 20, UT("mainmenu.login.options", "Options"), UT("mainmenu.login.options_tip", "Advanced options"), "options_text" );
 		EclRegisterButtonCallbacks ( "options_text", LargeTextBoxDraw, OptionsClick, button_click, button_highlight );
 
 		// Exit
 
-		EclRegisterButton ( buttonsX, buttonsY + 120, 32, 32, "", "Exit Uplink", "exitgame" );		
+		EclRegisterButton ( buttonsX, buttonsY + 120, 32, 32, "", UT("mainmenu.login.exit_tip", "Exit Uplink"), "exitgame" );		
 		button_assignbitmaps ( "exitgame", "mainmenu/exitgame.tif", "mainmenu/exitgame_h.tif", "mainmenu/exitgame_c.tif" );
 		EclRegisterButtonCallbacks ( "exitgame", imagebutton_draw, ExitGameClick, button_click, button_highlight );
 
-		EclRegisterButton ( buttonsX - 45, buttonsY + 125, 50, 20, "Exit", "Exit Uplink", "exitgame_text" );
+		EclRegisterButton ( buttonsX - 45, buttonsY + 125, 50, 20, UT("mainmenu.login.exit", "Exit"), UT("mainmenu.login.exit_tip", "Exit Uplink"), "exitgame_text" );
 		EclRegisterButtonCallbacks ( "exitgame_text", LargeTextBoxDraw, ExitGameClick, button_click, button_highlight );
 
 		// UserID box
@@ -427,16 +431,16 @@ void LoginInterface::Create ()
 		EclRegisterButton ( useridX, useridY, 220, 120, "", "", "userid_image" );
 		button_assignbitmap ( "userid_image", "userid.tif" );		
 
-		EclRegisterButton ( useridX + 59, useridY + 55, 147, 15, "", "Enter your userID here", "userid_name" );
+		EclRegisterButton ( useridX + 59, useridY + 55, 147, 15, "", UT("mainmenu.login.userid_tip", "Enter your userID here"), "userid_name" );
 		EclRegisterButtonCallbacks ( "userid_name", UserIDButtonDraw, NULL, button_click, button_highlight );
 
-		EclRegisterButton ( useridX + 59, useridY + 81, 147, 15, "", "Enter your access code here", "userid_code" );
+		EclRegisterButton ( useridX + 59, useridY + 81, 147, 15, "", UT("mainmenu.login.code_tip", "Enter your access code here"), "userid_code" );
 		EclRegisterButtonCallbacks ( "userid_code", CodeButtonDraw, NULL, button_click, button_highlight );
 		
 		EclRegisterButton ( useridX, useridY + 125, 120, 15, "", "", "userid_message" );
 		EclRegisterButtonCallbacks ( "userid_message", textbutton_draw, NULL, NULL, NULL );
 
-		EclRegisterButton ( useridX + 140, useridY + 125, 80, 15, "Proceed", "Click here when done", "userid_proceed" );
+		EclRegisterButton ( useridX + 140, useridY + 125, 80, 15, UT("mainmenu.login.proceed", "Proceed"), UT("mainmenu.login.proceed_tip", "Click here when done"), "userid_proceed" );
 		button_assignbitmaps ( "userid_proceed", "proceed.tif", "proceed_h.tif", "proceed_c.tif" );
 		EclRegisterButtonCallback ( "userid_proceed", ProceedClick );
 		
@@ -444,13 +448,14 @@ void LoginInterface::Create ()
 
 		EclRegisterButton ( useridX, SY(200), 240, SY(50), "", "", "texthelp" );
 		EclRegisterButtonCallbacks ( "texthelp", textbutton_draw, NULL, NULL, NULL );
-		EclRegisterCaptionChange ( "texthelp", "If you are registered as an Uplink Agent,\n"
+		EclRegisterCaptionChange ( "texthelp", UT("mainmenu.login.help",
+											   "If you are registered as an Uplink Agent,\n"
 											   "enter your username and password below.\n"
-											   "Otherwise, click on the New User button." );
+											   "Otherwise, click on the New User button.") );
 
 		// List of all existing games
 
-		EclRegisterButton ( SX(35), SY(270), SX(170), SY(20), "Valid User Names", "", "usernames_title" );
+		EclRegisterButton ( SX(35), SY(270), SX(170), SY(20), UT("mainmenu.login.usernames", "Valid User Names"), "", "usernames_title" );
 		EclRegisterButtonCallbacks ( "usernames_title", LargeTextBoxDraw, NULL, NULL, NULL );
 
 		CreateExistingGames ();

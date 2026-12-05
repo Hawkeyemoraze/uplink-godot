@@ -1358,8 +1358,11 @@ void EclUpdateAllAnimations ()
 						size_t showlength = (size_t)( ( (float)EclGetAccurateTime () - anim->starttime ) * anim->dC );
 						char *caption = new char [strlen(anim->targetC)+1];
 						strcpy ( caption, anim->targetC );
-						if ( showlength < strlen(anim->targetC)+1 )
+						if ( showlength < strlen(anim->targetC)+1 ) {
+							// ReImagined (D1-core): don't cut a multi-byte UTF-8 character in half while "typing"
+							while ( showlength > 0 && ((unsigned char) caption [showlength] & 0xC0) == 0x80 ) --showlength;
                                                     caption [showlength] = 0;
+						}
 						anim->button->SetCaption ( caption );
 						delete [] caption;
 
