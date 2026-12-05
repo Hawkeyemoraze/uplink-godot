@@ -174,6 +174,7 @@ void Options::CreateDefaultOptions ()
 
 	if ( !GetOption ( "game_debugstart" ) )				SetOptionValue ( "game_debugstart", 1, "z", true, false );
 	if ( !GetOption ( "game_hardcore" ) )				SetOptionValue ( "game_hardcore", 0, "ReImagined: new agents are created in Hardcore mode (permadeath)", false, false );	// ReImagined: A3
+	if ( !GetOption ( "game_c5_classic_story" ) )		SetOptionValue ( "game_c5_classic_story", 1, "ReImagined: new agents get puzzle hacks in the ARC Infiltration and Darwin missions", true, true );	// ReImagined: C5
 
 #ifndef TESTGAME
 	if ( !GetOption ( "game_firsttime" ) ) {

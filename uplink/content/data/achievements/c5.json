@@ -1,0 +1,8 @@
+// C5 one-off puzzle hacks: achievements from the lifetime stats they keep.
+{
+    "format": 1,
+    "achievements": [
+        { "id": "c5.nohints",   "stat": "c5.nohint_kinds",   "min": 5, "title": "No hints needed", "description": "Solve each of the five kinds of puzzle hack without a hint." },
+        { "id": "c5.clockwork", "stat": "c5.breach_perfect", "min": 1, "title": "Clockwork",       "description": "Fire every node of a coordinated breach inside half the window." }
+    ]
+}

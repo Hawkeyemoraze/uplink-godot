@@ -22,6 +22,7 @@
 
 #include "reimagined/routes/routes_game.h"   // ReImagined: A4
 #include "reimagined/security/securityv2.h"   // ReImagined: B2 Security v2
+#include "reimagined/puzzles/c5game.h"         // ReImagined: C5 puzzle hacks
 #include "mmgr.h"
 
 //////////////////////////////////////////////////////////////////////
@@ -215,6 +216,7 @@ void Connection::Connect ()
 
 		RiRoutesOnPlayerConnect ( this );		// ReImagined: A4 remember the last route
 		RiSecurityV2OnPlayerConnect ( comp );	// ReImagined: B2 place Security v2 systems on first visit
+		RiC5OnPlayerConnect ( comp );			// ReImagined: C5 place/restore one-off puzzle hacks
 
 		SecurityMonitor::BeginAttack ();
         LanMonitor::BeginAttack ();

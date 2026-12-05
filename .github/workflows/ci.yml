@@ -60,6 +60,12 @@ jobs:
           cmake --build --preset linux
           ccache --show-stats
 
+      - name: Unit tests (tests/reimagined)
+        run: |
+          cmake -S tests/reimagined -B build/tests-reimagined -G Ninja
+          cmake --build build/tests-reimagined
+          ctest --test-dir build/tests-reimagined --output-on-failure
+
       - name: Smoke tests (boot to menu, save/load round trip)
         run: tools/ci/smoke-linux.sh build/linux/bin build/smoke
 
