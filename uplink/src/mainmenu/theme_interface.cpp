@@ -23,7 +23,10 @@
 #include "mainmenu/theme_interface.h"
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
+#include "gucci.h"
 #include "mmgr.h"
+
+void Init_Fonts ();                                     // ReImagined (GW-2): uplink.cpp, reloads theme fonts
 
 DArray <char *> *ThemeInterface::themes = NULL;
 int ThemeInterface::currentSelect = -1;
@@ -44,6 +47,8 @@ void ThemeInterface::ApplyClick ( Button *button )
         char *newThemeName = themes->GetData( currentSelect );
         app->GetOptions ()->SetThemeName ( newThemeName );   
     }
+    GciDeleteAllTrueTypeFonts ();                       // ReImagined (GW-2): the theme may bring its own fonts
+    Init_Fonts ();
 
     EclReset ( app->GetOptions ()->GetOptionValue( "graphics_screenwidth" ),
                app->GetOptions ()->GetOptionValue( "graphics_screenheight" ) );
@@ -56,6 +61,8 @@ void ThemeInterface::DefaultClick ( Button *button )
 {
 
     app->GetOptions ()->SetThemeName ( "graphics" );
+    GciDeleteAllTrueTypeFonts ();                       // ReImagined (GW-2)
+    Init_Fonts ();
 
     EclReset ( app->GetOptions ()->GetOptionValue( "graphics_screenwidth" ),
                app->GetOptions ()->GetOptionValue( "graphics_screenheight" ) );

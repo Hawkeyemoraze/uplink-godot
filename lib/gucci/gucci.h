@@ -41,6 +41,8 @@ void GciRestoreGlut();
 #define HELVETICA_10		5
 #define HELVETICA_12		6
 #define HELVETICA_18		7
+#define GCI_FONT_MONO		20		// ReImagined (GW-2): monospace slot (a theme font, else Dungeon)
+#define GCI_FONT_DISPLAY	21		// ReImagined (GW-2): large display slot (a theme font, else Dungeon)
 
 void GciSetDefaultFont ( int STYLE );
 
