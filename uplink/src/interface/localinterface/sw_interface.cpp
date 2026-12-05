@@ -29,6 +29,7 @@
 #include "interface/localinterface/sw_interface.h"
 #include "interface/taskmanager/taskmanager.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -381,13 +382,13 @@ void SWInterface::ToggleSoftwareMenu ()
         int screenH = app->GetOptions()->GetOptionValue("graphics_screenheight");
         int yPos = screenH - 90;
 
-		EclRegisterButton ( 3, yPos, 100, 15, "File Utilities", "Eg file copiers, deleters, encrypters etc", "hud_swmenu 1" );
-		EclRegisterButton ( 3, yPos, 100, 15, "Hardware Drivers", "Eg gateway cameras", "hud_swmenu 2" );
-		EclRegisterButton ( 3, yPos, 100, 15, "Security", "Eg log deleters, Trace trackers etc", "hud_swmenu 3" );
-		EclRegisterButton ( 3, yPos, 100, 15, "Crackers", "Eg password breakers, decrypters etc", "hud_swmenu 4" );
-		EclRegisterButton ( 3, yPos, 100, 15, "Bypassers", "Eg proxy bypass, firewall bypass etc", "hud_swmenu 5" );
-		EclRegisterButton ( 3, yPos, 100, 15, "LAN tools", "Eg LAN Scan, LAN probe etc", "hud_swmenu 6" );
-		EclRegisterButton ( 3, yPos, 100, 15, "Other", "Other software programs", "hud_swmenu 10" );
+		EclRegisterButton ( 3, yPos, 100, 15, UT("localint.sw.file_utilities", "File Utilities"), UT("localint.sw.eg_file_copiers_deleters_encrypt_tip", "Eg file copiers, deleters, encrypters etc"), "hud_swmenu 1" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 3, yPos, 100, 15, UT("localint.sw.hardware_drivers", "Hardware Drivers"), UT("localint.sw.eg_gateway_cameras_tip", "Eg gateway cameras"), "hud_swmenu 2" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 3, yPos, 100, 15, UT("localint.sw.security", "Security"), UT("localint.sw.eg_log_deleters_trace_trackers_tip", "Eg log deleters, Trace trackers etc"), "hud_swmenu 3" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 3, yPos, 100, 15, UT("localint.sw.crackers", "Crackers"), UT("localint.sw.eg_password_breakers_decrypters__tip", "Eg password breakers, decrypters etc"), "hud_swmenu 4" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 3, yPos, 100, 15, UT("localint.sw.bypassers", "Bypassers"), UT("localint.sw.eg_proxy_bypass_firewall_bypass_tip", "Eg proxy bypass, firewall bypass etc"), "hud_swmenu 5" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 3, yPos, 100, 15, UT("localint.sw.lan_tools", "LAN tools"), UT("localint.sw.eg_lan_scan_lan_probe_tip", "Eg LAN Scan, LAN probe etc"), "hud_swmenu 6" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 3, yPos, 100, 15, UT("localint.sw.other", "Other"), UT("localint.sw.other_software_programs_tip", "Other software programs"), "hud_swmenu 10" );		// ReImagined (D1-bulk)
 
 		if ( HasSoftwareType ( 1 ) )	EclRegisterButtonCallbacks ( "hud_swmenu 1", StartMenuItemDraw, NULL, NULL, StartMenuItemHighlight );
 		else							EclRegisterButtonCallbacks ( "hud_swmenu 1", StartMenuItemDrawUnavailable, NULL, NULL, StartMenuItemHighlightUnavailable );

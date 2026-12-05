@@ -78,7 +78,7 @@ void StatusInterface::Create ()
 		// Ratings
 		//
 
-		EclRegisterButton ( screenw - panelwidth + 50, paneltop + 40, 80, 20, "Ratings", "", "status_ratingstitle" );
+		EclRegisterButton ( screenw - panelwidth + 50, paneltop + 40, 80, 20, UT("localint.status.ratings", "Ratings"), "", "status_ratingstitle" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( "status_ratingstitle", MiniTitleDraw, NULL, NULL, NULL );
 
 //		EclRegisterButton ( screenw - panelwidth, paneltop + 70, cwidth, 30, "UPLINK", "", "status_tuplinkrating" );		
@@ -107,7 +107,7 @@ void StatusInterface::Create ()
 		// Legal
 		//
 
-		EclRegisterButton ( screenw - panelwidth + 50, paneltop + 190, 80, 20, "Criminal", "", "status_legaltitle" );
+		EclRegisterButton ( screenw - panelwidth + 50, paneltop + 190, 80, 20, UT("localint.status.criminal", "Criminal"), "", "status_legaltitle" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( "status_legaltitle", MiniTitleDraw, NULL, NULL, NULL );
 			
 		Record *rec = RecordGenerator::GetCriminal ( "PLAYER" );

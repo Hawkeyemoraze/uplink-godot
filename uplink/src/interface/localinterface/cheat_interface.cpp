@@ -26,6 +26,7 @@
 #include "world/generator/worldgenerator.h"
 #include "world/scheduler/shotbyfedsevent.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -187,67 +188,67 @@ void CheatInterface::Create ()
 
 		// Title
 
-		EclRegisterButton ( screenw - panelwidth, paneltop + 3, panelwidth - 7, 15, "CHEATS", "Remove the cheats screen", "cheat_title" );
+		EclRegisterButton ( screenw - panelwidth, paneltop + 3, panelwidth - 7, 15, UT("localint.cheat.cheats", "CHEATS"), UT("localint.cheat.remove_the_cheats_screen_tip", "Remove the cheats screen"), "cheat_title" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "cheat_title", TitleClick );
 
 		// Give all links
 
-		EclRegisterButton ( screenw - panelwidth, paneltop + 50, panelwidth - 7, 15, "Give all links", "cheat_alllinks" );
+		EclRegisterButton ( screenw - panelwidth, paneltop + 50, panelwidth - 7, 15, UT("localint.cheat.give_all_links", "Give all links"), "cheat_alllinks" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "cheat_alllinks", AllLinksClick );
 		
 		// All software
 
-		EclRegisterButton ( screenw - panelwidth, paneltop + 70, panelwidth - 7, 15, "Give all software", "cheat_allsoftware" );
+		EclRegisterButton ( screenw - panelwidth, paneltop + 70, panelwidth - 7, 15, UT("localint.cheat.give_all_software", "Give all software"), "cheat_allsoftware" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "cheat_allsoftware", AllSoftwareClick );
 
 		// All hardware
 
-		EclRegisterButton ( screenw - panelwidth, paneltop + 90, panelwidth - 7, 15, "Give all hardware", "cheat_allhardware" );
+		EclRegisterButton ( screenw - panelwidth, paneltop + 90, panelwidth - 7, 15, UT("localint.cheat.give_all_hardware", "Give all hardware"), "cheat_allhardware" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "cheat_allhardware", AllHardwareClick );
 
 		// Lots of money
 
-		EclRegisterButton ( screenw - panelwidth, paneltop + 110, panelwidth - 7, 15, "Give lots of money", "cheat_money" );
+		EclRegisterButton ( screenw - panelwidth, paneltop + 110, panelwidth - 7, 15, UT("localint.cheat.give_lots_of_money", "Give lots of money"), "cheat_money" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "cheat_money", LotsOfMoneyClick );
 
 		// Next rating
 
-		EclRegisterButton ( screenw - panelwidth, paneltop + 130, panelwidth - 7, 15, "Give next rating", "cheat_nextrating" );
+		EclRegisterButton ( screenw - panelwidth, paneltop + 130, panelwidth - 7, 15, UT("localint.cheat.give_next_rating", "Give next rating"), "cheat_nextrating" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "cheat_nextrating", NextRatingClick );
 
 		// Maximum ratings
 
-		EclRegisterButton ( screenw - panelwidth, paneltop + 150, panelwidth - 7, 15, "Give max ratings", "cheat_maxratings" );
+		EclRegisterButton ( screenw - panelwidth, paneltop + 150, panelwidth - 7, 15, UT("localint.cheat.give_max_ratings", "Give max ratings"), "cheat_maxratings" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "cheat_maxratings", MaxRatingsClick );
 
 		// Cancel trace
 
-		EclRegisterButton ( screenw - panelwidth, paneltop + 170, panelwidth - 7, 15, "Cancel current trace", "cheat_canceltrace" );
+		EclRegisterButton ( screenw - panelwidth, paneltop + 170, panelwidth - 7, 15, UT("localint.cheat.cancel_current_trace", "Cancel current trace"), "cheat_canceltrace" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "cheat_canceltrace", CancelTraceClick );
 
 		// End game
 
-		EclRegisterButton ( screenw - panelwidth, paneltop + 190, panelwidth - 7, 15, "End Game", "cheat_endgame" );
+		EclRegisterButton ( screenw - panelwidth, paneltop + 190, panelwidth - 7, 15, UT("localint.cheat.end_game", "End Game"), "cheat_endgame" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "cheat_endgame", EndGameClick );
 		
 		// Debug Print
 
-		EclRegisterButton ( screenw - panelwidth, paneltop + 210, panelwidth - 7, 15, "Debug Print", "cheat_debugprint" );
+		EclRegisterButton ( screenw - panelwidth, paneltop + 210, panelwidth - 7, 15, UT("localint.cheat.debug_print", "Debug Print"), "cheat_debugprint" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "cheat_debugprint", DebugPrintClick );
 
 		// Event Queue 
 
-		EclRegisterButton ( screenw - panelwidth, paneltop + 230, panelwidth - 7, 15, "Event Queue", "cheat_eventqueue" );
+		EclRegisterButton ( screenw - panelwidth, paneltop + 230, panelwidth - 7, 15, UT("localint.cheat.event_queue", "Event Queue"), "cheat_eventqueue" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "cheat_eventqueue", EventQueueClick );
 		
         // Run Revelation
 
-        EclRegisterButton ( screenw - panelwidth, paneltop + 250, panelwidth - 7, 15, "Run Revelation", "cheat_revelation" );
+        EclRegisterButton ( screenw - panelwidth, paneltop + 250, panelwidth - 7, 15, UT("localint.cheat.run_revelation", "Run Revelation"), "cheat_revelation" );		// ReImagined (D1-bulk)
         EclRegisterButtonCallback ( "cheat_revelation", RevelationClick );
 
 		// Show LAN
 
-		EclRegisterButton ( screenw - panelwidth, paneltop + 270, panelwidth - 7, 15, "Show Local Area Network", "cheat_showlan" );
+		EclRegisterButton ( screenw - panelwidth, paneltop + 270, panelwidth - 7, 15, UT("localint.cheat.show_local_area_network", "Show Local Area Network"), "cheat_showlan" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "cheat_showlan", ShowLANClick );
 
 	}

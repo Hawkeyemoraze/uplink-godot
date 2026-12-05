@@ -32,6 +32,7 @@
 #include "interface/remoteinterface/remoteinterface.h"
 #include "interface/taskmanager/taskmanager.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -617,14 +618,14 @@ void LanInterface::LanSystemMouseMove ( Button *button )
     
         case LANSYSTEMVISIBLE_AWARE:
 
-            button->SetTooltip ( "Target this unknown system" );
+            button->SetTooltip ( UT("localint.lan.target_this_unknown_system", "Target this unknown system") );		// ReImagined (D1-bulk)
             button_highlight ( button );
             break;
 
         case LANSYSTEMVISIBLE_TYPE:
         case LANSYSTEMVISIBLE_FULL:
 
-            button->SetTooltip ( "Target this system" );
+            button->SetTooltip ( UT("localint.lan.target_this_system", "Target this system") );		// ReImagined (D1-bulk)
             button_highlight ( button );
             break;
 
@@ -931,7 +932,7 @@ void LanInterface::SelectSystem ( int systemIndex )
     UplinkAssert (intObj);
 
     EclRemoveButton ( "lan_preview" );
-    EclRegisterButton ( screenw - 90, paneltop + 60, intObj->width, intObj->height, " ", "Shows the currently selected system", "lan_preview" );
+    EclRegisterButton ( screenw - 90, paneltop + 60, intObj->width, intObj->height, " ", UT("localint.lan.shows_the_currently_selected_sys_tip", "Shows the currently selected system"), "lan_preview" );		// ReImagined (D1-bulk)
     button_assignbitmap_blend ( "lan_preview", intObj->filename );
 
     EclRegisterCaptionChange ( "lan_systemname", intObj->name );
@@ -1017,7 +1018,7 @@ void LanInterface::CreateLayout ()
                 LanInterfaceObject *intObj = &lanInterfaceObjects[lanSystem->TYPE];
                 UplinkAssert (intObj);
 
-                EclRegisterButton ( x, y, intObj->width, intObj->height, " ", "Access this system", name );
+                EclRegisterButton ( x, y, intObj->width, intObj->height, " ", UT("localint.lan.access_this_system_tip", "Access this system"), name );		// ReImagined (D1-bulk)
                 button_assignbitmap ( name, intObj->filename );
                 EclRegisterButtonCallbacks ( name, LanSystemDraw, LanSystemClick, button_click, LanSystemMouseMove );
 
@@ -1140,7 +1141,7 @@ void LanInterface::Create ()
 		//EclRegisterButtonCallbacks ( "localint_background", PanelBackgroundDraw, NULL, NULL, NULL );
 		LocalInterfaceScreen::Create ();
 
-		EclRegisterButton ( screenw - panelwidth, paneltop + 3, panelwidth - 7, 15, "LOCAL AREA NETWORK", "Remove the LAN screen", "lan_title" );
+		EclRegisterButton ( screenw - panelwidth, paneltop + 3, panelwidth - 7, 15, UT("localint.lan.local_area_network", "LOCAL AREA NETWORK"), UT("localint.lan.remove_the_lan_screen_tip", "Remove the LAN screen"), "lan_title" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "lan_title", TitleClick );
 
         EclRegisterButton ( screenw - panelwidth + 10, paneltop + 30, panelwidth - 10, 30, " ", " ", "lan_systemname" );
@@ -1154,13 +1155,13 @@ void LanInterface::Create ()
         //EclRegisterButtonCallbacks ( "lan_systemdesc", textbutton_draw, NULL, NULL, NULL );
         EclRegisterButtonCallbacks ( "lan_systemdesc", text_draw, NULL, NULL, NULL );
 
-        EclRegisterButton ( screenw - panelwidth, paneltop + SY(300) - 60, panelwidth - 7, 15, "Back", "Remove the last system from your connection", "lan_back" );
+        EclRegisterButton ( screenw - panelwidth, paneltop + SY(300) - 60, panelwidth - 7, 15, UT("localint.lan.back", "Back"), UT("localint.lan.remove_the_last_system_from_tip", "Remove the last system from your connection"), "lan_back" );		// ReImagined (D1-bulk)
         EclRegisterButtonCallbacks ( "lan_back", BackDraw, BackClick, button_click, BackMouseMove );
 
-		EclRegisterButton ( screenw - panelwidth, paneltop + SY(300) - 40, panelwidth - 7, 15, "Reset", "Reset the current LAN connection", "lan_cancel" );
+		EclRegisterButton ( screenw - panelwidth, paneltop + SY(300) - 40, panelwidth - 7, 15, UT("localint.lan.reset", "Reset"), UT("localint.lan.reset_the_current_lan_connection_tip", "Reset the current LAN connection"), "lan_cancel" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( "lan_cancel", BackDraw, CancelClick, button_click, BackMouseMove );
 
-		EclRegisterButton ( screenw - panelwidth, paneltop + SY(300) - 20, panelwidth - 7, 15, "Connect", "Connect to the currently selected system", "lan_connect" );
+		EclRegisterButton ( screenw - panelwidth, paneltop + SY(300) - 20, panelwidth - 7, 15, UT("localint.lan.connect", "Connect"), UT("localint.lan.connect_to_the_currently_selecte_tip", "Connect to the currently selected system"), "lan_connect" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( "lan_connect", ConnectDraw, ConnectClick, button_click, ConnectMouseMove );
 
 
@@ -1173,26 +1174,26 @@ void LanInterface::Create ()
         UplinkStrncpy ( ip, game->GetWorld ()->GetPlayer ()->remotehost, sizeof ( ip ) );
 
 #ifdef TESTGAME
-        EclRegisterButton ( 10, 35, 15, 15, "L0", "Generate a new Level 0 Gateway", "lan_generate 0" );
+        EclRegisterButton ( 10, 35, 15, 15, "L0", UT("localint.lan.generate_a_new_level_0_tip", "Generate a new Level 0 Gateway"), "lan_generate 0" );		// ReImagined (D1-bulk)
         EclRegisterButtonCallback ( "lan_generate 0", GenerateClick );
         
-        EclRegisterButton ( 30, 35, 15, 15, "L1", "Generate a new Level 1 Gateway", "lan_generate 1" );
+        EclRegisterButton ( 30, 35, 15, 15, "L1", UT("localint.lan.generate_a_new_level_1_tip", "Generate a new Level 1 Gateway"), "lan_generate 1" );		// ReImagined (D1-bulk)
         EclRegisterButtonCallback ( "lan_generate 1", GenerateClick );
 
-        EclRegisterButton ( 50, 35, 15, 15, "L2", "Generate a new Level 2 Gateway", "lan_generate 2" );
+        EclRegisterButton ( 50, 35, 15, 15, "L2", UT("localint.lan.generate_a_new_level_2_tip", "Generate a new Level 2 Gateway"), "lan_generate 2" );		// ReImagined (D1-bulk)
         EclRegisterButtonCallback ( "lan_generate 2", GenerateClick );
 
-        EclRegisterButton ( 70, 35, 15, 15, "L3", "Generate a new Level 3 Gateway", "lan_generate 3" );
+        EclRegisterButton ( 70, 35, 15, 15, "L3", UT("localint.lan.generate_a_new_level_3_tip", "Generate a new Level 3 Gateway"), "lan_generate 3" );		// ReImagined (D1-bulk)
         EclRegisterButtonCallback ( "lan_generate 3", GenerateClick );
 
-        EclRegisterButton ( 90, 35, 15, 15, "L4", "Generate a new Level 4 Gateway", "lan_generate 4" );
+        EclRegisterButton ( 90, 35, 15, 15, "L4", UT("localint.lan.generate_a_new_level_4_tip", "Generate a new Level 4 Gateway"), "lan_generate 4" );		// ReImagined (D1-bulk)
         EclRegisterButtonCallback ( "lan_generate 4", GenerateClick );
 #endif
 
-        EclRegisterButton ( 5 + SX(440) - 15, 30, 15, 15, "^", "Scroll up", "lan_scroll 1" );
-        EclRegisterButton ( 5 + SX(440) - 15, 30 + SY(370) - 30, 15, 15, "v", "Scroll down", "lan_scroll 2" );
-        EclRegisterButton ( 5, 30 + SY(370) - 15, 15, 15, "<", "Scroll left", "lan_scroll 3" );
-        EclRegisterButton ( 5 + SX(440) - 30, 30 + SY(370) - 15, 15, 15, ">", "Scroll right", "lan_scroll 4" );
+        EclRegisterButton ( 5 + SX(440) - 15, 30, 15, 15, "^", UT("localint.lan.scroll_up_tip", "Scroll up"), "lan_scroll 1" );		// ReImagined (D1-bulk)
+        EclRegisterButton ( 5 + SX(440) - 15, 30 + SY(370) - 30, 15, 15, "v", UT("localint.lan.scroll_down_tip", "Scroll down"), "lan_scroll 2" );		// ReImagined (D1-bulk)
+        EclRegisterButton ( 5, 30 + SY(370) - 15, 15, 15, "<", UT("localint.lan.scroll_left_tip", "Scroll left"), "lan_scroll 3" );		// ReImagined (D1-bulk)
+        EclRegisterButton ( 5 + SX(440) - 30, 30 + SY(370) - 15, 15, 15, ">", UT("localint.lan.scroll_right_tip", "Scroll right"), "lan_scroll 4" );		// ReImagined (D1-bulk)
 
         EclRegisterButtonCallback ( "lan_scroll 1", ScrollClick );
         EclRegisterButtonCallback ( "lan_scroll 2", ScrollClick );

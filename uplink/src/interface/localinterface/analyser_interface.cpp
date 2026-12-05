@@ -32,6 +32,7 @@
 #include "world/computer/computer.h"
 #include "world/computer/securitysystem.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -203,15 +204,15 @@ void AnalyserInterface::Create ()
 		int paneltop = (int)(100.0 * ( (screenw * PANELSIZE) / 188.0 )) + 30;
 		int panelwidth = (int)(screenw * PANELSIZE);
 
-		EclRegisterButton ( screenw - panelwidth, paneltop + 3, panelwidth - 7, 15, "CONNECTION ANALYSER", "Remove this screen", "analyser_title" );
+		EclRegisterButton ( screenw - panelwidth, paneltop + 3, panelwidth - 7, 15, UT("localint.analyser.connection_analyser", "CONNECTION ANALYSER"), UT("localint.analyser.remove_this_screen_tip", "Remove this screen"), "analyser_title" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "analyser_title", TitleClick );
 	
 		// Local host button
 
-		EclRegisterButton ( screenw - panelwidth + 20, paneltop + 35, 40, 40, "", "Shows your home computer", "analyser_localhost" );
+		EclRegisterButton ( screenw - panelwidth + 20, paneltop + 35, 40, 40, "", UT("localint.analyser.shows_your_home_computer_tip", "Shows your home computer"), "analyser_localhost" );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( "analyser_localhost", "analyser/localhost.tif", "analyser/localhost_h.tif", "analyser/localhost_c.tif" );
 
-		EclRegisterButton ( screenw - panelwidth + 6, paneltop + 20, 70, 15, "Localhost", "", "analyser_localhost_t" );
+		EclRegisterButton ( screenw - panelwidth + 6, paneltop + 20, 70, 15, UT("localint.analyser.localhost", "Localhost"), "", "analyser_localhost_t" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( "analyser_localhost_t", text_draw, NULL, NULL, NULL );
 
 	}
@@ -315,10 +316,10 @@ void AnalyserInterface::Update ()
 
 			if ( !EclGetButton ( "analyser_remotehost" ) ) {
 
-				EclRegisterButton ( screenw - 60, paneltop + 240, 40, 40, "", "Shows the remote computer target", "analyser_remotehost" );
+				EclRegisterButton ( screenw - 60, paneltop + 240, 40, 40, "", UT("localint.analyser.shows_the_remote_computer_target_tip", "Shows the remote computer target"), "analyser_remotehost" );		// ReImagined (D1-bulk)
 				button_assignbitmaps ( "analyser_remotehost", "analyser/remotehost.tif", "analyser/remotehost_h.tif", "analyser/remotehost_c.tif" );
 
-				EclRegisterButton ( screenw - 78, paneltop + 281, 70, 15, "Remotehost", "", "analyser_remotehost_t" );
+				EclRegisterButton ( screenw - 78, paneltop + 281, 70, 15, UT("localint.analyser.remotehost", "Remotehost"), "", "analyser_remotehost_t" );		// ReImagined (D1-bulk)
 				EclRegisterButtonCallbacks ( "analyser_remotehost_t", text_draw, NULL, NULL, NULL );
 
 				EclRegisterButton ( screenw - panelwidth + 5, paneltop + 240, 110, 40, "", "", "analyser_remotehost_title" );
@@ -334,52 +335,52 @@ void AnalyserInterface::Update ()
 
 		if ( comp->security.NumSystems () == 1 ) {
 
-			EclRegisterButton ( screenw - 110, paneltop + 145, 32, 32, "", "Shows a security system", "analyser_system 0" );			
+			EclRegisterButton ( screenw - 110, paneltop + 145, 32, 32, "", UT("localint.analyser.shows_a_security_system_tip", "Shows a security system"), "analyser_system 0" );					// ReImagined (D1-bulk)
 			button_assignbitmaps_blend ( "analyser_system 0", "analyser/unknown.tif", "analyser/unknown.tif", "analyser/unknown.tif" );
 			EclRegisterButtonCallback ( "analyser_system 0", SystemClick );
 
-			EclRegisterButton ( screenw - 120, paneltop + 180, 70, 15, "Analysing", "", "analyser_system_t 0" );
+			EclRegisterButton ( screenw - 120, paneltop + 180, 70, 15, UT("localint.analyser.analysing", "Analysing"), "", "analyser_system_t 0" );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallbacks ( "analyser_system_t 0", text_draw, NULL, NULL, NULL );			
 
 		}
 		else if ( comp->security.NumSystems () == 2 ) {
 
-			EclRegisterButton ( screenw - panelwidth + 25, paneltop + 145, 32, 32, "", "Shows a security system", "analyser_system 0" );
+			EclRegisterButton ( screenw - panelwidth + 25, paneltop + 145, 32, 32, "", UT("localint.analyser.shows_a_security_system_tip", "Shows a security system"), "analyser_system 0" );		// ReImagined (D1-bulk)
 			button_assignbitmaps_blend ( "analyser_system 0", "analyser/unknown.tif", "analyser/unknown.tif", "analyser/unknown.tif" );
 			EclRegisterButtonCallback ( "analyser_system 0", SystemClick );
 
-			EclRegisterButton ( screenw - panelwidth + 15, paneltop + 180, 70, 15, "Analysing", "", "analyser_system_t 0" );
+			EclRegisterButton ( screenw - panelwidth + 15, paneltop + 180, 70, 15, UT("localint.analyser.analysing", "Analysing"), "", "analyser_system_t 0" );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallbacks ( "analyser_system_t 0", text_draw, NULL, NULL, NULL );
 
-			EclRegisterButton ( screenw - 55, paneltop + 145, 32, 32, "", "Shows a security system", "analyser_system 1" );
+			EclRegisterButton ( screenw - 55, paneltop + 145, 32, 32, "", UT("localint.analyser.shows_a_security_system_tip", "Shows a security system"), "analyser_system 1" );		// ReImagined (D1-bulk)
 			button_assignbitmaps_blend ( "analyser_system 1", "analyser/unknown.tif", "analyser/unknown.tif", "analyser/unknown.tif" );
 			EclRegisterButtonCallback ( "analyser_system 1", SystemClick );
 
-			EclRegisterButton ( screenw - 65, paneltop + 130, 70, 15, "Analysing", "", "analyser_system_t 1" );
+			EclRegisterButton ( screenw - 65, paneltop + 130, 70, 15, UT("localint.analyser.analysing", "Analysing"), "", "analyser_system_t 1" );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallbacks ( "analyser_system_t 1", text_draw, NULL, NULL, NULL );
 
 		}
 		else if ( comp->security.NumSystems () == 3 ) {
 
-			EclRegisterButton ( screenw - panelwidth + 25, paneltop + 145, 32, 32, "", "Shows a security system", "analyser_system 0" );
+			EclRegisterButton ( screenw - panelwidth + 25, paneltop + 145, 32, 32, "", UT("localint.analyser.shows_a_security_system_tip", "Shows a security system"), "analyser_system 0" );		// ReImagined (D1-bulk)
 			button_assignbitmaps_blend ( "analyser_system 0", "analyser/unknown.tif", "analyser/unknown.tif", "analyser/unknown.tif" );
 			EclRegisterButtonCallback ( "analyser_system 0", SystemClick );
 
-			EclRegisterButton ( screenw - panelwidth + 15, paneltop + 180, 70, 15, "Analysing", "", "analyser_system_t 0" );
+			EclRegisterButton ( screenw - panelwidth + 15, paneltop + 180, 70, 15, UT("localint.analyser.analysing", "Analysing"), "", "analyser_system_t 0" );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallbacks ( "analyser_system_t 0", text_draw, NULL, NULL, NULL );
 
-			EclRegisterButton ( screenw - panelwidth / 2 - 16, paneltop + 145, 32, 32, "", "Shows a security system", "analyser_system 1" );			
+			EclRegisterButton ( screenw - panelwidth / 2 - 16, paneltop + 145, 32, 32, "", UT("localint.analyser.shows_a_security_system_tip", "Shows a security system"), "analyser_system 1" );					// ReImagined (D1-bulk)
 			button_assignbitmaps_blend ( "analyser_system 1", "analyser/unknown.tif", "analyser/unknown.tif", "analyser/unknown.tif" );
 			EclRegisterButtonCallback ( "analyser_system 1", SystemClick );
 
-			EclRegisterButton ( screenw - panelwidth / 2 - 26, paneltop + 180, 70, 15, "Analysing", "", "analyser_system_t 1" );
+			EclRegisterButton ( screenw - panelwidth / 2 - 26, paneltop + 180, 70, 15, UT("localint.analyser.analysing", "Analysing"), "", "analyser_system_t 1" );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallbacks ( "analyser_system_t 1", text_draw, NULL, NULL, NULL );
 
-			EclRegisterButton ( screenw - 55, paneltop + 145, 32, 32, "", "Shows a security system", "analyser_system 2" );
+			EclRegisterButton ( screenw - 55, paneltop + 145, 32, 32, "", UT("localint.analyser.shows_a_security_system_tip", "Shows a security system"), "analyser_system 2" );		// ReImagined (D1-bulk)
 			button_assignbitmaps_blend ( "analyser_system 2", "analyser/unknown.tif", "analyser/unknown.tif", "analyser/unknown.tif" );
 			EclRegisterButtonCallback ( "analyser_system 2", SystemClick );
 	
-			EclRegisterButton ( screenw - 65, paneltop + 130, 70, 15, "Analysing", "", "analyser_system_t 2" );
+			EclRegisterButton ( screenw - 65, paneltop + 130, 70, 15, UT("localint.analyser.analysing", "Analysing"), "", "analyser_system_t 2" );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallbacks ( "analyser_system_t 2", text_draw, NULL, NULL, NULL );
 
 		}

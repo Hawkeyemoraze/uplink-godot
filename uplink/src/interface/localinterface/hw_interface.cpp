@@ -31,6 +31,7 @@
 #include "world/world.h"
 #include "world/player.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -67,14 +68,14 @@ void HWInterface::CreateHWInterface ()
 		int paneltop = (int) ( 100.0 * ( (screenw * PANELSIZE) / 188.0 ) + 30 );
 		int panelwidth = (int) ( screenw * PANELSIZE );
 
-		EclRegisterButton ( screenw - panelwidth, paneltop + 3, panelwidth - 7, 15, "GATEWAY", "Remove the gateway screen", "hw_title" );
+		EclRegisterButton ( screenw - panelwidth, paneltop + 3, panelwidth - 7, 15, UT("localint.hw.gateway", "GATEWAY"), UT("localint.hw.remove_the_gateway_screen_tip", "Remove the gateway screen"), "hw_title" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "hw_title", TitleClick );
 		
 		Gateway *gateway = &(game->GetWorld ()->GetPlayer ()->gateway);
 
 		// Hardware installed
 
-		EclRegisterButton ( screenw - panelwidth + 40, paneltop + 40, 80, 20, "Hardware", "", "hw_hardwaretitle" );
+		EclRegisterButton ( screenw - panelwidth + 40, paneltop + 40, 80, 20, UT("localint.hw.hardware", "Hardware"), "", "hw_hardwaretitle" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( "hw_hardwaretitle", MiniTitleDraw, NULL, NULL, NULL );
 
 		EclRegisterButton ( screenw - panelwidth, paneltop + 70,  panelwidth - 10, 15, "", "", "hw_cpu" );
@@ -127,7 +128,7 @@ void HWInterface::CreateHWInterface ()
 
 		// HUD Upgrades installed
 
-		EclRegisterButton ( screenw - panelwidth + 20, paneltop + SY(150) + 50, 80, 20, "HUD Upgrades", "", "hw_hudupgradestitle" );
+		EclRegisterButton ( screenw - panelwidth + 20, paneltop + SY(150) + 50, 80, 20, UT("localint.hw.hud_upgrades", "HUD Upgrades"), "", "hw_hudupgradestitle" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( "hw_hudupgradestitle", MiniTitleDraw, NULL, NULL, NULL );
 
 		EclRegisterButton ( screenw - panelwidth, paneltop + SY(150) + 70, panelwidth - 10, 60, "", "", "hw_hudupgrades" );
