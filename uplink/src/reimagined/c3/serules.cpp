@@ -53,18 +53,19 @@ int RiSeActionForSuspicion ( int suspicion )
 
 int RiSeDay ( int day, int month, int year ) { return year * 372 + ( month - 1 ) * 31 + day; }
 
-int RiSeSuspicion ( const char *company, int today )
+int RiSeSuspicion ( const char *company, int today, float decayScale )
 {
     std::map<std::string, Susp>::iterator it = g_susp.find ( Key ( company ) );
     if ( it == g_susp.end () ) return 0;
     int elapsed = today - it->second.day;
-    int p = it->second.points - ( elapsed > 0 ? elapsed / 2 : 0 );
+    if ( decayScale < 0.0f ) decayScale = 0.0f;
+    int p = it->second.points - ( elapsed > 0 ? (int) ( elapsed * decayScale / 2.0f ) : 0 );
     return p < 0 ? 0 : p;
 }
 
-int RiSeAddSuspicion ( const char *company, int today )
+int RiSeAddSuspicion ( const char *company, int today, float decayScale )
 {
-    int p = RiSeSuspicion ( company, today ) + 1;
+    int p = RiSeSuspicion ( company, today, decayScale ) + 1;
     Susp s; s.points = p; s.day = today;
     g_susp [Key ( company )] = s;
     return p;

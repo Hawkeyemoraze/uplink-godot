@@ -5,6 +5,7 @@
     "software": [
         {
             "name": "Counter_Trace",
+            "manual": ["Learns who is attacking you while an intrusion or backtrace is under way.", "Run it while it happens. Version 1 shows the kind of attacker, version 2 also their name, version 3 also finds a rival agent's gateway and adds it to your links, so you can hit back."],
             "type": "security",
             "versions": [
                 {
@@ -38,6 +39,7 @@
         },
         {
             "name": "Traffic_Filter",
+            "manual": ["Cuts the cost of a flood attack on your connection while it runs.", "Keep it running when you expect hostile traffic."],
             "type": "security",
             "versions": [
                 {
@@ -62,6 +64,7 @@
         },
         {
             "name": "Gateway_Scan",
+            "manual": ["Checks your memory banks for corrupted software and files an intruder left behind, and removes what was planted.", "Run it after an intrusion, before you go back to work."],
             "type": "security",
             "versions": [
                 {

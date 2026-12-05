@@ -40,6 +40,7 @@ protected:
 	static void NextVersionClick ( Button *button );
 	static void PrevVersionClick ( Button *button );
 	static void ExitClick		 ( Button *button );
+	static void ManualClick		 ( Button *button );		// ReImagined (C6)
     static void ScrollChange     ( char *scrollname, int newValue );
 
     static int NumItemsOnScreen ();

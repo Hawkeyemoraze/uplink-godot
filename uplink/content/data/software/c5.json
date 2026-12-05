@@ -5,6 +5,7 @@
     "software": [
         {
             "name": "Dump_Analyser",
+            "manual": ["Highlights readable text in a memory dump and marks likely pointers.", "Used on puzzle hacks. Version 2 is twice as fast."],
             "type": "other",
             "after": "Decypher",
             "versions": [

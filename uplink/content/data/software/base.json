@@ -3,6 +3,7 @@
     "software": [
         {
             "name": "Decrypter",
+            "manual": ["Opens files that were encrypted by a system's Encrypter.", "Copy the encrypted file to your gateway first, then run Decrypter and click the file. A version opens files made by its own version or any lower one.", "Bigger files take longer. Higher Gateway CPU makes it faster."],
             "type": "cracker",
             "versions": [
                 {
@@ -91,6 +92,7 @@
         },
         {
             "name": "Decypher",
+            "manual": ["Breaks the cypher that protects some data screens and encrypted systems.", "Run it while connected to the system, then click the cypher. It is a cracker, so a running trace keeps counting while it works."],
             "type": "cracker",
             "versions": [
                 {
@@ -133,6 +135,7 @@
         },
         {
             "name": "Dictionary_Hacker",
+            "manual": ["Guesses a password by trying every word in a 10,000 word dictionary.", "Faster than Password Breaker, but it fails if the password is not an ordinary word. Run it on a password screen, and fall back on Password Breaker if it finds nothing."],
             "type": "cracker",
             "versions": [
                 {
@@ -151,6 +154,7 @@
         },
         {
             "name": "File_Copier",
+            "manual": ["Copies a file between a server's file store and your gateway.", "Run it, click a file, and it is copied to the other side. You need room in your memory banks. Every copy leaves a log unless you delete it."],
             "type": "fileutil",
             "versions": [
                 {
@@ -169,6 +173,7 @@
         },
         {
             "name": "File_Deleter",
+            "manual": ["Deletes files from the server you are connected to, or from your own gateway.", "Run it and click the file. Deleting a file on a server is a crime that is logged, so remove your logs afterwards."],
             "type": "fileutil",
             "versions": [
                 {
@@ -187,6 +192,7 @@
         },
         {
             "name": "Defrag",
+            "manual": ["Packs your files together at the top of your memory banks, so free space becomes one large block.", "Use it when a large program will not fit although the total free space is enough."],
             "type": "fileutil",
             "versions": [
                 {
@@ -205,6 +211,7 @@
         },
         {
             "name": "Firewall_Bypass",
+            "manual": ["Gets you past a firewall without disabling it, and without raising an alarm.", "Needs the HUD Connection Analysis upgrade. Open the security panel, click the firewall, and run the bypass. Its version must be at least the firewall's level."],
             "type": "bypasser",
             "versions": [
                 {
@@ -271,6 +278,7 @@
         },
         {
             "name": "Firewall_Disable",
+            "manual": ["Switches a firewall off for as long as you stay connected.", "The owner is alerted at once, so it is the loud way in. Its version must be at least the firewall's level."],
             "type": "security",
             "versions": [
                 {
@@ -337,6 +345,7 @@
         },
         {
             "name": "HUD_ConnectionAnalysis",
+            "manual": ["Shows the security systems of the server you are connecting to, and lets you launch bypass software at them.", "Required before any bypasser will work. Install it from the software shop like any other upgrade."],
             "type": "hudupgrade",
             "versions": [
                 {
@@ -354,6 +363,7 @@
         },
         {
             "name": "HUD_IRC-Client",
+            "manual": ["Adds a chat screen to your HUD where other hackers talk. Needs an internet connection.", "Open it from the HUD button. It is a good place to ask for help."],
             "type": "hudupgrade",
             "versions": [
                 {
@@ -372,6 +382,7 @@
         },
         {
             "name": "HUD_MapShowTrace",
+            "manual": ["Makes the world map show the progress of a trace along your route.", "Replaces the Trace Tracker, and is easier to read at a glance."],
             "type": "hudupgrade",
             "versions": [
                 {
@@ -390,6 +401,7 @@
         },
         {
             "name": "HUD_LANView",
+            "manual": ["Lets you see and connect to local area network (LAN) systems.", "Required before any LAN tool will install or run."],
             "type": "hudupgrade",
             "versions": [
                 {
@@ -408,6 +420,7 @@
         },
         {
             "name": "IP_Lookup",
+            "manual": ["Turns a raw IP address into the server's name, and adds it to your links.", "Type the address and press go. It finishes at once and leaves no log."],
             "type": "other",
             "versions": [
                 {
@@ -425,6 +438,7 @@
         },
         {
             "name": "DNS_Lookup",
+            "manual": ["Looks up a host name such as www.example.net in the DNS root servers and adds the system to your links.", "Version 1 finds public systems. Version 2 asks both root servers, so it also finds unlisted systems such as LANs."],
             "type": "other",
             "versions": [
                 {
@@ -453,6 +467,7 @@
         },
         {
             "name": "Device_Tracker",
+            "manual": ["Finds where a person's phone last connected to the network.", "Connect to Meridian Telecom Call Records first, then type a person's name. Version 1 shows the city, version 2 also shows when. Dead or jailed people show 'Device offline'."],
             "type": "other",
             "versions": [
                 {
@@ -481,6 +496,7 @@
         },
         {
             "name": "Route_Tap",
+            "manual": ["Mirrors traffic on a bounce server of your current route, and mails you what it captures.", "Type the address of a server on your route (not your gateway or the target). Each version runs more taps at once and captures more. A tap can be discovered; delete the install log on the server to avoid a fine."],
             "type": "other",
             "versions": [
                 {
@@ -520,6 +536,7 @@
         },
         {
             "name": "Social_Engineer",
+            "manual": ["Talks a company's staff into giving you a login.", "Type a company name, pick a cover story and a channel (email or phone), and press go. Each company is soft on one kind of story. A failure makes the company suspicious; after two failures it changes its access codes."],
             "type": "other",
             "versions": [
                 {
@@ -559,6 +576,7 @@
         },
         {
             "name": "IP_Probe",
+            "manual": ["Scans a server and reports the security systems it runs, their types and their status.", "Run it before you connect. It tells you what to bring."],
             "type": "other",
             "versions": [
                 {
@@ -598,6 +616,7 @@
         },
         {
             "name": "LAN_Probe",
+            "manual": ["Scans one system on a LAN and the links running from it.", "Needs LAN View. Click a system in the LAN view and run it."],
             "type": "lantool",
             "versions": [
                 {
@@ -637,6 +656,7 @@
         },
         {
             "name": "LAN_Scan",
+            "manual": ["Scans a whole LAN for systems.", "Needs LAN View. It reveals systems you can then probe."],
             "type": "lantool",
             "versions": [
                 {
@@ -676,6 +696,7 @@
         },
         {
             "name": "LAN_Spoof",
+            "manual": ["Pretends to be a system on the LAN, so the network lets you through.", "Needs LAN View. Spoof a system that the target trusts."],
             "type": "lantool",
             "versions": [
                 {
@@ -721,6 +742,7 @@
         },
         {
             "name": "LAN_Force",
+            "manual": ["Forces open any lock on a LAN system.", "Needs LAN View. The system administrator will probably notice."],
             "type": "lantool",
             "versions": [
                 {
@@ -766,6 +788,7 @@
         },
         {
             "name": "Log_Deleter",
+            "manual": ["Removes an access log from a server, so nothing records that you were there.", "Open the server's log screen, run it, and click the log. Do it before the trace finishes, and remember that every bounce server on your route also holds a log."],
             "type": "security",
             "versions": [
                 {
@@ -821,6 +844,7 @@
         },
         {
             "name": "Log_Modifier",
+            "manual": ["Edits an existing log, or writes a new one in a blank space.", "Use it to frame someone else, or to blur where you came from."],
             "type": "security",
             "versions": [
                 {
@@ -849,6 +873,7 @@
         },
         {
             "name": "Log_UnDeleter",
+            "manual": ["Brings back logs that were deleted.", "Useful for investigations: someone may have wiped a trail you need."],
             "type": "security",
             "versions": [
                 {
@@ -866,6 +891,7 @@
         },
         {
             "name": "Monitor_Bypass",
+            "manual": ["Gets you past a security monitor without triggering it.", "Needs HUD Connection Analysis. Its version must be at least the monitor's level."],
             "type": "bypasser",
             "versions": [
                 {
@@ -932,6 +958,7 @@
         },
         {
             "name": "Password_Breaker",
+            "manual": ["Finds the password on a password screen, one letter at a time.", "Run it on the password screen and wait. It always succeeds eventually; a better version and a faster CPU make it quicker. Passwords it finds are remembered for next time."],
             "type": "cracker",
             "versions": [
                 {
@@ -950,6 +977,7 @@
         },
         {
             "name": "Proxy_Bypass",
+            "manual": ["Gets you past a proxy server without shutting it down.", "Needs HUD Connection Analysis. Its version must be at least the proxy's level."],
             "type": "bypasser",
             "versions": [
                 {
@@ -1016,6 +1044,7 @@
         },
         {
             "name": "Proxy_Disable",
+            "manual": ["Shuts a proxy down while you stay connected.", "The owner is alerted at once. Its version must be at least the proxy's level."],
             "type": "security",
             "versions": [
                 {
@@ -1082,6 +1111,7 @@
         },
         {
             "name": "Trace_Tracker",
+            "manual": ["Shows whether a trace is running on your connection and roughly how long is left.", "Run it every time you connect to a system with a monitor. When the time is nearly up, disconnect, and clear your logs."],
             "type": "security",
             "versions": [
                 {
@@ -1137,6 +1167,7 @@
         },
         {
             "name": "Voice_Analyser",
+            "manual": ["Records and plays back voices, so you can pass a voice authorisation.", "Run it while connected to a voice screen, record a sample from the right person, and replay it."],
             "type": "other",
             "versions": [
                 {

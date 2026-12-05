@@ -36,8 +36,9 @@ int  RiSeMinSecurity   ( float version );                              // lowest
 int  RiSeActionForSuspicion ( int suspicion );                         // what happens when suspicion reaches this value
 int  RiSeDay           ( int day, int month, int year );               // absolute game day number
 
-int  RiSeSuspicion     ( const char *company, int today );             // after decay
-int  RiSeAddSuspicion  ( const char *company, int today );             // returns the new value
+// decayScale: the c3_suspicion_decay difficulty knob (2.0 = fades twice as fast)
+int  RiSeSuspicion     ( const char *company, int today, float decayScale = 1.0f );   // after decay
+int  RiSeAddSuspicion  ( const char *company, int today, float decayScale = 1.0f );   // returns the new value
 void RiSeClear         ();
 
 void RiSeSave ( FILE *f );
