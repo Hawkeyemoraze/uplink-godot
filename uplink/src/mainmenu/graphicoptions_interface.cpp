@@ -203,6 +203,7 @@ bool GraphicOptionsInterface::ChangeOptionValue ( char *option, int newvalue )
          strcmp ( option, "graphics_borderless" ) == 0 ||         // ReImagined: F0-2
          strcmp ( option, "graphics_uiscale" ) == 0 ||            // ReImagined: A1
          strcmp ( option, "graphics_integerscale" ) == 0 ||
+         strcmp ( option, "graphics_sharpscale" ) == 0 ||         // ReImagined: GW-5
          strcmp ( option, "graphics_dpiaware" ) == 0 ||
          strcmp ( option, "graphics_screendepth" ) == 0 ||
          strcmp ( option, "graphics_screenrefresh" ) == 0 ||

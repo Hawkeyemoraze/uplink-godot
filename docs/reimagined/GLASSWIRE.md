@@ -65,3 +65,26 @@ text, JetBrains Mono for data, Michroma for display titles; all SIL Open Font Li
 licences in `fonts/`), glass buttons with glow, and a deeper blue palette. Images not in
 the folder come from the original `graphics/`, so the theme can grow screen by screen.
 The original theme stays the default until GW-8.
+
+## GW-5 Sharp scaling
+
+| Option | Default | Meaning |
+|---|---|---|
+| `graphics_sharpscale` | `1` | Draw an enlarged interface at full resolution. `0` enlarges the original-size picture as A1 did. Needs a restart. |
+
+With A1 the game draws a logical-size picture which is then enlarged, so text and lines
+get soft or blocky. Now gucci makes the off-screen scene **k** times the logical size,
+where k is the enlargement rounded up to a whole number (at most 4), and shrinks or shows
+it 1:1 in the window. The projection is still in logical pixels, so game drawing code is
+unchanged; only pixel-based calls need help:
+
+- `glScissor` and `glLineWidth` take window pixels. The game target force-includes
+  `lib/gucci/gucci_pixel.h`, which routes them to `GciScissor` / `GciLineWidth`
+  (multiplied by k).
+- Images (`glDrawPixels`) use `glPixelZoom(k, k)`.
+- Fonts are rasterised at k times their size and drawn without zoom; `GciTextWidth`
+  still returns logical pixels, so layouts do not move.
+- Screenshots (`GciSaveScreenshot`, the smoke tests) capture the full-resolution scene.
+
+At k = 1 (no enlargement, option off, safe mode, no framebuffers) nothing changes.
+`GciGetRenderScale()` reports k.

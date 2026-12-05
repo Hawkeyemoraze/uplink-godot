@@ -188,6 +188,13 @@ endif()
 add_executable(uplink WIN32 ${UPLINK_SOURCES})
 target_include_directories(uplink PRIVATE ${SRCDIR})
 target_compile_definitions(uplink PRIVATE ${UPLINK_EDITION} $<$<BOOL:${UPLINK_CHEATS}>:CHEATMODES_ENABLED>)
+# ReImagined (GW-5): route glScissor / glLineWidth through gucci so they follow the
+# sharp-scaling render scale (see lib/gucci/gucci_pixel.h). Game sources only.
+if(MSVC)
+    target_compile_options(uplink PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:/FI${LIBDIR}/gucci/gucci_pixel.h>")
+else()
+    target_compile_options(uplink PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include ${LIBDIR}/gucci/gucci_pixel.h>")
+endif()
 target_link_libraries(uplink PRIVATE
     uplink_build_settings tosser
     soundgarden gucci eclipse vanbakel redshirt bungle mmgr
