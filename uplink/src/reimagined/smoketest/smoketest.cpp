@@ -48,6 +48,11 @@
 #include "reimagined/notes/notes.h"
 #include "reimagined/notes/notes_ids.h"
 #include "reimagined/saveslots/slotpanel.h"
+#include "reimagined/daemon/daemon_api.h"
+#include "reimagined/daemon/daemon_core.h"
+#include "reimagined/daemon/daemon_game.h"
+#include "reimagined/daemon/daemon_ids.h"
+#include "world/computer/databank.h"
 #include "interface/localinterface/localinterface.h"
 
 #include "reimagined/smoketest/smoketest.h"
@@ -448,10 +453,48 @@ void StepFeatures2 ( int )
 		RiRoutesPanelClose ();
 		RiSlotPanelOpen ( true, game->GetWorld ()->GetPlayer ()->handle, NULL );
 		CHECK ( RiSlotPanelIsOpen (), "slot panel did not open" );
-	} else {
+	} else if ( s_featStage == 2 ) {
 		CHECK ( CaptureScreen ( "feat-slots.bmp" ), "slot panel looks blank" );
 		RiSlotPanelClose ();
 		CHECK ( !RiSlotPanelIsOpen (), "slot panel did not close" );
+
+		// C3-AI Script Daemon: not installed -> no tier, no panel; installed (v3) -> orders run through the real game.
+		CHECK ( RiDaemonTier () == 0, "daemon tier is %d before Script_Daemon is installed", RiDaemonTier () );
+		DataBank *db = &( game->GetWorld ()->GetPlayer ()->gateway.databank );
+		struct { const char *title; float version; int type; } give [] = {
+			{ RI_DAEMON_SOFTWARE, 3.0f, SOFTWARETYPE_OTHER }, { "Password_Breaker", 1.0f, SOFTWARETYPE_CRACKERS },
+			{ "Trace_Tracker", 2.0f, SOFTWARETYPE_SECURITY } };
+		for ( int i = 0; i < 3; ++i ) {
+			Data *d = new Data ();
+			d->SetTitle ( (char *) give [i].title );
+			d->SetDetails ( DATATYPE_PROGRAM, 1, 0, 0, give [i].version, give [i].type );
+			CHECK ( db->PutData ( d ), "no room in memory for %s", give [i].title );
+		}
+		CHECK ( RiDaemonTier () == 3, "daemon tier is %d with Script_Daemon v3 in memory", RiDaemonTier () );
+		int before = SvbNumTasks ();
+		RiDaemonSubmit ( "run pb; cpu password breaker 60" );
+		CHECK ( SvbNumTasks () == before + 1 && SvbCountTasks ( "Password_Breaker" ) == 1, "daemon 'run pb' left %d programs running (%d before)", SvbNumTasks (), before );
+		Task *pb = SvbGetTask ( (char *) "Password_Breaker" );
+		double share = pb ? SvbGetShare ( SvbLookupPID ( pb ) ) : -1;
+		CHECK ( share > 0.59 && share < 0.61, "daemon cpu hold gave Password Breaker %.3f of the CPU, expected 0.60", share );
+		RiDaemonSubmit ( "run log" );                               // nothing matches: must do nothing
+		RiDaemonSubmit ( "hack the bank" );
+		CHECK ( SvbNumTasks () == before + 1, "an order the daemon cannot carry out started a program" );
+		RiDaemonSubmit ( "macro smoke: run trace tracker; monitor trace" );
+		RiDaemonSubmit ( "when trace 90 do disconnect" );
+		RiDaemonSubmit ( "loadout save smokeset" );
+		RiDaemonSubmit ( "help" );
+		CHECK ( RiDaemon ().Macros ().size () == 1 && RiDaemon ().Rules ().size () == 1 && RiDaemon ().Loadouts ().size () == 1,
+		        "daemon stored %d macros, %d rules, %d loadouts, expected 1 each", (int) RiDaemon ().Macros ().size (),
+		        (int) RiDaemon ().Rules ().size (), (int) RiDaemon ().Loadouts ().size () );
+		RiDaemonOpenPanel ();
+		CHECK ( game->GetInterface ()->GetLocalInterface ()->InScreen () == SCREEN_RI_DAEMON, "daemon panel did not open" );
+	} else {
+		CHECK ( CaptureScreen ( "feat-daemon.bmp" ), "daemon panel looks blank" );
+		RiDaemonSubmit ( "stop all" );
+		CHECK ( SvbCountTasks ( "Password_Breaker" ) == 0, "daemon 'stop all' left Password Breaker running" );
+		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
+		Log ( "C3-AI Script Daemon ran orders, held the CPU split and drew its panel" );
 		GciTimerFunc ( 300, StepSave, 0 );
 		return;
 	}
@@ -472,7 +515,14 @@ bool CheckFeaturesAfterLoad ()
 	RiNotePage *mp = RiNotesFind ( RiNotesMissionKey ( "Emp", "Con", "Desc" ).c_str () );
 	if ( !mp || mp->items.size () != 1 || mp->items[0].text != "mission step" ) { Log ( "mission notes page lost across save/load" ); return false; }
 	if ( !RiProfileIsHardcore () ) { Log ( "A3 hardcore flag lost across save/load" ); return false; }
-	Log ( "A4 routes/logins, A5 notes and the A3 hardcore flag survived save/load" );
+	Daemon &dm = RiDaemon ();
+	if ( dm.Macros ().size () != 1 || dm.Macros ()[0].name != "smoke" || dm.Macros ()[0].steps.size () != 2 || dm.Rules ().size () != 1 ||
+	     dm.Loadouts ().size () != 1 || dm.CpuHold ().size () != 1 || dm.CpuHold ()[0].percent != 60 || dm.LineCount () == 0 || RiDaemonTier () != 3 ) {
+		Log ( "C3-AI daemon scripts lost across save/load (%d macros, %d rules, %d loadouts, %d holds, %d lines)", (int) dm.Macros ().size (),
+		      (int) dm.Rules ().size (), (int) dm.Loadouts ().size (), (int) dm.CpuHold ().size (), dm.LineCount () );
+		return false;
+	}
+	Log ( "A4 routes/logins, A5 notes, the A3 hardcore flag and the C3-AI daemon scripts survived save/load" );
 	return true;
 }
 

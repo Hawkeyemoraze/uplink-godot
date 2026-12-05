@@ -169,6 +169,33 @@ bool RiRouteReconnectLast ()
     return true;
 }
 
+bool RiRouteReconnectLastQuiet ( std::string &err )
+{
+    if ( RiRouteLast ().empty () ) {
+        err = UT ( "reimagined.a4.no_last", "You have not connected anywhere yet." );
+        return false;
+    }
+    if ( !ApplyRoute ( RiRouteLast (), err ) ) return false;
+    RiStatAdd ( "a4.reconnects", 1 );
+    Dial ();
+    return true;
+}
+
+bool RiRouteConnectNamed ( const char *name, std::string &err )
+{
+    const RiRoute *r = RiRouteFind ( name );
+    if ( !r ) {
+        err.clear ();           // the caller words "no such route" itself
+        return false;
+    }
+    std::vector<std::string> ips = r->ips;
+    if ( !ApplyRoute ( ips, err ) ) return false;
+    RiStatAdd ( "a4.routes_connected", 1 );
+    RiRoutesPanelClose ();
+    Dial ();
+    return true;
+}
+
 // ---- HUD button ----------------------------------------------------------------
 
 static void ReconnectHudClick ( Button * ) { RiRouteReconnectLast (); }

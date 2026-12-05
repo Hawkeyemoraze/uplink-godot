@@ -1,6 +1,6 @@
 # Script Daemon (C3-AI, work order W3-4)
 
-Status: **design + implementation notes**. Code: `uplink/src/reimagined/daemon/`.
+Status: **implemented** (all three tiers, voice, save, tests). Code: `uplink/src/reimagined/daemon/`.
 Tests: `tests/reimagined/test_daemon.cpp` (`ri_c3ai_tests`). Slot `RI_SLOT_C3AI` (23).
 
 ## 1. What it is
@@ -56,7 +56,7 @@ installed software by exact name, then by unique prefix, ignoring case, spaces a
 highest you own.
 
 ```
-help [topic]                      status
+help [order]                      status            clear            abort
 run <program> [vN] [, <program> ...]
 stop <program> | stop all
 monitor trace [on|off]            (needs Trace Tracker installed)
@@ -86,11 +86,12 @@ Details that matter:
   v3+ adds seconds remaining. No tracker installed: it says it is blind and does nothing.
   `when trace <percent>` rules need v2+ of the tracker for the same reason.
 - **cpu** holds the dictated shares for as long as those programs run, re-applying them
-  when other programs start or stop. Shares above 100% in total are refused. It goes through
-  `daemon_cpu.h`, a thin adapter: before A7 it pins vanilla VanBakel priorities, once A7's
-  `SvbHoldShare` exists (detected with `__has_include("cpumodel.h")`) it uses that.
+  when a program is restarted. Shares above 100% in total are refused. It uses A7's
+  `SvbHoldShare` / `SvbClearLimits` (floor = ceiling), which is not gated by the Task Manager
+  Scheduler hardware: the daemon is the software route to a pinned split.
 - **macros** run one step per 300 ms, in order, and stop at the first step that fails. A macro
-  may call another macro (depth 4). Macros cannot define macros or rules.
+  may call another macro (depth 4). Macros cannot define macros or rules. A typed line may
+  chain orders too (`run decrypter; wait 5; stop all`). `abort` drops whatever is queued.
 - **when** rules fire once per occurrence (once per trace, once per connection). They are the
   only way the daemon ever acts unprompted, and each one is a line the player typed.
 - **loadout save** records the programs running now (name and version) and the current CPU
@@ -117,14 +118,14 @@ Limits: 12 (v2) / 24 (v3) macros of 12 steps, 6 / 12 rules, 8 loadouts of 10 pro
 
 ```
 daemon_lang.{h,cpp}     tokeniser + parser: text -> DaemonOrder          (pure, tested)
-daemon_core.{h,cpp}     state, tiers, executor, macro runner, rules,
-                        transcript, save payload                         (pure, tested)
-daemon_voice.{h,cpp}    line pools and selection                         (pure, tested)
+daemon_core.{h,cpp}     state, tiers, executor, macro queue, rules, trace
+                        call-outs, CPU hold, transcript, save payload    (pure, tested)
+daemon_voice.{h,cpp}    line pools                                       (pure, tested)
 daemon_host.h           DaemonHost: the only door to the game
-daemon_game.cpp         DaemonHost over the real game; tick; event polling; save extension
-daemon_cpu.{h,cpp}      CPU split adapter (vanilla VanBakel now, A7 API when present)
-daemon_interface.{h,cpp} chat panel (local screen) + HUD button + software-menu tool
-daemon_api.h            RiDaemonSay / RiDaemonTier for other features
+daemon_game.{h,cpp}     DaemonHost over the real game; tick; event polling; save
+                        extension; HUD button; software-menu entry
+daemon_interface.{h,cpp} chat panel (local screen)
+daemon_api.h            RiDaemonSay / RiDaemonTier / RiDaemonOpenPanel for other features
 daemon_ids.h            SCREEN_RI_DAEMON = RI_LOCALSCREEN_FIRST(RI_SLOT_C3AI)
 ```
 
@@ -132,18 +133,19 @@ daemon_ids.h            SCREEN_RI_DAEMON = RI_LOCALSCREEN_FIRST(RI_SLOT_C3AI)
 
 ```cpp
 struct DaemonHost {
-    virtual int  OwnedSoftware ( std::vector<DaemonProgram> &out ) = 0;   // name, version
-    virtual int  RunningPrograms ( std::vector<DaemonRunning> &out ) = 0; // pid, name, version, share
-    virtual bool Run ( const char *name, float version ) = 0;
+    virtual int  Tier () = 0;                                        // installed Script_Daemon version
+    virtual void OwnedSoftware   ( std::vector<DaemonProgram> &out ) = 0;   // name, version
+    virtual void RunningPrograms ( std::vector<DaemonRunning> &out ) = 0;   // pid, name, version, share
+    virtual bool Run  ( const char *name, float version, std::string &err ) = 0;
     virtual bool Stop ( int pid ) = 0;
-    virtual bool HoldCpu ( int pid, double share ) = 0;
-    virtual void ReleaseCpu () = 0;
+    virtual bool HoldCpu    ( int pid, double share ) = 0;
+    virtual void ReleaseCpu ( int pid ) = 0;
     virtual bool Connected () = 0;
     virtual bool ReconnectLast ( std::string &err ) = 0;
-    virtual bool ConnectRoute ( const char *name, std::string &err ) = 0;
+    virtual bool ConnectRoute  ( const char *name, std::string &err ) = 0;
     virtual bool Disconnect () = 0;
-    virtual DaemonTrace Trace () = 0;       // active, percent, seconds, tracker version
-    virtual bool AddNote ( const char *text ) = 0;
+    virtual DaemonTrace Trace () = 0;       // active, traced, imminent, percent, seconds, tracker version
+    virtual bool        AddNote ( const char *text ) = 0;
     virtual std::string Hint () = 0;
 };
 ```
@@ -152,14 +154,14 @@ Plumbing it uses, and the only edits outside its folder:
 
 | Need | How |
 |---|---|
-| Chat panel | `RI_REGISTER_LOCAL_SCREEN`, right-hand panel like Notes; `RI_REGISTER_HUD_BUTTON` ("Daemon", shown only while installed; caption gets a `*` when there are unread lines) |
+| Chat panel | `RI_REGISTER_LOCAL_SCREEN_FN`, right-hand panel like Notes; `RI_REGISTER_HUD_BUTTON` ("Dmn", shown only while installed; the caption gets a `*` when there are unread lines) |
 | Open from the software menu | `RI_REGISTER_TOOL ( "Script_Daemon", ... )`: a task that opens the panel and exits |
-| Per-frame tick | new `reimagined/core/tick.h` (`RI_REGISTER_TICK`), one `ReImagined:` line in `Game::Update`. B4/C1 can reuse it. |
-| Enter key in the prompt | new `reimagined/core/keyhooks.h`, one `ReImagined:` line in `app/opengl.cpp` (before the remote screen gets Return, like the existing IRC case) |
-| Named-route dial | `RiRouteConnectNamed` added to `routes_game.h` (A4, merged) |
+| Per-frame tick | new `reimagined/core/hooks.h` (`RI_REGISTER_TICK`), one `ReImagined:` line in `Game::Update`. B4/C1 can reuse it. |
+| Return key in the prompt | `RI_REGISTER_RETURN_KEY` in the same header, one `ReImagined:` line in `app/opengl.cpp` (before the remote screen gets Return, like the existing IRC case) |
+| Route dialling | `RiRouteReconnectLastQuiet` and `RiRouteConnectNamed` added to `routes_game.h` (A4): the same actions as the buttons, with the refusal returned as text |
 | Saved state | extension block `C3AI.daemon` v1: name, verbosity, monitor flag, CPU hold, macros, rules, loadouts, last 40 transcript lines, voice counters |
 | Strings | `UT()` everywhere, keys `reimagined.c3ai.*` |
-| Counters | `c3ai.orders`, `c3ai.macros_run`, `c3ai.rules_fired`, `c3ai.loadouts_loaded` |
+| Counters | `c3ai.orders` |
 
 ## 6. Look
 
@@ -168,13 +170,20 @@ prefixed with its name (`DAEMON> trace at 50%.`), player lines echoed with `>`, 
 prompt line at the bottom, `^`/`v` to scroll. No portraits, no colour beyond the palette
 the HUD already uses.
 
-## 7. Delivery
+## 7. Tests
 
-1. This document.
-2. Core + panel + all three tiers of commands + save + tests.
-3. Voice triggers and `daemon_api.h`; switch the CPU adapter to A7 once PR 13 is merged.
+- `tests/reimagined/test_daemon.cpp` (`ri_c3ai_tests`): the grammar, name matching (never guesses),
+  tier gating, macro timing and nesting, rules firing once per trace at the tracker's precision,
+  trace call-outs per tracker version, the CPU hold, loadouts, the voice pools and rate limit, and a
+  save round trip, all against a fake `DaemonHost`.
+- Smoke test mode `features`: installs Script_Daemon v3, runs orders through the real Task Manager
+  (`run pb`, a 60% CPU hold checked with `SvbGetShare`, an ambiguous order that must start nothing),
+  stores a macro, a rule and a loadout, draws the panel (`feat-daemon.png`), and requires all of it
+  back after the real save, log out and load.
 
-Open design choice for the owner: `when trace <percent> do disconnect` lets a v2 daemon
-bail out for you. It is a rule the player writes, limited by Trace Tracker precision, and
-it costs 14,000c, so it is in. If that is too generous, the `trace` events can be removed
-from rules without touching anything else.
+## 8. Later
+
+- B4/B5/C1 call `RiDaemonSay` for world events, stock crashes and gateway attacks.
+- B3/C5 can add story-specific remarks the same way.
+- Owner-approved design choice: `when trace <percent> do disconnect` lets a v2 daemon bail out for
+  you. It is a rule the player writes, it is limited by Trace Tracker precision, and it costs 14,000c.

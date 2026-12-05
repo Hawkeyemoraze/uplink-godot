@@ -7,6 +7,8 @@
 #ifndef _included_reimagined_routes_game_h
 #define _included_reimagined_routes_game_h
 
+#include <string>
+
 class Connection;
 
 // Called from Connection::Connect for the player's connection.
@@ -23,6 +25,11 @@ void RiCredsRemoveButtons ();
 
 // One click: rebuild the last route and dial it. Returns false (with a message box) if it can't.
 bool RiRouteReconnectLast ();
+
+// For the Script Daemon: the same two actions, but a refusal comes back as text
+// instead of a message box. Named routes are matched like the panel (case-insensitive).
+bool RiRouteReconnectLastQuiet ( std::string &err );
+bool RiRouteConnectNamed ( const char *name, std::string &err );
 
 // World map (large) buttons: create after the map's own buttons, remove with them.
 void RiRoutesWorldMapCreate ( int x1, int y1 );
