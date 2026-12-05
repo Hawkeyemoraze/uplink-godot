@@ -289,8 +289,56 @@ int RentCharged ( std::string &shot, std::string &error )
     bool ok = false;
     RiBounceRent ( "", &ok );
     if ( !ok || !RiBounceGetState ().anonymizer.empty () ) { error = "could not stop renting"; return -1; }
-    RiBounceGetState ().SetPatched ( s_patchedIp, true );
     RiSmokeLog ( "bounce: daily rent charged, rental stopped" );
+    return 500;
+}
+
+int DropAndReroute ( std::string &shot, std::string &error )
+{
+    Connection *c = ThePlayer ()->GetConnection ();
+    c->Disconnect (); c->Reset ();
+    Computer *target = Find ( COMPUTER_TYPE_INTERNALSERVICESMACHINE, s_offlineIp.c_str () );
+    if ( !target ) { error = "no target"; return -1; }
+    std::vector<std::string> ips;
+    RiBouncePlanResult r;
+    std::string err;
+    if ( !RiBouncePlanRoute ( target->ip, RI_BOUNCE_PLAN_TRACE, 3, ips, r, err ) || r.hops.size () < 2 ) { error = "could not plan a 3 hop route"; return -1; }
+    for ( size_t i = 1; i < ips.size (); ++i ) c->AddVLocation ( (char *) ips [i].c_str () );
+    c->Connect ();
+    game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
+
+    // latency costs bandwidth
+    double bw = RiBounceBandwidthNow ();
+    RiSmokeLog ( "bounce: live route keeps %d%% bandwidth", (int) ( bw * 100 ) );
+    if ( bw >= 1.0 || bw < RiBounceConf ().bwMinFactor ) { error = "the live route's bandwidth factor is wrong"; return -1; }
+
+    // a hop drops: reroute replaces it in place and the connection stays up
+    std::string dropped = ips [1];
+    RiBounceGetState ().offlineUntil [dropped] = RiC7MinuteNow () + 120;
+    RiBounceDropHop ( dropped.c_str () );
+    if ( RiBounceGetState ().droppedIp != dropped ) { error = "the drop was not recorded"; return -1; }
+    if ( !RiBounceReroute ( err ) ) { error = "reroute failed: " + err; return -1; }
+    if ( !ThePlayer ()->IsConnected () || c->LocationIncluded ( (char *) dropped.c_str () ) || c->GetSize () != (int) ips.size () ) { error = "reroute did not replace the hop"; return -1; }
+    if ( strcmp ( c->GetTarget (), target->ip ) != 0 ) { error = "reroute changed the target"; return -1; }
+    RiSmokeLog ( "bounce: rerouted around %s through %s", dropped.c_str (), c->vlocations.GetData ( 1 ) );
+
+    // another drop, and the countdown runs out: the connection goes
+    RiBounceDropHop ( ips [2].c_str () );
+    RiBounceGetState ().rerouteDeadline = RiBounceSecondNow () - 1;
+    shot = "bounce-reroute.bmp";
+    return 1500;
+}
+
+int DroppedOut ( std::string &shot, std::string &error )
+{
+    if ( ThePlayer ()->IsConnected () ) { error = "the connection survived an expired reroute countdown"; return -1; }
+    if ( !RiBounceGetState ().droppedIp.empty () ) { error = "the drop was not cleared"; return -1; }
+    // a login clears "patched"
+    RiBounceGetState ().SetPatched ( "1.2.3.4", true );
+    RiBounceOnLogin ( "1.2.3.4" );
+    if ( RiBounceGetState ().IsPatched ( "1.2.3.4" ) ) { error = "a login did not clear the patched mark"; return -1; }
+    RiBounceGetState ().SetPatched ( s_patchedIp, true );
+    RiSmokeLog ( "bounce: expired countdown dropped the connection" );
     return 0;
 }
 
@@ -301,7 +349,9 @@ int Stage ( int stage, std::string &shot, std::string &error )
         case 1: return Planner ( shot, error );
         case 2: return MapInfo ( shot, error );
         case 3: return OwnedAndAnonymizer ( shot, error );
-        default: return RentCharged ( shot, error );
+        case 4: return RentCharged ( shot, error );
+        case 5: return DropAndReroute ( shot, error );
+        default: return DroppedOut ( shot, error );
     }
 }
 

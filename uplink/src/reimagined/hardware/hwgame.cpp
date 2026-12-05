@@ -39,6 +39,7 @@
 #include "reimagined/data/gamedata.h"
 #include "reimagined/data/rijson.h"
 #include "reimagined/hardware/hwgame.h"
+#include "reimagined/bounce/bounce_game.h"
 #include "reimagined/hardware/hwmodel.h"
 #include "reimagined/localization/localization.h"
 
@@ -593,7 +594,12 @@ double RiHwStorageFactor ()
 int RiHwCopyTicks ( int baseticks, bool remote )
 {
     if ( !GameReady () ) return baseticks;
-    return RiHw ().CopyTicks ( baseticks, TheGateway ().GetBandwidth (), RiHwStorageFactor (), remote );
+    int ticks = RiHw ().CopyTicks ( baseticks, TheGateway ().GetBandwidth (), RiHwStorageFactor (), remote );
+    if ( remote ) {     // bounce routing: a long, slow route keeps less of the modem's bandwidth
+        double bw = RiBounceBandwidthNow ();
+        if ( bw > 0.0 && bw < 1.0 ) ticks = (int) ( ticks / bw );
+    }
+    return ticks;
 }
 
 int RiHwLocalTicks ( int baseticks, DataBank *bank )

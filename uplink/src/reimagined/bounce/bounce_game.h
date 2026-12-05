@@ -84,6 +84,21 @@ void RiBounceSkipAnonymizerOnce ( bool skip );
 bool RiBounceSkippingAnonymizer ();
 int  RiBounceInstallAnonymizerService ();          // black market screen index, -1 if none
 
+// ---- routes that change --------------------------------------------------------------------------
+
+// Hourly outage rolls and the daily patch roll (bounce_game.cpp tick); exposed for the smoke test.
+void RiBounceHourly ( bool live );
+void RiBounceDailyPatch ();
+// A bounce of the live route went down (from the outage roll, or the smoke test).
+void RiBounceDropHop ( const char *ip );
+// Replaces the dropped hop with the best usable substitute. Returns false with 'err' if none.
+bool RiBounceReroute ( std::string &err );
+long long RiBounceSecondNow ();
+// Bandwidth factor of the live connection (1 when not connected).
+double RiBounceBandwidthNow ();
+// A login there worked again: the server stops counting as patched.
+void RiBounceOnLogin ( const char *ip );
+
 // ---- world map (bounce_panel.cpp) ---------------------------------------------------------
 
 void RiBounceWorldMapCreate ( int x1, int y1, int w, int h );     // after the large map's own buttons
