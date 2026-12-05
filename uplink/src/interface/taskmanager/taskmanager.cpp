@@ -53,6 +53,7 @@
 #include "reimagined/defense/defense_game.h"		// ReImagined (C1): corrupted software
 #include "reimagined/hardware/hwgame.h"		// ReImagined (HW): modern hardware
 #include "app/opengl_interface.h"
+#include "reimagined/ui/themedraw.h"     // ReImagined (GW-7)
 
 #include "mmgr.h"
 
@@ -125,6 +126,7 @@ TaskManager::TaskManager ()
 
 	// ReImagined (A7)
 	SvbSetLimitDeniedCallback ( LimitControlsDenied );
+	RiInstallCpuBarTheme ();                                // ReImagined (GW-7): glass CPU bar
 	SvbSetLimitLabels ( UT ( "reimagined.a7.pin_tip", "Pin this task's CPU: auto, minimum (m), maximum (M) or hold (=)" ),
 						UT ( "reimagined.a7.pin_locked_tip", "Needs a Task Manager Scheduler upgrade" ),
 						UT ( "reimagined.a7.starved_tip", "Starved of CPU: raise its minimum, lower other tasks' or close something" ) );

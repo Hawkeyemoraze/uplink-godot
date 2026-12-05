@@ -28,6 +28,23 @@ void Svb_initialise_interface ()
 
 }
 
+// ReImagined (GW-7): theme drawing hooks, see SvbSetDrawHooks
+static SvbRectDrawHook svb_hook_button = NULL;
+static SvbRectDrawHook svb_hook_track = NULL;
+static SvbRectDrawHook svb_hook_bar = NULL;
+
+void SvbSetDrawHooks ( SvbRectDrawHook button, SvbRectDrawHook track, SvbRectDrawHook bar )
+{
+	svb_hook_button = button;
+	svb_hook_track = track;
+	svb_hook_bar = bar;
+}
+
+static void Svb_track_draw ( Button *button, bool highlighted, bool clicked )
+{
+	if ( svb_hook_track ) svb_hook_track ( button->x, button->y, button->width, button->height, false, false );
+}
+
 void Svb_button_draw ( Button *button, bool highlighted, bool clicked )
 {
 
@@ -36,6 +53,8 @@ void Svb_button_draw ( Button *button, bool highlighted, bool clicked )
 	int xpos = button->x + 2;
 	int ypos = (button->y + button->height / 2) + 1;
 		
+	if ( !( svb_hook_button && svb_hook_button ( button->x, button->y, button->width, button->height, highlighted, clicked ) ) ) {   // ReImagined (GW-7)
+
 	glBegin ( GL_QUADS );
 
 		if ( clicked ) glColor4f ( 0.5f, 0.5f, 1.0f, 0.6f );
@@ -59,6 +78,8 @@ void Svb_button_draw ( Button *button, bool highlighted, bool clicked )
 		glVertex3i ( button->x, button->y + button->height, 0 );
 
 	glEnd ();
+
+	}
 
 	glColor4f ( 1.0f, 1.0f, 1.0f, 0.8f );
     GciDrawText ( xpos, ypos, button->caption, HELVETICA_10 );
@@ -103,6 +124,7 @@ void Svb_column_draw ( Button *button, bool highlighted, bool clicked )
 	// ReImagined (A7): a CPU-starved task is drawn red (pulsing a little)
 
 	float r = 0.0f, g = 2.0f - scale, b = scale;
+	bool starved = false;                                   // ReImagined (GW-7)
 
 	int taskindex = -1;
 	char unused [32];
@@ -111,9 +133,12 @@ void Svb_column_draw ( Button *button, bool highlighted, bool clicked )
 		if ( tw && tw->starved ) {
 			float pulse = 0.75f + 0.25f * (float) ( ( (int) EclGetAccurateTime () / 250 ) % 2 );
 			r = pulse; g = 0.0f; b = 0.0f;
+			starved = true;                                 // ReImagined (GW-7)
 			if ( highlighted ) { r = 1.0f; g = 0.2f; b = 0.2f; }
 		}
 	}
+
+	if ( starved || !( svb_hook_bar && svb_hook_bar ( button->x, button->y, button->width, button->height, highlighted, clicked ) ) ) {   // ReImagined (GW-7)
 
 	glBegin ( GL_QUADS );
 
@@ -130,6 +155,8 @@ void Svb_column_draw ( Button *button, bool highlighted, bool clicked )
 		glVertex3i ( button->x, button->y + button->height, 0 );
 
 	glEnd ();
+
+	}
 
 	glColor4f ( 1.0f, 1.0f, 1.0f, 1.0f );
     GciDrawText ( xpos, ypos, button->caption, HELVETICA_10 );
@@ -314,7 +341,7 @@ void SvbCreateColumn ( int baseX, int baseY, TaskWrapper *tw, int taskindex )
 		char name [32];
 		sprintf ( name, "svb_priority_mask %d", taskindex );
 		EclRegisterButton ( baseX, baseY + 8 + taskindex*15, 100, 10, "", name );
-		EclRegisterButtonCallbacks ( name, NULL, NULL, NULL, NULL );
+		EclRegisterButtonCallbacks ( name, svb_hook_track ? Svb_track_draw : NULL, NULL, NULL, NULL );   // ReImagined (GW-7): themed track
 		
 		// Create the bar
 

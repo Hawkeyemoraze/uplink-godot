@@ -15,6 +15,9 @@ RiRGB RiMix ( RiRGB a, RiRGB b, float t );
 // Filled rectangle, top colour fading to bottom colour.
 void RiDrawVGradient ( int x, int y, int w, int h, RiRGB top, float topAlpha, RiRGB bottom, float bottomAlpha );
 
+// ReImagined (GW-7): filled rectangle, left colour fading to right colour.
+void RiDrawHGradient ( int x, int y, int w, int h, RiRGB left, float leftAlpha, RiRGB right, float rightAlpha );
+
 // 1 px outline inside the rectangle, drawn as quads (no glLineWidth).
 void RiDrawOutline ( int x, int y, int w, int h, RiRGB colour, float alpha );
 
@@ -33,5 +36,18 @@ void RiDrawGlassButton ( int x, int y, int w, int h, bool highlighted, bool clic
 // theme's PanelBackground colours, with the GlassBorder edge and a soft glow.
 // The glow is outside the rectangle, so draw before setting a scissor box.
 void RiDrawGlassPanel ( int x, int y, int w, int h, bool glow );
+
+// ReImagined (GW-7): task manager rows (Log Deleter, Decrypter, ...). The track
+// is the full row behind the bar, the bar is the progress fill. Both draw only
+// when the theme has glass buttons and return false otherwise, so callers keep
+// their original drawing:  if ( RiGlassTaskTrack ( ... ) ) return;
+// Colours: TaskTrack, TaskBarLeft, TaskBarRight (with fallbacks from the mockup).
+bool RiGlassTaskTrack ( int x, int y, int w, int h, bool highlighted, bool clicked );
+bool RiGlassTaskBar ( int x, int y, int w, int h, bool highlighted );
+
+// ReImagined (GW-7): hands the glass drawing above to the CPU bar (vanbakel)
+// through SvbSetDrawHooks. Safe to call more than once; the hooks keep the
+// original look whenever the theme has no glass buttons.
+void RiInstallCpuBarTheme ();
 
 #endif

@@ -35,6 +35,11 @@ ButtonClickedB              0.55    0.68    1.0
 GlassBorder                 0.49    0.59    1.0
 GlassGlow                   0.35    0.50    1.0
 
+; Task manager rows: track behind, bar fades left to right
+TaskTrack                   0.0     0.016   0.12
+TaskBarLeft                 0.165   0.282   0.878
+TaskBarRight                0.616   0.698   1.0
+
 PanelBackgroundA            0.02    0.05    0.10
 PanelBackgroundB            0.04    0.08    0.42
 PanelBorder                 0.49    0.59    1.0

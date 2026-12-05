@@ -12,6 +12,7 @@
 
 #include "reimagined/ui/themedraw.h"
 #include "reimagined/ui/themestyle.h"
+#include "vanbakel.h"
 
 #include "mmgr.h"
 
@@ -75,6 +76,19 @@ void RiDrawVGradient ( int x, int y, int w, int h, RiRGB top, float topAlpha, Ri
                                                               glVertex2i ( x + w, y );
         glColor4f ( bottom.r, bottom.g, bottom.b, bottomAlpha ); glVertex2i ( x + w, y + h );
                                                               glVertex2i ( x, y + h );
+    glEnd ();
+    EndBlend ();
+}
+
+void RiDrawHGradient ( int x, int y, int w, int h, RiRGB left, float leftAlpha, RiRGB right, float rightAlpha )
+{
+    if ( w <= 0 || h <= 0 ) return;
+    BeginBlend ();
+    glBegin ( GL_QUADS );
+        glColor4f ( left.r, left.g, left.b, leftAlpha );      glVertex2i ( x, y );
+        glColor4f ( right.r, right.g, right.b, rightAlpha );  glVertex2i ( x + w, y );
+                                                              glVertex2i ( x + w, y + h );
+        glColor4f ( left.r, left.g, left.b, leftAlpha );      glVertex2i ( x, y + h );
     glEnd ();
     EndBlend ();
 }
@@ -152,4 +166,56 @@ void RiDrawGlassPanel ( int x, int y, int w, int h, bool glow )
     RiDrawVGradient ( x, y, w, h, b, top, a, bottom );
     RiDrawVGradient ( x + 1, y + 1, w - 2, 1, kWhite, 0.10f, kWhite, 0.10f );
     RiDrawOutline ( x, y, w, h, edge, 0.55f );
+}
+
+bool RiGlassTaskTrack ( int x, int y, int w, int h, bool highlighted, bool clicked )
+{
+    if ( !RiThemeGlassButtons () ) return false;
+    RiRGB track = RiThemeColour ( "TaskTrack", RiRGB { 0.0f, 0.016f, 0.12f } );
+    RiRGB edge = RiThemeColour ( "GlassBorder", RiRGB { 0.49f, 0.59f, 1.0f } );
+    RiDrawVGradient ( x, y, w, h, track, 0.80f, track, 0.80f );
+    RiDrawOutline ( x, y, w, h, edge, clicked ? 0.95f : ( highlighted ? 0.70f : 0.25f ) );
+    return true;
+}
+
+bool RiGlassTaskBar ( int x, int y, int w, int h, bool highlighted )
+{
+    if ( !RiThemeGlassButtons () ) return false;
+    RiRGB left = RiThemeColour ( "TaskBarLeft", RiRGB { 0.165f, 0.282f, 0.878f } );
+    RiRGB right = RiThemeColour ( "TaskBarRight", RiRGB { 0.616f, 0.698f, 1.0f } );
+    if ( highlighted ) {
+        left = RiMix ( left, kWhite, 0.15f );
+        right = RiMix ( right, kWhite, 0.15f );
+    }
+    // Inset by a pixel so the track's edge stays visible around the fill.
+    RiDrawHGradient ( x + 1, y + 1, w - 2, h - 2, left, 0.95f, right, 0.95f );
+    RiDrawVGradient ( x + 1, y + 1, w - 2, 1, kWhite, 0.25f, kWhite, 0.25f );
+    return true;
+}
+
+namespace {
+
+bool CpuBarButton ( int x, int y, int w, int h, bool highlighted, bool clicked )
+{
+    if ( !RiThemeGlassButtons () ) return false;
+    RiDrawGlassButton ( x, y, w, h, highlighted, clicked );
+    return true;
+}
+
+bool CpuBarTrack ( int x, int y, int w, int h, bool highlighted, bool clicked )
+{
+    return RiGlassTaskTrack ( x, y, w, h, highlighted, clicked );
+}
+
+bool CpuBarFill ( int x, int y, int w, int h, bool highlighted, bool clicked )
+{
+    if ( w <= 0 ) return RiThemeGlassButtons ();
+    return RiGlassTaskBar ( x, y, w, h, highlighted );
+}
+
+}
+
+void RiInstallCpuBarTheme ()
+{
+    SvbSetDrawHooks ( CpuBarButton, CpuBarTrack, CpuBarFill );
 }
