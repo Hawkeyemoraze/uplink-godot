@@ -6,15 +6,16 @@
   mirrors the market: who is hiring, what they want and what they pay
   depend on each company's valuation, recent news and lifestyle.
 
-  Vanilla hook (MissionGenerator::GenerateMission):
+  Random BBS contracts come from the mission registry (D2-c). contracts.cpp
+  registers a weight hook, a payment hook and a "posted" observer with
+  reimagined/missions/missionhooks.h, so no mission code is edited:
+  candidate employers compete by hiring weight x need for that mission
+  type, and the payment is scaled by the employer's situation.
 
-      int type = ...; Company *employer = WorldGenerator::GetRandomCompany ();
-      RiContractShapeOffer ( &type, &employer );
-      Mission *m = GenerateMission ( type, employer );
-      RiContractOfferPosted ( m );
-
-  A data-driven mission registry (D2-c) can use the finer-grained calls
-  below for its own mission types.
+  RiContractShapeOffer / RiContractOfferPosted do the same for code that
+  builds a contract directly with MissionGenerator::Generate_* (the
+  market-event jobs below, the vanilla fallback when no mission data is
+  installed).
 
   */
 

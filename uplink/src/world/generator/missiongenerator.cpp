@@ -43,7 +43,8 @@
 
 #include "world/scheduler/notificationevent.h"
 
-#include "reimagined/market/contracts.h"							// ReImagined: market-shaped offers
+#include "reimagined/missions/missionregistry.h"		// ReImagined (D2-c): mission kinds from data
+#include "reimagined/missions/missiontwists.h"		// ReImagined (B6): timed / multi-stage contracts
 
 #include "mmgr.h"
 
@@ -97,6 +98,8 @@ void MissionGenerator::Initialise()
 
     }
 
+	RiMissionDataLoad ();							// ReImagined (D2-c): data/missions/*.json (once)
+
 }
 
 void MissionGenerator::Shutdown ()
@@ -118,15 +121,13 @@ Mission *MissionGenerator::GenerateMission ()
     UplinkAssert ( playerRating >= 0 );
     UplinkAssert ( playerRating < NUM_UPLINKRATINGS );
 
-	// ReImagined (B5): the living market decides who is hiring, for what and for how much.
-	// See reimagined/market/contracts.h.
-	int type = prob_missiontype [playerRating]->GetValue ();
-	Company *employer = WorldGenerator::GetRandomCompany ();
-	RiContractShapeOffer ( &type, &employer );
+	// ReImagined (D2-c): contract mix, twists and chains come from data/missions/*.json.
+	// The vanilla tables below are only used if no mission data is installed.
+	bool handled = false;
+	Mission *rimission = RiMissionGenerateRandom ( handled );
+	if ( handled ) return rimission;
 
-	Mission *mission = GenerateMission ( type, employer );
-	RiContractOfferPosted ( mission );
-	return mission;
+	return GenerateMission ( prob_missiontype [playerRating]->GetValue () );
 
 }
 
@@ -2851,7 +2852,13 @@ bool MissionGenerator::IsMissionComplete ( Mission *mission, Person *person, Mes
         case MISSION_SPECIAL:               return IsMissionComplete_Special        ( mission, person, message );       break;
 
 		default:
-			UplinkAbort ( "Unknown Mission Type" );
+		{
+			// ReImagined (D2-c): mission TYPEs registered by features (B8 DNS, ...)
+			const RiMissionKind *rikind = RiFindMissionKindByType ( mission->TYPE );
+			if ( rikind && rikind->complete ) return rikind->complete ( mission, person, message );
+			printf ( "MissionGenerator::IsMissionComplete, unknown mission type %d\n", mission->TYPE );
+			return false;
+		}
 
 	}
 
@@ -4013,7 +4020,12 @@ void MissionGenerator::MissionCompleted ( Mission *mission, Person *person, Mess
 	else if ( mission->paymentmethod == MISSIONPAYMENT_AFTERCOMPLETION )	game->GetWorld ()->GetPlayer ()->ChangeBalance ( mission->payment, "Anonymous benefactor" );
 
 	game->GetWorld ()->GetPlayer ()->rating.ChangeUplinkScore ( mission->difficulty );
-	game->GetWorld ()->GetPlayer ()->rating.ChangeNeuromancerScore ( NEUROMANCERCHANGE [mission->TYPE] );
+	// ReImagined (D2-c): feature mission TYPEs carry their own Neuromancer change
+	const RiMissionKind *rikind = RiFindMissionKindByType ( mission->TYPE );
+	if ( rikind )
+		game->GetWorld ()->GetPlayer ()->rating.ChangeNeuromancerScore ( rikind->neuromancer );
+	else if ( mission->TYPE >= 0 && mission->TYPE <= MISSION_REMOVEUSER )		// table ends at REMOVEUSER
+		game->GetWorld ()->GetPlayer ()->rating.ChangeNeuromancerScore ( NEUROMANCERCHANGE [mission->TYPE] );
 
 	ConsequenceGenerator::MissionCompleted ( mission, game->GetWorld ()->GetPlayer () );
 
@@ -4035,6 +4047,8 @@ void MissionGenerator::MissionCompleted ( Mission *mission, Person *person, Mess
     }
 
     SgPlaySound ( RsArchiveFileOpen ("sounds/success.wav"), "sounds/success.wav", false );
+
+	RiMissionsOnCompleted ( mission, person );			// ReImagined (B6): chains, events
 
 }
 
@@ -4065,6 +4079,8 @@ void MissionGenerator::MissionFailed ( Mission *mission, Person *person, char *r
 
 	// Knock off some points from the person's score
 	game->GetWorld ()->GetPlayer ()->rating.ChangeUplinkScore ( mission->difficulty * -2 );
+
+	RiMissionsOnFailed ( mission, person );				// ReImagined (B6): events
 
     if ( mission->TYPE == MISSION_PAYFINE ) {
 

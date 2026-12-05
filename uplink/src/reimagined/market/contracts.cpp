@@ -23,6 +23,7 @@
 #include "reimagined/localization/localization.h"
 #include "reimagined/market/market.h"
 #include "reimagined/market/contracts.h"
+#include "reimagined/missions/missionhooks.h"
 
 
 static bool CanEmploy ( Company *company )
@@ -247,3 +248,43 @@ void RiContractsOnScandal ( const char *company )
     Company *employer = Employer ( company );
     if ( employer ) RiContractOfferPosted ( MissionGenerator::Generate_ChangeData ( employer ) );
 }
+
+
+// === Hooks into the mission registry (reimagined/missions/missionhooks.h) ===
+//
+// Random BBS contracts are drawn by the registry: several candidate employers
+// compete, weighted by these hooks, so the board mirrors the market.
+
+static std::string g_lastEmployer;
+static int         g_lastReason = RI_PAY_NORMAL;
+
+static double MarketWeight ( const RiMissionOffer &offer, void * )
+{
+    RiMarket &market = RiMarketGet ();
+    const RiMktCompany *c = offer.employer ? market.Find ( offer.employer->name ) : NULL;
+    if ( !c ) return 1.0;                                   // not listed: the market has no opinion
+    return market.HiringWeight ( c ) * market.NeedWeight ( c, offer.TYPE );
+}
+
+static double MarketPay ( const RiMissionOffer &offer, Mission *, void * )
+{
+    RiMarket &market = RiMarketGet ();
+    const RiMktCompany *c = offer.employer ? market.Find ( offer.employer->name ) : NULL;
+    if ( !c ) return 1.0;
+    RiPayOffer pay = market.PriceOffer ( c, offer.TYPE );
+    g_lastEmployer = c->name;
+    g_lastReason = pay.reason;
+    return pay.multiplier;
+}
+
+static void MarketPosted ( const RiMissionEventInfo &info, void * )
+{
+    if ( info.event != RI_MISSION_POSTED || !info.mission || !info.employer ) return;
+    if ( g_lastEmployer != info.employer ) return;
+    const char *reason = ReasonText ( g_lastReason );
+    if ( reason ) info.mission->SetWhySoMuchMoney ( (char *) reason );
+    g_lastEmployer.clear ();
+}
+
+static RiMissionHookRegistrar     s_marketOffers ( "B5.market", MarketWeight, MarketPay, NULL );
+static RiMissionObserverRegistrar s_marketPosted ( "B5.posted", MarketPosted, NULL );

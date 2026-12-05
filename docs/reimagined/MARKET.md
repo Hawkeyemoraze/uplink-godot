@@ -138,7 +138,9 @@ show as such on the Stock Market, their open contracts are withdrawn, shareholde
 ## 4. Contracts follow the market
 
 `reimagined/market/contracts.h` is the one place mission code asks the market questions.
-`MissionGenerator::GenerateMission()` gets a three-line hook; everything else lives here.
+Random BBS contracts come from the mission registry (D2-c); the market registers a weight hook, a
+payment hook and a "posted" observer with `reimagined/missions/missionhooks.h`, so the mission code is
+not edited at all.
 
 1. **Who is hiring.** The employer is drawn with weight
    `activity(lifestyle) x cash health x size x standing with the player`.
@@ -157,8 +159,8 @@ show as such on the Stock Market, their open contracts are withdrawn, shareholde
 5. **Feedback.** Completing a contract feeds §3 (the victim falls, the employer rises),
    which changes lifestyles, which changes the next contracts.
 
-D2-c (mission registry, W3-1) can call the same three functions for data-defined
-mission types: `RiContractPickEmployer`, `RiContractShapeType`, `RiContractPriceOffer`.
+Data-defined mission types get the same treatment: their `MISSION_*` number picks the need column
+(unknown numbers count as a normal need of 1).
 
 ## 5. Random events, encounters and mysteries (B4)
 
@@ -224,7 +226,6 @@ Small, marked `ReImagined:` edits only: `world/company/company.cpp` (live price 
 history), `world/scheduler/notificationevent.cpp` (registry dispatch),
 `world/scheduler/eventscheduler.cpp` (re-arm recurring events),
 `world/generator/consequencegenerator.cpp` and `newsgenerator.cpp` (event hooks),
-`world/generator/missiongenerator.cpp` (three-line offer hook, agreed with W3-1),
 `interface/remoteinterface/shareslistscreen_interface.cpp` (suspended/delisted label).
 
 ## 10. Delivery

@@ -411,6 +411,68 @@ The base game's own new servers are data too, one file per feature in
 | `medical.json` | The **Central Medical Database** (content cut from the original game; its generator was never called), rebuilt as data at its original IP 432.543.12.544. User ID login (difficulty 120), proxy and monitor 1, 25 s trace with a fine. A medical record for every person: date of birth, blood type, allergies, history, prescriptions, physician. New agents start with a link to it. |
 
 
+## Missions (D2-c)
+
+`data/missions/*.json` decides which contracts appear on the Uplink BBS. Base file:
+`uplink/content/data/missions/base.json` (it holds the vanilla `PROB_MISSION_*` tables).
+A file has up to three lists, each merged by `id` with the usual rules (patch fields,
+`"remove": true`). Per-rating tables are 17 numbers, Uplink rating 0 first; a single
+number or a shorter list repeats its last value.
+
+```json
+{
+    "format": 1,
+    "missions": [
+        { "id": "stealfile", "kind": "stealfile", "weight": [ 30, 40, 30, 15, 5 ], "payment_scale": 1.0 },
+        { "id": "investigation", "kind": "trace_investigation", "weight": [ 0, 0, 0, 0, 5, 8, 10 ],
+          "params": { "hops": [ 3, 6 ], "wipe": 0.25, "hours": [ 24, 72 ] } }
+    ],
+    "twists": [
+        { "id": "timed", "kind": "timed", "chance": [ 0, 0, 8, 10, 12 ],
+          "applies_to": [ "stealfile", "destroyfile" ], "hours": [ 12, 48 ], "payment_scale": 1.4 }
+    ],
+    "chains": [
+        { "id": "takedown", "target": "internal", "stages": [ "steal_single", "destroy_all" ],
+          "weight": [ 0, 0, 0, 5 ], "bonus": 0.25, "hours_per_stage": 0 }
+    ]
+}
+```
+
+| List | Field | Meaning |
+|---|---|---|
+| `missions` | `kind` | Generator in code (table below). Required for a new entry. |
+| | `weight` | Relative chance per rating. All entries and chains compete together. |
+| | `payment_scale` | Multiplies the generated payment (0 to 100). |
+| | `params` | Kind settings, merged member by member. `"hours": [min, max]` gives any entry a time limit from acceptance. |
+| | `enabled` | `false` keeps the row but never posts it. |
+| `twists` | `kind` | `"timed"` (the only twist so far). |
+| | `chance` | Percent per rating that a matching contract gets the twist (at most one twist per contract). |
+| | `applies_to` | Mission ids; leave out for every entry. |
+| | `hours`, `payment_scale` | Time allowed after acceptance (1 to 720), pay multiplier. |
+| `chains` | `stages` | 2 to 5 kinds, all against one target. Every kind must accept a shared target (column "target" below). |
+| | `target` | `internal`, `mainframe`, `bank` or `any`. |
+| | `bonus` | Paid after the last stage, as a fraction of (first stage pay x stages). |
+| | `hours_per_stage` | Time limit for each stage, 0 = none. |
+
+Kinds in this build:
+
+| Kind | Contract | Shared target |
+|---|---|---|
+| `stealfile`, `destroyfile`, `finddata`, `changedata` | vanilla mixes (single file or all files, record type chosen at random) | no |
+| `change_academic`, `change_social`, `change_criminal` | one record type | no |
+| `steal_single`, `destroy_single` | one file | internal |
+| `steal_all`, `destroy_all` | all files | internal, mainframe, LAN |
+| `find_financial` | find a bank record | bank |
+| `changeaccount`, `frameuser`, `removeuser` | vanilla | no |
+| `removecomputer` | destroy a mainframe | mainframe |
+| `traceuser` | vanilla (never generated at random) | no |
+| `trace_investigation` | B6: trace an intruder across several systems (`hops`, `wipe` params) | no |
+
+A row with an unknown kind is reported (`DATA :` in `debug.log`) and never posted. Twists,
+chains and the investigation kind only appear in profiles created with B6 or later; older
+profiles keep the vanilla contract mix (data weights still apply). Code-side guide for new
+kinds and the market hooks: `docs/reimagined/MISSIONS.md`.
+
 ## Saves
 
 * The **software shop** is rebuilt from the data every time a save loads, so
