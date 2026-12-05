@@ -33,7 +33,8 @@ class RiJson;
 #define RI_STRIKE_FLOOD         2       // bandwidth halved for hours
 #define RI_STRIKE_FRAME         3       // plants a criminal record
 #define RI_STRIKE_BOUNTY        4       // a company puts a price on the player's handle
-#define RI_STRIKE_COUNT         5
+#define RI_STRIKE_RAID          5       // feds at the door: the vanilla gateway seizure
+#define RI_STRIKE_COUNT         6
 
 // Attacker classes, index into RiDefConfig::weights.
 #define RI_ATTACKER_AGENT       0
@@ -46,6 +47,8 @@ class RiJson;
 #define RI_SIGN_MAIL            2       // mail from an informant
 #define RI_SIGN_INBOUND         4       // inbound trace alert on the HUD
 #define RI_SIGN_NOTICE          8       // public notice (bounty posted)
+#define RI_SIGN_PROXIMITY       16      // someone near the gateway (Motion Sensor), raids only
+#define RI_SIGN_LAST            RI_SIGN_PROXIMITY
 
 // Threat levels shown instead of numbers.
 #define RI_THREATLEVEL_QUIET    0
@@ -62,6 +65,8 @@ struct RiDefConfig
     std::vector< std::pair<double, double> > heatCurve;    // ( heat, multiplier ), ascending
     int     weights [RI_ATTACKER_COUNT][RI_STRIKE_COUNT];
     int     fedsMinHeat;            // feds do not act below this
+    int     raidMinHeat;            // feds do not raid below this
+    int     raidWarnMinutes;        // a raid's warning is at least this long
     double  repairFraction;         // of the software's shop price
     int     repairMinutes;
     int     intrusionMinutes;       // an unopposed intrusion takes this long
@@ -111,6 +116,10 @@ int    RiDefPickStrike ( const RiDefConfig &cfg, int attackerClass, const RiDefG
 
 // Recon length in game minutes. roll01 in [0,1). warningKnob = RiDiff ( "c1_warning" ).
 int    RiDefWarningMinutes ( const RiDefConfig &cfg, double roll01, double warningKnob, bool intrusionMonitor );
+// A raid gets the longer of that and the raid minimum (scaled by the same knob).
+int    RiDefRaidWarningMinutes ( const RiDefConfig &cfg, int warningMinutes, double warningKnob );
+// At strike time: the raid goes ahead only if the feds are still this angry.
+bool   RiDefRaidGoesAhead ( const RiDefConfig &cfg, int fedsHeat );
 
 int    RiDefSignCount ( int signmask );
 // The next sign to show for this strike kind given those already shown; 0 when none is left.

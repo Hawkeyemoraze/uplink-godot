@@ -88,8 +88,8 @@ static void TestPacing ()
     CHECK ( Near ( RiDefHeatCurve ( cfg, 0 ), 0.0 ) && Near ( RiDefHeatCurve ( cfg, 14 ), 0.0 ) && Near ( RiDefHeatCurve ( cfg, 15 ), 0.0 ) );
     CHECK ( Near ( RiDefHeatCurve ( cfg, 37.5 ), 0.5 ) && Near ( RiDefHeatCurve ( cfg, 60 ), 1.0 ) );
     CHECK ( Near ( RiDefHeatCurve ( cfg, 80 ), 1.25 ) && Near ( RiDefHeatCurve ( cfg, 100 ), 1.5 ) && Near ( RiDefHeatCurve ( cfg, 400 ), 1.5 ) );
-    CHECK ( Near ( RiDefThreatChance ( cfg, 60, 1.0 ), 0.05 ) && Near ( RiDefThreatChance ( cfg, 10, 1.0 ), 0.0 ) );
-    CHECK ( Near ( RiDefThreatChance ( cfg, 60, 2.0 ), 0.10 ) && Near ( RiDefThreatChance ( cfg, 100, 100.0 ), 1.0 ) );
+    CHECK ( Near ( RiDefThreatChance ( cfg, 60, 1.0 ), 0.15 ) && Near ( RiDefThreatChance ( cfg, 10, 1.0 ), 0.0 ) );
+    CHECK ( Near ( RiDefThreatChance ( cfg, 60, 2.0 ), 0.30 ) && Near ( RiDefThreatChance ( cfg, 100, 100.0 ), 1.0 ) );
 
     RiDefPacing p;
     p.nowMinute = 100LL * 24 * 60;
@@ -154,6 +154,23 @@ static void TestAttackers ()
     g.attackerHeat = cfg.fedsMinHeat;
     CHECK ( RiDefPickStrike ( cfg, RI_ATTACKER_FEDS, g, 0 ) == RI_STRIKE_BACKTRACE );
     CHECK ( RiDefPickStrike ( cfg, 7, g, 0 ) == RI_STRIKE_NONE );
+
+    // raids: feds only, and only from raid_min_heat
+    g.attackerHeat = cfg.raidMinHeat - 1;
+    for ( int roll = 0; roll < 20; ++roll ) CHECK ( RiDefPickStrike ( cfg, RI_ATTACKER_FEDS, g, roll ) == RI_STRIKE_BACKTRACE );
+    g.attackerHeat = cfg.raidMinHeat;
+    int raids = 0;
+    for ( int roll = 0; roll < 20; ++roll ) if ( RiDefPickStrike ( cfg, RI_ATTACKER_FEDS, g, roll ) == RI_STRIKE_RAID ) ++raids;
+    CHECK ( raids == 10 );
+    g.attackerHeat = 100;
+    for ( int roll = 0; roll < 50; ++roll ) {
+        CHECK ( RiDefPickStrike ( cfg, RI_ATTACKER_AGENT, g, roll ) != RI_STRIKE_RAID );
+        CHECK ( RiDefPickStrike ( cfg, RI_ATTACKER_CORP, g, roll ) != RI_STRIKE_RAID );
+    }
+    CHECK ( RiDefRaidGoesAhead ( cfg, 90 ) && !RiDefRaidGoesAhead ( cfg, 89 ) );
+    CHECK ( RiDefRaidWarningMinutes ( cfg, 40, 1.0 ) == 180 && RiDefRaidWarningMinutes ( cfg, 400, 1.0 ) == 400 && RiDefRaidWarningMinutes ( cfg, 40, 2.0 ) == 360 );
+    CHECK ( RiDefNextSign ( RI_STRIKE_RAID, 0 ) == RI_SIGN_MAIL && RiDefNextSign ( RI_STRIKE_RAID, RI_SIGN_MAIL ) == RI_SIGN_PROXIMITY );
+    CHECK ( RiDefSignCount ( RI_SIGN_MAIL | RI_SIGN_PROXIMITY ) == 2 );
 }
 
 static void TestWarning ()
@@ -302,7 +319,7 @@ static void TestState ()
     CHECK ( st.FindDamage ( RI_DAMAGE_LOST, "secret_plans" ) == 1 && st.FindDamage ( RI_DAMAGE_LOST, "Password_Breaker" ) == -1 );
     st.backupMinute = 5; st.agentStart = 6; st.lastThreatEnd = 7; st.lastNow = 8; st.floodUntil = 9; st.inboundUntil = 10;
     st.gatewayKnown = true; st.framePlantedAt = 11; st.frameBy = "agent:Rook"; st.bountyUntil = 12; st.bountyBy = "corp:Acme";
-    st.plantedFile = true; st.threatsSeen = 4;
+    st.plantedFile = true; st.threatsSeen = 4; st.bountyHunted = true;
 
     // mid-strike save / load round trip
     const char *file = "ri_defense_test.tmp";
@@ -327,7 +344,23 @@ static void TestState ()
     CHECK ( in.backup.size () == 1 && in.backup [0].title == "secret_plans" );
     CHECK ( in.backupMinute == 5 && in.agentStart == 6 && in.lastThreatEnd == 7 && in.lastNow == 8 && in.floodUntil == 9 && in.inboundUntil == 10 );
     CHECK ( in.gatewayKnown && in.framePlantedAt == 11 && in.frameBy == "agent:Rook" && in.bountyUntil == 12 && in.bountyBy == "corp:Acme" );
-    CHECK ( in.plantedFile && in.threatsSeen == 4 );
+    CHECK ( in.plantedFile && in.threatsSeen == 4 && in.bountyHunted );
+
+    // a version 1 block (PR 52) is the same bytes without the last field
+    {
+        std::string v2;
+        CHECK ( RiReadWholeFile ( file, v2 ) && v2.size () > 4 );
+        const char *old = "ri_defense_test_v1.tmp";
+        FILE *o = fopen ( old, "wb" );
+        fwrite ( v2.data (), 1, v2.size () - 4, o );
+        fclose ( o );
+        RiDefState v1;
+        o = fopen ( old, "rb" );
+        CHECK ( o && v1.Load ( o, 1 ) && fgetc ( o ) == EOF );
+        fclose ( o );
+        remove ( old );
+        CHECK ( v1.threat.active && v1.threatsSeen == 4 && !v1.bountyHunted );
+    }
 
     // a truncated block fails cleanly and leaves defaults behind
     f = fopen ( file, "rb" );
