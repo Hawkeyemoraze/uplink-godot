@@ -189,7 +189,7 @@ source_group(TREE ${SRCDIR} FILES ${UPLINK_SOURCES})
 set_target_properties(uplink PROPERTIES
     OUTPUT_NAME "uplink"
     VS_DEBUGGER_WORKING_DIRECTORY "$<TARGET_FILE_DIR:uplink>"
-    VS_DEBUGGER_COMMAND_ARGUMENTS "-graphics_fullscreen")   # F5 runs windowed
+    VS_DEBUGGER_COMMAND_ARGUMENTS "")
 set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT uplink)
 
 # Stage game data so F5 in Visual Studio "just runs".

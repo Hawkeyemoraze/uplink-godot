@@ -188,6 +188,7 @@ bool GraphicOptionsInterface::ChangeOptionValue ( char *option, int newvalue )
 
 	}
 	else if ( strcmp ( option, "graphics_fullscreen" ) == 0 ||
+         strcmp ( option, "graphics_borderless" ) == 0 ||         // ReImagined: F0-2
          strcmp ( option, "graphics_screendepth" ) == 0 ||
          strcmp ( option, "graphics_screenrefresh" ) == 0 ||
          strcmp ( option, "graphics_safemode" ) == 0 || 

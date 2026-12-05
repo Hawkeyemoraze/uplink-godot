@@ -141,7 +141,9 @@ char *GciInitGraphics( const char *caption, int graphics_flags, int screenWidth,
   SDL_GL_SetAttribute( SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_COMPATIBILITY );
 
   Uint32 winFlags = SDL_WINDOW_OPENGL;
-  if (runFullScreen) winFlags |= SDL_WINDOW_FULLSCREEN;
+  // ReImagined: borderless "desktop fullscreen" keeps the desktop mode (fast alt-tab, no
+  // monitor resync on Windows 11); the caller passes the desktop size as the screen size.
+  if (runFullScreen) winFlags |= ( graphics_flags & GCI_BORDERLESS ) ? SDL_WINDOW_FULLSCREEN_DESKTOP : SDL_WINDOW_FULLSCREEN;
 
   if ( debugging ) printf ( "SDL is now opening a %dx%d window in %d depth ...", screenWidth, screenHeight, screenDepth );
   window = SDL_CreateWindow ( caption, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
@@ -525,6 +527,17 @@ static unsigned _GciGetAccurateTime ()
 
 }
 
+
+// ReImagined: desktop size of the primary display, for borderless fullscreen.
+bool GciGetDesktopSize ( int *width, int *height )
+{
+	SDL_DisplayMode desktop;
+	if ( SDL_GetDesktopDisplayMode ( 0, &desktop ) != 0 || desktop.w <= 0 || desktop.h <= 0 )
+		return false;
+	if ( width ) *width = desktop.w;
+	if ( height ) *height = desktop.h;
+	return true;
+}
 
 // ReImagined: SDL2 display-mode enumeration (replaces SDL_ListModes).
 static void _GciCollectModes ( DArray<GciScreenMode *> *out )

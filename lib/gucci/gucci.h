@@ -68,6 +68,10 @@ void GciDeleteAllTrueTypeFonts ();
 #define GCI_RGB        0x2
 #define GCI_FULLSCREEN 0x4
 #define GCI_DEBUGSTART 0x8
+#define GCI_BORDERLESS 0x10   // ReImagined: with GCI_FULLSCREEN, a borderless desktop-sized window instead of a mode switch
+
+// ReImagined: size of the desktop on the primary display. Needs GciInitGraphicsLibrary first.
+bool GciGetDesktopSize ( int *width, int *height );
 
 char *GciInitGraphicsLibrary ( int graphics_flags );
 char *GciInitGraphics( const char *caption,
