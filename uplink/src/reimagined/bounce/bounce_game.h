@@ -34,4 +34,37 @@ bool RiBounceCheckRoute ( const std::vector<std::string> &ips, std::string &err 
 // The same for the route currently built in the player's connection.
 bool RiBounceCheckPlayerRoute ( std::string &err );
 
+// ---- planner and route facts (bounce_game.cpp) ----------------------------------------------
+
+// Plans a route to 'targetIp' from the player's links. On success 'ips' is the whole route
+// (gateway first, target last). Returns false with 'err' if there is no target or nothing usable
+// (an empty plan with a target is still a valid direct route: returns true).
+bool RiBouncePlanRoute ( const char *targetIp, int mode, int maxHops,
+                         std::vector<std::string> &ips, RiBouncePlanResult &result, std::string &err );
+
+// Totals for a route (gateway first, target last).
+struct RiBounceRouteInfo
+{
+    int    hops;            // bounces between gateway and target
+    double traceSeconds;    // whole trace, including the step through the gateway
+    int    logsBack;
+    double latencyMs;
+    double bandwidth;       // factor 0..1
+    RiBounceRouteInfo () : hops ( 0 ), traceSeconds ( 0 ), logsBack ( 0 ), latencyMs ( 0 ), bandwidth ( 1 ) {}
+};
+RiBounceRouteInfo RiBounceRouteInfoFor ( const std::vector<std::string> &ips );
+void RiBouncePlayerRouteIps ( std::vector<std::string> &ips );
+
+std::string RiBounceFormatSeconds ( double seconds );      // "3m 10s"
+
+// ---- world map (bounce_panel.cpp) ---------------------------------------------------------
+
+void RiBounceWorldMapCreate ( int x1, int y1, int w, int h );     // after the large map's own buttons
+void RiBounceWorldMapRemove ();
+void RiBounceWorldMapUpdate ();                                   // every frame while the large map is up
+// Marks a server the player can't bounce through (called from DrawLocation; cheap, cached).
+void RiBounceDrawMark ( const char *ip, int x, int y, int w, int h );
+void RiBouncePlannerOpen ();
+void RiBouncePlannerClose ();
+
 #endif

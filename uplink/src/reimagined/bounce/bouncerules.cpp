@@ -223,8 +223,12 @@ int RiBounceTier ( const RiBounceConfig &c, const RiBounceFacts &f )
     // Servers of unknown type with an open front screen are public (InterNIC and friends).
     if ( t == c.tierByType.end () && !f.frontLogin && tier == RI_BOUNCE_TIER_LOGIN ) tier = RI_BOUNCE_TIER_OPEN;
 
-    if ( f.guard >= c.heavyGuard ) tier = RI_BOUNCE_TIER_ADMIN;
-    if ( f.government && c.governmentAdmin ) tier = RI_BOUNCE_TIER_ADMIN;
+    // Public front ends (banks, InterNIC, public access servers) stay open however well guarded;
+    // anything else that is heavily guarded or run by the government needs admin.
+    if ( tier != RI_BOUNCE_TIER_OPEN ) {
+        if ( f.guard >= c.heavyGuard ) tier = RI_BOUNCE_TIER_ADMIN;
+        if ( f.government && c.governmentAdmin ) tier = RI_BOUNCE_TIER_ADMIN;
+    }
     return tier;
 }
 

@@ -34,7 +34,10 @@ through it. What "enough" means depends on how well the server is protected:
 |---|---|---|
 | **Open** | Public access servers, public bank servers, and any server whose front screen needs no login (InterNIC, the Uplink public server, a company's public access server) | It is in your links (you discovered it) |
 | **Login** | Internal services machines, file servers, personal computers, phone systems, most other servers | A way in: an account or a code you hold for it (cracked, bought, given), a remembered login (A4), or an owned node there |
-| **Admin** | Central mainframes, LANs, government systems, and any server with heavy security (total security level 10 or more by default) | Admin access, or an owned node there (botnet node, backdoor) |
+| **Admin** | Central mainframes, LANs, and any server behind a login that is run by the government or has heavy security (total security level 10 or more by default) | Admin access, or an owned node there (botnet node, backdoor) |
+
+Public front ends (open tier) stay open however well guarded and whoever runs them: InterNIC is a
+government server but anyone may relay through it.
 
 * The tier comes from `data/bounce/base.json` (`tiers.by_type`, `tiers.heavy_guard`,
   `tiers.government_admin`, and an `overrides` list by IP). B1 server types fall back to *Login*.
