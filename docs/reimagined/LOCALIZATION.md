@@ -71,7 +71,7 @@ also passes under the `qps` pseudo-locale.
 
 The same tool converted the world's own text: `world/generator/newsgenerator.cpp` (area `world.news`),
 `consequencegenerator.cpp` (`world.conseq`) and the mails written by `world/scheduler/*` (`world.events`).
-Left in English on purpose: the events' debug descriptions (`GetShortString/GetLongString`), conviction text
+Left in English on purpose (button ids such as BBmessage/HWsale/SWsale stay English; displayed text and saved log text go through UtFormat): the events' debug descriptions (`GetShortString/GetLongString`), conviction text
 written into criminal records (other code searches it), `"Unlisted"` in `company.cpp` (compared as a key),
 and plot text (`runplotsceneevent.cpp`, `plotgenerator.cpp`), which belongs to the story work.
 
