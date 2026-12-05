@@ -50,6 +50,7 @@
 #include "reimagined/core/toolregistry.h"		// ReImagined: F0-3 tool registry
 #include "reimagined/taskmanager/taskmodel.h"	// ReImagined: A7 task manager rules
 #include "reimagined/localization/localization.h"
+#include "reimagined/defense/defense_game.h"		// ReImagined (C1): corrupted software
 #include "app/opengl_interface.h"
 
 #include "mmgr.h"
@@ -151,6 +152,10 @@ void TaskManager::RunSoftware ( char *name, float version )
 		printf ( "Task Manager warning : Called RunSoftware, name not recognised '%s'\n", name );
 		return;
 	}
+
+	// ReImagined (C1): software corrupted in an attack on the gateway does not run until repaired
+
+	if ( RiDefenseRefuseRun ( name, version ) ) return;
 
 	// ReImagined (A7): limits on programs running at once and on copies of one program
 

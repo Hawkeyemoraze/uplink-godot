@@ -16,6 +16,8 @@
 #include "world/computer/gateway.h"
 #include "world/computer/gatewaydef.h"
 
+#include "reimagined/defense/defense_game.h"		// ReImagined (C1): flood bandwidth factor
+
 #include "mmgr.h"
 
 
@@ -480,11 +482,17 @@ int Gateway::GetBandwidth ()
 	GatewayDef *gatewaydef = curgatewaydef;
 	UplinkAssert (gatewaydef);
 
-	if ( modemspeed < gatewaydef->bandwidth )
-		return modemspeed;
+	// ReImagined (C1): a flood against the gateway cuts the usable bandwidth (factor 1.0 otherwise)
 
-	else
-		return gatewaydef->bandwidth;
+	int bandwidth = ( modemspeed < gatewaydef->bandwidth ) ? modemspeed : gatewaydef->bandwidth;
+	double factor = RiDefenseBandwidthFactor ();
+
+	if ( factor < 1.0 ) {
+		bandwidth = (int) ( bandwidth * factor );
+		if ( bandwidth < 1 ) bandwidth = 1;
+	}
+
+	return bandwidth;
 
 }
 

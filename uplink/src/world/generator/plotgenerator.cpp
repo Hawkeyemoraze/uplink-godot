@@ -41,6 +41,7 @@
 #include "interface/taskmanager/taskmanager.h"
 #include "interface/remoteinterface/remoteinterface.h"
 
+#include "reimagined/story/story_game.h"		// ReImagined (B3): story engine hooks
 #include "mmgr.h"
 
 
@@ -402,6 +403,8 @@ void PlotGenerator::Run_Scene ( int newact, int newscene )
 	// Yeah I know.
 	// Bite me.
 
+	if ( RiStoryRunScene ( newact, newscene ) ) return;		// ReImagined (B3): acts >= 100 are story-engine beats; never stored in act/scene
+
 	act = newact;
 	scene = newscene;
 
@@ -595,6 +598,8 @@ bool PlotGenerator::PlayerContactsARC ( Message *msg )
 
 #ifndef DEMOGAME
 
+	if ( RiStoryBlocksVanillaOffers () ) return false;		// ReImagined (B3): Sinkhole branch, ARC does not hire this agent
+
 	if ( act == 2 && scene == 1 ) {
 
 		// The player is responding to the offer to begin
@@ -695,6 +700,8 @@ bool PlotGenerator::PlayerContactsARUNMOR ( Message *msg )
 #ifndef DEMOGAME
 
     UplinkAssert (msg);
+
+	if ( RiStoryBlocksVanillaOffers () ) return false;		// ReImagined (B3): Sinkhole branch, Arunmor does not hire this agent
 
     if ( act == 2 && scene == 3 ) {
 
@@ -1660,6 +1667,7 @@ void PlotGenerator::Run_Act2Scene1 ()
 	// then ARC will offer this mission to the player
 	// Otherwise it will go to another high ranking agent.
 
+    if ( RiStoryBlocksVanillaOffers () ) { /* ReImagined (B3): the player took the exclusive Sinkhole branch, ARC makes no offer */ } else
     if ( game->GetWorld ()->GetPlayer ()->gateway.databank.GetData ( "RevelationCoreV0.7" ) ) {
 
 		std::ostrstream body;
@@ -1808,6 +1816,8 @@ void PlotGenerator::Run_Act2Scene3 ()
     // Arunmor get in contact with the player
     // And try to convince him to defect to them
     // By sending them the Revelation Virus
+
+	if ( RiStoryBlocksVanillaOffers () ) return;			// ReImagined (B3): Sinkhole branch, no counter offer
 
     std::ostrstream body;
     body << "Agent " << game->GetWorld ()->GetPlayer ()->handle << "\n\n"
@@ -2730,6 +2740,8 @@ void PlotGenerator::Run_Act5Scene2 ()
 
         // Grand Tour and Counter attack are done by other people
 
+		if ( RiStoryTakesOverOutbreak () ) return;			// ReImagined (B3): Sinkhole S5 "Carrier" decides how the outbreak ends
+
         Date rundate;
         rundate.SetDate ( &(game->GetWorld ()->date) );
         rundate.AdvanceHour ( NumberGenerator::RandomNumber ( 2 ) );
@@ -2894,6 +2906,7 @@ void PlotGenerator::Run_Act5Scene6 ()
 
     if ( playerloyalty == -1 ) {
 
+		RiStoryEndingReached ( "arc_busted" );				// ReImagined (B3): recorded for New Game+
         game->GameOver ( "For working for Andromeda Research Corporation\n"
                          "during the Revelation crisis" );
 
@@ -2925,7 +2938,10 @@ void PlotGenerator::Run_Act5Scene6 ()
 void PlotGenerator::Run_Act5Scene7 ()
 {
 
+	if ( RiStoryContainsOutbreak () ) { Run_Act5Scene6 (); return; }		// ReImagined (B3): the Lattice sinkhole holds, no uncontrolled release
+
     revelation_releaseuncontrolled = true;
+	RiStoryEndingReached ( "arc_revelation" );				// ReImagined (B3): recorded for New Game+
 
     PlayerCompletesSpecialMission ( SPECIALMISSION_GRANDTOUR );
 
@@ -3022,6 +3038,8 @@ void PlotGenerator::Run_Act6Scene3 ()
 
     // This is the end of the plot
     // A tear is forming in my eye ;|
+
+	RiStoryEndingReached ( "arunmor" );						// ReImagined (B3): post-game, Act 7 "Echoes" follows from data/story/echoes.json
 
 }
 

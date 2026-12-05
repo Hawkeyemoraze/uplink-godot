@@ -164,6 +164,23 @@ else()
     target_compile_options(ri_c3ai_tests PRIVATE -Wall -Wextra)
 endif()
 
+# C1 defensive gameplay rules and saved state, F-HEAT table, F-DIFF knobs
+add_executable(ri_c1_tests
+    test_defense.cpp
+    ${RI_SRC}/reimagined/defense/defenserules.cpp
+    ${RI_SRC}/reimagined/defense/threats.cpp
+    ${RI_SRC}/reimagined/heat/heat.cpp
+    ${RI_SRC}/reimagined/difficulty/difficulty.cpp
+    ${RI_SRC}/reimagined/data/rijson.cpp
+)
+target_include_directories(ri_c1_tests PRIVATE ${RI_SRC})
+target_compile_definitions(ri_c1_tests PRIVATE RI_CONTENT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../uplink/content")
+if(MSVC)
+    target_compile_options(ri_c1_tests PRIVATE /W4)
+else()
+    target_compile_options(ri_c1_tests PRIVATE -Wall -Wextra)
+endif()
+
 # C5 one-off puzzle hacks: rules and shipped layouts
 add_executable(ri_c5_tests
     test_puzzles.cpp
@@ -180,6 +197,7 @@ else()
 endif()
 
 enable_testing()
+add_test(NAME ri_c1_tests COMMAND ri_c1_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 add_test(NAME ri_b5_tests COMMAND ri_b5_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 add_test(NAME ri_c3ai_tests COMMAND ri_c3ai_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 add_test(NAME ri_a7_tests COMMAND ri_a7_tests)
@@ -192,3 +210,29 @@ add_test(NAME ri_core_tests COMMAND ri_core_tests WORKING_DIRECTORY ${CMAKE_CURR
 add_test(NAME ri_a10_tests COMMAND ri_a10_tests)
 add_test(NAME ri_d3_tests COMMAND ri_d3_tests)
 add_test(NAME ri_c5_tests COMMAND ri_c5_tests)
+
+# F-COND, F-MAIL, F-BEATS: the condition language, correspondence and story engine rules
+set(RI_STORY_SOURCES
+    ${RI_SRC}/reimagined/cond/cond.cpp
+    ${RI_SRC}/reimagined/story/actions.cpp
+    ${RI_SRC}/reimagined/story/storyrules.cpp
+    ${RI_SRC}/reimagined/corresp/mailtemplate.cpp
+    ${RI_SRC}/reimagined/corresp/replies.cpp
+    ${RI_SRC}/reimagined/corresp/corresp.cpp
+    ${RI_SRC}/reimagined/corresp/phonecall.cpp
+    ${RI_SRC}/reimagined/world/phonerules.cpp
+    ${RI_SRC}/reimagined/stats/lifestats.cpp
+    ${RI_SRC}/reimagined/data/rijson.cpp
+    ${RI_SRC}/reimagined/core/registrar.cpp
+)
+foreach(t cond corresp story)
+    add_executable(ri_${t}_tests test_${t}.cpp ${RI_STORY_SOURCES})
+    target_include_directories(ri_${t}_tests PRIVATE ${RI_SRC})
+    target_compile_definitions(ri_${t}_tests PRIVATE RI_CONTENT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../uplink/content")
+    if(MSVC)
+        target_compile_options(ri_${t}_tests PRIVATE /W4)
+    else()
+        target_compile_options(ri_${t}_tests PRIVATE -Wall -Wextra)
+    endif()
+    add_test(NAME ri_${t}_tests COMMAND ri_${t}_tests)
+endforeach()

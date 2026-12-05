@@ -31,6 +31,8 @@
 #include "interface/taskmanager/taskmanager.h"
 
 #include "reimagined/market/market_selftest.h"
+#include "reimagined/defense/defense_ids.h"
+#include "reimagined/defense/defense_game.h"
 #include "reimagined/market/market_monitor.h"
 #include "reimagined/market/market_pacing.h"
 #include "reimagined/core/toolregistry.h"
@@ -74,7 +76,12 @@
 
 namespace {
 
-enum Mode { MODE_NONE, MODE_MENU, MODE_SAVELOAD, MODE_SERVERS, MODE_SECURITY, MODE_FEATURES, MODE_MISSIONS, MODE_PACING, MODE_PUZZLES };   // MODE_PUZZLES: C5   // MODE_PACING: B4/B5 market pacing report   // MODE_MISSIONS: D2-c/B6   // MODE_SERVERS: D2-b/B1
+enum Mode { MODE_NONE, MODE_MENU, MODE_SAVELOAD, MODE_SERVERS, MODE_SECURITY, MODE_FEATURES, MODE_MISSIONS, MODE_PACING, MODE_EXTERNAL, MODE_PUZZLES };   // MODE_PUZZLES: C5   // MODE_PACING: B4/B5 market pacing report;   // MODE_SERVERS: D2-b/B1; MODE_MISSIONS: D2-c/B6; MODE_EXTERNAL: RI_REGISTER_SMOKE_MODE
+
+// Modes registered by features (see smoketest.h). Function-local so registration order does not matter.
+std::vector<RiSmokeMode> &ExternalModes () { static std::vector<RiSmokeMode> modes; return modes; }
+const RiSmokeMode *s_ext = NULL;
+int   s_extStage = 0;
 
 Mode  s_mode       = MODE_NONE;
 char  s_outdir [512] = ".";
@@ -190,6 +197,7 @@ struct WorldFacts {
 	int  balance, rating;
 	int  computers, people, companies, locations;
 	int  missions, messages, links;
+	int  defense;                       // C1: threat stage, strike, warning, log size and heat (RiDefenseSmokeFacts)
 };
 
 void GatherFacts ( WorldFacts &f )
@@ -207,6 +215,7 @@ void GatherFacts ( WorldFacts &f )
 	f.missions  = player->missions.Size ();
 	f.messages  = player->messages.Size ();
 	f.links     = player->links.Size ();
+	f.defense   = RiDefenseSmokeFacts ();
 }
 
 void LogFacts ( const char *label, const WorldFacts &f )
@@ -266,6 +275,7 @@ bool CheckPuzzlesAfterLoad ();
 void StepMusicScreen ( int );
 void StepNewGame ( int );
 void StepServers ( int );
+void StepExternal ( int );
 
 // ---- servers mode (D2-b/B1): visit data-defined servers and screenshot them --
 //
@@ -510,9 +520,24 @@ void StepFeatures2 ( int )
 		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
 		Log ( "C3-AI Script Daemon ran orders, held the CPU split and drew its panel" );
 		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_RI_MARKET );      // B5 market monitor
-	} else {
+	} else if ( s_featStage == 4 ) {
 		CHECK ( CaptureScreen ( "feat-market.bmp" ), "market monitor looks blank" );
 		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
+
+		// C1: rival attacks and gateway defence. Rules through the real game, then the monitor mid-attack.
+		std::string defenseReport;
+		CHECK ( RiDefenseSelfTest ( defenseReport ), "gateway defence: %s", defenseReport.c_str () );
+		Log ( "C1 threats ran: warning signs, intrusion, disconnect, restore, flood, repair, counter-hack, backtrace, frame" );
+		RiDefenseSmokeShowcase ( true );
+		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_RI_C1_MONITOR );
+		CHECK ( game->GetInterface ()->GetLocalInterface ()->InScreen () == SCREEN_RI_C1_MONITOR, "gateway monitor did not open" );
+	} else {
+		CHECK ( CaptureScreen ( "feat-defense.bmp" ), "gateway monitor looks blank" );
+		CHECK ( EclGetButton ( "ri_c1_alert" ) != NULL, "no HUD alert during an intrusion" );
+		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
+		RiDefenseSmokeShowcase ( false );
+		RiDefenseSmokeLeaveThreat ();           // heat and a threat in recon must survive the real save/load
+		CHECK ( RiDefenseSmokeFacts () > 1000000, "could not leave a C1 threat for the save/load round trip" );
 		GciTimerFunc ( 300, StepSave, 0 );
 		return;
 	}
@@ -606,6 +631,7 @@ void StepRegister ( int )
 	Log ( "registered agent %s", AGENT_NAME );
 
 	if ( s_mode == MODE_SERVERS ) { GciTimerFunc ( 1000, StepServers, 0 ); return; }
+	if ( s_mode == MODE_EXTERNAL ) { GciTimerFunc ( 1500, StepExternal, 0 ); return; }
 	if ( s_mode == MODE_MISSIONS ) {          // D2-c/B6: contracts, investigation, time limit, chain
 		std::string mlog, merr;
 		CHECK ( RiMissionSmokeRun ( mlog, merr ), "missions: %s", merr.c_str () );
@@ -633,6 +659,33 @@ void StepRegister ( int )
 
 WorldFacts s_beforeSave;
 char       s_handle [64];
+
+// ---- a mode registered by a feature: run its stages, then the save/load round trip ----
+
+std::string s_extShot;
+
+void StepExternal ( int )
+{
+	if ( !s_extShot.empty () ) {
+		CHECK ( CaptureScreen ( s_extShot.c_str () ), "screenshot %s is blank", s_extShot.c_str () );
+		s_extShot.clear ();
+	}
+	std::string error;
+	int wait = s_ext->stage ( s_extStage, s_extShot, error );
+	CHECK ( wait >= 0, "%s stage %d: %s", s_ext->name, s_extStage, error.c_str () );
+	Log ( "%s stage %d OK", s_ext->name, s_extStage );
+	++s_extStage;
+	if ( wait == 0 && s_extShot.empty () ) { GciTimerFunc ( 500, StepSave, 0 ); return; }
+	if ( wait == 0 ) {                      // last stage asked for a screenshot: take it, then go on to the save
+		GciTimerFunc ( 700, [] ( int ) {
+			CHECK ( CaptureScreen ( s_extShot.c_str () ), "screenshot %s is blank", s_extShot.c_str () );
+			s_extShot.clear ();
+			GciTimerFunc ( 300, StepSave, 0 );
+		}, 0 );
+		return;
+	}
+	GciTimerFunc ( (unsigned) wait, StepExternal, 0 );
+}
 
 // ---- security: B2 Security v2 puzzles (then the saveload round trip) -------
 //
@@ -1006,6 +1059,7 @@ void StepLoad ( int )
 	CHECK ( before.companies == after.companies, "company count changed: %d -> %d", before.companies, after.companies );
 	CHECK ( before.locations == after.locations, "location count changed: %d -> %d", before.locations, after.locations );
 	CHECK ( before.missions  == after.missions,  "mission count changed: %d -> %d", before.missions, after.missions );
+	CHECK ( before.defense   == after.defense,   "C1 threat, monitor log or heat changed: %d -> %d", before.defense, after.defense );
 	CHECK ( before.messages  == after.messages,  "message count changed: %d -> %d", before.messages, after.messages );
 	CHECK ( before.links     == after.links,     "link count changed: %d -> %d", before.links, after.links );
 	if ( s_mode == MODE_FEATURES ) CHECK ( CheckFeaturesAfterLoad (), "feature data did not survive the real save/load" );
@@ -1013,6 +1067,10 @@ void StepLoad ( int )
 		std::string merr;
 		CHECK ( RiMissionSmokeCheckAfterLoad ( merr ), "missions after load: %s", merr.c_str () );
 		Log ( "missions: open chain survived save/load" );
+	}
+	if ( s_mode == MODE_EXTERNAL && s_ext->afterLoad ) {
+		std::string error;
+		CHECK ( s_ext->afterLoad ( error ), "%s after load: %s", s_ext->name, error.c_str () );
 	}
 	if ( s_mode == MODE_PUZZLES ) CHECK ( CheckPuzzlesAfterLoad (), "C5 puzzle state did not survive the real save/load" );
 	Log ( "real save -> log out -> load round trip OK" );
@@ -1099,7 +1157,11 @@ bool ReSmokeTest_Init ( int argc, char **argv )
 			else if ( strcmp ( m, "missions" ) == 0 ) s_mode = MODE_MISSIONS;
 			else if ( strcmp ( m, "pacing" ) == 0 )   s_mode = MODE_PACING;
 			else if ( strcmp ( m, "puzzles" ) == 0 )  s_mode = MODE_PUZZLES;
-			else { Log ( "unknown mode '%s' (use menu, saveload, servers or security)", m ); exit ( 1 ); }
+			else {
+				for ( size_t k = 0; k < ExternalModes ().size (); ++k )
+					if ( strcmp ( m, ExternalModes () [k].name ) == 0 ) { s_mode = MODE_EXTERNAL; s_ext = &ExternalModes () [k]; }
+				if ( s_mode != MODE_EXTERNAL ) { Log ( "unknown mode '%s' (use menu, saveload, servers, security, features or a registered mode)", m ); exit ( 1 ); }
+			}
 		}
 		else if ( strncmp ( arg, "--smoketest-out=", 16 ) == 0 ) {
 			snprintf ( s_outdir, sizeof ( s_outdir ), "%s", arg + 16 );
@@ -1112,7 +1174,7 @@ bool ReSmokeTest_Init ( int argc, char **argv )
 	if ( s_mode == MODE_NONE ) return false;
 
 	Log ( "mode=%s out=%s timeout=%ds userpath=%s",
-	      s_mode == MODE_MENU ? "menu" : s_mode == MODE_SERVERS ? "servers" : s_mode == MODE_SECURITY ? "security" : s_mode == MODE_FEATURES ? "features" : s_mode == MODE_MISSIONS ? "missions" : s_mode == MODE_PACING ? "pacing" : s_mode == MODE_PUZZLES ? "puzzles" : "saveload", s_outdir, s_timeoutSec, app->userpath );
+	      s_mode == MODE_MENU ? "menu" : s_mode == MODE_SERVERS ? "servers" : s_mode == MODE_SECURITY ? "security" : s_mode == MODE_FEATURES ? "features" : s_mode == MODE_MISSIONS ? "missions" : s_mode == MODE_PACING ? "pacing" : s_mode == MODE_EXTERNAL ? s_ext->name : s_mode == MODE_PUZZLES ? "puzzles" : "saveload", s_outdir, s_timeoutSec, app->userpath );
 
 	// Always start at the login menu: skip the first-run intro and the
 	// "new patch installed" screen, both of which depend on the options file.
@@ -1121,6 +1183,21 @@ bool ReSmokeTest_Init ( int argc, char **argv )
 	app->GetOptions ()->SetOptionValue ( (char *) "game_version", (int) ( version * 100 ), (char *) "z", false, false );
 	app->GetOptions ()->SetOptionValue ( (char *) "game_firsttime", 0 );
 	return true;
+}
+
+void RiSmokeRegisterMode ( const RiSmokeMode &mode )
+{
+	if ( mode.name && mode.stage ) ExternalModes ().push_back ( mode );
+}
+
+void RiSmokeLog ( const char *fmt, ... )
+{
+	char line [1024];
+	va_list args;
+	va_start ( args, fmt );
+	vsnprintf ( line, sizeof ( line ), fmt, args );
+	va_end ( args );
+	Log ( "%s", line );
 }
 
 void ReSmokeTest_Start ()
