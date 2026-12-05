@@ -45,6 +45,8 @@
 #include "world/world.h"
 #include "world/player.h"
 
+#include "reimagined/ui/windowdrag.h"		// ReImagined (A8)
+
 #include "mmgr.h"
 
 //#define  DRAWMOUSE
@@ -728,6 +730,8 @@ void mouse ( int button, int state, int x, int y )
 			Button *button = EclGetButton ( name );
 			// ReImagined (A2): clicking in a text field places the caret
 			if ( button && EclIsButtonEditable ( name ) ) textbutton_mousedown ( button, x, y );
+			// ReImagined (A8): a click anywhere in a tool window raises it and can start a drag
+			WindowDragMouseDown ( name, x, y );
 			if ( button ) button->MouseDown ();			
 		}
 
@@ -737,6 +741,9 @@ void mouse ( int button, int state, int x, int y )
 		EclUnClickButton ();
         ScrollBox::UnGrabScrollBar();
 		textbutton_mouseup ();						// ReImagined (A2)
+
+		// ReImagined (A8): letting go after dragging a window is not a click
+		if ( WindowDragMouseUp () ) return;
 		//GciPostRedisplay ();
 
 		char *name = EclGetButtonAtCoord ( x, y );
@@ -853,6 +860,7 @@ void mousemove(int x, int y)
     if ( ScrollBox::IsGrabInProgress() ) ScrollBox::UpdateGrabScroll();
 
 	textbutton_mousedrag ( x, y );					// ReImagined (A2): select text by dragging
+	WindowDragMouseMove ( x, y );					// ReImagined (A8): drag a tool window
 
 
     bool showSWMouse = app->GetOptions ()->IsOptionEqualTo ( "graphics_softwaremouse", 1 );
