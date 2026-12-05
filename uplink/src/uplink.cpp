@@ -75,6 +75,7 @@
 #include "reimagined/platform/userpaths.h"   // ReImagined: F0-2 user data folder
 #include "reimagined/audio/musiclibrary.h"   // ReImagined: A9 music library
 #include "reimagined/data/datastartup.h"     // ReImagined: D2-a mods and data files
+#include "reimagined/ui/themefonts.h"        // ReImagined: GW-2 theme fonts
 
 #include "mmgr.h"
 
@@ -1230,10 +1231,26 @@ void Init_Fonts	()
 		if ( debugging ) printf ( "done\n ");
 		if ( debugging ) printf ( "Loading system fonts into memory...\n" );
 
-		success =
-		  (GciLoadTrueTypeFont ( HELVETICA_10, "Dungeon", dungeonFontFilename, 9  ) &
-		   GciLoadTrueTypeFont ( HELVETICA_12, "Dungeon", dungeonFontFilename, 11 ) &
-		   GciLoadTrueTypeFont ( HELVETICA_18, "Dungeon", dungeonFontFilename, 16 ));
+		// ReImagined (GW-2): each slot may use a font from the current theme. A locale font
+		// (brought for its glyphs) wins over the theme. Anything missing falls back to the
+		// font above at the original sizes (9, 11, 16 px; mono 11, display 22).
+		static const int slotIndex [RI_FONT_SLOT_COUNT] = { HELVETICA_10, HELVETICA_12, HELVETICA_18, GCI_FONT_MONO, GCI_FONT_DISPLAY };
+		success = true;
+		for ( int slot = 0; slot < RI_FONT_SLOT_COUNT; ++slot ) {
+			bool loaded = false;
+			const char *themeFont = UtGetLocaleFont () ? NULL : RiThemeFontFile ( slot );
+			if ( themeFont ) {
+				char *themePath = app->GetOptions ()->ThemeFilename ( (char *) themeFont );
+				char *themeFile = RsArchiveFileOpen ( themePath );
+				if ( themeFile )
+					loaded = GciLoadTrueTypeFont ( slotIndex [slot], (char *) RiThemeFontSlotName ( slot ), themeFile, RiThemeFontSize ( slot ) );
+				if ( !loaded ) printf ( "Unable to load theme font %s, using %s\n", themePath, fontFile );
+				delete [] themePath;
+			}
+			if ( !loaded )
+				loaded = GciLoadTrueTypeFont ( slotIndex [slot], "Dungeon", dungeonFontFilename, RiThemeFontDefaultSize ( slot ) );
+			if ( slot <= RI_FONT_SLOT_LARGE && !loaded ) success = false;   // the original three are required
+		}
 
 		if ( debugging ) printf ( "done\n" );
 

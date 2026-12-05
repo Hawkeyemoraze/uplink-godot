@@ -18,6 +18,7 @@
 #include "app/opengl.h"
 
 #include "options/options.h"
+#include "reimagined/ui/themefonts.h"    // ReImagined (GW-2): theme fonts
 
 #include "mmgr.h"
 
@@ -281,6 +282,7 @@ void Options::CreateDefaultOptions ()
 void Options::SetThemeName ( char *newThemeName )
 {
     UplinkStrncpy ( themeName, newThemeName, sizeof ( themeName ) );
+    RiThemeFontsReset ();                                   // ReImagined (GW-2)
 
     //
     // Parse the theme.txt file
@@ -312,6 +314,7 @@ void Options::SetThemeName ( char *newThemeName )
 
             if ( strlen(lineBuffer) < 2 )     continue;
 		    if ( lineBuffer[0] == ';' )       continue;
+            if ( RiThemeFontsParseLine ( lineBuffer ) ) continue;   // ReImagined (GW-2): "Font <slot> <file> [size]"
 
             char colourName[64];
             float r, g, b;

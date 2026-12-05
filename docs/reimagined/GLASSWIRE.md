@@ -19,3 +19,24 @@ background blur, GW-7 per-screen passes, GW-8 make it the default.
 alpha-blended in the current colour) or the original `FTGLBitmapFont`.
 `GciSetSmoothText()` picks the kind for fonts loaded afterwards; `Init_Fonts` reads
 the option. Text widths and baselines are the same in both modes.
+
+## GW-2 Theme fonts
+
+A theme's `theme.txt` may name fonts, one line per slot:
+
+```
+Font <slot> <file> [pixel size]
+```
+
+| Slot | Used by | Default (Dungeon) |
+|---|---|---|
+| `small` | `HELVETICA_10`, most text | 9 px |
+| `normal` | `HELVETICA_12` | 11 px |
+| `large` | `HELVETICA_18`, titles | 16 px |
+| `mono` | `GCI_FONT_MONO` (new), logs, IPs, tables | 11 px |
+| `display` | `GCI_FONT_DISPLAY` (new), big screen titles | 22 px |
+
+`<file>` is relative to the theme folder and must stay inside it. A missing or broken
+font falls back to Dungeon at the default size. A locale that brings its own font
+(for its glyphs) wins over the theme. Changing the theme reloads the fonts at once.
+Parsing lives in `uplink/src/reimagined/ui/themefonts.*` (tests: `ri_gw2_tests`).
