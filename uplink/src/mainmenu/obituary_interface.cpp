@@ -25,6 +25,7 @@
 #include "mainmenu/mainmenu.h"
 #include "mainmenu/obituary_interface.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 //////////////////////////////////////////////////////////////////////
@@ -127,7 +128,7 @@ void ObituaryInterface::Create ()
 			EclRegisterButton ( 20, 150, 400, 15, winningDesc, "", "obituary_winningcodedesc" );
 			EclRegisterButtonCallbacks ( "obituary_winningcodedesc", MediumTextDraw, NULL, NULL, NULL );
 
-			EclRegisterButton ( 20, 170, 400, 15, "Code: ", "", "obituary_winningcodelabel" );
+			EclRegisterButton ( 20, 170, 400, 15, UT("mainmenu.obituary.code", "Code: "), "", "obituary_winningcodelabel" );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallbacks ( "obituary_winningcodelabel", MediumTextDraw, NULL, NULL, NULL );
 
 			EclRegisterButton ( 60, 170, 400, 15, winningCode, "", "obituary_winningcode" );
@@ -155,9 +156,9 @@ void ObituaryInterface::Create ()
 		//
 		// Left column
 
-		EclRegisterButton ( 20, 300, 140, 15, "Finances", "", "obituary_financestext" );
-		EclRegisterButton ( 20, 320, 140, 15, "Uplink Rating", "", "obituary_uratingtext" );
-		EclRegisterButton ( 20, 340, 140, 15, "Neuromancer Rating", "", "obituary_nratingtext" );
+		EclRegisterButton ( 20, 300, 140, 15, UT("mainmenu.obituary.finances", "Finances"), "", "obituary_financestext" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 20, 320, 140, 15, UT("mainmenu.obituary.uplink_rating", "Uplink Rating"), "", "obituary_uratingtext" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 20, 340, 140, 15, UT("mainmenu.obituary.neuromancer_rating", "Neuromancer Rating"), "", "obituary_nratingtext" );		// ReImagined (D1-bulk)
 
 		EclRegisterButton ( 190, 300, 100, 15, finances, "", "obituary_finances" );
 		EclRegisterButton ( 190, 320, 100, 15, Rating::GetUplinkRatingString ( gob->uplinkrating ), "", "obituary_urating" );
@@ -173,7 +174,7 @@ void ObituaryInterface::Create ()
 		//
 		// Special missions buttons
 
-		EclRegisterButton ( 20, 400, 120, 15, "Special Awards", "", "obituary_specialmissions" );
+		EclRegisterButton ( 20, 400, 120, 15, UT("mainmenu.obituary.special_awards", "Special Awards"), "", "obituary_specialmissions" );		// ReImagined (D1-bulk)
         EclRegisterButtonCallbacks ( "obituary_specialmissions", MediumTextDraw, NULL, NULL, NULL );
 
         int x = 30;
@@ -232,14 +233,14 @@ void ObituaryInterface::Create ()
 
 		// Exit button
 
-		EclRegisterButton ( screenw - 40, screenh - 40, 32, 32, "", "Return to Main Menu", "obituary_mainmenu" );
+		EclRegisterButton ( screenw - 40, screenh - 40, 32, 32, "", UT("mainmenu.obituary.return_to_main_menu_tip", "Return to Main Menu"), "obituary_mainmenu" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "obituary_mainmenu", ReturnToMainMenuClick );
 		button_assignbitmaps ( "obituary_mainmenu", "mainmenu/exitgame.tif", "mainmenu/exitgame_h.tif", "mainmenu/exitgame_c.tif" );
 
 		// Secret "PI" button
 
 #ifndef DEMOGAME
-		EclRegisterButton ( 5, 5, 16, 16, " ", "???????????Meet the makers", "pi" );
+		EclRegisterButton ( 5, 5, 16, 16, " ", UT("mainmenu.obituary.meet_the_makers_tip", "???????????Meet the makers"), "pi" );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( "pi", "mainmenu/pi.tif", "mainmenu/pi_h.tif", "mainmenu/pi_c.tif" );
 		EclRegisterButtonCallback ( "pi", PiClick );
 #endif

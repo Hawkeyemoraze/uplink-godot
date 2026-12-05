@@ -13,6 +13,7 @@
 
 #include "options/options.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -91,7 +92,7 @@ void DemoGameOverInterface::Update ()
 				int screenw = app->GetOptions ()->GetOptionValue ("graphics_screenwidth");
 				int screenh = app->GetOptions ()->GetOptionValue ("graphics_screenheight");
 
-				EclRegisterButton ( screenw - 40, screenh - 40, 32, 32, "", "Return to Main Menu", "demogameover_mainmenu" );
+				EclRegisterButton ( screenw - 40, screenh - 40, 32, 32, "", UT("mainmenu.demogameover.return_to_main_menu_tip", "Return to Main Menu"), "demogameover_mainmenu" );		// ReImagined (D1-bulk)
 				EclRegisterButtonCallback ( "demogameover_mainmenu", ReturnToMainMenuClick );
 				button_assignbitmaps ( "demogameover_mainmenu", "mainmenu/exitgame.tif", "mainmenu/exitgame_h.tif", "mainmenu/exitgame_c.tif" );
 

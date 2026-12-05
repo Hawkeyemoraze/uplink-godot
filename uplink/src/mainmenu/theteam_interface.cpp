@@ -23,6 +23,7 @@
 
 #include "world/generator/numbergenerator.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 // Valid characters for teamnames:
@@ -232,7 +233,7 @@ void TheTeamInterface::Create ()
 
 		// Exit button
 
-		EclRegisterButton ( 600, 465, 39, 14, "Exit", "Return to the main menu", "theteam_exit" );
+		EclRegisterButton ( 600, 465, 39, 14, UT("mainmenu.theteam.exit", "Exit"), UT("mainmenu.theteam.return_to_the_main_menu_tip", "Return to the main menu"), "theteam_exit" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "theteam_exit", ExitClick );
 
 	}

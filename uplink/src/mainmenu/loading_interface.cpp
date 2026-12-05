@@ -22,6 +22,7 @@
 #include "mainmenu/mainmenu.h"
 #include "mainmenu/loading_interface.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 //////////////////////////////////////////////////////////////////////
@@ -85,7 +86,7 @@ void LoadingInterface::Create ()
 
         DeleteLListData ( &filenames );
 
-		EclRegisterButton ( SX(440), SY(450), 200, 15, "Connecting to GATEWAY...", "", "loading_text" );
+		EclRegisterButton ( SX(440), SY(450), 200, 15, UT("mainmenu.loading.connecting_to_gateway", "Connecting to GATEWAY..."), "", "loading_text" );		// ReImagined (D1-bulk)
         EclRegisterButtonCallbacks ( "loading_text", text_draw, NULL, NULL, NULL );
 
         RsArchiveFileClose ( filename, file );

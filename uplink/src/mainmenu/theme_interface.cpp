@@ -22,6 +22,7 @@
 #include "mainmenu/mainmenu.h"
 #include "mainmenu/theme_interface.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 DArray <char *> *ThemeInterface::themes = NULL;
@@ -201,13 +202,13 @@ void ThemeInterface::Create ()
 
         // Title
 
-	    EclRegisterButton ( screenw - 210, screenh - 40, 200, 15, "THEME options", "Close this options screen", "theme_title" );
+	    EclRegisterButton ( screenw - 210, screenh - 40, 200, 15, UT("mainmenu.theme.theme_options", "THEME options"), UT("mainmenu.theme.close_this_options_screen_tip", "Close this options screen"), "theme_title" );		// ReImagined (D1-bulk)
 	    EclRegisterButtonCallback ( "theme_title", ReturnToMainMenuClick );
 	    EclRegisterMovement ( "theme_title", screenw - 210, screenh - 170 - numThemes * 20, 500 );
 
         // Available themes
 
-        EclRegisterButton ( screenw - 210, screenh - 40, 200, 15, "Available Themes", " ", "theme_text" );
+        EclRegisterButton ( screenw - 210, screenh - 40, 200, 15, UT("mainmenu.theme.available_themes", "Available Themes"), " ", "theme_text" );		// ReImagined (D1-bulk)
         EclRegisterButtonCallbacks ( "theme_text", textbutton_draw, NULL, NULL, NULL );
         EclRegisterMovement ( "theme_text", screenw - 210, screenh - 150 - numThemes * 20, 500 );
         
@@ -221,7 +222,7 @@ void ThemeInterface::Create ()
                 char *themeName = themes->GetData(i);
                 char bname [64];
                 UplinkSnprintf ( bname, sizeof ( bname ), "theme %d", i );
-                EclRegisterButton ( screenw - 210, screenh - 40, 200, 15, themeName, "Select this theme", bname );
+                EclRegisterButton ( screenw - 210, screenh - 40, 200, 15, themeName, UT("mainmenu.theme.select_this_theme_tip", "Select this theme"), bname );		// ReImagined (D1-bulk)
                 EclRegisterButtonCallbacks ( bname, ThemeNameDraw, ThemeNameClick, button_click, button_highlight );
                 EclRegisterMovement ( bname, screenw - 210, ypos, 500 );
                 ypos -= 20;
@@ -231,40 +232,40 @@ void ThemeInterface::Create ()
 
         // Apply button 
 
-        EclRegisterButton ( screenw - 210, screenh - 40, 200, 15, "Apply", "Set the current theme", "theme_apply" );
+        EclRegisterButton ( screenw - 210, screenh - 40, 200, 15, UT("mainmenu.theme.apply", "Apply"), UT("mainmenu.theme.set_the_current_theme_tip", "Set the current theme"), "theme_apply" );		// ReImagined (D1-bulk)
         EclRegisterButtonCallback ( "theme_apply", ApplyClick );
         EclRegisterMovement ( "theme_apply", screenw - 210, screenh - 90, 500 );
 
         // Default button 
 
-        EclRegisterButton ( screenw - 210, screenh - 40, 200, 15, "Restore Default", "Set the theme back to standard", "theme_default" );
+        EclRegisterButton ( screenw - 210, screenh - 40, 200, 15, UT("mainmenu.theme.restore_default", "Restore Default"), UT("mainmenu.theme.set_the_theme_back_to_tip", "Set the theme back to standard"), "theme_default" );		// ReImagined (D1-bulk)
         EclRegisterButtonCallback ( "theme_default", DefaultClick );
         EclRegisterMovement ( "theme_default", screenw - 210, screenh - 70, 500 );
         
 		// Close button
 
-		EclRegisterButton ( screenw - 60, screenh - 40, 50, 15, "Close", "Return to Options menu", "theme_return" );
+		EclRegisterButton ( screenw - 60, screenh - 40, 50, 15, UT("mainmenu.theme.close", "Close"), UT("mainmenu.theme.return_to_options_menu_tip", "Return to Options menu"), "theme_return" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "theme_return", ReturnToMainMenuClick );
 		
         // Put some icons left of the screen for a sample
 
-        EclRegisterButton ( -150, 300, 220, 120, "userid", " ", "theme_userid" );
+        EclRegisterButton ( -150, 300, 220, 120, UT("mainmenu.theme.userid", "userid"), " ", "theme_userid" );		// ReImagined (D1-bulk)
         button_assignbitmap ( "theme_userid", "userid.tif" );
         EclRegisterMovement ( "theme_userid", 50, 300, 500 );
 
-        EclRegisterButton ( 290, screenh + 10, 24, 24, "email", " ", "theme_email" );
+        EclRegisterButton ( 290, screenh + 10, 24, 24, UT("mainmenu.theme.email", "email"), " ", "theme_email" );		// ReImagined (D1-bulk)
         button_assignbitmaps ( "theme_email", "hud/email.tif", "hud/email_h.tif", "hud/email_c.tif" );
         EclRegisterMovement ( "theme_email", 290, 300, 500 );
 
-        EclRegisterButton ( 290, screenh + 50, 24, 24, "finance", " ", "theme_finance" );
+        EclRegisterButton ( 290, screenh + 50, 24, 24, UT("mainmenu.theme.finance", "finance"), " ", "theme_finance" );		// ReImagined (D1-bulk)
         button_assignbitmaps ( "theme_finance", "hud/finance.tif", "hud/finance_h.tif", "hud/finance_c.tif" );
         EclRegisterMovement ( "theme_finance", 290, 332, 500 );
 
-        EclRegisterButton ( 290, screenh + 90, 24, 24, "hardware", " ", "theme_hardware" );
+        EclRegisterButton ( 290, screenh + 90, 24, 24, UT("mainmenu.theme.hardware", "hardware"), " ", "theme_hardware" );		// ReImagined (D1-bulk)
         button_assignbitmaps ( "theme_hardware", "hud/hardware.tif", "hud/hardware_h.tif", "hud/hardware_c.tif" );
         EclRegisterMovement ( "theme_hardware", 290, 364, 500 );
 
-        EclRegisterButton ( 290, screenh + 130, 24, 24, "status", " ", "theme_status" );
+        EclRegisterButton ( 290, screenh + 130, 24, 24, UT("mainmenu.theme.status", "status"), " ", "theme_status" );		// ReImagined (D1-bulk)
         button_assignbitmaps ( "theme_status", "hud/status.tif", "hud/status_h.tif", "hud/status_c.tif" );
         EclRegisterMovement ( "theme_status", 290, 396, 500 );
 
