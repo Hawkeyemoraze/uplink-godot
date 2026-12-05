@@ -73,6 +73,19 @@ void GciDeleteAllTrueTypeFonts ();
 // ReImagined: size of the desktop on the primary display. Needs GciInitGraphicsLibrary first.
 bool GciGetDesktopSize ( int *width, int *height );
 
+// ReImagined (A1): resolution-independent UI scaling. The size given to GciInitGraphics
+// is the *logical* screen the game draws on; the real window can be larger and the
+// picture is scaled into it when it is presented. Mouse callbacks always receive
+// logical coordinates. Call the setters before GciInitGraphics.
+void  GciSetWindowSize ( int width, int height );       // real window size in pixels (0, 0 = same as the logical size)
+void  GciSetIntegerScaling ( bool integerOnly );        // only enlarge by whole multiples (pixel-crisp); default on
+void  GciSetScalingEnabled ( bool enabled );            // off = draw straight to the window like the original game
+bool  GciIsScalingActive ();                            // false if disabled or the driver has no framebuffer objects
+void  GciGetRenderSize ( int *width, int *height );     // size the game must lay out for (after GciInitGraphics)
+float GciGetPresentationScale ();                       // current enlargement, 1.0 = unscaled
+float GciGetDisplayScale ();                            // OS display scale of the game's display (1.0 = 96 dpi)
+bool  GciGetUsableDesktopSize ( int *width, int *height ); // desktop minus taskbar/docks
+
 char *GciInitGraphicsLibrary ( int graphics_flags );
 char *GciInitGraphics( const char *caption,
 		      int graphics_flags, 

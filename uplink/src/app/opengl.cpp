@@ -64,6 +64,18 @@ local void drawcube(int, int, int);
 local void idle(void);
 
 local int lastidleupdate = 0;
+
+// ReImagined (A1): largest usable UI scale that is no bigger than the one asked for.
+local float limit_ui_scale ( float scale, float maxScale, bool integerOnly )
+{
+
+	if ( scale > maxScale ) scale = maxScale;
+	if ( integerOnly ) scale = (float) (int) scale;
+	else if ( scale < 1.2f ) scale = 1.0f;				// a few percent of stretch only blurs
+	if ( scale < 1.0f ) scale = 1.0f;
+	return scale;
+
+}
 local int mouseX = 0;
 local int mouseY = 0;
 
@@ -100,45 +112,107 @@ void opengl_initialise (int argc, char **argv)
 		UplinkAbort ( errorMessageInitLib );
 	}
 
-	// ReImagined: the game draws in window pixels, so borderless fullscreen runs at the
-	// desktop size for this session. The configured resolution is put back when the game
-	// closes, so switching back to windowed/exclusive later still uses it. Windowed mode
-	// is also kept smaller than the desktop (title bar and taskbar must fit).
+	// ReImagined (A1): resolution-independent UI scaling. The game lays out and draws on a
+	// "logical" screen; gucci presents that picture enlarged into the real window and maps
+	// the mouse back. This block picks the two sizes:
+	//   windowed    logical = the configured resolution, window = logical x scale
+	//   fullscreen  window  = the desktop (borderless) or a display mode (exclusive),
+	//               logical = window / scale, so the picture fills the screen
+	// The scale is graphics_uiscale (percent), or the display scale of the OS when that is 0
+	// and graphics_dpiaware is on. graphics_integerscale keeps it to whole multiples, which
+	// stays pixel-crisp. Safe mode switches scaling off.
+	// The rest of the game reads the logical size from graphics_screenwidth/height, so those
+	// are set for this session only; the configured values are put back when the game closes.
+	bool safeMode = app->GetOptions ()->IsOptionEqualTo ( "graphics_safemode", 1 );
+	int uiScalePercent = app->GetOptions ()->GetOption ( "graphics_uiscale" ) ?
+						 app->GetOptions ()->GetOptionValue ( "graphics_uiscale" ) : 0;
+	bool integerScale = !app->GetOptions ()->GetOption ( "graphics_integerscale" ) ||
+						!app->GetOptions ()->IsOptionEqualTo ( "graphics_integerscale", 0 );
+	bool dpiAware = !app->GetOptions ()->GetOption ( "graphics_dpiaware" ) ||
+					!app->GetOptions ()->IsOptionEqualTo ( "graphics_dpiaware", 0 );
+
+	bool autoScale = ( uiScalePercent <= 0 );
+	float displayScale = GciGetDisplayScale ();
+	float uiScale = 1.0f;
+	if ( !autoScale )		uiScale = uiScalePercent / 100.0f;
+	else if ( dpiAware )	uiScale = displayScale;
+	if ( integerScale ) uiScale = (float) (int) ( uiScale + 0.5f );
+	if ( uiScale > 8.0f ) uiScale = 8.0f;
+	if ( uiScale < 1.0f || safeMode ) uiScale = 1.0f;
+
+	// Smallest logical screen the scale may leave: the layouts need 640x480, and an
+	// automatic choice should not make the desktop feel cramped.
+	int minLogicalW = autoScale ? 1024 : 640;
+	int minLogicalH = autoScale ? 720 : 480;
+
 	int desktopW = 0, desktopH = 0;
 	bool haveDesktop = GciGetDesktopSize ( &desktopW, &desktopH );
-	bool sessionOnlySize = false;
 	int configuredW = screenWidth, configuredH = screenHeight;
+	int windowW = screenWidth, windowH = screenHeight;
 
-	if ( runBorderless && haveDesktop ) {
-		screenWidth = desktopW;
-		screenHeight = desktopH;
-		sessionOnlySize = true;
+	if ( runFullScreen ) {
+
+		if ( runBorderless && haveDesktop ) {
+			windowW = desktopW;
+			windowH = desktopH;
+		}
+		else {
+			// Exclusive fullscreen: the configured resolution is the display mode
+			GciScreenMode *mode = GciGetClosestScreenMode ( screenWidth, screenHeight );
+			if ( mode->w != screenWidth || mode->h != screenHeight ) {
+				app->GetOptions ()->SetOptionValue ( "graphics_screenwidth", mode->w );
+				app->GetOptions ()->SetOptionValue ( "graphics_screenheight", mode->h );
+				configuredW = mode->w;
+				configuredH = mode->h;
+			}
+			windowW = mode->w;
+			windowH = mode->h;
+			delete mode;
+		}
+
+		float maxScaleW = (float) windowW / (float) minLogicalW;
+		float maxScaleH = (float) windowH / (float) minLogicalH;
+		uiScale = limit_ui_scale ( uiScale, maxScaleW < maxScaleH ? maxScaleW : maxScaleH, integerScale );
+		screenWidth = (int) ( windowW / uiScale );
+		screenHeight = (int) ( windowH / uiScale );
+
 	}
 	else {
-		GciScreenMode *mode = GciGetClosestScreenMode ( screenWidth, screenHeight );
-		if ( mode->w != screenWidth || mode->h != screenHeight ) {
-			app->GetOptions ()->SetOptionValue ( "graphics_screenwidth", mode->w );
-			app->GetOptions ()->SetOptionValue ( "graphics_screenheight", mode->h );
-			screenWidth = mode->w;
-			screenHeight = mode->h;
-			configuredW = screenWidth;
-			configuredH = screenHeight;
-		}
-		delete mode;
 
-		if ( !runFullScreen && haveDesktop && ( screenWidth >= desktopW || screenHeight >= desktopH ) ) {
-			screenWidth = ( desktopW > 1024 && desktopH >= 768 + 80 ) ? 1024 : 800;
-			screenHeight = ( screenWidth == 1024 ) ? 768 : 600;
-			sessionOnlySize = true;
+		// Windowed: the window, its title bar and the taskbar must fit on the desktop
+		int availW = 0, availH = 0;
+		bool haveAvail = GciGetUsableDesktopSize ( &availW, &availH );
+		if ( haveAvail ) {
+			availW -= 16;
+			availH -= (int) ( 40 * displayScale );
 		}
+		else if ( haveDesktop ) {
+			availW = desktopW - 16;
+			availH = desktopH - 80;
+			haveAvail = true;
+		}
+
+		if ( screenWidth < 640 ) screenWidth = 640;
+		if ( screenHeight < 480 ) screenHeight = 480;
+
+		if ( haveAvail ) {
+			if ( screenWidth > availW || screenHeight > availH ) {
+				screenWidth = ( availW >= 1024 && availH >= 768 ) ? 1024 : 800;
+				screenHeight = ( screenWidth == 1024 ) ? 768 : 600;
+			}
+			float maxScaleW = (float) availW / (float) screenWidth;
+			float maxScaleH = (float) availH / (float) screenHeight;
+			uiScale = limit_ui_scale ( uiScale, maxScaleW < maxScaleH ? maxScaleW : maxScaleH, integerScale );
+		}
+
+		windowW = (int) ( screenWidth * uiScale + 0.5f );
+		windowH = (int) ( screenHeight * uiScale + 0.5f );
+
 	}
 
-	if ( sessionOnlySize && ( screenWidth != configuredW || screenHeight != configuredH ) ) {
-		app->GetOptions ()->SetOptionValue ( "graphics_screenwidth", screenWidth );
-		app->GetOptions ()->SetOptionValue ( "graphics_screenheight", screenHeight );
-		app->GetOptions ()->RequestShutdownChange ( "graphics_screenwidth", configuredW );
-		app->GetOptions ()->RequestShutdownChange ( "graphics_screenheight", configuredH );
-	}
+	GciSetScalingEnabled ( !safeMode );
+	GciSetIntegerScaling ( integerScale );
+	GciSetWindowSize ( windowW, windowH );
 
 	char *errorMessageInit = GciInitGraphics( "uplink",
 			 graphics_flags, 
@@ -147,6 +221,21 @@ void opengl_initialise (int argc, char **argv)
 			 argc, argv );
 	if ( errorMessageInit ) {
 		UplinkAbort ( errorMessageInit );
+	}
+
+	// Without scaling (safe mode, or a driver with no framebuffer objects) the game has
+	// to lay out for the real window instead.
+	GciGetRenderSize ( &screenWidth, &screenHeight );
+
+	if ( debugging ) printf ( "UI scaling %s: logical screen %dx%d, shown at %d%%\n",
+							  GciIsScalingActive () ? "on" : "off", screenWidth, screenHeight,
+							  (int) ( GciGetPresentationScale () * 100 + 0.5f ) );
+
+	if ( screenWidth != configuredW || screenHeight != configuredH ) {
+		app->GetOptions ()->SetOptionValue ( "graphics_screenwidth", screenWidth );
+		app->GetOptions ()->SetOptionValue ( "graphics_screenheight", screenHeight );
+		app->GetOptions ()->RequestShutdownChange ( "graphics_screenwidth", configuredW );
+		app->GetOptions ()->RequestShutdownChange ( "graphics_screenheight", configuredH );
 	}
 
 	if ( debugging ) printf ( "Initialising OpenGL...\n" );

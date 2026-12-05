@@ -1,0 +1,49 @@
+# UI scaling (A1)
+
+The game draws on a **logical screen** in the original pixel coordinates. `lib/gucci`
+renders that into an off-screen framebuffer and presents it enlarged into the real
+window; mouse positions are mapped back before the game sees them. Nothing in the
+game's drawing code changed, so `glScissor`, `glReadPixels`, `glBitmap` and
+`glDrawPixels` sites keep working in logical pixels.
+
+| Mode | Logical screen | Real window |
+|---|---|---|
+| Windowed | the configured resolution | logical × scale (resizable; the picture is letterboxed) |
+| Fullscreen, borderless | desktop ÷ scale | the desktop |
+| Fullscreen, exclusive | display mode ÷ scale | the configured display mode |
+
+## Options (Options → Graphics, or the command line)
+
+| Option | Default | Meaning |
+|---|---|---|
+| `graphics_uiscale` | `0` | Interface size in percent (`200` = double). `0` = follow the OS display scale. |
+| `graphics_integerscale` | `1` | Whole multiples only, nearest-neighbour: every pixel stays sharp. |
+| `graphics_dpiaware` | `1` | With `uiscale 0`: use the Windows display scale. Off = always 100%. |
+
+All three need a restart. Examples:
+
+```
+uplink.exe +graphics_fullscreen !graphics_uiscale 200      # 4K display: 1920x1080 logical, doubled
+uplink.exe !graphics_uiscale 150 -graphics_integerscale    # fractional scale, slightly softer
+```
+
+The scale is reduced automatically when the result would not fit: a window must fit
+the desktop, and the logical screen never drops below 640x480 (1024x720 for the
+automatic choice). Fractional scales use "sharp bilinear" filtering (nearest up to
+the next whole multiple, then linear down).
+
+The process is per-monitor DPI aware, so Windows never bitmap-stretches the window.
+
+## Fallbacks
+
+`graphics_safemode`, or a driver without framebuffer objects (OpenGL < 3.0 and no
+`EXT_framebuffer_object` + `EXT_framebuffer_blit`), turns scaling off: the game
+draws straight to the window at its real size, as before A1.
+
+## For code in other tracks
+
+- Keep using `graphics_screenwidth` / `graphics_screenheight` for layout: during a
+  session they hold the logical size.
+- Mouse callbacks and `get_mouseX/Y` are logical. Never call SDL directly.
+- `GciGetPresentationScale()` gives the current enlargement if a feature needs it
+  (for example to pick a higher resolution map texture later).

@@ -34,6 +34,363 @@ static unsigned _GciGetAccurateTime ();
 
 static bool _GciIsInitGraphicsLibrary = false;
 
+// ============================================================================
+// ReImagined (A1): resolution-independent UI scaling.
+//
+// The game still draws in "logical" pixels (the size passed to GciInitGraphics),
+// but into an off-screen framebuffer of that size. GciSwapBuffers presents that
+// buffer scaled into the real window: nearest-neighbour for whole multiples
+// (pixel-crisp 2001 look), "sharp bilinear" (nearest up to the next whole
+// multiple, then linear down) for fractional scales. Mouse coordinates are
+// mapped back to logical pixels before the game sees them. Because every draw
+// call lands in the logical-size buffer, glScissor / glReadPixels / glBitmap /
+// glDrawPixels sites in the game need no changes.
+//
+// The colour buffers are renderbuffers, not textures, on purpose: the game
+// binds texture name 1 directly (opengl_interface.cpp) and assumes its own
+// first glGenTextures returns 1.
+
+#ifndef APIENTRY
+#define APIENTRY
+#endif
+
+#define GCI_GL_FRAMEBUFFER            0x8D40
+#define GCI_GL_READ_FRAMEBUFFER       0x8CA8
+#define GCI_GL_DRAW_FRAMEBUFFER       0x8CA9
+#define GCI_GL_RENDERBUFFER           0x8D41
+#define GCI_GL_COLOR_ATTACHMENT0      0x8CE0
+#define GCI_GL_FRAMEBUFFER_COMPLETE   0x8CD5
+#define GCI_GL_MAX_RENDERBUFFER_SIZE  0x84E8
+#define GCI_GL_RGBA8                  0x8058
+
+typedef void   (APIENTRY *GciGenObjectsT)      (GLsizei, GLuint *);
+typedef void   (APIENTRY *GciDeleteObjectsT)   (GLsizei, const GLuint *);
+typedef void   (APIENTRY *GciBindObjectT)      (GLenum, GLuint);
+typedef void   (APIENTRY *GciRbStorageT)       (GLenum, GLenum, GLsizei, GLsizei);
+typedef void   (APIENTRY *GciFbRenderbufferT)  (GLenum, GLenum, GLenum, GLuint);
+typedef GLenum (APIENTRY *GciCheckFbStatusT)   (GLenum);
+typedef void   (APIENTRY *GciBlitFramebufferT) (GLint, GLint, GLint, GLint, GLint, GLint, GLint, GLint, GLbitfield, GLenum);
+
+static GciGenObjectsT      gciGenFramebuffers      = NULL;
+static GciDeleteObjectsT   gciDeleteFramebuffers   = NULL;
+static GciBindObjectT      gciBindFramebuffer      = NULL;
+static GciGenObjectsT      gciGenRenderbuffers     = NULL;
+static GciDeleteObjectsT   gciDeleteRenderbuffers  = NULL;
+static GciBindObjectT      gciBindRenderbuffer     = NULL;
+static GciRbStorageT       gciRenderbufferStorage  = NULL;
+static GciFbRenderbufferT  gciFramebufferRenderbuffer = NULL;
+static GciCheckFbStatusT   gciCheckFramebufferStatus  = NULL;
+static GciBlitFramebufferT gciBlitFramebuffer      = NULL;
+
+struct GciRenderTarget {
+  GLuint fbo, rbo;
+  int w, h;
+};
+
+static int  requestedWindowW = 0, requestedWindowH = 0;   // GciSetWindowSize
+static bool integerScaling = true;                        // GciSetIntegerScaling
+static bool scalingEnabled = true;                        // GciSetScalingEnabled
+
+static bool scalingActive = false;            // rendering goes through sceneTarget
+static GciRenderTarget sceneTarget = { 0, 0, 0, 0 };      // logical size
+static GciRenderTarget sharpTarget = { 0, 0, 0, 0 };      // logical size * whole multiple (fractional scales only)
+static int  drawableW = 0, drawableH = 0;     // window back buffer, in pixels
+static int  presentX = 0, presentY = 0;       // where the scene lands in the window (pixels, origin top left)
+static int  presentW = 0, presentH = 0;
+
+static void *_GciGLProc ( const char *core, const char *ext )
+{
+  void *p = SDL_GL_GetProcAddress ( core );
+  if ( !p && ext ) p = SDL_GL_GetProcAddress ( ext );
+  return p;
+}
+
+static bool _GciLoadFramebufferFunctions ()
+{
+  // Core since OpenGL 3.0; older drivers offer the same entry points as EXT_framebuffer_object
+  // + EXT_framebuffer_blit. A driver without them (e.g. Windows' GDI OpenGL 1.1) gets no scaling.
+  bool core30 = false;
+  const char *version = (const char *) glGetString ( GL_VERSION );
+  if ( version && atoi ( version ) >= 3 ) core30 = true;
+  const char *extensions = (const char *) glGetString ( GL_EXTENSIONS );
+  bool arbFbo  = extensions && strstr ( extensions, "GL_ARB_framebuffer_object" );
+  bool extFbo  = extensions && strstr ( extensions, "GL_EXT_framebuffer_object" );
+  bool extBlit = extensions && strstr ( extensions, "GL_EXT_framebuffer_blit" );
+  if ( !core30 && !arbFbo && !( extFbo && extBlit ) ) return false;
+
+  gciGenFramebuffers         = (GciGenObjectsT)      _GciGLProc ( "glGenFramebuffers",         "glGenFramebuffersEXT" );
+  gciDeleteFramebuffers      = (GciDeleteObjectsT)   _GciGLProc ( "glDeleteFramebuffers",      "glDeleteFramebuffersEXT" );
+  gciBindFramebuffer         = (GciBindObjectT)      _GciGLProc ( "glBindFramebuffer",         "glBindFramebufferEXT" );
+  gciGenRenderbuffers        = (GciGenObjectsT)      _GciGLProc ( "glGenRenderbuffers",        "glGenRenderbuffersEXT" );
+  gciDeleteRenderbuffers     = (GciDeleteObjectsT)   _GciGLProc ( "glDeleteRenderbuffers",     "glDeleteRenderbuffersEXT" );
+  gciBindRenderbuffer        = (GciBindObjectT)      _GciGLProc ( "glBindRenderbuffer",        "glBindRenderbufferEXT" );
+  gciRenderbufferStorage     = (GciRbStorageT)       _GciGLProc ( "glRenderbufferStorage",     "glRenderbufferStorageEXT" );
+  gciFramebufferRenderbuffer = (GciFbRenderbufferT)  _GciGLProc ( "glFramebufferRenderbuffer", "glFramebufferRenderbufferEXT" );
+  gciCheckFramebufferStatus  = (GciCheckFbStatusT)   _GciGLProc ( "glCheckFramebufferStatus",  "glCheckFramebufferStatusEXT" );
+  gciBlitFramebuffer         = (GciBlitFramebufferT) _GciGLProc ( "glBlitFramebuffer",         "glBlitFramebufferEXT" );
+
+  return gciGenFramebuffers && gciDeleteFramebuffers && gciBindFramebuffer &&
+         gciGenRenderbuffers && gciDeleteRenderbuffers && gciBindRenderbuffer &&
+         gciRenderbufferStorage && gciFramebufferRenderbuffer &&
+         gciCheckFramebufferStatus && gciBlitFramebuffer;
+}
+
+static void _GciDestroyTarget ( GciRenderTarget *t )
+{
+  if ( t->fbo ) gciDeleteFramebuffers ( 1, &t->fbo );
+  if ( t->rbo ) gciDeleteRenderbuffers ( 1, &t->rbo );
+  t->fbo = t->rbo = 0;
+  t->w = t->h = 0;
+}
+
+// Leaves the new framebuffer bound.
+static bool _GciCreateTarget ( GciRenderTarget *t, int w, int h )
+{
+  GLint maxSize = 0;
+  glGetIntegerv ( GCI_GL_MAX_RENDERBUFFER_SIZE, &maxSize );
+  if ( w <= 0 || h <= 0 || w > maxSize || h > maxSize ) return false;
+
+  while ( glGetError () != GL_NO_ERROR ) {}
+
+  gciGenRenderbuffers ( 1, &t->rbo );
+  gciBindRenderbuffer ( GCI_GL_RENDERBUFFER, t->rbo );
+  gciRenderbufferStorage ( GCI_GL_RENDERBUFFER, GCI_GL_RGBA8, w, h );
+  gciBindRenderbuffer ( GCI_GL_RENDERBUFFER, 0 );
+
+  gciGenFramebuffers ( 1, &t->fbo );
+  gciBindFramebuffer ( GCI_GL_FRAMEBUFFER, t->fbo );
+  gciFramebufferRenderbuffer ( GCI_GL_FRAMEBUFFER, GCI_GL_COLOR_ATTACHMENT0, GCI_GL_RENDERBUFFER, t->rbo );
+
+  if ( glGetError () != GL_NO_ERROR ||
+       gciCheckFramebufferStatus ( GCI_GL_FRAMEBUFFER ) != GCI_GL_FRAMEBUFFER_COMPLETE ) {
+    gciBindFramebuffer ( GCI_GL_FRAMEBUFFER, 0 );
+    _GciDestroyTarget ( t );
+    return false;
+  }
+
+  t->w = w;
+  t->h = h;
+  return true;
+}
+
+// Works out where the logical image goes in the window, and (re)creates the
+// intermediate buffer used for fractional scales. Call with the scene target
+// bound; leaves it bound.
+static void _GciUpdatePresentation ()
+{
+  if ( !window ) return;
+
+  SDL_GL_GetDrawableSize ( window, &drawableW, &drawableH );
+  if ( drawableW <= 0 || drawableH <= 0 ) { drawableW = screenW; drawableH = screenH; }
+
+  if ( !scalingActive ) {
+    presentX = presentY = 0;
+    presentW = drawableW;
+    presentH = drawableH;
+    return;
+  }
+
+  double fitX = (double) drawableW / (double) screenW;
+  double fitY = (double) drawableH / (double) screenH;
+  double scale = fitX < fitY ? fitX : fitY;
+  if ( integerScaling && scale >= 1.0 ) scale = (double) (int) scale;
+
+  presentW = (int) ( screenW * scale + 0.5 );
+  presentH = (int) ( screenH * scale + 0.5 );
+  if ( presentW < 1 ) presentW = 1;
+  if ( presentH < 1 ) presentH = 1;
+  if ( presentW > drawableW ) presentW = drawableW;
+  if ( presentH > drawableH ) presentH = drawableH;
+  presentX = ( drawableW - presentW ) / 2;
+  presentY = ( drawableH - presentH ) / 2;
+
+  // Fractional enlargement: pre-scale by the next whole multiple with nearest
+  // filtering so the final linear step only softens pixel edges, not whole glyphs.
+  int multiple = 0;
+  bool whole = ( presentW % screenW == 0 ) && ( presentH % screenH == 0 ) &&
+               ( presentW / screenW == presentH / screenH );
+  if ( !whole && scale > 1.0 ) multiple = (int) scale + 1;
+
+  if ( sharpTarget.fbo && ( multiple == 0 || sharpTarget.w != screenW * multiple || sharpTarget.h != screenH * multiple ) )
+    _GciDestroyTarget ( &sharpTarget );
+
+  if ( multiple > 0 && !sharpTarget.fbo ) {
+    // On failure (too large for the driver) the scene is simply stretched with linear filtering.
+    _GciCreateTarget ( &sharpTarget, screenW * multiple, screenH * multiple );
+    gciBindFramebuffer ( GCI_GL_FRAMEBUFFER, sceneTarget.fbo );
+  }
+}
+
+// Called once the GL context exists.
+static void _GciInitScaling ( bool windowed )
+{
+  scalingActive = false;
+
+  if ( scalingEnabled && _GciLoadFramebufferFunctions () && _GciCreateTarget ( &sceneTarget, screenW, screenH ) ) {
+    scalingActive = true;
+    glViewport ( 0, 0, screenW, screenH );
+    glClearColor ( 0.0f, 0.0f, 0.0f, 0.0f );
+    glClear ( GL_COLOR_BUFFER_BIT );
+    if ( windowed ) {
+      SDL_SetWindowResizable ( window, SDL_TRUE );
+      SDL_SetWindowMinimumSize ( window, 320, 240 );
+    }
+  }
+  else if ( windowed ) {
+    // No off-screen rendering on this driver: the window has to be the logical size.
+    SDL_SetWindowSize ( window, screenW, screenH );
+    SDL_SetWindowPosition ( window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED );
+  }
+
+  _GciUpdatePresentation ();
+
+  if ( !scalingActive ) {
+    // The game draws straight to the window, so it must lay out for the window's real size.
+    screenW = drawableW;
+    screenH = drawableH;
+    glViewport ( 0, 0, screenW, screenH );
+  }
+}
+
+static void _GciShutdownScaling ()
+{
+  if ( scalingActive ) {
+    gciBindFramebuffer ( GCI_GL_FRAMEBUFFER, 0 );
+    _GciDestroyTarget ( &sharpTarget );
+    _GciDestroyTarget ( &sceneTarget );
+  }
+  scalingActive = false;
+}
+
+static void _GciPresentScene ()
+{
+  GLboolean scissor = glIsEnabled ( GL_SCISSOR_TEST );     // blits and clears honour the scissor box
+  if ( scissor ) glDisable ( GL_SCISSOR_TEST );
+
+  GLuint source = sceneTarget.fbo;
+  int sourceW = sceneTarget.w, sourceH = sceneTarget.h;
+  GLenum filter = GL_NEAREST;
+
+  bool whole = ( presentW % sourceW == 0 ) && ( presentH % sourceH == 0 ) &&
+               ( presentW / sourceW == presentH / sourceH );
+  if ( !whole ) {
+    filter = GL_LINEAR;
+    if ( sharpTarget.fbo ) {
+      gciBindFramebuffer ( GCI_GL_READ_FRAMEBUFFER, sceneTarget.fbo );
+      gciBindFramebuffer ( GCI_GL_DRAW_FRAMEBUFFER, sharpTarget.fbo );
+      gciBlitFramebuffer ( 0, 0, sourceW, sourceH, 0, 0, sharpTarget.w, sharpTarget.h, GL_COLOR_BUFFER_BIT, GL_NEAREST );
+      source = sharpTarget.fbo;
+      sourceW = sharpTarget.w;
+      sourceH = sharpTarget.h;
+    }
+  }
+
+  gciBindFramebuffer ( GCI_GL_READ_FRAMEBUFFER, source );
+  gciBindFramebuffer ( GCI_GL_DRAW_FRAMEBUFFER, 0 );
+  if ( presentW != drawableW || presentH != drawableH )
+    glClear ( GL_COLOR_BUFFER_BIT );                       // letterbox bars
+  int bottom = drawableH - presentY - presentH;            // GL's origin is bottom left
+  gciBlitFramebuffer ( 0, 0, sourceW, sourceH,
+                       presentX, bottom, presentX + presentW, bottom + presentH,
+                       GL_COLOR_BUFFER_BIT, filter );
+
+  SDL_GL_SwapWindow ( window );
+
+  gciBindFramebuffer ( GCI_GL_FRAMEBUFFER, sceneTarget.fbo );
+  if ( scissor ) glEnable ( GL_SCISSOR_TEST );
+}
+
+// Window coordinates (as SDL reports mouse positions) to logical pixels.
+static void _GciWindowToLogical ( int *x, int *y )
+{
+  if ( !window || !scalingActive || presentW <= 0 || presentH <= 0 ) return;
+
+  int windowW = 0, windowH = 0;
+  SDL_GetWindowSize ( window, &windowW, &windowH );
+  if ( windowW <= 0 || windowH <= 0 ) return;
+
+  // Mouse positions are in window units, which differ from pixels on some HiDPI setups.
+  double px = ( *x + 0.5 ) * drawableW / windowW;
+  double py = ( *y + 0.5 ) * drawableH / windowH;
+
+  int lx = (int) ( ( px - presentX ) * screenW / presentW );
+  int ly = (int) ( ( py - presentY ) * screenH / presentH );
+  if ( px < presentX ) lx = 0;
+  if ( py < presentY ) ly = 0;
+  if ( lx > screenW - 1 ) lx = screenW - 1;
+  if ( ly > screenH - 1 ) ly = screenH - 1;
+  *x = lx;
+  *y = ly;
+}
+
+static void _GciGetMouse ( int *x, int *y )
+{
+  SDL_GetMouseState ( x, y );
+  _GciWindowToLogical ( x, y );
+}
+
+void GciSetWindowSize ( int width, int height )
+{
+  requestedWindowW = width;
+  requestedWindowH = height;
+}
+
+void GciSetIntegerScaling ( bool integerOnly )
+{
+  integerScaling = integerOnly;
+}
+
+void GciSetScalingEnabled ( bool enabled )
+{
+  scalingEnabled = enabled;
+}
+
+bool GciIsScalingActive ()
+{
+  return scalingActive;
+}
+
+void GciGetRenderSize ( int *width, int *height )
+{
+  if ( width ) *width = screenW;
+  if ( height ) *height = screenH;
+}
+
+float GciGetPresentationScale ()
+{
+  if ( !scalingActive || screenW <= 0 ) return 1.0f;
+  return (float) presentW / (float) screenW;
+}
+
+float GciGetDisplayScale ()
+{
+  // Windows reports 96 dpi * the display scale chosen in Settings (per-monitor
+  // DPI awareness is requested in GciInitGraphicsLibrary). Elsewhere SDL derives
+  // the value from the desktop settings or the panel size, so snap it to the
+  // usual quarter steps.
+  int display = window ? SDL_GetWindowDisplayIndex ( window ) : 0;
+  if ( display < 0 ) display = 0;
+  float ddpi = 0.0f, hdpi = 0.0f, vdpi = 0.0f;
+  if ( SDL_GetDisplayDPI ( display, &ddpi, &hdpi, &vdpi ) != 0 || hdpi <= 0.0f ) return 1.0f;
+  float scale = hdpi / 96.0f;
+  scale = (float) ( (int) ( scale * 4.0f + 0.5f ) ) / 4.0f;
+  if ( scale < 1.0f ) scale = 1.0f;
+  if ( scale > 4.0f ) scale = 4.0f;
+  return scale;
+}
+
+bool GciGetUsableDesktopSize ( int *width, int *height )
+{
+  SDL_Rect r;
+  if ( SDL_GetDisplayUsableBounds ( 0, &r ) != 0 || r.w <= 0 || r.h <= 0 ) return false;
+  if ( width ) *width = r.w;
+  if ( height ) *height = r.h;
+  return true;
+}
+
+// ============================================================================
+
+
 static int sdlKeyToGucci(int key)
 {
   switch (key) {
@@ -77,6 +434,9 @@ char *GciInitGraphicsLibrary ( int graphics_flags )
   bool debugging = (graphics_flags & GCI_DEBUGSTART) != 0;
 
   if ( debugging ) printf ( "Initialising SDL..." );
+  // ReImagined (A1): per-monitor DPI awareness, so Windows never bitmap-stretches the
+  // window and sizes are real pixels. Scaling is done by the game itself (see above).
+  SDL_SetHint ( "SDL_WINDOWS_DPI_AWARENESS", "permonitorv2" );
   //if ((SDL_Init(SDL_INIT_VIDEO|SDL_INIT_TIMER)==-1)) { 
 #ifdef _DEBUG
   if ((SDL_Init(SDL_INIT_VIDEO|SDL_INIT_NOPARACHUTE)==-1)) { 
@@ -140,14 +500,17 @@ char *GciInitGraphics( const char *caption, int graphics_flags, int screenWidth,
   // so ask for a compatibility context.
   SDL_GL_SetAttribute( SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_COMPATIBILITY );
 
-  Uint32 winFlags = SDL_WINDOW_OPENGL;
+  Uint32 winFlags = SDL_WINDOW_OPENGL | SDL_WINDOW_ALLOW_HIGHDPI;
   // ReImagined: borderless "desktop fullscreen" keeps the desktop mode (fast alt-tab, no
   // monitor resync on Windows 11); the caller passes the desktop size as the screen size.
   if (runFullScreen) winFlags |= ( graphics_flags & GCI_BORDERLESS ) ? SDL_WINDOW_FULLSCREEN_DESKTOP : SDL_WINDOW_FULLSCREEN;
 
   if ( debugging ) printf ( "SDL is now opening a %dx%d window in %d depth ...", screenWidth, screenHeight, screenDepth );
+  // ReImagined (A1): the window can be larger than the logical screen (GciSetWindowSize).
+  int windowWidth  = requestedWindowW > 0 ? requestedWindowW : screenWidth;
+  int windowHeight = requestedWindowH > 0 ? requestedWindowH : screenHeight;
   window = SDL_CreateWindow ( caption, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-                              screenWidth, screenHeight, winFlags );
+                              windowWidth, windowHeight, winFlags );
   if (window != NULL) {
     glcontext = SDL_GL_CreateContext ( window );
     if (glcontext == NULL) {
@@ -168,6 +531,7 @@ char *GciInitGraphics( const char *caption, int graphics_flags, int screenWidth,
   screenW = screenWidth;
   screenH = screenHeight;
   SDL_GL_SetSwapInterval ( 1 );
+  _GciInitScaling ( !runFullScreen );       // ReImagined (A1)
   if ( debugging ) printf ( "done\n ");
 
   if ( debugging ) printf ( "SDL is now changing the window caption and diverse settings ...");
@@ -244,7 +608,9 @@ bool GciLayerDamaged()
 
 void GciSwapBuffers()
 {
-  SDL_GL_SwapWindow ( window );
+  // ReImagined (A1): scale the logical-size scene into the window
+  if ( scalingActive ) _GciPresentScene ();
+  else SDL_GL_SwapWindow ( window );
   displayDamaged = false;
 }
 
@@ -326,7 +692,7 @@ void GciMainLoop()
 	// Printable characters. Uplink's text fields are 8-bit, so decode UTF-8 and
 	// forward code points that fit in Latin-1 (full Unicode is a D1 task).
 	int x, y;
-	SDL_GetMouseState(&x, &y);
+	_GciGetMouse(&x, &y);                   // ReImagined (A1): logical coordinates
 	const unsigned char *t = (const unsigned char *) event.text.text;
 	while (*t) {
 	  unsigned cp = 0; int extra = 0;
@@ -344,7 +710,7 @@ void GciMainLoop()
       case SDL_KEYDOWN: {
 	// Control keys that SDL 1.2 used to report as "unicode" characters.
 	int x, y;
-	SDL_GetMouseState(&x, &y);
+	_GciGetMouse(&x, &y);                   // ReImagined (A1): logical coordinates
 	int ascii = 0;
 	switch (event.key.keysym.sym) {
 	  case SDLK_RETURN: case SDLK_KP_ENTER: ascii = 13; break;
@@ -364,29 +730,39 @@ void GciMainLoop()
 	}
       }
 	break;
-      case SDL_MOUSEMOTION: 
+      case SDL_MOUSEMOTION: {
+	// ReImagined (A1): window position -> logical pixels
+	int mx = event.motion.x, my = event.motion.y;
+	_GciWindowToLogical(&mx, &my);
 	if (gciMotionHandlerP) {
 	  /* I have a feeling we should only call this if 
 	     a mouse button is depressed */
-	  	  (*gciMotionHandlerP)(event.motion.x, event.motion.y);
+	  	  (*gciMotionHandlerP)(mx, my);
 	}
 	if (gciPassiveMotionHandlerP) {
-	  (*gciPassiveMotionHandlerP)(event.motion.x, event.motion.y);
+	  (*gciPassiveMotionHandlerP)(mx, my);
 	}
+      }
 	break;
       case SDL_MOUSEBUTTONDOWN:
       case SDL_MOUSEBUTTONUP:
 	if (gciMouseHandlerP) {
+	  // ReImagined (A1): window position -> logical pixels
+	  int mx = event.button.x, my = event.button.y;
+	  _GciWindowToLogical(&mx, &my);
 	  (*gciMouseHandlerP)(sdlButtonToGucci(event.button.button),
 			      sdlMouseEventToGucci(event.button.type),
-			      event.button.x,
-			      event.button.y);
+			      mx,
+			      my);
 	}
 	break;
       case SDL_QUIT:
 	finished = true;
 	break;
       case SDL_WINDOWEVENT:
+	// ReImagined (A1): the window was resized or moved to another display
+	if (event.window.event == SDL_WINDOWEVENT_SIZE_CHANGED)
+	  _GciUpdatePresentation ();
 	if (event.window.event == SDL_WINDOWEVENT_EXPOSED ||
 	    event.window.event == SDL_WINDOWEVENT_RESIZED ||
 	    event.window.event == SDL_WINDOWEVENT_RESTORED)
@@ -423,6 +799,7 @@ void GciRestoreScreenSize()
 		if ( value != 0 && window )
 			SDL_GL_SwapWindow ( window );
 
+    if ( glcontext ) _GciShutdownScaling ();   // ReImagined (A1)
     if ( glcontext ) { SDL_GL_DeleteContext ( glcontext ); glcontext = NULL; }
     if ( window )    { SDL_DestroyWindow ( window ); window = NULL; }
     SDL_QuitSubSystem(SDL_INIT_VIDEO);
