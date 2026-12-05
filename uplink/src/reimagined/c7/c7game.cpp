@@ -47,9 +47,21 @@
 #define RI_C7_HAVE_C8 1
 #endif
 #endif
+#include "reimagined/c8/c8_game.h"
 #include "reimagined/c7/c7_ids.h"
 #include "reimagined/c7/c7rules.h"
 #include "reimagined/c7/c7game.h"
+
+// Pentest feature: an attack on a company the player recently audited raises its suspicion.
+#if defined(__has_include)
+#if __has_include("reimagined/pentest/pentest.h")
+#include "reimagined/pentest/pentest.h"
+#define RI_C7_PENTEST(company) RiPentestOnPlayerAttack ( company )
+#endif
+#endif
+#ifndef RI_C7_PENTEST
+#define RI_C7_PENTEST(company) ((void) 0)
+#endif
 
 #include "mmgr.h"
 
@@ -257,7 +269,10 @@ int RiRansomLock ( float version )
     c.progress = 0.0f;
     float sizeMod = company && company->size > 30 ? 1.25f : 1.0f;
     c.restoreStep = RiRansomRestoreStep ( HighestSecurity ( comp ), sizeMod, tier );
-    c.demand = RiRansomDemand ( company ? company->size : 20, tier, RiC7PayKnob () );
+    // C8 valuation: richer companies (by share price against the market median) face bigger demands,
+    // 0.6x to 2.0x, the same factor that prices stolen user databases
+    float value = (float) RiUndergroundValuationFactor ( comp->companyname );
+    c.demand = RiRansomDemand ( company ? company->size : 20, tier, RiC7PayKnob () * value );
     c.payMod = LifestylePayMod ( comp->companyname );
     RiC7Get ().cases.push_back ( c );
     RiRansomSetCooldown ( comp->companyname, RiC7DayNow () );
@@ -268,6 +283,7 @@ int RiRansomLock ( float version )
     RiC7CorpHeat ( comp->companyname, RiC7Tune ().ransomHeatLock, "ransomware" );
     RiMarketGet ().ApplyShock ( comp->companyname, RI_SHOCK_SYSTEM_SHUTDOWN, 0.4, true, false );
     RiStatAdd ( "c7.ransom_locked" );
+    RI_C7_PENTEST ( comp->companyname );
 
     char subject [128], body [512];
     UtFormat ( subject, sizeof ( subject ), UT ( "reimagined.c7.ransom_open_subject", "Ransom case opened: {1}" ), c.company.c_str () );
