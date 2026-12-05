@@ -109,6 +109,14 @@ bool InCast ( const std::string &storyline, const RiStorylineDef *def, const std
     return false;
 }
 
+// Fills a role. "{var:<role>.phone}" is then the person's phone number (for records and mail text).
+void SetCast ( const std::string &storyline, const std::string &role, const std::string &name )
+{
+    RiStorySetCast ( storyline, role, name );
+    Person *p = TheWorld ()->GetPerson ( Ch ( name ) );
+    if ( p && p->phonenumber [0] ) RiStorySetVar ( storyline, role + ".phone", p->phonenumber );
+}
+
 // "random_person", "random_agent", "plot:act1scene3agent", "plot:act1scene4agent",
 // "plot:act2scene1agent", "contact:<id>", "name:<text>". Returns "" if nobody fits.
 std::string PickPerson ( const std::string &storyline, const std::string &how )
@@ -203,7 +211,7 @@ struct GameHost : RiStoryHost
             std::string how = spec.IsString () ? spec.string : spec.IsObject () ? spec.GetString ( "pick", "random_person" ) : "random_person";
             std::string name = PickPerson ( def.id, how );
             if ( name.empty () ) printf ( "ReImagined story: storyline \"%s\": nobody fits the role \"%s\"\n", def.id.c_str (), role.c_str () );
-            else RiStorySetCast ( def.id, role, name );
+            else SetCast ( def.id, role, name );
         }
     }
 
@@ -337,13 +345,13 @@ void A_File ( const RiJson &a, RiActionContext &ctx )
     if ( !bank || title.empty () ) { DataWarn ( ctx, "file", "no server \"" + server + "\" or no title" ); return; }
 
     if ( a.GetBool ( "remove", false ) ) {
-        for ( int i = bank->NumDataFiles () - 1; i >= 0; --i ) {
+        for ( int i = bank->GetDataSize () - 1; i >= 0; --i ) {          // slots, with holes: not NumDataFiles
             Data *d = bank->GetDataFile ( i );
             if ( d && title == d->title ) bank->RemoveDataFile ( i );
         }
         return;
     }
-    for ( int i = 0; i < bank->NumDataFiles (); ++i ) {            // idempotent
+    for ( int i = 0; i < bank->GetDataSize (); ++i ) {             // idempotent
         Data *d = bank->GetDataFile ( i );
         if ( d && title == d->title ) return;
     }
@@ -352,8 +360,10 @@ void A_File ( const RiJson &a, RiActionContext &ctx )
     int size = a.GetInt ( "size", 1 ), encrypted = a.GetInt ( "encrypted", 0 );
     if ( a.GetBool ( "program", false ) ) data->SetDetails ( DATATYPE_PROGRAM, size, encrypted, 0, 1.0f, SOFTWARETYPE_OTHER );
     else                                  data->SetDetails ( DATATYPE_DATA, size, encrypted, 0 );
-    if ( bank->GetSize () < bank->GetDataSize () + size + 4 ) bank->SetSize ( bank->GetDataSize () + size + 16 );
-    if ( !bank->PutData ( data ) ) { delete data; DataWarn ( ctx, "file", "no room on \"" + server + "\"" ); }
+    if ( !bank->PutData ( data ) ) {                                // full: a story file must not be lost to that
+        bank->SetSize ( bank->GetSize () + size + 8 );
+        if ( !bank->PutData ( data ) ) { delete data; DataWarn ( ctx, "file", "no room on \"" + server + "\"" ); }
+    }
 }
 
 void A_Record ( const RiJson &a, RiActionContext &ctx )
@@ -362,6 +372,14 @@ void A_Record ( const RiJson &a, RiActionContext &ctx )
     std::string server = RiActionArg ( a, "server", ctx ), name = RiActionArg ( a, "name", ctx );
     std::string field = RiActionArg ( a, "field", ctx ), value = L1 ( RiActionArg ( a, "value", ctx ) );
     Computer *comp = RiCondFindComputer ( server );
+    if ( comp && a.GetBool ( "remove_all", false ) ) {             // { "record": { "server": "...", "remove_all": true } }
+        while ( comp->recordbank.records.Size () > 0 ) {
+            Record *r = comp->recordbank.records.GetData ( 0 );
+            comp->recordbank.records.RemoveData ( 0 );
+            delete r;
+        }
+        return;
+    }
     if ( !comp || name.empty () ) { DataWarn ( ctx, "record", "no server \"" + server + "\" or no name" ); return; }
     Record *rec = RiCondFindRecord ( comp, name );
     if ( !rec ) {
@@ -478,7 +496,7 @@ void A_PickPerson ( const RiJson &a, RiActionContext &ctx )
     if ( role.empty () || !RiStoryCast ( ctx.storyline, role ).empty () ) return;
     std::string name = PickPerson ( ctx.storyline, a.GetString ( "pick", "random_person" ) );
     if ( name.empty () ) DataWarn ( ctx, "pick_person", "nobody fits the role \"" + role + "\"" );
-    else RiStorySetCast ( ctx.storyline, role, name );
+    else SetCast ( ctx.storyline, role, name );
 }
 
 void A_Puzzle ( const RiJson &a, RiActionContext &ctx )
@@ -644,6 +662,8 @@ void RiStoryEndingReached ( const char *id )
     RiStorySetFlag ( flag.c_str (), 1 );
     RiStatAdd ( flag.c_str (), 1 );
     if ( ending != "arc_revelation" && ending != "arc_busted" ) RiStorySetFlag ( "b3.postgame", 1 );
+    if ( RiStatGet ( "b3.ending.echoes" ) > 0 && RiStatGet ( "b3.ending.sinkhole" ) > 0 && RiStatGet ( "b3.endings_both" ) == 0 )
+        RiStatAdd ( "b3.endings_both", 1 );                 // across agents: lifetime stats
     if ( g_endingHook ) g_endingHook ( id );
     RiStatsFlush ();
 }

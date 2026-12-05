@@ -1,0 +1,69 @@
+// B3: the people of the two new storylines. Their mail templates and phone
+// dialogues are in data/story/echoes.json and data/story/sinkhole.json.
+// "storyline" lets {cast:...} and {var:...} in a contact's rules use that storyline.
+{
+    "format": 1,
+    "contacts": [
+        {
+            "id": "arunmor.chief", "storyline": "echoes",
+            "name": "Arunmor Security", "address": "internal@Arunmor.net", "exclusive": false,
+            "expects": [
+                { "id": "buyers", "once": true,
+                  "when": { "attachment_title": "FAITH-SRC buyer list", "cond": { "mission": { "id": "echoes.e3", "state": "accepted" } } },
+                  "do": [ { "set_flag": "b3.echoes.loyal" } ] },
+                { "id": "mole", "once": true,
+                  "when": { "body_contains": "{cast:mole}", "cond": { "mission": { "id": "echoes.e4", "state": "accepted" } } },
+                  "do": [ { "set_flag": "b3.echoes.named_mole" } ] },
+                { "id": "rival", "once": true,
+                  "when": { "body_contains": "{cast:rival}", "cond": { "mission": { "id": "echoes.e4", "state": "accepted" } } },
+                  "do": [ { "set_flag": "b3.echoes.framed_rival" } ] }
+            ]
+        },
+        {
+            "id": "echoes.buyer", "storyline": "echoes",
+            "name": "Unknown buyer", "address": "collector@greylist.net", "phone": "",
+            "default_reply": { "subject": "Re:", "body": "Wrong address." },
+            "expects": [
+                { "id": "buyers", "once": true,
+                  "when": { "attachment_title": "FAITH-SRC buyer list", "cond": { "mission": { "id": "echoes.e3", "state": "accepted" } } },
+                  "do": [ { "set_flag": "b3.echoes.sold" } ] }
+            ]
+        },
+        {
+            "id": "lattice.wren", "storyline": "sinkhole",
+            "name": "Wren", "address": "wren@lattice.net", "photo": 12, "voice": 2,
+            "calls": [
+                { "dialogue": "wren.invite",   "when": { "all": [ { "not": { "flag": "b3.lattice.joined" } }, { "not": { "flag": "b3.lattice.closed" } }, { "loyalty": "none" } ] } },
+                { "dialogue": "wren.too_late", "when": { "not": { "flag": "b3.lattice.joined" } } },
+                { "dialogue": "wren.carrier",  "when": { "mission": { "id": "sinkhole.s5", "state": "accepted" } } },
+                "wren.idle"
+            ],
+            "default_reply": { "subject": "Re:", "body": [ "I read it. Nothing in there I can use yet.", "If you have a file for me, attach it. If you have a name, put it in the text.", "W." ], "delay": "+20m" },
+            "expects": [
+                { "id": "mole_name", "once": true,
+                  "when": { "body_contains": "{cast:mole}", "cond": { "mission": { "id": "sinkhole.s4", "state": "accepted" } } },
+                  "do": [ { "set_flag": "b3.lattice.mole_named" } ] }
+            ]
+        },
+        {
+            "id": "lattice.mole", "storyline": "sinkhole",
+            "name": "Halfwave", "address": "halfwave@nightowl.net", "photo": 21, "voice": 1,
+            "answers_calls": { "any": [ { "flag": "b3.lattice.informant" }, { "flag": "b3.lattice.mole_named" } ] },
+            "calls": [
+                { "dialogue": "mole.meet", "when": { "all": [ { "not": { "flag": "b3.lattice.informant" } }, { "not": { "flag": "b3.lattice.exposed" } } ] } },
+                "mole.idle"
+            ],
+            "default_reply": { "subject": "Re:", "body": "Not in writing. Ring me.", "delay": "+10m" }
+        },
+        {
+            "id": "ibi.tips", "storyline": "sinkhole",
+            "name": "IBI public tip line", "address": "tips@ibi.gov", "phone": "",
+            "default_reply": { "subject": "Your report", "body": [ "Thank you for contacting the International Bureau of Investigation.", "Your message has been logged. Reports without supporting evidence are not normally followed up." ], "delay": "+2h" },
+            "expects": [
+                { "id": "history", "once": true,
+                  "when": { "attachment_title": "Director export history", "cond": { "mission": { "id": "sinkhole.s6", "state": "accepted" } } },
+                  "do": [ { "set_flag": "b3.lattice.evidence_sent" } ] }
+            ]
+        }
+    ]
+}
