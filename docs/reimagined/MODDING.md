@@ -1,11 +1,12 @@
 # Modding Uplink ReImagined
 
-Status: **D2-a**. Mods can replace any game file (graphics, sounds, music, fonts,
+Status: **D2-b**. Mods can replace any game file (graphics, sounds, music, fonts,
 text data) and add or change **software**, **hardware** and **gateway locations**
-through JSON data files. They can also add gateway models and LAN layouts, because
-the existing loaders for `data/gateways/*.txt` and `data/lans/*.txt` now see mod files.
-Later steps add servers, companies and LANs (D2-b), missions (D2-c) and security
-systems, all in the same format.
+through JSON data files (D2-a). They can also define **companies**, **servers**,
+**LANs**, **records for every person** in the world and the size of a new world
+(D2-b). Gateway models and LAN layouts in the original text formats
+(`data/gateways/*.txt`, `data/lans/*.txt`) also work from mods. Later steps add
+missions (D2-c) and security systems in the same format.
 
 ## Where mods go
 
@@ -156,6 +157,214 @@ standard coordinates are used. Entries are matched by `city`.
 `data/lans/<name>.txt` adds a LAN layout. Both use the original Uplink text
 formats.
 
+## World content (D2-b)
+
+These four folders only take part when a **new game** is created (a new agent).
+Existing saves never change. Entries are keyed by `id` (companies by `name`) and
+merge like the tables above: a later file with the same key replaces the fields
+it gives (a whole field at a time: giving `screens` replaces all screens),
+`"remove": true` deletes the entry, and `"enabled": false` keeps it but skips it.
+
+Text fields accept a string or an array of lines. Most numbers can also be
+`[min, max]` for a random number in that range.
+
+### World settings: `data/world/*.json`
+
+```json
+{ "format": 1, "world": { "random_companies": 30, "random_banks": 7, "people": 50, "agents": 30, "missions": 20 } }
+```
+
+How many random companies, banks, people, agents and starting missions a new
+world gets. Values merge key by key, so a mod can change just one.
+`people` is at least 10 and `random_companies` at least 1.
+
+### Companies: `data/companies/*.json`
+
+```json
+{
+    "format": 1,
+    "companies": [
+        { "name": "Halcyon Archives", "type": "commercial", "size": 12, "growth": 5, "alignment": 10,
+          "mission_target": true,
+          "servers": [ "publicaccess", "internal", { "template": "terminal", "count": 2 }, { "template": "lan", "difficulty": 2 } ] }
+    ]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `name` | Key, and the company name in the game (max 63 characters). A name that already exists is skipped. |
+| `type` | `commercial` (default), `industrial`, `financial`, `academic`, `government`, `unknown`. |
+| `size`, `growth`, `alignment` | As for random companies. Left out: random like a random company. |
+| `servers` | Left out: the vanilla set (public access server, internal services machine, central mainframe, LAN, access terminals, contact address). Given: only these templates: `publicaccess`, `internal`, `mainframe`, `bank`, `terminal`, `lan` (with optional `difficulty` 0 to 4), each a string or `{ "template": ..., "count": N }`. Add fixed servers with `data/servers/`. |
+| `mission_target` | `false` keeps random missions away from the company, like Government and Uplink. |
+
+The company gets a CEO and an administrator from the generated people, like
+every other company.
+
+### Servers: `data/servers/*.json`
+
+A fixed server, built from screens. Servers are created after the vanilla fixed
+servers and after the data companies, so `company` can name either.
+
+```json
+{
+    "format": 1,
+    "servers": [
+        {
+            "id": "halcyon-vault",
+            "name": "Halcyon Archives Vault",
+            "company": "Halcyon Archives",
+            "x": 300, "y": 120,
+            "trace_speed": 30,
+            "trace_action": [ "disconnect", "warningmail" ],
+            "security": [ { "type": "monitor", "level": 1 } ],
+            "player_link": true,
+            "accounts": [ { "name": "admin", "password": "complex", "security": 1 } ],
+            "screens": [
+                { "id": "welcome", "type": "message", "text": "Authorised staff only.", "button": "Log in", "next": "login" },
+                { "id": "login", "type": "userid", "difficulty": 60, "next": "menu" },
+                { "id": "menu", "type": "menu", "subtitle": "Main Menu", "options": [
+                    { "caption": "File Server", "next": "files" },
+                    { "caption": "View Logs", "next": "logs", "security": 1 } ] },
+                { "id": "files", "type": "files", "next": "menu" },
+                { "id": "logs",  "type": "logs",  "next": "menu" }
+            ],
+            "random_files": [ 3, 6 ]
+        }
+    ]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `id` | Key. |
+| `name` | The computer's name (unique, max 63 characters). Missions and other code find servers by name. |
+| `company` | Owner; must exist. Default `Government`. |
+| `ip` | Fixed IP. Left out (or already taken): random. |
+| `x`, `y` | Position on the standard world map (594 x 315). Left out: random, on land. |
+| `listed` | Shown in the InterNIC listing. Default `true`. |
+| `title` | Default main title of every screen. Default: `name`. |
+| `type` | `unknown` (default), `publicaccess`, `internal`, `mainframe`, `bank`, `personal`, `voicephone`, `lan`. Missions pick targets by type, so leave fixed servers at `unknown` unless they should be mission targets. |
+| `trace_speed` | Seconds for a full trace; -1 never traces. Default 15. |
+| `trace_action` | Any of `disconnect`, `warningmail`, `fine`, `legal`, `tactical`, `covert`. Default `disconnect`. |
+| `targetable` | Can random events and missions pick it. Default `false`. |
+| `externally_open` | Default `true`. |
+| `security` | `[{ "type": "proxy" \| "firewall" \| "encryption" \| "monitor", "level": 1-5 }]`. |
+| `player_link` | The new agent starts with a link to it. |
+| `accounts` | `[{ "name", "password", "security", "fields" }]`. `password`: `random` (dictionary word, default), `complex` (needs the Password Breaker), `@name` (same as an earlier account) or the literal password. `security` 1 is admin; lower is more access. `fields`: extra record fields. |
+| `screens` | See below. Screen *N* of the array is screen index *N*. |
+| `records` | Fixed records: `[{ "Name": "...", "Field": "value", ... }]` (values may be generated, see below). |
+| `files`, `random_files`, `databank_size` | `files`: `[{ "title", "size", "type": "data" \| "program", "encrypted", "compressed", "count" }]`; a file without `title` gets a random company file name. `random_files`: number of random files like a LAN has. The databank grows to fit. |
+| `random_logs` | Number of old "Accessed File" logs from random IPs. |
+| `person_records` | A record for people in the world, see below. |
+
+#### Screens
+
+Every screen has `type`, and may have `id` (used by `next` and the other page
+fields; a number also works and means a screen index), `title` and `subtitle`.
+
+| `type` | Fields |
+|---|---|
+| `message` | `text`, `button`, `next`, `mail_to_me` |
+| `password` | `password` (as for accounts; `@admin` uses the admin account's), `difficulty`, `next` |
+| `userid` | `difficulty`, `next` |
+| `cypher` | `difficulty`, `next` |
+| `highsecurity` | `systems: [{ "name", "page" }]`, `next` |
+| `menu` | `options: [{ "caption", "tooltip", "next", "security" }]` (`security` default 10: anyone logged in) |
+| `dialog` | `widgets: [{ "name", "type", "x", "y", "width", "height", "caption", "tooltip", "next", "script", "data1", "data2", "string1", "string2" }]`, `return_key`, `escape_key`. Widget types: `basic`, `caption`, `textbox`, `passwordbox`, `nextpage`, `image`, `imagebutton`, `scriptbutton`, `fieldvalue`. |
+| `logs` | `target`: `access` (default) or `account` (bank), `next` |
+| `links` | `links`: `local` (default), `all`, `player`; `next` |
+| `bbs` | `next`, `contact` |
+| `shares` | `shares`: `all` or `user`; `next`, `view` |
+| `files`, `records`, `security`, `console`, `news`, `companyinfo`, `contact`, `swsales`, `hwsales`, `rankings`, `accounts`, `loans`, `voiceanalysis`, `voicephone`, `faith`, `nearestgateway`, `changegateway`, `codecard`, `radiotransmitter`, `sharesview`, `criminal`, `socialsecurity`, `academic` | `next`. These are the game's own screens; some only make sense on the server they were made for. |
+| `generic` | `screen_type` (number) for screen types added by code (see `reimagined/core/ids.h`), `next` |
+
+`difficulty` is the hacking difficulty (password breaker time); it varies by
+15% like vanilla unless `"vary": false`. Vanilla values: internal services 45,
+mainframe 80, Global Criminal Database 180.
+
+#### Records for every person: `person_records`
+
+```json
+"person_records": {
+    "who": "people",
+    "chance": 40,
+    "sort_by": "Name",
+    "fields": {
+        "Born": "{dob}",
+        "Family seat": [ "Old Rectory", "Mill House", { "text": "Harbour Cottage", "weight": 3 } ],
+        "Papers held": { "some_of": [ "Letters", "Deeds", "Diaries" ], "min": 1, "max": 2, "separator": ", " },
+        "Notes": { "chance": 10, "value": "Owes {person} a favour", "else": "None" }
+    },
+    "player_fields": { "Born": "24 - 3 - 1989" }
+}
+```
+
+Every person the world generates (at the start and later) gets one record on
+this server, with `Name` first and then `fields` in order. `who`: `everyone`
+(default), `people` (not Uplink agents) or `agents`. `chance`: percent of them
+(default 100). The player always gets one unless `"player": false`, made from
+`player_fields` if given.
+
+#### Generated values
+
+Wherever a record value, file title or account field is expected:
+
+| Form | Result |
+|---|---|
+| `"text with {tokens}"` | The text. Tokens: `{name}`, `{age}`, `{birthyear}`, `{dob}` (one random date per record), `{phone}`, `{ip}` (the person's), `{person}` (another random person), `{company}` (a random company), `{random:MIN:MAX}`, `{lb}` / `{rb}` for literal braces. |
+| `[ a, b, ... ]` | One of them at random. An entry `{ "text": ..., "weight": N }` is N times as likely. |
+| `{ "one_of": [ ... ] }` | Same as an array. |
+| `{ "some_of": [ ... ], "min", "max", "separator", "none" }` | Several different entries (default separator: new line); `none` when none are picked. |
+| `{ "chance": P, "value": a, "else": b }` | `a` with P percent, otherwise `b`. |
+| `{ "number": [min, max] }` | A random number. |
+| `{ "join": [ a, b ], "separator": "" }` | All of them, joined. |
+| `{ "player": a, "other": b }` | `a` for the player's record, `b` for everyone else. |
+
+### LANs: `data/lans/*.json`
+
+```json
+{
+    "format": 1,
+    "lans": [
+        { "id": "halcyon-random-lan", "company": "Halcyon Archives", "difficulty": 1 },
+        {
+            "id": "halcyon-basement",
+            "name": "Halcyon Basement Network",
+            "company": "Halcyon Archives",
+            "systems": [
+                { "id": "router", "type": "router",     "x": 20,  "y": 150, "security": 1 },
+                { "id": "hub",    "type": "hub",        "x": 140, "y": 150, "security": 1 },
+                { "id": "main",   "type": "mainserver", "x": 260, "y": 200, "security": 2, "hide": "The key is 7731" }
+            ],
+            "links": [
+                { "from": "router", "to": "hub", "from_x": 1.0, "from_y": 0.5, "to_x": 0.0, "to_y": 0.5 },
+                { "from": "hub",    "to": "main", "from_x": 1.0, "from_y": 0.5, "to_x": 0.0, "to_y": 0.5 }
+            ]
+        }
+    ]
+}
+```
+
+Without `systems`, the LAN is a random cluster like every company's, with
+`difficulty` 0 to 4 (random if left out). With `systems`, it is that layout
+(the same building blocks as the `.txt` LAN files):
+
+| Field | Meaning |
+|---|---|
+| `company` | Owner. If it does not exist, a commercial company with the vanilla server set is created. |
+| `name`, `ip`, `x`, `y`, `listed` (default `false`), `trace_speed` (default 5), `trace_action` (default disconnect + legal), `security` (default proxy 5 + monitor 5), `accounts`, `files`, `random_files` (default about 10), `random_logs` | As for servers. |
+| `systems[]` | `type`: `router` (put it first: it is the way in), `hub`, `terminal`, `mainserver`, `authentication`, `lock`, `isolationbridge`, `sessionkeyserver`, `radiotransmitter`, `radioreceiver`, `faxprinter`, `modem` (`phone`), `logserver`. `id`, `x`, `y`, `security`, `data` (up to three numbers, the `.txt` format's data1-3), `subnets` (ids of systems this one may reach), `hide` (text hidden in the system for the player to find). |
+| `links[]` | `from`, `to` (system ids or indices), `from_x`/`from_y`/`to_x`/`to_y` (where on each box the line attaches, 0 to 1), `security`. |
+
+### Checking a world
+
+`UPLINK_DUMP_WORLD=<file>` writes one line per data company, server and LAN
+when a new world is generated: whether it was created, its IP and how many
+screens, records, files and logs it got. Problems are in `debug.log`, starting
+with `DATA :`.
+
 ## Saves
 
 * The **software shop** is rebuilt from the data every time a save loads, so
@@ -164,6 +373,9 @@ formats.
   changed hardware items show up for **new agents**. Hardware stats (CPU speed
   and so on) are looked up by name while playing.
 * **Gateway locations** are only used when the player picks a location.
+* **Companies, servers, LANs, person records and world settings** are only used
+  when a new world is generated. An existing agent keeps the world it was
+  created with.
 * Programs and hardware the player already owns stay in the save. If a mod that
   added them is removed, they keep working only as far as the game still knows
   their name.
@@ -172,10 +384,12 @@ formats.
 
 `mods-examples/reimagined-example/` (next to the game exe; in the repo under
 `uplink/content/`) adds a CPU, makes Defrag cheaper and adds Berlin as a gateway
-location. To try it, copy the folder into your user mods folder (or zip it), then
+location. Its world part adds a company (Halcyon Archives) with a chosen server
+set, a fixed server built from screens with a record for some of the world's
+people, a random LAN and a LAN with a fixed layout. To try it, copy the folder into your user mods folder (or zip it), then
 create a new agent.
 
-## For developers: adding a new content type (D2-b, D2-c, ...)
+## For developers: adding a new content type (D2-c, ...)
 
 1. Pick a folder, for example `data/companies/`, and write the base file
    `uplink/content/data/companies/base.json`. Generate it from the old tables, as
@@ -186,3 +400,10 @@ create a new agent.
    patch, `remove`, `replace`.
 3. Skip and warn on bad entries. Never assert on mod data.
 4. Document the format in this file.
+
+World content (D2-b) lives in `reimagined/world/worlddata.cpp`. The generator
+hooks are one line each in `WorldGenerator::GenerateSpecifics`, `GenerateAll`,
+`GenerateRandomWorld`, `GetRandomCompany` and `RecordGenerator::GenerateRecords`
+(+ `_Player`). New server types (B1) should be data in `uplink/content/data/servers/`
+wherever the screens above are enough; a server that needs a new screen
+registers it with the F0-3 screen registry and uses it as `"type": "generic"`.

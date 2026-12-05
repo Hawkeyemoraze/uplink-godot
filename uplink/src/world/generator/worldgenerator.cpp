@@ -59,6 +59,7 @@
 #include "world/computer/computerscreen/cypherscreen.h"
 #include "world/computer/computerscreen/highsecurityscreen.h"
 #include "world/computer/computerscreen/disconnectedscreen.h"
+#include "reimagined/world/worlddata.h"         // ReImagined (D2-b)
 
 #include "mmgr.h"
 
@@ -99,6 +100,7 @@ void WorldGenerator::GenerateAll ()
 	GeneratePlayer ( "NEWAGENT" );
 	GenerateRandomWorld ();								// Must come after GeneratePlayer
 	LoadDynamics ();
+	RiWorldAfterGenerateAll ();							// ReImagined (D2-b): player links from data/servers
 
 }
 
@@ -160,27 +162,29 @@ void WorldGenerator::GenerateRandomWorld ()
 
 	// Generate some companies
 
-	for ( i = 0; i < NUM_STARTING_COMPANIES; ++i )
+	// ReImagined (D2-b): the counts come from data/world/*.json (defaults: the old constants)
+
+	for ( i = 0; i < RiWorldSetting ( "random_companies", NUM_STARTING_COMPANIES ); ++i )
 		GenerateCompany ();
 
 	// Generate some banks
 
-	for ( i = 0; i < NUM_STARTING_BANKS; ++i )
+	for ( i = 0; i < RiWorldSetting ( "random_banks", NUM_STARTING_BANKS ); ++i )
 		GenerateCompany_Bank ();
 
 	// Generate some people
 
-	for ( i = 0; i < NUM_STARTING_PEOPLE; ++i )
+	for ( i = 0; i < RiWorldSetting ( "people", NUM_STARTING_PEOPLE ); ++i )
 		GeneratePerson ();
 
 	// Generate some agents
 
-	for ( i = 0; i < NUM_STARTING_AGENTS; ++i )
+	for ( i = 0; i < RiWorldSetting ( "agents", NUM_STARTING_AGENTS ); ++i )
 		GenerateAgent ();
 
 	// Generate some missions
 
-	for ( i = 0; i < NUM_STARTING_MISSIONS; ++i )
+	for ( i = 0; i < RiWorldSetting ( "missions", NUM_STARTING_MISSIONS ); ++i )
 		MissionGenerator::GenerateMission ();
 
 
@@ -463,6 +467,8 @@ void WorldGenerator::GenerateSpecifics ()
 #endif
 
 	GenerateCompanyUplink ();
+
+	RiWorldGenerateSpecifics ();						// ReImagined (D2-b): companies, servers, LANs from data
 
 }
 
@@ -3868,6 +3874,7 @@ Company *WorldGenerator::GetRandomCompany ()
 			 strcmp ( comp->name, "Uplink" ) != 0 &&
              strcmp ( comp->name, "Sample Company" ) != 0 &&
 			 !game->GetWorld()->plotgenerator.IsPlotCompany( comp->name ) &&
+			 !RiWorldIsExcludedCompany ( comp->name ) &&		// ReImagined (D2-b): "mission_target": false
 			 comp->TYPE != COMPANYTYPE_UNKNOWN ) {
 			delete comps;
 			return comp;

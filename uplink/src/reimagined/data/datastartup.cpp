@@ -11,13 +11,17 @@
 #include "reimagined/data/datastartup.h"
 #include "reimagined/data/gamedata.h"
 #include "reimagined/mods/modloader.h"
+#include "reimagined/world/worlddata.h"
 
 bool RiLoadModsAndGameData ( const char *apppath, const char *userpath )
 {
     RiModsMountAll ( apppath, userpath );
 
     std::string error;
-    if ( RiGameDataLoad ( error ) ) return true;
+    if ( RiGameDataLoad ( error ) ) {
+        RiWorldDataLoad ();          // D2-b: companies, servers, LANs (warnings only)
+        return true;
+    }
 
     printf ( "\nAn error occured in Uplink\n%s\n", error.c_str () );
 #ifdef WIN32

@@ -1,0 +1,11 @@
+// World generation settings for a new game (D2-b). See docs/reimagined/MODDING.md.
+{
+    "format": 1,
+    "world": {
+        "random_companies": 30,
+        "random_banks": 7,
+        "people": 50,
+        "agents": 30,
+        "missions": 20
+    }
+}
