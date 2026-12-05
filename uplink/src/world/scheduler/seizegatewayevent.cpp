@@ -23,6 +23,7 @@
 #include "options/options.h"
 
 #include "mmgr.h"
+#include "reimagined/localization/localization.h"		// ReImagined (D1-bulk part 2): generated text through UT()
 
 
 
@@ -85,8 +86,8 @@ void SeizeGatewayEvent::Run ()
 
 			std::ostrstream deathmsg;
 
-			deathmsg << "Disavowed by Uplink Corporation at " << game->GetWorld ()->date.GetLongString ()
-					 << "\nFor " << reason
+			deathmsg << UT ( "world.events.disavowed_by_uplink_corporation_at", "Disavowed by Uplink Corporation at " ) << game->GetWorld ()->date.GetLongString ()
+					 << UT ( "world.events.for_2", "\nFor " ) << reason
 					 << "\n" << '\x0';
 
 			game->GameOver ( deathmsg.str () );
@@ -103,10 +104,10 @@ void SeizeGatewayEvent::Run ()
 			Message *m = new Message ();
 			m->SetTo ( "PLAYER" );
 			m->SetFrom ( "Uplink Corporation" );
-			m->SetSubject ( "Gateway seizure" );
-			m->SetBody ( "Your old gateway was recently seized by federal agents, shortly after you blew it up.\n"
+			m->SetSubject ( UT ( "world.events.gateway_seizure", "Gateway seizure" ) );
+			m->SetBody ( UT ( "world.events.your_old_gateway_was_recently_seized", "Your old gateway was recently seized by federal agents, shortly after you blew it up.\n"
 						 "It seems that no evidence remains of the crime that you didn't commit.\n\n"
-						 "A very lucky escape, if you ask us.\n" );
+						 "A very lucky escape, if you ask us.\n" ) );
 			m->Send ();
 
 			// Uplink Corporation won't like you for this (it's reckless after all)

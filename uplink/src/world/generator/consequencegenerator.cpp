@@ -35,6 +35,7 @@
 #include "reimagined/market/market_game.h"						// ReImagined: reactive world hooks
 
 #include "mmgr.h"
+#include "reimagined/localization/localization.h"		// ReImagined (D1-bulk part 2): generated text through UT()
 
 
 void ConsequenceGenerator::Initialise ()
@@ -162,14 +163,14 @@ void ConsequenceGenerator::CaughtHacking ( Person *person, Computer *comp )
 		Message *msg = new Message ();
 		msg->SetTo ( person->name );
 		msg->SetFrom ( comp->companyname );
-		msg->SetSubject ( "You were caught hacking our computer systems" );
-		msg->SetBody ( "Our system administrator has informed us that you have been using "
+		msg->SetSubject ( UT ( "world.conseq.you_were_caught_hacking_our_computer", "You were caught hacking our computer systems" ) );
+		msg->SetBody ( UT ( "world.conseq.our_system_administrator_has_informed_us", "Our system administrator has informed us that you have been using "
 					   "one of our accounts to gain unauthorised access to our computer systems.\n"
 					   "We have disconnected your computer from our system and have changed "
 					   "the access codes to this account.  Do not attempt to gain access to "
 					   "our systems again.\n"
 					   "We will be notifying your employer and the police of this action.  "
-					   "This was a warning - in future, more severe action will be taken." );
+					   "This was a warning - in future, more severe action will be taken." ) );
 		msg->Send ();
 
        // Reset defenses
@@ -234,7 +235,7 @@ void ConsequenceGenerator::CaughtHacking ( Person *person, Computer *comp )
 		if ( strcmp ( person->name, "PLAYER" ) != 0 ) {
 
 			std::ostrstream reason;
-			reason << "hacking into the "
+			reason << UT ( "world.conseq.hacking_into_the", "hacking into the " )
 				   << comp->name << ".\n"
 				   << '\x0';
 
@@ -256,7 +257,7 @@ void ConsequenceGenerator::CaughtHacking ( Person *person, Computer *comp )
 			// This is the player - seize his gateway
 
 			std::ostrstream reason;
-			reason << "Hacking into the "
+			reason << UT ( "world.conseq.hacking_into_the_2", "Hacking into the " )
 				   << comp->name << ".\n"
 				   << '\x0';
 
@@ -293,7 +294,7 @@ void ConsequenceGenerator::CaughtHacking ( Person *person, Computer *comp )
 		if ( strcmp ( person->name, "PLAYER" ) != 0 ) {
 
 			std::ostrstream reason;
-			reason << "hacking into the "
+			reason << UT ( "world.conseq.hacking_into_the", "hacking into the " )
 				   << comp->name << ".\n"
 				   << '\x0';
 
@@ -314,7 +315,7 @@ void ConsequenceGenerator::CaughtHacking ( Person *person, Computer *comp )
 			// This is the player - seize his gateway
 
 			std::ostrstream reason;
-			reason << "Hacking into the "
+			reason << UT ( "world.conseq.hacking_into_the_2", "Hacking into the " )
 				   << comp->name << ".\n"
 				   << '\x0';
 
@@ -390,8 +391,8 @@ void ConsequenceGenerator::DidntPayFine ( Person *person, Mission *fine )
 		int jailtime = finesize / 1000;
 
 		std::ostrstream reason;
-		reason << "For refusing to pay a " << finesize << "c fine.\n"
-			   << "Send to jail for " << jailtime << " years.\n"
+		reason << UT ( "world.conseq.for_refusing_to_pay_a", "For refusing to pay a " ) << finesize << UT ( "world.conseq.c_fine", "c fine.\n" )
+			   << UT ( "world.conseq.send_to_jail_for", "Send to jail for " ) << jailtime << UT ( "world.conseq.years", " years.\n" )
 			   << '\x0';
 
 		ArrestEvent *event = new ArrestEvent ();
@@ -411,7 +412,7 @@ void ConsequenceGenerator::DidntPayFine ( Person *person, Mission *fine )
 		// This is the player - seize his gateway
 
 		std::ostrstream reason;
-		reason << "For refusing to pay a " << finesize << "c fine.\n"
+		reason << UT ( "world.conseq.for_refusing_to_pay_a", "For refusing to pay a " ) << finesize << UT ( "world.conseq.c_fine", "c fine.\n" )
 			   << '\x0';
 
 		SeizeGatewayEvent *event = new SeizeGatewayEvent ();

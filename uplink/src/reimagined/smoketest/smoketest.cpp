@@ -32,6 +32,7 @@
 
 #include "reimagined/market/market_selftest.h"
 #include "reimagined/market/market_monitor.h"
+#include "reimagined/market/market_pacing.h"
 #include "reimagined/core/toolregistry.h"
 #include "reimagined/security/puzzlescreen.h"
 #include "reimagined/security/puzzlescreen_interface.h"
@@ -63,7 +64,7 @@
 
 namespace {
 
-enum Mode { MODE_NONE, MODE_MENU, MODE_SAVELOAD, MODE_SERVERS, MODE_SECURITY, MODE_FEATURES, MODE_MISSIONS, MODE_EXTERNAL };   // MODE_SERVERS: D2-b/B1; MODE_MISSIONS: D2-c/B6; MODE_EXTERNAL: RI_REGISTER_SMOKE_MODE
+enum Mode { MODE_NONE, MODE_MENU, MODE_SAVELOAD, MODE_SERVERS, MODE_SECURITY, MODE_FEATURES, MODE_MISSIONS, MODE_PACING, MODE_EXTERNAL };   // MODE_PACING: B4/B5 market pacing report;   // MODE_SERVERS: D2-b/B1; MODE_MISSIONS: D2-c/B6; MODE_EXTERNAL: RI_REGISTER_SMOKE_MODE
 
 // Modes registered by features (see smoketest.h). Function-local so registration order does not matter.
 std::vector<RiSmokeMode> &ExternalModes () { static std::vector<RiSmokeMode> modes; return modes; }
@@ -605,6 +606,22 @@ void StepRegister ( int )
 		CHECK ( RiMissionSmokeRun ( mlog, merr ), "missions: %s", merr.c_str () );
 		Log ( "missions: %s", mlog.c_str () );
 	}
+	if ( s_mode == MODE_PACING ) {            // B4/B5: months of market and world events, rates logged
+		std::vector<std::string> report;
+		std::string perr;
+		bool pok = RiMarketPacingRun ( report, perr );
+		char ppath [600];
+		snprintf ( ppath, sizeof ( ppath ), "%s/pacing.log", s_outdir );
+		FILE *pf = fopen ( ppath, "wt" );
+		for ( size_t i = 0; i < report.size (); ++i ) {
+			Log ( "%s", report [i].c_str () );
+			if ( pf ) fprintf ( pf, "%s\n", report [i].c_str () );
+		}
+		if ( pf ) fclose ( pf );
+		CHECK ( pok, "market pacing: %s", perr.c_str () );
+		Finish ( 0 );
+		return;
+	}
 	GciTimerFunc ( 1500, s_mode == MODE_SECURITY ? StepSecurityBank : s_mode == MODE_FEATURES ? StepFeatures : StepSave, 0 );
 }
 
@@ -924,6 +941,7 @@ bool ReSmokeTest_Init ( int argc, char **argv )
 			else if ( strcmp ( m, "security" ) == 0 ) s_mode = MODE_SECURITY;
 			else if ( strcmp ( m, "features" ) == 0 ) s_mode = MODE_FEATURES;
 			else if ( strcmp ( m, "missions" ) == 0 ) s_mode = MODE_MISSIONS;
+			else if ( strcmp ( m, "pacing" ) == 0 )   s_mode = MODE_PACING;
 			else {
 				for ( size_t k = 0; k < ExternalModes ().size (); ++k )
 					if ( strcmp ( m, ExternalModes () [k].name ) == 0 ) { s_mode = MODE_EXTERNAL; s_ext = &ExternalModes () [k]; }
@@ -941,7 +959,7 @@ bool ReSmokeTest_Init ( int argc, char **argv )
 	if ( s_mode == MODE_NONE ) return false;
 
 	Log ( "mode=%s out=%s timeout=%ds userpath=%s",
-	      s_mode == MODE_MENU ? "menu" : s_mode == MODE_SERVERS ? "servers" : s_mode == MODE_SECURITY ? "security" : s_mode == MODE_FEATURES ? "features" : s_mode == MODE_MISSIONS ? "missions" : s_mode == MODE_EXTERNAL ? s_ext->name : "saveload", s_outdir, s_timeoutSec, app->userpath );
+	      s_mode == MODE_MENU ? "menu" : s_mode == MODE_SERVERS ? "servers" : s_mode == MODE_SECURITY ? "security" : s_mode == MODE_FEATURES ? "features" : s_mode == MODE_MISSIONS ? "missions" : s_mode == MODE_PACING ? "pacing" : s_mode == MODE_EXTERNAL ? s_ext->name : "saveload", s_outdir, s_timeoutSec, app->userpath );
 
 	// Always start at the login menu: skip the first-run intro and the
 	// "new patch installed" screen, both of which depend on the options file.
