@@ -21,6 +21,7 @@
 #include "world/generator/worldgenerator.h"
 
 #include "reimagined/data/gamedata.h"
+#include "reimagined/missions/hubs.h"
 #include "reimagined/missions/missiondata.h"
 #include "reimagined/missions/missionhooks.h"
 #include "reimagined/missions/missionregistry.h"
@@ -293,6 +294,7 @@ static Mission *GenerateFromEntry ( const RiMissionEntryDef &e, const RiMissionK
     }
 
     RiMissionTrack ( m, e.id.c_str (), flags );
+    RiMissionSetHub ( m, RiHubFromName ( e.hub.empty () ? NULL : e.hub.c_str (), RiMissionHubForKind ( k->key ) ) );   // C8
     return m;
 }
 
@@ -343,7 +345,14 @@ Mission *RiMissionGenerateRandom ( bool &handled )
     Company *employer = cands [ci];
     RiMissionOffer ro = { o.id.c_str (), o.kind->key, o.kind->TYPE, rating, employer, o.flags };
 
-    if ( o.chain ) return RiMissionStartChain ( *o.chain, employer, RiMissionOfferPayment ( ro, NULL ) );
+    if ( o.chain ) {
+        Mission *first = RiMissionStartChain ( *o.chain, employer, RiMissionOfferPayment ( ro, NULL ) );
+        int hub = RI_HUB_LEGAL;                         // C8: a chain with a dirty stage is a black market job
+        for ( size_t s = 0; s < o.chain->stages.size (); ++s )
+            if ( RiMissionHubForKind ( o.chain->stages [s].c_str () ) == RI_HUB_BLACK ) hub = RI_HUB_BLACK;
+        RiMissionSetHub ( first, hub );
+        return first;
+    }
     return GenerateFromEntry ( *o.entry, o.kind, employer, ro, true );
 }
 
