@@ -28,6 +28,7 @@ public:
 
     char name [SIZE_SGPLAYLIST_NAME];
     LList <char *> songs;
+    LList <int>    enabled;                                     // ReImagined (A9): 1 = in rotation, 0 = skipped
 
 public:
 
@@ -38,6 +39,11 @@ public:
     void AddSong ( char *name );
 
     int NumSongs ();
+
+    bool IsSongEnabled ( int index );                           // ReImagined (A9)
+    void SetSongEnabled ( int index, bool enable );
+    int  NumEnabledSongs ();
+    void Clear ();
     char *GetRandomSong ();
     char *GetRandomSong ( char *oldsong );                      // Any song but not the old one
                                                                 // Warning - infinite loop if all songs have same name
