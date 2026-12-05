@@ -120,7 +120,26 @@ void HWInterface::CreateHWInterface ()
 		            hardware << security->GetData (i) << "\n";
         hardware << '\x0';
 
-		EclRegisterButton ( screenw - panelwidth, paneltop + 130, panelwidth - 10, SY(150) + 45, "", "", "hw_hardware" );		// ReImagined (HW): 45 taller for the power lines; the HUD upgrades below move down by as much
+		// ReImagined: on a short logical screen (960x540) the hardware lines need more room than SY(150) gives,
+		// and the HUD upgrades were drawn on top of them. When they do not fit, close the gaps above the list
+		// (35 pixels), start the HUD upgrades right below the last hardware line, and show their heading as a
+		// plain line like DEVICES instead of a title.
+		int hwLines = 1;
+		for ( const char *hwc = hardware.str (); *hwc; ++hwc ) if ( *hwc == '\n' ) ++hwLines;
+		hardware.rdbuf()->freeze( 0 );
+		int hwListTop = paneltop + 130;
+		int hudTop = paneltop + SY(150) + 95;
+		bool hwCompact = ( hwListTop + hwLines * 15 + 5 > hudTop );
+		if ( hwCompact ) {
+			hwListTop -= 35;
+			EclGetButton ( "hw_hardwaretitle" )->y -= 18;
+			EclGetButton ( "hw_cpu" )->y -= 25;
+			EclGetButton ( "hw_modem" )->y -= 25;
+			EclGetButton ( "hw_memory" )->y -= 25;
+			hudTop = hwListTop + hwLines * 15 + 5;
+		}
+
+		EclRegisterButton ( screenw - panelwidth, hwListTop, panelwidth - 10, hwCompact ? hwLines * 15 + 5 : SY(150) + 45, "", "", "hw_hardware" );		// ReImagined (HW): 45 taller for the power lines; the HUD upgrades below move down by as much
 		EclRegisterButtonCallbacks ( "hw_hardware", text_draw, NULL, NULL, NULL );
 		EclRegisterCaptionChange ( "hw_hardware", hardware.str (), 1000 );
 		
@@ -130,13 +149,14 @@ void HWInterface::CreateHWInterface ()
 
 		// HUD Upgrades installed
 
-		EclRegisterButton ( screenw - panelwidth + 20, paneltop + SY(150) + 95, 80, 20, UT("localint.hw.hud_upgrades", "HUD Upgrades"), "", "hw_hudupgradestitle" );		// ReImagined (D1-bulk)		// ReImagined (HW): moved down 45
+		EclRegisterButton ( screenw - panelwidth + 20, hudTop, 80, hwCompact ? 1 : 20, hwCompact ? (char *) "" : UT("localint.hw.hud_upgrades", "HUD Upgrades"), "", "hw_hudupgradestitle" );		// ReImagined (D1-bulk)		// ReImagined (HW): moved down 45
 		EclRegisterButtonCallbacks ( "hw_hudupgradestitle", MiniTitleDraw, NULL, NULL, NULL );
 
-		EclRegisterButton ( screenw - panelwidth, paneltop + SY(150) + 115, panelwidth - 10, 60, "", "", "hw_hudupgrades" );		// ReImagined (HW): moved down 45
+		EclRegisterButton ( screenw - panelwidth, hwCompact ? hudTop : hudTop + 20, panelwidth - 10, hwCompact ? 75 : 60, "", "", "hw_hudupgrades" );		// ReImagined (HW): moved down 45
 		EclRegisterButtonCallbacks ( "hw_hudupgrades", text_draw, NULL, NULL, NULL );
 
 		std::ostrstream hudupgrades;
+		if ( hwCompact ) hudupgrades << "HUD UPGRADES\n";		// ReImagined: see hwCompact above
 
 		if ( !(gateway->HasAnyHUDUpgrade ()) )								hudupgrades << "None\n";
 		if ( gateway->HasHUDUpgrade ( HUDUPGRADE_MAPSHOWSTRACE ) )			hudupgrades << "Show trace on map\n";
