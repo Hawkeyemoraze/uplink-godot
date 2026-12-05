@@ -1,0 +1,56 @@
+// ReImagined C7: Ransomware, Botnet_Controller and Update_Implant tunables
+// (reimagined/c7/, docs/reimagined/design/C7_CYBERCRIME.md). A mod can patch any of these
+// by shipping its own file in data/c7/: later files replace the keys they name.
+// Arrays are per tool version (V1, V2, V3). Chances are percent unless named per mille.
+{
+    "format": 1,
+
+    "ransomware": {
+        "demand_base": 12000,            // credits for a size-20 company at V1, before the C6 payment knob
+        "demand_min": 3000,
+        "demand_max": 45000,
+        "tier_mult": [1.0, 1.3, 1.6],
+        "tier_resist": [1.0, 1.4, 1.8], // divides how fast the company restores from backups
+        "backup_lock": 0.7,             // V3 also slows the restore by this
+        "restore_rate": 3.0,            // % per game hour, x (1 + 0.15 x security level) x size
+        "pay_base": 20,                 // per mille per hour, x (1 + hours/12) x (1 - restore%)
+        "deadline_hours": 48,
+        "cooldown_days": 30,            // the same company can't be hit again for this long
+        "max_cases": [1, 2, 3],
+        "fine_per_tier": 3000,          // when the case closes with your log still on the machine
+        "heat_lock": 20,
+        "heat_failed": 5
+    },
+
+    "botnet": {
+        "max_nodes": [10, 25, 50],
+        "node_discovery": [4, 3, 2],    // % per node per day
+        "rent_discovery_mult": 1.5,
+        "age_days_per_percent": 10,
+        "rent_per_node": 45,            // credits per node per game day
+        "rent_tier_mult": [1.0, 1.15, 1.3],
+        "flood_minutes_per_5": 2,
+        "flood_max_minutes": 20,
+        "flood_trace_mult": 0.5,        // the target's trace runs at this speed during a flood
+        "flood_cooldown_hours": 8,
+        "flood_discovery_mult": 2.0,
+        "heat_node": 6,
+        "heat_flood_corp": 10,
+        "heat_flood_feds": 3
+    },
+
+    "implant": {
+        "max": [1, 2],
+        "incubation_days": [10, 7],
+        "discovery": [6, 4],            // % per day until the update ships
+        "customers_min": [5, 8],
+        "customers_max": [8, 12],
+        "sale_per_customer": 1500,
+        "backdoor_found": 3,            // % per backdoor per day after shipping
+        "fine_per_tier": 5000,
+        "heat_traced": 25,
+        "heat_traced_feds": 10,
+        "heat_lost": 10,
+        "heat_exposed": 15
+    }
+}
