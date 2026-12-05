@@ -307,3 +307,18 @@ else()
     target_compile_options(ri_c7_tests PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME ri_c7_tests COMMAND ri_c7_tests)
+
+# C8: dirty money, crypto tumbler, credential stuffing, exchange (design/C8_UNDERGROUND.md)
+add_executable(ri_c8_tests
+    test_underground.cpp
+    ${RI_SRC}/reimagined/c8/c8rules.cpp
+    ${RI_SRC}/reimagined/data/rijson.cpp
+)
+target_include_directories(ri_c8_tests PRIVATE ${RI_SRC})
+target_compile_definitions(ri_c8_tests PRIVATE RI_CONTENT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../uplink/content")
+if(MSVC)
+    target_compile_options(ri_c8_tests PRIVATE /W4)
+else()
+    target_compile_options(ri_c8_tests PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME ri_c8_tests COMMAND ri_c8_tests)

@@ -60,6 +60,7 @@
 #include "world/computer/computerscreen/highsecurityscreen.h"
 #include "world/computer/computerscreen/disconnectedscreen.h"
 #include "reimagined/world/worlddata.h"         // ReImagined (D2-b)
+#include "reimagined/missions/hubs.h"           // ReImagined (HUBS)
 
 #include "mmgr.h"
 
@@ -469,6 +470,7 @@ void WorldGenerator::GenerateSpecifics ()
 	GenerateCompanyUplink ();
 
 	RiWorldGenerateSpecifics ();						// ReImagined (D2-b): companies, servers, LANs from data
+	RiHubsOnNewWorld ();							// ReImagined (HUBS): black market server (new profiles only)
 
 }
 

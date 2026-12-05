@@ -68,7 +68,7 @@
 #define RI_SLOT_CORRESP     27      // F-MAIL: contacts, scripted mail with replies, phone calls
 #define RI_SLOT_HEAT        28      // F-HEAT: per-faction notoriety (reserved by the design spec, built with C1 or B5)
 #define RI_SLOT_C7          29      // Ransomware, botnet, supply-chain implant (design/C7_CYBERCRIME.md)
-//                          30      promised to C8 (design/C8_UNDERGROUND.md)
+#define RI_SLOT_C8          30      // Credential stuffing, crypto tumbler, zero-day exchange (design/C8_UNDERGROUND.md)
 #define RI_SLOT_PENTEST     31      // White hat pentest contracts (design/PENTEST.md)
 //                          32..63  free, append here
 

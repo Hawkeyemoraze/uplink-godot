@@ -443,6 +443,7 @@ number or a shorter list repeats its last value.
 | `missions` | `kind` | Generator in code (table below). Required for a new entry. |
 | | `weight` | Relative chance per rating. All entries and chains compete together. |
 | | `payment_scale` | Multiplies the generated payment (0 to 100). |
+| | `hub` | `"legal"` or `"black_market"`: which contract hub posts it (default: the kind's; see `HUBS.md`). |
 | | `params` | Kind settings, merged member by member. `"hours": [min, max]` gives any entry a time limit from acceptance. |
 | | `enabled` | `false` keeps the row but never posts it. |
 | `twists` | `kind` | `"timed"` (the only twist so far). |
