@@ -36,6 +36,10 @@ const RiDefConfig &RiDefenseConfig ();              // data/defense/*.json over 
 // threat is active or when no strike fits. The warning signs always come first.
 bool RiDefenseStartThreat ( const char *heatkey, int strike = RI_STRIKE_NONE, bool shortWarning = false );
 
+// C3 Route Tap V3: a captured rival's traffic reveals their gateway. Creates it if needed,
+// adds it to the links and returns its address ("" when this agent is not a known rival).
+std::string RiDefenseLearnRivalIp ( const char *agentName );
+
 bool RiDefenseUnderAttack ();                       // a strike is running right now
 bool RiDefenseInboundTrace ();                      // the HUD should show an inbound trace
 int  RiDefenseThreatLevel ();                       // RI_THREATLEVEL_*, what the monitor's Threat line says

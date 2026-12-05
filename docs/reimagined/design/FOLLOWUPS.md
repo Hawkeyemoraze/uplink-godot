@@ -22,13 +22,13 @@ is the natural home for `locate_person` + `resolve_host` chains.
 
 ## C3
 
-* **Heat**: when F-HEAT lands (C1 or B5), add `RiHeatAdd` calls in `taprules.cpp` (tap discovered
-  with log: corp +10) and `serules.cpp` (failure: corp +3). One line each.
-* **C1 link**: Route Tap V3 rival-traffic captures should hand the rival's gateway IP to C1
-  (`RiDefenseLearnRivalIp ( agent, ip )`), enabling counter-hacks without Counter_Trace.
-* **C6 knobs**: `c3_suspicion_decay` and `c3_tap_discovery` (see C6 spec).
-* **B3**: Echoes E3 needs a scripted capture: add `RiTapAddCapture ( tapserver, template )` so a
-  story beat can make the next capture on a given server carry a fixed mail.
+Done in the C3 follow-up PR: F-HEAT calls (tap traced: corp +10, Social Engineer failure: corp +3),
+C6 knobs (`c3_suspicion_decay`, `c3_tap_discovery`), `RiTapAddCapture ( tapip, subject, body )` for
+B3's scripted capture (saved in `C3.taps` v2), and the C1 link (a V3 rival capture of a known rival
+calls `RiDefenseLearnRivalIp`, which reveals the gateway and adds it to the links).
+
+Still open:
+
 * **Manual**: `manual` lines for `Device_Tracker`, `Route_Tap`, `Social_Engineer` once C6-b adds
   the field.
 

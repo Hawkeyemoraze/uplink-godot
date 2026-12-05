@@ -19,6 +19,8 @@
 
 #include "reimagined/core/saveext.h"
 #include "reimagined/localization/localization.h"
+#include "reimagined/difficulty/difficulty.h"
+#include "reimagined/heat/heat.h"
 #include "reimagined/c3/serules.h"
 #include "reimagined/c3/segame.h"
 
@@ -100,7 +102,8 @@ int RiSeAttempt ( const char *companyname, int channel, int pretext, float versi
     if ( !company ) return RI_SE_RESULT_UNKNOWN;
 
     int today = Today ();
-    int suspicion = RiSeSuspicion ( company->name, today );
+    float decay = RiDiff ( "c3_suspicion_decay" );     // ReImagined: C6 knob
+    int suspicion = RiSeSuspicion ( company->name, today, decay );
     if ( suspicion >= RI_SE_LOCKOUT_AT ) return RI_SE_RESULT_ALERT;
 
     RiSeProfile profile;
@@ -126,7 +129,8 @@ int RiSeAttempt ( const char *companyname, int channel, int pretext, float versi
     }
 
     // Failure: the company grows suspicious
-    int now = RiSeAddSuspicion ( company->name, today );
+    int now = RiSeAddSuspicion ( company->name, today, decay );
+    RiHeatAdd ( RiHeatKey ( RI_HEAT_KIND_CORP, company->name ).c_str (), 3, "social engineering failed" );
     switch ( RiSeActionForSuspicion ( now ) ) {
         case RI_SE_ACTION_PASSWORDCHANGE:
         {
