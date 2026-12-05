@@ -239,7 +239,7 @@ void GatewayInterface::Create ()
 		// Create the modem
 
 		char modemtooltip [32];
-		UplinkSnprintf ( modemtooltip, sizeof ( modemtooltip ), "Modem (%dGqs)", gateway->GetBandwidth () );
+		UtFormat ( modemtooltip, sizeof ( modemtooltip ), UT("localint.gateway.modem_gqs", "Modem ({1}Gqs)"), UtArg ( (int) ( gateway->GetBandwidth () ) ) );		// ReImagined (D1-bulk)
 		EclRegisterButton ( gatewayX + gatewaydef->modemX, gatewayY + gatewaydef->modemY, 
 							SIZE_GATEWAY_MODEM_W, SIZE_GATEWAY_MODEM_H, " ", modemtooltip, "gateway_modem" );
 		button_assignbitmap ( "gateway_modem", "gateway/modem.tif" );

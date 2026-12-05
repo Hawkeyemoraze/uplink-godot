@@ -172,7 +172,7 @@ void GenericOptionsInterface::SetOptionTYPE ( char *newtype )
 	int screenh = app->GetOptions ()->GetOptionValue ("graphics_screenheight");
 
 	char title [64];
-	UplinkSnprintf ( title, sizeof ( title ), "%s options", optionTYPE );
+	UtFormat ( title, sizeof ( title ), UT("mainmenu.genericoptions.options", "{1} options"), optionTYPE );		// ReImagined (D1-bulk)
 	EclRegisterButton ( screenw - 210, screenh - 40, 200, 15, title, UT("mainmenu.genericoptions.close_this_options_screen_tip", "Close this options screen"), "generic_title" );		// ReImagined (D1-bulk)
 	EclRegisterButtonCallback ( "generic_title", ReturnToMainMenuClick );
 	EclRegisterMovement ( "generic_title", screenw - 210, screenh - 100 - options->Size () * 20, 500 );

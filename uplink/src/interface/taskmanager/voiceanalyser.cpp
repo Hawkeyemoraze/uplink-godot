@@ -498,7 +498,7 @@ void VoiceAnalyser::Tick ( int n )
 
 				++progress;      
 				char caption [64];
-				UplinkSnprintf ( caption, sizeof ( caption ), "Downloading %d%% ...", (int)( ( (float) progress / (float) numticksrequired ) * 100 ) );
+				UtFormat ( caption, sizeof ( caption ), UT("taskmgr.voiceanalyser.downloading", "Downloading {1}% ..."), UtArg ( (int) ( (int)( ( (float) progress / (float) numticksrequired ) * 100 ) ) ) );		// ReImagined (D1-bulk)
 				EclRegisterCaptionChange ( textbutton, caption );
 
 				if ( progress >= numticksrequired ) {

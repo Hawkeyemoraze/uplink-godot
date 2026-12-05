@@ -24,6 +24,7 @@
 #include "mainmenu/graphicoptions_interface.h"
 #include "mainmenu/login_interface.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -370,7 +371,7 @@ void GraphicOptionsInterface::SetOptionTYPE ( char *newtype )
 	int screenh = app->GetOptions ()->GetOptionValue ("graphics_screenheight");
 
 	char title [64];
-	UplinkSnprintf ( title, sizeof ( title ), "%s options", optionTYPE );
+	UtFormat ( title, sizeof ( title ), UT("mainmenu.graphicoptions.options", "{1} options"), optionTYPE );		// ReImagined (D1-bulk)
 	RegisterButton ( screenw - 210, screenh - 40, 200, 15, title, "Close this options screen", "graphic_title" );
 	EclRegisterButtonCallback ( "graphic_title", ReturnToMainMenuClick );
 	EclRegisterMovement ( "graphic_title", screenw - 210, screenh - 100 - options->Size () * 20, 500 );

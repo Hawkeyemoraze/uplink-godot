@@ -249,7 +249,7 @@ void HUDInterface::EmailHighlight ( Button *button )
 	if ( message ) {
 
 		char tooltip [512];
-		UplinkSnprintf ( tooltip, sizeof ( tooltip ), "'%s', From '%s'", message->GetSubject (), message->from );
+		UtFormat ( tooltip, sizeof ( tooltip ), UT("localint.hud.from", "'{1}', From '{2}'"), message->GetSubject (), message->from );		// ReImagined (D1-bulk)
 
 		button->SetTooltip ( tooltip );
 		button_highlight ( button );

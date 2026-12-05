@@ -358,7 +358,7 @@ void LogUnDeleter::CreateInterface ()
 		UplinkSnprintf ( sborder, sizeof ( sborder ), "logundeleter_border %d", pid );
 		UplinkSnprintf ( sprogress, sizeof ( sprogress ), "logundeleter_progress %d", pid );
 		UplinkSnprintf ( sclose, sizeof ( sclose ), "logundeleter_close %d", pid );	
-		UplinkSnprintf ( tooltip, sizeof ( tooltip ), "Log Deleter v%1.1f", version );
+		UtFormat ( tooltip, sizeof ( tooltip ), UT("taskmgr.logundeleter.log_deleter_v", "Log Deleter v{1}"), UtArg ( (double) ( version ), 1 ) );		// ReImagined (D1-bulk)
 
 		EclRegisterButton ( 265, 450, 20, 15, "", tooltip, stitle );
 		button_assignbitmap ( stitle, "software/log.tif" );

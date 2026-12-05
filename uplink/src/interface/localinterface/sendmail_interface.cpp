@@ -424,7 +424,7 @@ void SendMailInterface::Update ()
 		EclGetButton ( "sendmail_body box" )->SetCaption ( m->GetBody () );
 
 		char attached [128];
-		if ( m->GetData () ) {    UplinkSnprintf ( attached, sizeof ( attached ), "File: %s", m->GetData ()->title );
+		if ( m->GetData () ) {    UtFormat ( attached, sizeof ( attached ), UT("localint.sendmail.file", "File: {1}"), m->GetData ()->title );		// ReImagined (D1-bulk)
 		} else {                  UplinkStrncpy ( attached, "File: None attached", sizeof ( attached ) );
 		}
 		EclGetButton ( "sendmail_file" )->SetCaption ( attached );

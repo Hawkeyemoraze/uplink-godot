@@ -194,8 +194,8 @@ void MissionInterface::Create ()
 		char description [SIZE_MISSION_DESCRIPTION + 16];		
 		std::ostrstream details;
 
-		UplinkSnprintf ( employer, sizeof ( employer ), "Employer : %s", mission->employer );
-		UplinkSnprintf ( payment, sizeof ( payment ), "Payment : %d credits", mission->payment );
+		UtFormat ( employer, sizeof ( employer ), UT("localint.mission.employer", "Employer : {1}"), mission->employer );		// ReImagined (D1-bulk)
+		UtFormat ( payment, sizeof ( payment ), UT("localint.mission.payment_credits", "Payment : {1} credits"), UtArg ( (int) ( mission->payment ) ) );		// ReImagined (D1-bulk)
 		UplinkStrncpy ( description, mission->description, sizeof ( description ) );
 		details << mission->GetFullDetails ();
 

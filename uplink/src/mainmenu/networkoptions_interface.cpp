@@ -286,16 +286,13 @@ void NetworkOptionsInterface::Update ()
 		int i;
 		
 		char cdetails [512];
-		UplinkSnprintf ( cdetails, sizeof ( cdetails ), "Active connections : %d", app->GetNetwork ()->GetServer ()->clients.NumUsed () );
+		UtFormat ( cdetails, sizeof ( cdetails ), UT("mainmenu.networkoptions.active_connections", "Active connections : {1}"), UtArg ( (int) ( app->GetNetwork ()->GetServer ()->clients.NumUsed () ) ) );		// ReImagined (D1-bulk)
 		
 		for ( i = 0; i < app->GetNetwork ()->GetServer ()->clients.Size (); ++i ) {
 			if ( app->GetNetwork ()->GetServer ()->clients.ValidIndex (i) ) {
 
 				char thisconnection [128];
-				UplinkSnprintf ( thisconnection, sizeof ( thisconnection ), "\nFrom %s, ip %s, active %d secs", 
-																			app->GetNetwork ()->GetServer ()->GetRemoteHost (i),
-						  													app->GetNetwork ()->GetServer ()->GetRemoteIP (i),
-																			app->GetNetwork ()->GetServer ()->clients.GetData (i)->TimeActive () );
+				UtFormat ( thisconnection, sizeof ( thisconnection ), UT("mainmenu.networkoptions.from_ip_active_secs", "\nFrom {1}, ip {2}, active {3} secs"), app->GetNetwork ()->GetServer ()->GetRemoteHost (i), app->GetNetwork ()->GetServer ()->GetRemoteIP (i), UtArg ( (int) ( app->GetNetwork ()->GetServer ()->clients.GetData (i)->TimeActive () ) ) );		// ReImagined (D1-bulk)
 				UplinkStrncat ( cdetails, sizeof ( cdetails ), thisconnection );
 
 			}

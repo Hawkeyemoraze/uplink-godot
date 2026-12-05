@@ -33,6 +33,7 @@
 #include "world/world.h"
 #include "world/player.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -353,7 +354,7 @@ void MemoryInterface::Update ()
 	if ( IsVisible () ) {
 
 		char memorycapacity [64];
-		UplinkSnprintf ( memorycapacity, sizeof ( memorycapacity ), "Memory Capacity : %d GigaQuads", game->GetWorld ()->GetPlayer ()->gateway.databank.GetSize () );
+		UtFormat ( memorycapacity, sizeof ( memorycapacity ), UT("localint.memory.memory_capacity_gigaquads", "Memory Capacity : {1} GigaQuads"), UtArg ( (int) ( game->GetWorld ()->GetPlayer ()->gateway.databank.GetSize () ) ) );		// ReImagined (D1-bulk)
 
 		EclGetButton ( "memory_capacity" )->SetCaption ( memorycapacity );
 

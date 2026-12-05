@@ -321,7 +321,7 @@ void LanSpoof::CreateInterface ()
 		UplinkSnprintf ( sborder, sizeof ( sborder ), "lanspoof_border %d", pid );
 		UplinkSnprintf ( sprogress, sizeof ( sprogress ), "lanspoof_progress %d", pid );
 		UplinkSnprintf ( sclose, sizeof ( sclose ), "lanspoof_close %d", pid );	
-		UplinkSnprintf ( tooltip, sizeof ( tooltip ), "LAN Spoof v%1.1f", version );
+		UtFormat ( tooltip, sizeof ( tooltip ), UT("taskmgr.lanspoof.lan_spoof_v", "LAN Spoof v{1}"), UtArg ( (double) ( version ), 1 ) );		// ReImagined (D1-bulk)
 
 		EclRegisterButton ( 265, 450, 20, 15, "", tooltip, stitle );
 		button_assignbitmap ( stitle, "software/lan.tif" );

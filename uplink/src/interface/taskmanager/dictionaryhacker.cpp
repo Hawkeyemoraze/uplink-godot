@@ -180,7 +180,7 @@ void DictionaryHacker::Tick ( int n )
 
 			int percentage = (int)((float) currentindex / (float) game->GetWorld ()->passwords.Size () * 100);
 			char caption [1024];
-			UplinkSnprintf ( caption, sizeof ( caption ), "\nTrying\nWordlist...%d%%\n-> ", percentage );		
+			UtFormat ( caption, sizeof ( caption ), UT("taskmgr.dictionaryhacker.trying_wordlist", "\nTrying\nWordlist...{1}%\n-> "), UtArg ( (int) ( percentage ) ) );				// ReImagined (D1-bulk)
 			for ( int i = currentindex; i < currentindex + 10; ++i ) {
 				if ( game->GetWorld ()->GetPassword (i) ) {
 					UplinkStrncat ( caption, sizeof ( caption ), game->GetWorld ()->GetPassword ( i ) );

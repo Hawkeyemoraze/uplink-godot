@@ -380,7 +380,7 @@ void LanProbe::CreateInterface ()
 		UplinkSnprintf ( sborder, sizeof ( sborder ), "lanprobe_border %d", pid );
 		UplinkSnprintf ( sprogress, sizeof ( sprogress ), "lanprobe_progress %d", pid );
 		UplinkSnprintf ( sclose, sizeof ( sclose ), "lanprobe_close %d", pid );	
-		UplinkSnprintf ( tooltip, sizeof ( tooltip ), "LAN Probe v%1.1f", version );
+		UtFormat ( tooltip, sizeof ( tooltip ), UT("taskmgr.lanprobe.lan_probe_v", "LAN Probe v{1}"), UtArg ( (double) ( version ), 1 ) );		// ReImagined (D1-bulk)
 
 		EclRegisterButton ( 265, 450, 20, 15, "", tooltip, stitle );
 		button_assignbitmap ( stitle, "software/lan.tif" );

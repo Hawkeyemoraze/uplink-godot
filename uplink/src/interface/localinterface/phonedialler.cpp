@@ -28,6 +28,7 @@
 #include "interface/localinterface/finance_interface.h"
 #include "interface/remoteinterface/linksscreen_interface.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 // === Initialise static variables here =======================================
@@ -216,7 +217,7 @@ void PhoneDialler::UpdateDisplay ()
 			}
 			else {
 				char message[ 64 ];
-				UplinkSnprintf ( message, sizeof ( message ), "Unrecognised nextscene=%d", nextscene );
+				UtFormat ( message, sizeof ( message ), UT("localint.phonedialler.unrecognised_nextscene", "Unrecognised nextscene={1}"), UtArg ( (int) ( nextscene ) ) );
 				UplinkAbort ( message );
 			}
 
