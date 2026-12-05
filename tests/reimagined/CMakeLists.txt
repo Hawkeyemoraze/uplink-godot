@@ -366,3 +366,18 @@ else()
     target_compile_options(ri_gw3_tests PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME ri_gw3_tests COMMAND ri_gw3_tests)
+
+# Bounce routing: knowledge, quality, planner, outages (design/BOUNCE_ROUTING.md)
+add_executable(ri_bounce_tests
+    test_bounce.cpp
+    ${RI_SRC}/reimagined/bounce/bouncerules.cpp
+    ${RI_SRC}/reimagined/data/rijson.cpp
+)
+target_include_directories(ri_bounce_tests PRIVATE ${RI_SRC})
+target_compile_definitions(ri_bounce_tests PRIVATE RI_CONTENT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../uplink/content")
+if(MSVC)
+    target_compile_options(ri_bounce_tests PRIVATE /W4)
+else()
+    target_compile_options(ri_bounce_tests PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME ri_bounce_tests COMMAND ri_bounce_tests)

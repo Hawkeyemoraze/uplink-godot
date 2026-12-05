@@ -1,0 +1,63 @@
+// ReImagined: bounce routing tunables (reimagined/bounce/, docs/reimagined/design/BOUNCE_ROUTING.md).
+// A mod can patch any of these by shipping its own file in data/bounce/: later files replace the
+// keys they name; anonymizers merge by id.
+{
+    "format": 1,
+
+    // Which servers you may bounce through. open: discovered is enough. login: an account, a code,
+    // a remembered login or your own node there. admin: admin access or your own node there.
+    "tiers": {
+        "by_type": {
+            "public_access": "open",
+            "bank": "open",
+            "internal": "login",
+            "personal": "login",
+            "phone": "login",
+            "mainframe": "admin",
+            "lan": "admin"
+        },
+        "default": "login",           // other types; one with no login on its front screen counts as open
+        "heavy_guard": 10,            // total security level that makes any server admin tier
+        "government_admin": true,
+        "overrides": {}               // "ip": "open" | "login" | "admin"
+    },
+
+    "quality": {
+        "botnet_trace": 1.25,         // x on top of admin access
+        "backdoor_trace": 1.5,
+        "guard_light": 1,             // total security level for each guard band
+        "guard_medium": 5,
+        "guard_heavy": 10
+    },
+
+    "latency": {
+        "base_ms": 6,                 // per hop
+        "ms_per_unit": 0.25,          // per map unit between hops (the map is about 600 wide)
+        "bandwidth_scale_ms": 1200,   // bandwidth x max ( min_factor, 1 - latency / scale )
+        "bandwidth_min_factor": 0.35
+    },
+
+    "outages": {
+        "open_pct_hour": 0.10,
+        "login_pct_hour": 0.15,
+        "admin_pct_hour": 0.20,
+        "owned_pct_hour": 0.05,
+        "anonymizer_pct_hour": 0.20,
+        "live_route_mult": 4,         // servers on the route you are connected through
+        "min_hours": 1,
+        "max_hours": 8,
+        "patch_pct_day": 0.5,         // a server you rely on by login changes its passwords
+        "reroute_seconds": 30         // game seconds to reroute after a hop drops mid-hack
+    },
+
+    "planner": {
+        "hops_default": 6,
+        "min_hops": 3                 // fewest logs still uses this many hops if it can
+    },
+
+    "anonymizers": [
+        { "id": "vpn",   "name": "Shade VPN",         "hops": 1, "trace_mult": 1.4, "latency_ms": 30,  "daily_cost": 400,  "rating": 3 },
+        { "id": "onion", "name": "Onion proxy chain", "hops": 3, "trace_mult": 2.2, "latency_ms": 110, "daily_cost": 1500, "rating": 5 },
+        { "id": "ghost", "name": "Ghost relay mesh",  "hops": 5, "trace_mult": 3.0, "latency_ms": 200, "daily_cost": 4000, "rating": 7 }
+    ]
+}
