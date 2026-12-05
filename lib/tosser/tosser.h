@@ -97,6 +97,8 @@ protected:
     
     int stepsize;
     int arraysize;
+    int capacity;				 // ReImagined (perf): allocated slots (>= arraysize)
+    int firstfree;				 // ReImagined (perf): every index below this is in use
 
     T *dynarray;
     char *shadow;				 //0=not used, 1=used
