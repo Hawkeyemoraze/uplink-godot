@@ -263,6 +263,7 @@ servers and after the data companies, so `company` can name either.
 | `files`, `random_files`, `databank_size` | `files`: `[{ "title", "size", "type": "data" \| "program", "encrypted", "compressed", "count" }]`; a file without `title` gets a random company file name. `random_files`: number of random files like a LAN has. The databank grows to fit. |
 | `random_logs` | Number of old "Accessed File" logs from random IPs. |
 | `person_records` | A record for people in the world, see below. |
+| `computer_records` | A record for computers in the world, see below. |
 
 #### Screens
 
@@ -312,6 +313,30 @@ whatever their order in the file.) `who`: `everyone`
 (default), `people` (not Uplink agents) or `agents`. `chance`: percent of them
 (default 100). The player always gets one unless `"player": false`, made from
 `player_fields` if given.
+
+#### Records for every computer: `computer_records`
+
+```json
+"computer_records": {
+    "types": [ "publicaccess", "internal", "mainframe", "bank", "lan", "unknown" ],
+    "listed_only": true,
+    "chance": 100,
+    "name": "{host}",
+    "fields": { "Address": "{computerip}", "System": "{computer}", "Owner": "{owner}" }
+}
+```
+
+When the new world is complete, every computer that matches gets one record
+(the DNS root servers use this). `types` default: everything except personal
+computers and phones (`unknown` covers access terminals and fixed servers).
+`listed_only`: only computers shown in the InterNIC listing. `name` (default
+`{host}`) is the record's Name. The player's own gateway is never included,
+and computers created later in the game are not added.
+
+Extra tokens here: `{computer}` (name), `{computerip}`, `{owner}` (its
+company) and `{host}`, a stable host name: `www.`, `internal.`, `mainframe.`,
+`bank.` or `lan.` + company + `.net`; `<name>.<company>.net` for other
+company systems; `<name>.gov` for Government systems.
 
 #### Generated values
 
@@ -380,6 +405,7 @@ The base game's own new servers are data too, one file per feature in
 | File | Adds |
 |---|---|
 | `law-enforcement.json` | International Bureau of Investigation (government agency, not a mission target) and the **IBI Case Files Database**: high-security login (user ID + elliptic-curve cypher, difficulty 260), proxy/firewall/monitor 3, 8 s trace with legal action. A case file on every person and agent (status, case officer, associates, surveillance), an evidence file store. |
+| `dns.json` | Global Name Registry (government, not a mission target) and two **DNS root servers** holding a host record (host name, address, system, owner) for computers in the world. **Root A**: public systems only, operator password (difficulty 90). **Root B**: user ID login (difficulty 200), proxy/firewall/monitor, 12 s trace, and it also knows unlisted systems such as LANs. |
 | `medical.json` | The **Central Medical Database** (content cut from the original game; its generator was never called), rebuilt as data at its original IP 432.543.12.544. User ID login (difficulty 120), proxy and monitor 1, 25 s trace with a fine. A medical record for every person: date of birth, blood type, allergies, history, prescriptions, physician. New agents start with a link to it. |
 
 
