@@ -1,4 +1,4 @@
-OBJECTS = task.o taskwrapper.o interface.o vanbakel.o 
+OBJECTS = task.o taskwrapper.o interface.o vanbakel.o cpumodel.o 
 
 libvanbakel.a : $(OBJECTS)
 

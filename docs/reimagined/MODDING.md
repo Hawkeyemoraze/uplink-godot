@@ -127,7 +127,7 @@ directly. That is one version.
 
 | Field | Meaning |
 |---|---|
-| `type` | `cpu`, `modem`, `memory`, `security`, `cooling`, `power` (or the number). |
+| `type` | `cpu`, `modem`, `memory`, `security`, `cooling`, `power`, `taskmgr` (or the number). `taskmgr` rows are Task Manager Scheduler tiers, `value` = tier (see TASKMANAGER.md). |
 | `value` | CPU speed (Ghz), modem speed (Gq/s), memory size (Gq). The gateway uses it directly, so new CPUs, modems and memory work without code. |
 
 Hardware may also use `versions` like software. In that case `value` plays the part of `version`.

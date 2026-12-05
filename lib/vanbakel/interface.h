@@ -25,5 +25,13 @@ void Svb_column_draw ( Button *button, bool highlighted, bool clicked );
 void SvbCreateColumn ( int baseX, int BaseY, TaskWrapper *tw, int taskindex );
 void SvbRemoveColumn ( int taskindex );
 
+// ReImagined (A7): updates the pin button and the starved tooltip of one row
+void SvbRefreshColumn ( int taskindex );
+// Used by the pin button and the CPU bar (defined in vanbakel.cpp)
+void SvbNotifyLimitDenied ();
+const char *SvbLabelPin ();
+const char *SvbLabelLocked ();
+const char *SvbLabelStarved ();
+
 
 #endif

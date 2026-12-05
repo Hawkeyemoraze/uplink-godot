@@ -239,6 +239,10 @@
 				>
 			</File>
 			<File
+				RelativePath=".\cpumodel.cpp"
+				>
+			</File>
+			<File
 				RelativePath=".\task.cpp"
 				>
 			</File>

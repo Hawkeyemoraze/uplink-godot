@@ -129,7 +129,7 @@ uplink_static_lib(gucci       ${LIBDIR}/gucci/gucci.cpp ${LIBDIR}/gucci/image.cp
                              ${LIBDIR}/gucci/gucci_utf8.cpp)   # ReImagined: D1-core UTF-8 text path
 uplink_static_lib(redshirt    ${LIBDIR}/redshirt/redshirt.cpp ${LIBDIR}/redshirt/hash.cpp)
 uplink_static_lib(soundgarden ${LIBDIR}/soundgarden/soundgarden.cpp ${LIBDIR}/soundgarden/soundgarden_sdlmixer.cpp ${LIBDIR}/soundgarden/sgplaylist.cpp)
-uplink_static_lib(vanbakel    ${LIBDIR}/vanbakel/task.cpp ${LIBDIR}/vanbakel/taskwrapper.cpp ${LIBDIR}/vanbakel/interface.cpp ${LIBDIR}/vanbakel/vanbakel.cpp)
+uplink_static_lib(vanbakel    ${LIBDIR}/vanbakel/task.cpp ${LIBDIR}/vanbakel/taskwrapper.cpp ${LIBDIR}/vanbakel/interface.cpp ${LIBDIR}/vanbakel/vanbakel.cpp ${LIBDIR}/vanbakel/cpumodel.cpp)
 
 target_link_libraries(gucci       PUBLIC ${UPLINK_SDL2} ${UPLINK_FTGL} Freetype::Freetype TIFF::TIFF OpenGL::GL OpenGL::GLU)
 target_link_libraries(soundgarden PUBLIC ${UPLINK_SDL_MIXER} ${UPLINK_SDL2} $<$<BOOL:${UPLINK_WITH_MIKMOD}>:uplink_mikmod>)

@@ -68,7 +68,20 @@ else()
     target_compile_options(ri_a5_tests PRIVATE -Wall -Wextra)
 endif()
 
+add_executable(ri_a7_tests
+    test_taskmanager.cpp
+    ${RI_SRC}/reimagined/taskmanager/taskmodel.cpp
+    ${RI_SRC}/../../lib/vanbakel/cpumodel.cpp
+)
+target_include_directories(ri_a7_tests PRIVATE ${RI_SRC} ${RI_SRC}/../../lib)
+if(MSVC)
+    target_compile_options(ri_a7_tests PRIVATE /W4)
+else()
+    target_compile_options(ri_a7_tests PRIVATE -Wall -Wextra)
+endif()
+
 enable_testing()
+add_test(NAME ri_a7_tests COMMAND ri_a7_tests)
 add_test(NAME ri_a5_tests COMMAND ri_a5_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 add_test(NAME ri_a3_tests COMMAND ri_a3_tests)
 add_test(NAME ri_a4_tests COMMAND ri_a4_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
