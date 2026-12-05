@@ -237,8 +237,104 @@ void EclRemoveButton ( char *name )
 
 }
 
+// ReImagined (A8): recording mode. While it is on, EclButtonBringToFront and the
+// animation calls only note which buttons they were asked about and change
+// nothing. The game uses it to ask a tool window which buttons it is made of
+// (by "moving" it) without actually moving it.
+
+local bool recording = false;
+local LList <char *> recorded;
+
+local void EclRecord ( char *name )
+{
+
+	for ( int i = 0; i < recorded.Size (); ++i )
+		if ( strcmp ( recorded.GetData (i), name ) == 0 )
+			return;
+
+	char *copy = new char [strlen (name) + 1];
+	strcpy ( copy, name );
+	recorded.PutDataAtEnd ( copy );
+
+}
+
+void EclStartRecording ()
+{
+
+	while ( recorded.GetData (0) ) {
+		delete [] recorded.GetData (0);
+		recorded.RemoveData (0);
+	}
+
+	recording = true;
+
+}
+
+void EclStopRecording ()
+{
+
+	recording = false;
+
+}
+
+int EclGetNumRecorded ()
+{
+
+	return recorded.Size ();
+
+}
+
+char *EclGetRecorded ( int index )
+{
+
+	return recorded.ValidIndex ( index ) ? recorded.GetData ( index ) : NULL;
+
+}
+
+// ReImagined (A8): buttons in drawing order, 0 is in front
+
+int EclGetNumButtons ()
+{
+
+	return buttons.Size ();
+
+}
+
+Button *EclGetButtonAtIndex ( int index )
+{
+
+	return buttons.ValidIndex ( index ) ? buttons [index] : NULL;
+
+}
+
+// ReImagined (A8): shift a button, taking any animation in progress with it
+
+void EclMoveButtonBy ( char *name, int dx, int dy )
+{
+
+	Button *button = EclGetButton ( name );
+	if ( !button ) return;
+
+	EclDirtyRectangle ( button->x, button->y, button->width, button->height );
+	button->x += dx;
+	button->y += dy;
+	EclDirtyButton ( name );
+
+	int animindex = EclIsAnimationActive ( name );
+	if ( anims.ValidIndex ( animindex ) ) {
+		Animation *anim = anims [animindex];
+		anim->sourceX += dx;
+		anim->sourceY += dy;
+		anim->targetX += dx;
+		anim->targetY += dy;
+	}
+
+}
+
 void EclButtonBringToFront ( char *name )
 {
+
+	if ( recording ) { EclRecord ( name ); return; }			// ReImagined (A8)
 
 	int index = EclLookupIndex ( name );
 
@@ -1004,6 +1100,8 @@ int  EclRegisterAnimation ( char *bname, int targetX, int targetY, int MOVETYPE,
 							int targetW, int targetH, char *targetC, int time_ms,
 							void (*callback) () )
 {
+
+	if ( recording ) { EclRecord ( bname ); return -1; }		// ReImagined (A8)
 
 	Button *button = EclGetButton ( bname );
 
