@@ -37,6 +37,7 @@
 #include "app/opengl_interface.h"
 
 #include "reimagined/localization/localization.h"
+#include "reimagined/difficulty/difficulty.h"
 #include "reimagined/puzzles/c5game.h"
 #include "reimagined/puzzles/c5logic.h"
 #include "reimagined/puzzles/c5screen_interface.h"
@@ -55,6 +56,13 @@ public:
 		def = &d;
 		node = n;
 		if ( !breach.Load ( *d.layout, seed, error ) ) return false;
+		{	// C6: the window follows the difficulty, but stays long enough for the timing rules to hold
+			int vanilla = breach.Window (), w = RiDiffI ( "c5_window", vanilla );
+			if ( w != vanilla ) {
+				breach.SetWindow ( w );
+				while ( breach.Window () < vanilla && breach.FindSchedule ().empty () ) breach.SetWindow ( breach.Window () + 1 );
+			}
+		}
 		if ( node < 0 || node >= breach.NodeCount () ) { error = "node index out of range"; return false; }
 		if ( !progress.empty () ) breach.LoadProgress ( progress );
 		rng = RiRng ( seed ^ ( 0x9E37u * (unsigned int) ( node + 1 ) ) ^ (unsigned int) EclGetAccurateTime () );

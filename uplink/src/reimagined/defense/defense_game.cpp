@@ -941,6 +941,7 @@ static void BeginStrike ( long long now )
 
         case RI_STRIKE_FLOOD: {
             int hours = cfg.floodHoursMin + Rand ( cfg.floodHoursMax - cfg.floodHoursMin + 1 );
+            hours = RiDiffI ( "c1_damage", hours );                  // C6: Strike damage knob (1.0 on Agent)
             st.floodUntil = now + (long long) hours * 60;
             st.AddLog ( now, RI_DEFLOG_FLOOD_START );
             RiDaemonSay ( "c1.flood", UT ( "reimagined.c1.daemon_flood", "the modem is drowning in junk traffic. everything will crawl until it stops." ), true );
@@ -1016,6 +1017,7 @@ static void RunStrike ( long long now, long long dt )
         t.progress += (double) dt / cfg.intrusionMinutes * RiDefIntrusionSpeed ( RiDefenseFirewallTier () );
         if ( t.progress > 1.0 ) t.progress = 1.0;
         int due = RiDefIntrusionLosses ( t.progress );
+        { int cap = RiDiffI ( "c1_damage", 3 ); if ( due > cap ) due = cap; }       // C6: Strike damage knob: fewer files lost on easier levels
         while ( t.lossesApplied < due && t.lossesApplied < 3 ) {
             TakeFile ( now );
             t.lossesApplied++;
