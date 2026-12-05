@@ -36,3 +36,12 @@ Unlocks are stored in the lifetime stats file as `ach.<id> 1`, so they belong to
 and survive agents dying. On unlocking, the player gets a mail from Uplink Corporation. More
 achievements can be added later as data once storylines exist (a new storyline just bumps a stat
 or sets a bit).
+
+## Coverage (A10 wave)
+
+`data/achievements/a10.json` adds rows for the features without a file of their own: storylines and
+New Game+ (b3), puzzles (c5), mission chains/investigations/timed (b6), security (b2), gateway
+defence and raids (c1), cybercrime (c7), underground market (c8), white hat audits (pentest),
+difficulty levels, tutorial/manual (c6), contacts, route length and play time. Every counter the
+features write now has a friendly label on the stats page. Titles and descriptions are looked up as
+`reimagined.a10.ach.<id>.title` / `.desc` (English from the JSON is the fallback).

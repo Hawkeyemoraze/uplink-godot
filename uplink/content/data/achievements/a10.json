@@ -1,0 +1,62 @@
+// A10: achievements for the ReImagined features that have no data file of their own
+// (storylines, New Game+, missions, puzzles, difficulty, tutorial, defence, security).
+{
+    "format": 1,
+    "achievements": [
+        { "id": "story.chapter_one",   "stat": "b3.story_missions_done",   "min": 1,   "title": "Off the books",        "description": "Complete your first storyline mission." },
+        { "id": "story.operative",     "stat": "b3.story_missions_done",   "min": 15,  "title": "Story operative",      "description": "Complete 15 storyline missions across all your agents." },
+        { "id": "story.setbacks",      "stat": "b3.story_missions_failed", "min": 5,   "title": "Learning the hard way", "description": "Fail 5 storyline missions and keep going." },
+        { "id": "story.ngplus",        "stat": "b3.ngplus_agents",         "min": 1,   "title": "New Game Plus",        "description": "Start an agent in New Game Plus." },
+        { "id": "story.ngplus_veteran","stat": "b3.ngplus_agents",         "min": 5,   "title": "Seasoned returner",    "description": "Start 5 New Game Plus agents." },
+
+        { "id": "puzzle.first",        "stat": "c5.solved",                "min": 1,   "title": "Puzzled out",          "description": "Solve a puzzle hack." },
+        { "id": "puzzle.solver",       "stat": "c5.solved",                "min": 25,  "title": "Puzzle master",        "description": "Solve 25 puzzle hacks." },
+        { "id": "puzzle.forensics",    "stat": "c5.dump_analysed",         "min": 5,   "title": "Forensic eye",         "description": "Analyse 5 data dumps." },
+        { "id": "puzzle.stubborn",     "stat": "c5.failures",              "min": 10,  "title": "Stubborn",             "description": "Fail 10 puzzle hacks. You will get it." },
+
+        { "id": "missions.chains",     "stat": "b6.chains_completed",      "min": 5,   "title": "Link by link",         "description": "Complete 5 mission chains." },
+        { "id": "missions.detective",  "stat": "b6.investigations_completed","min": 5, "title": "Detective",            "description": "Complete 5 investigation missions." },
+        { "id": "missions.clock",      "stat": "b6.timed_completed",       "min": 10,  "title": "Beat the clock",       "description": "Complete 10 timed missions." },
+
+        { "id": "security.cracker",    "stat": "b2.cracks_started",        "min": 50,  "title": "Lock picker",          "description": "Start 50 password cracks." },
+        { "id": "security.bypass",     "stat": "b2.systems_bypassed",      "min": 25,  "title": "Side door",            "description": "Bypass the security of 25 systems." },
+        { "id": "security.lockout",    "stat": "b2.lockouts",              "min": 10,  "title": "Locked out",           "description": "Get locked out of a system 10 times." },
+
+        { "id": "defence.raid",        "stat": "c1.raids",                 "min": 1,   "title": "Knock knock",          "description": "Survive a Federal raid on your gateway." },
+        { "id": "defence.repair",      "stat": "c1.repairs",               "min": 10,  "title": "Patch Tuesday",        "description": "Repair your gateway 10 times." },
+        { "id": "defence.counter",     "stat": "c1.counter_traces",        "min": 5,   "title": "Turn the tables",      "description": "Counter trace 5 intruders." },
+        { "id": "defence.shopping",    "stat": "c1.hardware_bought",       "min": 10,  "title": "Fortress builder",     "description": "Buy 10 defensive hardware upgrades." },
+        { "id": "defence.feuds",       "stat": "c1.feuds_ended",           "min": 3,   "title": "Peacemaker",           "description": "End 3 rival feuds." },
+        { "id": "defence.framed",      "stat": "c1.frames_cleared",        "min": 1,   "title": "Not guilty",           "description": "Clear your name after being framed." },
+
+        { "id": "crime.ransom_restored","stat": "c7.ransom_restored",      "min": 5,   "title": "Honour among thieves", "description": "Restore 5 systems after being paid." },
+        { "id": "crime.implant",       "stat": "c7.implant_planted",       "min": 3,   "title": "Supply chain",         "description": "Plant a backdoor in 3 software updates." },
+        { "id": "crime.found",         "stat": "c7.implant_found",         "min": 1,   "title": "Found out",            "description": "Have one of your implants discovered." },
+        { "id": "crime.botnet",        "stat": "c7.botnet_floods",         "min": 10,  "title": "Flood warning",        "description": "Launch 10 botnet floods." },
+        { "id": "crime.caught",        "stat": "c7.ransom_traced",         "min": 1,   "title": "Follow the money",     "description": "Get traced after a ransom job." },
+
+        { "id": "market.exchange",     "stat": "c8.exploits_bought",       "min": 5,   "title": "Zero-day shopper",     "description": "Buy 5 zero-days on the Exchange." },
+        { "id": "market.deployed",     "stat": "c8.exploits_used",         "min": 10,  "title": "Day zero",             "description": "Use zero-day exploits 10 times." },
+        { "id": "market.tumbler",      "stat": "c8.tumbler_fees",          "min": 10000,"title": "Cost of doing business","description": "Pay 10,000 credits in tumbler fees." },
+        { "id": "market.buyer",        "stat": "c8.dbs_bought",            "min": 5,   "title": "Data hoarder",         "description": "Buy 5 stolen user databases." },
+        { "id": "market.dirty",        "stat": "c8.dirty_received",        "min": 1,   "title": "Marked bills",         "description": "Receive dirty money." },
+        { "id": "market.stuffing_fail","stat": "c8.stuff_fail",            "min": 25,  "title": "Wrong password",       "description": "Fail 25 credential stuffing attempts." },
+
+        { "id": "pentest.audits",      "stat": "pentest.completed",        "min": 5,   "title": "Auditor",              "description": "Complete 5 white hat audits." },
+        { "id": "pentest.finder",      "stat": "pentest.findings_found",   "min": 25,  "title": "Bug hunter",           "description": "Find 25 security findings during audits." },
+        { "id": "pentest.caught",      "stat": "pentest.caught_hiding",    "min": 1,   "title": "Busted",               "description": "Get caught hiding a finding from a client." },
+
+        { "id": "diff.veteran",        "stat": "c6.agents_veteran",        "min": 1,   "title": "Veteran",              "description": "Start an agent on Veteran difficulty." },
+        { "id": "diff.elite",          "stat": "c6.agents_elite",          "min": 1,   "title": "Elite",                "description": "Start an agent on Elite difficulty." },
+        { "id": "diff.story",          "stat": "c6.agents_story",          "min": 1,   "title": "For the story",        "description": "Start an agent on Story difficulty." },
+        { "id": "diff.retreat",        "stat": "c6.lowered",               "min": 1,   "title": "Tactical retreat",     "description": "Lower the difficulty of a running agent." },
+        { "id": "tutorial.done",       "stat": "c6.tutorial_completed",    "min": 1,   "title": "Graduate",             "description": "Finish the tutorial." },
+        { "id": "tutorial.manual",     "stat": "c6.manual_opened",         "min": 1,   "title": "RTFM",                 "description": "Open the in-game manual." },
+
+        { "id": "social.chatty",       "stat": "corresp.replies",          "min": 10,  "title": "Pen pal",              "description": "Get 10 replies from your contacts." },
+        { "id": "net.long_route",      "stat": "a4.longest_route",         "min": 10,  "title": "The long way round",   "description": "Connect through a route of 10 hops." },
+        { "id": "time.dedicated",      "stat": "a10.seconds_played",       "min": 36000,"title": "Dedicated",           "description": "Play for 10 hours." },
+        { "id": "time.veteran",        "stat": "a10.seconds_played",       "min": 180000,"title": "No life",            "description": "Play for 50 hours." },
+        { "id": "score.rich",          "stat": "a10.best_balance",         "min": 1000000,"title": "Millionaire",       "description": "Hold 1,000,000 credits at once." }
+    ]
+}
