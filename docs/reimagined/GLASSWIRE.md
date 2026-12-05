@@ -40,3 +40,19 @@ Font <slot> <file> [pixel size]
 font falls back to Dungeon at the default size. A locale that brings its own font
 (for its glyphs) wins over the theme. Changing the theme reloads the fonts at once.
 Parsing lives in `uplink/src/reimagined/ui/themefonts.*` (tests: `ri_gw2_tests`).
+
+## GW-3 Theme style switches and glass drawing
+
+`theme.txt` may also contain `Style <key> <value>` lines:
+
+| Key | Values | Meaning |
+|---|---|---|
+| `buttons` | `classic` (default), `glass` | Glass buttons and text boxes: a translucent vertical gradient in the theme's `Button*A/B` colours, a light line inside the top edge and a 1 px border. |
+| `glow` | `0` (default), `1` | With glass buttons, a soft glow around highlighted and clicked buttons. |
+| `opacity` | `10` to `100` (default `70`) | Glass fill opacity in percent. |
+
+Optional colours used by the glass style: `GlassBorder`, `GlassGlow` (derived from the
+button colours when missing). Drawing primitives are plain OpenGL 1.x quads with
+blending in `uplink/src/reimagined/ui/themedraw.*`; `button_draw` and `textbox_draw`
+in `opengl_interface.cpp` call them only when the theme asks. Parsing:
+`reimagined/ui/themestyle.*` (tests: `ri_gw3_tests`).

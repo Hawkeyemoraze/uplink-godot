@@ -1,0 +1,137 @@
+// ReImagined (GW-3): drawing primitives for the glass theme style. See themedraw.h.
+
+#ifdef WIN32
+#include <windows.h>
+#endif
+
+#include <GL/gl.h>
+
+#include "app/app.h"
+#include "app/globals.h"
+#include "options/options.h"
+
+#include "reimagined/ui/themedraw.h"
+#include "reimagined/ui/themestyle.h"
+
+#include "mmgr.h"
+
+namespace {
+
+const RiRGB kWhite = { 1.0f, 1.0f, 1.0f };
+
+void BeginBlend ()
+{
+    glPushAttrib ( GL_ENABLE_BIT | GL_COLOR_BUFFER_BIT | GL_CURRENT_BIT );
+    glDisable ( GL_TEXTURE_2D );
+    glEnable ( GL_BLEND );
+    glBlendFunc ( GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA );
+}
+
+void EndBlend ()
+{
+    glPopAttrib ();
+}
+
+void Quad ( int x, int y, int w, int h )
+{
+    glVertex2i ( x, y );
+    glVertex2i ( x + w, y );
+    glVertex2i ( x + w, y + h );
+    glVertex2i ( x, y + h );
+}
+
+void OutlineQuads ( int x, int y, int w, int h )
+{
+    Quad ( x, y, w, 1 );
+    Quad ( x, y + h - 1, w, 1 );
+    Quad ( x, y + 1, 1, h - 2 );
+    Quad ( x + w - 1, y + 1, 1, h - 2 );
+}
+
+// ButtonNormalA, ButtonHighlightedB, ... as in the original button callbacks.
+RiRGB ButtonColour ( bool highlighted, bool clicked, char which )
+{
+    char name [64];
+    const char *state = clicked ? "Clicked" : ( highlighted ? "Highlighted" : "Normal" );
+    UplinkSnprintf ( name, sizeof ( name ), "Button%s%c", state, which );
+    RiRGB black = { 0.0f, 0.0f, 0.0f };
+    return RiThemeColour ( name, black );
+}
+
+}
+
+RiRGB RiMix ( RiRGB a, RiRGB b, float t )
+{
+    RiRGB r = { a.r + ( b.r - a.r ) * t, a.g + ( b.g - a.g ) * t, a.b + ( b.b - a.b ) * t };
+    return r;
+}
+
+void RiDrawVGradient ( int x, int y, int w, int h, RiRGB top, float topAlpha, RiRGB bottom, float bottomAlpha )
+{
+    if ( w <= 0 || h <= 0 ) return;
+    BeginBlend ();
+    glBegin ( GL_QUADS );
+        glColor4f ( top.r, top.g, top.b, topAlpha );          glVertex2i ( x, y );
+                                                              glVertex2i ( x + w, y );
+        glColor4f ( bottom.r, bottom.g, bottom.b, bottomAlpha ); glVertex2i ( x + w, y + h );
+                                                              glVertex2i ( x, y + h );
+    glEnd ();
+    EndBlend ();
+}
+
+void RiDrawOutline ( int x, int y, int w, int h, RiRGB colour, float alpha )
+{
+    if ( w <= 1 || h <= 1 ) return;
+    BeginBlend ();
+    glColor4f ( colour.r, colour.g, colour.b, alpha );
+    glBegin ( GL_QUADS );
+        OutlineQuads ( x, y, w, h );
+    glEnd ();
+    EndBlend ();
+}
+
+void RiDrawGlow ( int x, int y, int w, int h, RiRGB colour, float alpha, int radius )
+{
+    if ( radius <= 0 ) return;
+    BeginBlend ();
+    glBegin ( GL_QUADS );
+    for ( int i = 1; i <= radius; ++i ) {
+        float fall = 1.0f - (float) i / (float) ( radius + 1 );
+        glColor4f ( colour.r, colour.g, colour.b, alpha * fall * fall );
+        OutlineQuads ( x - i, y - i, w + 2 * i, h + 2 * i );
+    }
+    glEnd ();
+    EndBlend ();
+}
+
+RiRGB RiThemeColour ( const char *name, RiRGB fallback )
+{
+    if ( !app || !app->GetOptions () || !app->GetOptions ()->HasColour ( (char *) name ) ) return fallback;
+    ColourOption *c = app->GetOptions ()->GetColour ( (char *) name );
+    RiRGB r = { c->r, c->g, c->b };
+    return r;
+}
+
+void RiDrawGlassButtonGlow ( int x, int y, int w, int h, bool highlighted, bool clicked )
+{
+    if ( !RiThemeGlow () || !( highlighted || clicked ) ) return;
+    RiRGB edge = RiMix ( ButtonColour ( true, false, 'B' ), kWhite, 0.45f );
+    RiRGB glow = RiThemeColour ( "GlassGlow", edge );
+    RiDrawGlow ( x, y, w, h, glow, clicked ? 0.55f : 0.40f, 5 );
+}
+
+void RiDrawGlassButton ( int x, int y, int w, int h, bool highlighted, bool clicked )
+{
+    float opacity = RiThemeGlassOpacity ();
+    RiRGB a = ButtonColour ( highlighted, clicked, 'A' );
+    RiRGB b = ButtonColour ( highlighted, clicked, 'B' );
+
+    // Lighter at the top, the theme's darker colour at the bottom.
+    RiDrawVGradient ( x, y, w, h, RiMix ( b, kWhite, 0.12f ), opacity, a, opacity );
+
+    // A faint bright line just inside the top edge, like light on a glass pane.
+    RiDrawVGradient ( x + 1, y + 1, w - 2, 1, kWhite, 0.22f, kWhite, 0.22f );
+
+    RiRGB edge = RiThemeColour ( "GlassBorder", RiMix ( b, kWhite, 0.45f ) );
+    RiDrawOutline ( x, y, w, h, edge, highlighted || clicked ? 0.95f : 0.65f );
+}

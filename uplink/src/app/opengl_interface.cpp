@@ -25,6 +25,8 @@
 
 #include "interface/scrollbox.h"
 
+#include "reimagined/ui/themedraw.h"     // ReImagined (GW-3): glass theme style
+#include "reimagined/ui/themestyle.h"
 #include "mmgr.h"
 
 local int tooltipanimindex = -1;                // Index of animation running on tooltip button
@@ -146,12 +148,18 @@ void button_draw ( Button *button, bool highlighted, bool clicked )
 
 #else
 	
+	// ReImagined (GW-3): glass themes draw their glow outside the button, before the scissor box
+	bool glassButton = RiThemeGlassButtons ();
+	if ( glassButton ) RiDrawGlassButtonGlow ( button->x, button->y, button->width, button->height, highlighted, clicked );
+
 	int screenheight = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
  	glScissor ( button->x, screenheight - (button->y + button->height), button->width, button->height );	
  	glEnable ( GL_SCISSOR_TEST );
 
 	// Draw the button
 	
+	if ( glassButton ) RiDrawGlassButton ( button->x, button->y, button->width, button->height, highlighted, clicked );   // ReImagined (GW-3)
+	else {
 	glBegin ( GL_QUADS );
 
 		if		( clicked )		SetColour ( "ButtonClickedA" );
@@ -175,6 +183,7 @@ void button_draw ( Button *button, bool highlighted, bool clicked )
 		glVertex2i ( button->x + button->width, button->y + button->height );
 
 	glEnd ();
+	}                                                   // ReImagined (GW-3)
 	
 #endif
 
@@ -1141,12 +1150,17 @@ void textbox_draw ( Button *button, bool highlighted, bool clicked )
 
 	UplinkAssert (  button );
 
+	bool glassButton = RiThemeGlassButtons ();          // ReImagined (GW-3)
+	if ( glassButton ) RiDrawGlassButtonGlow ( button->x, button->y, button->width, button->height, highlighted, clicked );
+
 	int screenheight = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
 	glScissor ( button->x, screenheight - (button->y + button->height), button->width, button->height );	
 	glEnable ( GL_SCISSOR_TEST );
 
 	// Draw the background
 
+	if ( glassButton ) RiDrawGlassButton ( button->x, button->y, button->width, button->height, highlighted, clicked );   // ReImagined (GW-3)
+	else {
 	glBegin ( GL_QUADS );
 
 		if		( clicked )		SetColour ( "ButtonClickedA" );
@@ -1170,6 +1184,7 @@ void textbox_draw ( Button *button, bool highlighted, bool clicked )
 		glVertex2i ( button->x + button->width, button->y + button->height );
 
 	glEnd ();
+	}                                                   // ReImagined (GW-3)
 
 	// Draw the text
 			
