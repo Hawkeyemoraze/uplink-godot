@@ -31,6 +31,8 @@
 #include "interface/taskmanager/taskmanager.h"
 
 #include "reimagined/market/market_selftest.h"
+#include "reimagined/defense/defense_ids.h"
+#include "reimagined/defense/defense_game.h"
 #include "reimagined/market/market_monitor.h"
 #include "reimagined/market/market_pacing.h"
 #include "reimagined/core/toolregistry.h"
@@ -180,6 +182,7 @@ struct WorldFacts {
 	int  balance, rating;
 	int  computers, people, companies, locations;
 	int  missions, messages, links;
+	int  defense;                       // C1: threat stage, strike, warning, log size and heat (RiDefenseSmokeFacts)
 };
 
 void GatherFacts ( WorldFacts &f )
@@ -197,6 +200,7 @@ void GatherFacts ( WorldFacts &f )
 	f.missions  = player->missions.Size ();
 	f.messages  = player->messages.Size ();
 	f.links     = player->links.Size ();
+	f.defense   = RiDefenseSmokeFacts ();
 }
 
 void LogFacts ( const char *label, const WorldFacts &f )
@@ -498,9 +502,24 @@ void StepFeatures2 ( int )
 		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
 		Log ( "C3-AI Script Daemon ran orders, held the CPU split and drew its panel" );
 		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_RI_MARKET );      // B5 market monitor
-	} else {
+	} else if ( s_featStage == 4 ) {
 		CHECK ( CaptureScreen ( "feat-market.bmp" ), "market monitor looks blank" );
 		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
+
+		// C1: rival attacks and gateway defence. Rules through the real game, then the monitor mid-attack.
+		std::string defenseReport;
+		CHECK ( RiDefenseSelfTest ( defenseReport ), "gateway defence: %s", defenseReport.c_str () );
+		Log ( "C1 threats ran: warning signs, intrusion, disconnect, restore, flood, repair, counter-hack, backtrace, frame" );
+		RiDefenseSmokeShowcase ( true );
+		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_RI_C1_MONITOR );
+		CHECK ( game->GetInterface ()->GetLocalInterface ()->InScreen () == SCREEN_RI_C1_MONITOR, "gateway monitor did not open" );
+	} else {
+		CHECK ( CaptureScreen ( "feat-defense.bmp" ), "gateway monitor looks blank" );
+		CHECK ( EclGetButton ( "ri_c1_alert" ) != NULL, "no HUD alert during an intrusion" );
+		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
+		RiDefenseSmokeShowcase ( false );
+		RiDefenseSmokeLeaveThreat ();           // heat and a threat in recon must survive the real save/load
+		CHECK ( RiDefenseSmokeFacts () > 1000000, "could not leave a C1 threat for the save/load round trip" );
 		GciTimerFunc ( 300, StepSave, 0 );
 		return;
 	}
@@ -813,6 +832,7 @@ void StepLoad ( int )
 	CHECK ( before.companies == after.companies, "company count changed: %d -> %d", before.companies, after.companies );
 	CHECK ( before.locations == after.locations, "location count changed: %d -> %d", before.locations, after.locations );
 	CHECK ( before.missions  == after.missions,  "mission count changed: %d -> %d", before.missions, after.missions );
+	CHECK ( before.defense   == after.defense,   "C1 threat, monitor log or heat changed: %d -> %d", before.defense, after.defense );
 	CHECK ( before.messages  == after.messages,  "message count changed: %d -> %d", before.messages, after.messages );
 	CHECK ( before.links     == after.links,     "link count changed: %d -> %d", before.links, after.links );
 	if ( s_mode == MODE_FEATURES ) CHECK ( CheckFeaturesAfterLoad (), "feature data did not survive the real save/load" );

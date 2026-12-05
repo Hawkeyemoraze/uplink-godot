@@ -5,6 +5,9 @@
 #include <GL/gl.h>
 #include <GL/glu.h>
 
+#include <stdio.h>
+#include <string.h>
+
 #include <string>
 #include <vector>
 
@@ -174,6 +177,8 @@ void BuildRows ( std::vector<Row> &rows )
     else {
         for ( size_t i = 0; i < st.rivals.size (); ++i ) {
             const RiRival &rv = st.rivals [i];
+            // An attacker who has not been traced yet stays anonymous until the threat is over.
+            if ( st.threat.active && st.threat.attacker == rv.key && st.threat.traceLevel < 2 ) continue;
             Row r;
             r.index = (int) i;
             if ( rv.jailed )            r.text = F ( UT ( "reimagined.c1.rival_jailed", "{1}: in jail" ), rv.alias.c_str () );
@@ -360,7 +365,7 @@ int GatewayMonitorInterface::ScreenID ()
 RI_REGISTER_LOCAL_SCREEN ( SCREEN_RI_C1_MONITOR, GatewayMonitorInterface );
 
 static const RiHudButton kMonitorButton = {
-    "ri_c1_monitor", "Defence", "Gateway Monitor: threats, damage and hardening",
+    "ri_c1_monitor", "Def", "Gateway Monitor: threats, damage and hardening",
     NULL, NULL, NULL, SCREEN_RI_C1_MONITOR, NULL, RiDefenseMonitorUnlocked, 45
 };
 RI_REGISTER_HUD_BUTTON ( kMonitorButton );

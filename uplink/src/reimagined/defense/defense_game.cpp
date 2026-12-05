@@ -1386,6 +1386,60 @@ bool RiDefenseSelfTest ( std::string &report )
         if ( ok && st.FindDamage ( RI_DAMAGE_CORRUPTED, "Selftest_Tool" ) >= 0 ) TFAIL ( "repair did not finish" );
     }
 
+    // 8. Counter-trace to the rival's gateway, wipe their tools: the feud is over.
+    if ( ok ) {
+        st.threat.Clear ();
+        if ( !RiDefenseStartThreat ( "agent:Selftest Rival", RI_STRIKE_INTRUSION, true ) ) TFAIL ( "could not start the second intrusion" );
+        long long base = st.threat.reconStart;
+        st.lastNow = base;
+        for ( long long m = 0; ok && m <= st.threat.warningMinutes + 1 && st.threat.stage != RI_STAGE_STRIKE; ++m ) RiDefenseUpdate ( base + m );
+        if ( ok && st.threat.stage != RI_STAGE_STRIKE ) TFAIL ( "second intrusion did not begin" );
+        if ( ok && RiDefenseAttackerLabel () == st.threat.alias ) TFAIL ( "the rival was named before any counter-trace" );
+        for ( int i = 0; ok && i < 3; ++i ) RiDefenseCounterTrace ( 3.0f, 1.0 );
+        RiRival *rival = st.FindRival ( "agent:Selftest Rival" );
+        Computer *lair = rival ? ComputerAt ( rival->ip.c_str () ) : NULL;
+        if ( ok && ( st.threat.traceLevel != 3 || !lair ) ) TFAIL ( "Counter_Trace V3 did not find the rival's gateway (level %d)", st.threat.traceLevel );
+        if ( ok && !player->HasLink ( lair->ip ) ) TFAIL ( "the rival's gateway was not added to the links" );
+        if ( ok && RiDefenseReportRival ( 0 ) ) TFAIL ( "reported a rival without their case notes" );
+        if ( ok ) {
+            for ( int i = lair->databank.GetDataSize () - 1; i >= 0; --i ) {
+                Data *d = lair->databank.GetDataFile ( i );
+                if ( d && d->TYPE == DATATYPE_PROGRAM ) lair->databank.RemoveDataFile ( i );
+            }
+            RiDefenseUpdate ( st.lastNow + 1 );
+            if ( !rival->feudOver || st.threat.active ) TFAIL ( "wiping the rival's tools did not end the feud" );
+        }
+    }
+
+    // 9. Backtrace over the last route, a frame, and one daily roll: must all end cleanly.
+    if ( ok ) {
+        st.threat.Clear ();
+        if ( RiDefenseStartThreat ( "agent:Selftest Hunter", RI_STRIKE_BACKTRACE, true ) ) {
+            long long base = st.threat.reconStart;
+            st.lastNow = base;
+            for ( long long m = 0; m < 600 && st.threat.active; ++m ) RiDefenseUpdate ( base + m );
+            if ( st.threat.active ) TFAIL ( "backtrace never finished" );
+        }
+        else TFAIL ( "could not start a backtrace" );
+    }
+    if ( ok ) {
+        Computer *gcd = game->GetWorld ()->GetComputer ( (char *) "Global Criminal Database" );
+        Record *rec = gcd ? gcd->recordbank.GetRecordFromName ( player->handle ) : NULL;
+        std::string before = rec && rec->GetField ( (char *) "Convictions" ) ? rec->GetField ( (char *) "Convictions" ) : "";
+        st.threat.Clear ();
+        if ( !RiDefenseStartThreat ( "agent:Selftest Hunter", RI_STRIKE_FRAME, true ) ) TFAIL ( "could not start a frame" );
+        long long base = st.threat.reconStart;
+        st.lastNow = base;
+        for ( long long m = 0; ok && m < 600 && st.threat.active; ++m ) RiDefenseUpdate ( base + m );
+        if ( ok && rec && st.framePlantedAt < 0 ) TFAIL ( "frame did not plant a record" );
+        if ( ok && rec && !strstr ( rec->GetField ( (char *) "Convictions" ), FRAME_CONVICTION ) ) TFAIL ( "planted conviction is not in the GCD record" );
+        if ( rec ) rec->ChangeField ( (char *) "Convictions", (char *) before.c_str () );       // the player cleans it up
+        RiHeatSet ( "agent:Selftest Hunter", 0 );
+        RiHeatSet ( "agent:Selftest Rival", 0 );
+        RiDefenseDaily ();
+        if ( ok && st.framePlantedAt >= 0 ) TFAIL ( "a removed planted record was not noticed" );
+    }
+
     // Put everything back (a file the test's intruder took and the test did not restore, too).
     for ( size_t i = 0; i < st.damage.size (); ++i ) {
         const RiDefDamage &d = st.damage [i];
@@ -1420,4 +1474,70 @@ bool RiDefenseSelfTest ( std::string &report )
     st.lastNow = -1;
 
     return ok;
+}
+
+// ---- smoke-test helpers -------------------------------------------------------------------
+
+void RiDefenseSmokeShowcase ( bool on )
+{
+    static RiDefState saved;
+    RiDefState &st = RiDefStateGet ();
+    if ( !on ) { st = saved; st.lastNow = -1; return; }
+
+    saved = st;
+    long long now = RiDefenseNow ();
+    st.Reset ();
+    st.agentStart = now - 30LL * 24 * 60;
+    st.lastNow = now;
+    st.threatsSeen = 1;
+    RiThreat &t = st.threat;
+    t.active = true;
+    t.attacker = "agent:Smoke Test Rival";
+    t.alias = "n1ghtjar";
+    t.strike = RI_STRIKE_INTRUSION;
+    t.stage = RI_STAGE_STRIKE;
+    t.signs = RI_SIGN_PROBE | RI_SIGN_MAIL | RI_SIGN_INBOUND;
+    t.reconStart = now - 40;
+    t.warningMinutes = 35;
+    t.strikeAt = now - 5;
+    t.strikeStart = now - 5;
+    t.progress = 0.30;
+    t.lossesApplied = 1;
+    t.traceLevel = 2;
+    t.probeAddress = "312.44.81.9";
+    st.TouchRival ( t.attacker.c_str (), t.alias.c_str () )->encounters = 1;
+    st.AddLog ( now - 36, RI_DEFLOG_PROBE, t.probeAddress.c_str () );
+    st.AddLog ( now - 24, RI_DEFLOG_INFORMANT );
+    st.AddLog ( now - 12, RI_DEFLOG_INBOUND );
+    st.AddLog ( now - 5, RI_DEFLOG_INTRUSION_START, t.alias.c_str () );
+    st.AddLog ( now - 1, RI_DEFLOG_FILE_LOST, "client_ledger" );
+    RiDefDamage lost;
+    lost.type = RI_DAMAGE_LOST;
+    lost.file.title = "client_ledger";
+    st.damage.push_back ( lost );
+    RiDefDamage broken;
+    broken.type = RI_DAMAGE_CORRUPTED;
+    broken.file.title = "Log_Deleter";
+    broken.file.version = 2.0f;
+    st.damage.push_back ( broken );
+}
+
+void RiDefenseSmokeLeaveThreat ()
+{
+    RiDefState &st = RiDefStateGet ();
+    RiHeatSet ( "corp:Smoke Test Holdings", 42 );
+    RiHeatSet ( "agent:Smoke Test Rival", 61 );
+    st.threat.Clear ();
+    if ( !RiDefenseStartThreat ( "agent:Smoke Test Rival", RI_STRIKE_FLOOD ) ) return;
+    // Far enough away that nothing happens while the smoke test saves and loads.
+    st.threat.warningMinutes = 6 * 60;
+    st.threat.strikeAt = st.threat.reconStart + st.threat.warningMinutes;
+    st.AddLog ( RiDefenseNow (), RI_DEFLOG_HARDWARE, "smoke test marker" );
+}
+
+int RiDefenseSmokeFacts ()
+{
+    const RiDefState &st = RiDefStateGet ();
+    return st.threat.stage * 1000000 + ( st.threat.strike + 1 ) * 100000 + st.threat.warningMinutes * 100 +
+           (int) st.log.size () + RiHeatGet ( "corp:Smoke Test Holdings" ) * 7 + RiHeatGet ( "agent:Smoke Test Rival" ) * 3;
 }

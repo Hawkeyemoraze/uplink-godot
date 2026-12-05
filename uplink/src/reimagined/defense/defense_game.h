@@ -85,4 +85,12 @@ void RiDefenseDaily ();                             // once a game day
 // table, the inbox, the balance and the gateway's files.
 bool RiDefenseSelfTest ( std::string &report );
 
+// Smoke-test helpers. Showcase: a made-up attack in progress for a screenshot
+// of the Gateway Monitor (on), then the real state again (off). LeaveThreat:
+// heat and a threat in its warning stage for the save/load round trip;
+// Facts: one number that must be the same after loading.
+void RiDefenseSmokeShowcase ( bool on );
+void RiDefenseSmokeLeaveThreat ();
+int  RiDefenseSmokeFacts ();
+
 #endif
