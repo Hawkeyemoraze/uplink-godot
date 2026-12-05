@@ -324,6 +324,22 @@ else()
 endif()
 add_test(NAME ri_c7_tests COMMAND ri_c7_tests)
 
+# C7 extortion: five-stage ransom case rules (reserve, negotiation, responses, leaks), saves, pacing
+add_executable(ri_c7x_tests
+    test_extortion.cpp
+    ${RI_SRC}/reimagined/c7/extortion.cpp
+    ${RI_SRC}/reimagined/c7/c7rules.cpp
+    ${RI_SRC}/reimagined/data/rijson.cpp
+)
+target_include_directories(ri_c7x_tests PRIVATE ${RI_SRC})
+target_compile_definitions(ri_c7x_tests PRIVATE RI_CONTENT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../uplink/content")
+if(MSVC)
+    target_compile_options(ri_c7x_tests PRIVATE /W4)
+else()
+    target_compile_options(ri_c7x_tests PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME ri_c7x_tests COMMAND ri_c7x_tests)
+
 # C8: dirty money, crypto tumbler, credential stuffing, exchange (design/C8_UNDERGROUND.md)
 add_executable(ri_c8_tests
     test_underground.cpp
