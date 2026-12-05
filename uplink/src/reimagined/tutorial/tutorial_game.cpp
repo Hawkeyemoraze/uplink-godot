@@ -30,7 +30,13 @@
 #include "reimagined/data/rijson.h"
 #include "reimagined/notes/notes_ids.h"
 #include "reimagined/smoketest/smoketest.h"
+#include "reimagined/cond/cond_game.h"
 #include "reimagined/stats/lifestats.h"
+#include "reimagined/tutorial/training.h"
+#include "reimagined/world/worlddata.h"
+#include "world/computer/computer.h"
+#include "world/computer/databank.h"
+#include "world/vlocation.h"
 #include "reimagined/tutorial/tutorial_game.h"
 #include "reimagined/tutorial/tutorial_ids.h"
 
@@ -159,6 +165,49 @@ void Advance ()
     RiTutPanelRefresh ();
 }
 
+int SoftwareType ( const std::string &t )
+{
+    if ( t == "fileutil" ) return SOFTWARETYPE_FILEUTIL;
+    if ( t == "security" ) return SOFTWARETYPE_SECURITY;
+    if ( t == "crackers" ) return SOFTWARETYPE_CRACKERS;
+    if ( t == "bypasser" ) return SOFTWARETYPE_BYPASSER;
+    if ( t == "lantool" )  return SOFTWARETYPE_LANTOOL;
+    return SOFTWARETYPE_OTHER;
+}
+
+bool HasSoftware ( const std::string &name )
+{
+    DataBank &bank = game->GetWorld ()->GetPlayer ()->gateway.databank;
+    for ( int i = 0; i < bank.GetDataSize (); ++i ) {
+        Data *d = bank.GetDataFile ( i );
+        if ( d && d->TYPE == DATATYPE_PROGRAM && name == d->title ) return true;
+    }
+    return false;
+}
+
+// What a chapter needs to be playable: its practice servers (linked, so they show on the map) and any
+// programs the agent does not own yet (Hardcore agents may have sold theirs).
+void ChapterSetup ( const RiTutChapter &ch )
+{
+    if ( !game || !game->GetWorld () || !game->GetWorld ()->people.LookupTree ( "PLAYER" ) ) return;
+    Player *player = game->GetWorld ()->GetPlayer ();
+    for ( size_t i = 0; i < ch.servers.size (); ++i ) {
+        Computer *comp = RiWorldEnsureServer ( ch.servers [i].c_str () );
+        if ( comp && !player->HasLink ( comp->ip ) ) player->GiveLink ( comp->ip );
+    }
+    for ( size_t i = 0; i < ch.give.size (); ++i ) {
+        const RiTutGive &g = ch.give [i];
+        if ( HasSoftware ( g.name ) ) continue;
+        Data *d = new Data ();
+        d->SetTitle ( (char *) g.name.c_str () );
+        d->SetDetails ( DATATYPE_PROGRAM, g.size, 0, 0, (float) g.version, SoftwareType ( g.type ) );
+        if ( !player->gateway.databank.PutData ( d ) ) {
+            printf ( "ReImagined: tutorial could not give %s (memory full)\n", g.name.c_str () );
+            delete d;
+        }
+    }
+}
+
 bool GameUp ()
 {
     // the HUD is up (its location display exists) and an agent is logged in
@@ -205,6 +254,8 @@ bool RiTutStartChapter ( const char *id )
 {
     if ( !id || !RiTutStart ( RiTutGetData (), g_progress, id ) ) return false;
     g_progress.asked = true;
+    for ( size_t i = 0; i < RiTutGetData ().chapters.size (); ++i )
+        if ( RiTutGetData ().chapters [i].id == id ) ChapterSetup ( RiTutGetData ().chapters [i] );
     BeginStep ();
     g_lastPoll = 0;
     RiStatAdd ( "c6.tutorial_started", 1 );
@@ -232,4 +283,22 @@ void RiTutClassic ()
     g_progress.dontAsk = true;
     RiTutAskRemove ();
     if ( GameUp () ) game->GetInterface ()->GetTaskManager ()->RunSoftware ( (char *) "Tutorial", 1.0 );
+}
+
+bool RiIsTrainingServer ( Computer *computer )
+{
+    return computer && RiIsTrainingCompany ( computer->companyname );
+}
+
+std::string RiTutExpandHighlight ( const std::string &pattern )
+{
+    // {ip:Server Name} becomes that server's address, so a step can point at its map node ("worldmap {ip:...}")
+    std::string out = pattern;
+    for ( size_t at = out.find ( "{ip:" ); at != std::string::npos; at = out.find ( "{ip:" ) ) {
+        size_t end = out.find ( '}', at );
+        if ( end == std::string::npos ) break;
+        Computer *c = RiCondFindComputer ( out.substr ( at + 4, end - at - 4 ) );
+        out.replace ( at, end - at + 1, c ? c->ip : "?" );
+    }
+    return out;
 }

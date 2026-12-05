@@ -46,6 +46,7 @@
 #include "reimagined/data/rijson.h"
 #include "reimagined/data/gamedata.h"
 #include "reimagined/world/worlddata.h"
+#include "reimagined/tutorial/training.h"
 
 namespace {
 
@@ -1317,6 +1318,7 @@ std::string RiWorldServerName ( const char *id )
 
 bool RiWorldIsExcludedCompany ( const char *companyname )
 {
+    if ( RiIsTrainingCompany ( companyname ) ) return true;          // C6: the Training Range never hosts a mission
     // Read from the data (not from generation state) so it also holds after a save is loaded.
     for ( size_t i = 0; i < g_companies.entries.size (); ++i ) {
         const Entry &e = g_companies.entries[i];

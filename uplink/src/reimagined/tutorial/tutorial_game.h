@@ -34,6 +34,7 @@ const RiTutStep *RiTutCurrentStep ();
 void RiTutPanelRefresh ();
 // Draws the pulsing border around the control of the running step. Called after Eclipse drew its buttons.
 void RiTutHighlightDraw ();
+std::string RiTutExpandHighlight ( const std::string &pattern );     // {ip:Server Name} -> its address
 // The question for a new agent: Yes / Later / Classic.
 void RiTutAskCreate ();
 void RiTutAskRemove ();

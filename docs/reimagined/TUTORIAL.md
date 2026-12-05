@@ -61,8 +61,20 @@ Conditions added for tutorials (besides F-COND's own): `route_length`, `local_sc
 `since_step` (`{ "stat": key, "min": n }`: the lifetime counter grew by n since the step began).
 
 ### Shipped chapters
-`gateway` (hardware, memory, finances, notes, a note, saving) and `help` (the manual). The practice
-chapters that need the Training Range come with it in a later PR.
+`gateway` (hardware, memory, finances, notes, a note, saving), `help` (the manual), and the practice
+chapters `connect`, `route`, `access`, `files` and `logs`, which run against the Training Range.
+Not yet shipped (they need more practice servers): task manager, bank, LAN, security locks,
+DNS and phones, social engineering / route tap, and defence.
+
+### The Training Range
+Data: `data/story/servers/c6_training.json` (`c6_training_gate`, `c6_training_relay_a`,
+`c6_training_relay_b`, all `lazy`, company "Uplink Training Range"). A chapter lists them under
+`"setup": { "servers": [ids], "give": [ { name, type, version, size } ] }`; starting the chapter creates
+the servers (so old saves get them), links them onto the map and hands over any program the agent
+does not own (Hardcore agents may have none). Nothing is ever traced there (`trace_speed` 0).
+The company is excluded from random missions (`RiWorldIsExcludedCompany`) and `RiHeatAdd` /
+`RiHeatRaiseTo` ignore `corp:Uplink Training Range`. `{ip:Server Name}` in a step's `highlight` becomes
+that server's address, so a step can point at its map node (`worldmap {ip:Training Range Gate}`).
 
 ### Stats
 `c6.chapter_<id>`, `c6.tutorial_started`, `c6.tutorial_skipped`, `c6.tutorial_completed`.

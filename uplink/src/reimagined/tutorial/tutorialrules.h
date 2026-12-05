@@ -22,11 +22,22 @@ struct RiTutStep
     RiJson until;                       // F-COND
 };
 
+// Software the agent is given when a chapter starts, if the gateway has none of that name.
+struct RiTutGive
+{
+    RiTutGive () : version ( 1.0 ), size ( 1 ) {}
+    std::string name, type;             // type: fileutil, security, crackers, bypasser, lantool, other
+    double version;
+    int size;
+};
+
 struct RiTutChapter
 {
     RiTutChapter () : order ( 100 ) {}
     std::string id, title;
     int order;
+    std::vector<std::string> servers;   // setup: data server ids created (lazily) and linked when the chapter starts
+    std::vector<RiTutGive>   give;      // setup: software handed over
     std::vector<RiTutStep> steps;
 };
 
