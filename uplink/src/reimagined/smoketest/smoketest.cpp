@@ -22,6 +22,18 @@
 #include "options/options.h"
 #include "world/world.h"
 #include "world/player.h"
+#include "app/serialise.h"
+#include "world/connection.h"
+#include "world/computer/computer.h"
+#include "world/computer/computerscreen/highsecurityscreen.h"
+#include "world/computer/computerscreen/menuscreen.h"
+#include "world/generator/worldgenerator.h"
+#include "interface/taskmanager/taskmanager.h"
+
+#include "reimagined/core/toolregistry.h"
+#include "reimagined/security/puzzlescreen.h"
+#include "reimagined/security/puzzlescreen_interface.h"
+#include "reimagined/security/securityv2_ids.h"
 
 #include "reimagined/smoketest/smoketest.h"
 
@@ -29,7 +41,7 @@
 
 namespace {
 
-enum Mode { MODE_NONE, MODE_MENU, MODE_SAVELOAD };
+enum Mode { MODE_NONE, MODE_MENU, MODE_SAVELOAD, MODE_SECURITY };
 
 Mode  s_mode       = MODE_NONE;
 char  s_outdir [512] = ".";
@@ -214,6 +226,7 @@ void StepFinalPlainRoundTrip ( int );
 void StepSave ( int );
 void StepLoad ( int );
 void StepRegister ( int );
+void StepSecurityBank ( int );
 
 void StepMenu ( int )
 {
@@ -258,11 +271,147 @@ void StepRegister ( int )
 	        "player handle is '%s' after registration", game->GetWorld ()->GetPlayer ()->handle );
 	Log ( "registered agent %s", AGENT_NAME );
 
-	GciTimerFunc ( 1500, StepSave, 0 );
+	GciTimerFunc ( 1500, s_mode == MODE_SECURITY ? StepSecurityBank : StepSave, 0 );
 }
 
 WorldFacts s_beforeSave;
 char       s_handle [64];
+
+// ---- security: B2 Security v2 puzzles (then the saveload round trip) -------
+//
+// Connects to a bank (which places the VDPIN lattice on its admin
+// high-security screen), screenshots and solves it, checks the
+// high-security screen counts it as bypassed, then runs a progression lock
+// as an after-login gate and cracks it with the real Sequence_Analyser task.
+// Ends with the full save/load round trip, so the new screens are saved too.
+
+Computer *s_bank = NULL;
+int       s_vdpinIndex = -1, s_hsIndex = -1, s_patternIndex = -1;
+
+void StepSecurityVdpin ( int );
+void StepSecurityAfterVdpin ( int );
+void StepSecurityPattern ( int );
+void StepSecurityAfterPattern ( int );
+
+void StepSecurityBank ( int )
+{
+	CHECK ( RiFindTool ( "VDPIN_Breaker" ) && RiFindTool ( "Sequence_Analyser" ), "Security v2 tools are not registered" );
+
+	s_bank = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_PUBLICBANKSERVER );
+	CHECK ( s_bank, "no bank in the generated world" );
+
+	Connection *c = game->GetWorld ()->GetPlayer ()->GetConnection ();
+	c->Disconnect ();
+	c->Reset ();
+	c->AddVLocation ( s_bank->ip );
+	c->Connect ();
+	game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
+	Log ( "connected to bank %s (%s)", s_bank->name, s_bank->ip );
+
+	for ( int i = 0; i < s_bank->screens.Size (); ++i ) {
+		if ( !s_bank->screens.ValidIndex ( i ) ) continue;
+		ComputerScreen *cs = s_bank->screens.GetData ( i );
+		if ( cs && cs->GetOBJECTID () == OID_RI_SECURITYPUZZLESCREEN && strcmp ( ((SecurityPuzzleScreen *) cs)->systemid, "vdpin" ) == 0 ) {
+			s_vdpinIndex = i;
+			s_hsIndex = ((SecurityPuzzleScreen *) cs)->nextpage;
+		}
+	}
+	CHECK ( s_vdpinIndex >= 0, "connecting did not place the VDPIN lattice on the bank" );
+	ComputerScreen *hscs = s_bank->GetComputerScreen ( s_hsIndex );
+	CHECK ( hscs && hscs->GetOBJECTID () == OID_HIGHSECURITYSCREEN, "VDPIN does not lead back to a high-security screen" );
+	HighSecurityScreen *hs = (HighSecurityScreen *) hscs;
+	CHECK ( hs->systems.Size () == 4, "bank admin high-security screen has %d systems, expected 4", hs->systems.Size () );
+	CHECK ( hs->systems.GetData ( 3 )->nextpage == s_vdpinIndex, "high-security entry does not open the lattice" );
+
+	// Connecting again must not place it twice.
+	c->Disconnect (); c->Reset (); c->AddVLocation ( s_bank->ip ); c->Connect ();
+	game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
+	CHECK ( hs->systems.Size () == 4, "second visit placed the lattice again" );
+
+	game->GetInterface ()->GetRemoteInterface ()->RunScreen ( s_hsIndex, s_bank );
+	CaptureScreen ( "security-highsecurity-before.bmp" );
+	game->GetInterface ()->GetRemoteInterface ()->RunScreen ( s_vdpinIndex, s_bank );
+	SecurityPuzzleScreenInterface *si = SecurityPuzzleScreenInterface::Current ();
+	CHECK ( si && si->IsPlaying (), "VDPIN screen did not open as a playable puzzle" );
+	GciTimerFunc ( 800, StepSecurityVdpin, 0 );
+}
+
+void StepSecurityVdpin ( int )
+{
+	SecurityPuzzleScreenInterface *si = SecurityPuzzleScreenInterface::Current ();
+	CHECK ( si && si->IsPlaying (), "VDPIN screen went away" );
+	CHECK ( CaptureScreen ( "security-vdpin.bmp" ), "VDPIN screenshot looks blank" );
+
+	// A lockout starts a trace (the bank traces). Stop it again at once so the
+	// smoke agent isn't arrested.
+	Connection *c = game->GetWorld ()->GetPlayer ()->GetConnection ();
+	si->Lockout ();
+	CHECK ( c->TraceInProgress (), "a lockout on a bank did not start a trace" );
+	c->EndTrace ();
+	c->traceprogress = 0;
+	s_bank->SetTraceSpeed ( -1 );       // the high-security screen starts a trace too
+
+	RiPuzzle *p = si->GetPuzzle ();
+	int steps = p->ToolStepsLeft ();
+	CHECK ( steps > 0, "lattice is already solved" );
+	for ( int i = 0; i < 64 && !p->Solved (); ++i ) p->ToolStep ();
+	CHECK ( p->Solved (), "cracker steps did not solve the lattice (%d steps)", steps );
+	Log ( "VDPIN lattice solved in %d presses", steps );
+	GciTimerFunc ( 1500, StepSecurityAfterVdpin, 0 );
+}
+
+void StepSecurityAfterVdpin ( int )
+{
+	RemoteInterface *ri = game->GetInterface ()->GetRemoteInterface ();
+	CHECK ( ri->currentscreenindex == s_hsIndex, "after the lattice the screen is %d, expected high security %d", ri->currentscreenindex, s_hsIndex );
+	HighSecurityScreen *hs = (HighSecurityScreen *) s_bank->GetComputerScreen ( s_hsIndex );
+	CHECK ( hs->systems.GetData ( 3 )->security < 10, "high-security screen did not mark the lattice as bypassed" );
+	CaptureScreen ( "security-highsecurity-after.bmp" );
+
+	// Progression lock as an after-login gate in front of the main menu.
+	SecurityPuzzleScreen *ps = new SecurityPuzzleScreen ();
+	ps->SetMainTitle ( s_bank->companyname );
+	ps->SetSubTitle ( (char *) "Progression lock" );
+	ps->SetSystem ( "patternlock" );
+	ps->SetMode ( 1 );
+	ps->SetDifficulty ( 1 );
+	ps->SetNextPage ( 0 );
+	s_patternIndex = s_bank->AddComputerScreen ( ps );
+	ri->SetSecurity ( (char *) "Smoke", 5 );
+	ri->RunScreen ( s_patternIndex, s_bank );
+	CHECK ( SecurityPuzzleScreenInterface::Current () && SecurityPuzzleScreenInterface::Current ()->IsPlaying (),
+	        "progression lock did not open" );
+	GciTimerFunc ( 800, StepSecurityPattern, 0 );
+}
+
+void StepSecurityPattern ( int )
+{
+	CHECK ( CaptureScreen ( "security-pattern.bmp" ), "progression lock screenshot looks blank" );
+
+	// Crack it with the real program, as the player would.
+	TaskManager *tm = game->GetInterface ()->GetTaskManager ();
+	tm->RunSoftware ( (char *) "Sequence_Analyser", 3.0f );
+	CHECK ( tm->GetTargetProgram (), "Sequence_Analyser did not start" );
+	tm->SetProgramTarget ( s_bank->GetComputerScreen ( s_patternIndex ), (char *) "ri_b2_pg_row 0", -1 );
+	GciTimerFunc ( 1000, StepSecurityAfterPattern, 0 );
+}
+
+int s_patternWaits = 0;
+
+void StepSecurityAfterPattern ( int )
+{
+	RemoteInterface *ri = game->GetInterface ()->GetRemoteInterface ();
+	if ( ri->currentscreenindex == s_patternIndex && s_patternWaits++ < 40 ) {
+		if ( s_patternWaits == 2 ) CaptureScreen ( "security-pattern-cracking.bmp" );
+		GciTimerFunc ( 500, StepSecurityAfterPattern, 0 );
+		return;
+	}
+	CHECK ( ri->currentscreenindex == 0, "Sequence_Analyser did not open the lock (screen %d)", ri->currentscreenindex );
+	CHECK ( ri->security_level == 5, "the after-login gate changed the login's security level to %d", ri->security_level );
+	Log ( "progression lock cracked by Sequence_Analyser after %d checks", s_patternWaits );
+
+	GciTimerFunc ( 500, StepSave, 0 );      // and the normal save/load round trip
+}
 
 void StepSave ( int )
 {
@@ -400,7 +549,8 @@ bool ReSmokeTest_Init ( int argc, char **argv )
 			const char *m = arg + 12;
 			if      ( strcmp ( m, "menu" ) == 0 )     s_mode = MODE_MENU;
 			else if ( strcmp ( m, "saveload" ) == 0 ) s_mode = MODE_SAVELOAD;
-			else { Log ( "unknown mode '%s' (use menu or saveload)", m ); exit ( 1 ); }
+			else if ( strcmp ( m, "security" ) == 0 ) s_mode = MODE_SECURITY;
+			else { Log ( "unknown mode '%s' (use menu, saveload or security)", m ); exit ( 1 ); }
 		}
 		else if ( strncmp ( arg, "--smoketest-out=", 16 ) == 0 ) {
 			snprintf ( s_outdir, sizeof ( s_outdir ), "%s", arg + 16 );
@@ -413,7 +563,7 @@ bool ReSmokeTest_Init ( int argc, char **argv )
 	if ( s_mode == MODE_NONE ) return false;
 
 	Log ( "mode=%s out=%s timeout=%ds userpath=%s",
-	      s_mode == MODE_MENU ? "menu" : "saveload", s_outdir, s_timeoutSec, app->userpath );
+	      s_mode == MODE_MENU ? "menu" : s_mode == MODE_SECURITY ? "security" : "saveload", s_outdir, s_timeoutSec, app->userpath );
 
 	// Always start at the login menu: skip the first-run intro and the
 	// "new patch installed" screen, both of which depend on the options file.
