@@ -689,20 +689,26 @@ void GciMainLoop()
     while(SDL_PollEvent(&event) && !finished){  /* Loop until there are no events left on the queue */
       switch(event.type){  /* Process the appropiate event type */
       case SDL_TEXTINPUT: {
-	// Printable characters. Uplink's text fields are 8-bit, so decode UTF-8 and
-	// forward code points that fit in Latin-1 (full Unicode is a D1 task).
+	// Printable characters. ReImagined (D1-core): text fields now hold UTF-8, so the
+	// bytes of a multi-byte character are forwarded one by one (the field has a
+	// complete character once the last byte arrives; backspace removes whole characters).
 	int x, y;
 	_GciGetMouse(&x, &y);                   // ReImagined (A1): logical coordinates
 	const unsigned char *t = (const unsigned char *) event.text.text;
 	while (*t) {
 	  unsigned cp = 0; int extra = 0;
+	  const unsigned char *start = t;
 	  if (*t < 0x80)              { cp = *t; extra = 0; }
 	  else if ((*t & 0xE0) == 0xC0) { cp = *t & 0x1F; extra = 1; }
 	  else if ((*t & 0xF0) == 0xE0) { cp = *t & 0x0F; extra = 2; }
 	  else                          { cp = *t & 0x07; extra = 3; }
 	  ++t;
 	  while (extra-- > 0 && (*t & 0xC0) == 0x80) { cp = (cp << 6) | (*t & 0x3F); ++t; }
-	  if (cp > 0 && cp < 256 && gciKeyboardHandlerP)
+	  if (cp >= 0x80 && cp != 0xFFFD && gciKeyboardHandlerP) {
+	    for (const unsigned char *b = start; b < t; ++b)
+	      (*gciKeyboardHandlerP)(*b, x, y);
+	  }
+	  else if (cp > 0 && cp < 0x80 && gciKeyboardHandlerP)
 	    (*gciKeyboardHandlerP)((unsigned char) cp, x, y);
 	}
       }

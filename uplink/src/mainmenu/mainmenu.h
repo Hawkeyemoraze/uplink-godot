@@ -36,6 +36,7 @@ class MainMenuScreen;
 #define  MAINMENU_NETWORKOPTIONS	21
 #define  MAINMENU_THEME             22
 #define  MAINMENU_GRAPHICOPTIONS	23
+#define  MAINMENU_MUSICOPTIONS		24		// ReImagined: A9 music & sound screen
 
 
 // ============================================================================

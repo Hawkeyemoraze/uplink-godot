@@ -1,0 +1,28 @@
+{
+  "_meta": {
+    "name": "Deutsch",
+    "_comment": "Demo translation for D1-core. Keys missing here fall back to the English text in the code."
+  },
+  "mainmenu": {
+    "login": {
+      "newuser": "Neuer Agent",
+      "newuser_tip": "Ein neues Benutzerkonto anlegen",
+      "retire": "Ausmustern",
+      "retire_tip": "Einen Agenten aus der Liste entfernen",
+      "retire_tip_icon": "Agenten aus der Liste entfernen",
+      "retire_title": "Ausmustern",
+      "retire_confirm": "Soll '{1}' wirklich aus der Liste entfernt werden?",
+      "retire_impossible": "'{1}' kann nicht aus der Liste entfernt werden.",
+      "options": "Optionen",
+      "options_tip": "Erweiterte Optionen",
+      "exit": "Beenden",
+      "exit_tip": "Uplink beenden",
+      "userid_tip": "Hier die Benutzer-ID eingeben",
+      "code_tip": "Hier den Zugangscode eingeben",
+      "proceed": "Weiter",
+      "proceed_tip": "Hier klicken, wenn fertig",
+      "usernames": "G\u00fcltige Benutzer",
+      "help": "Wenn Sie als Uplink-Agent registriert sind,\ngeben Sie unten Ihren Benutzernamen und Ihr Passwort ein.\nAndernfalls klicken Sie auf Neuer Agent."
+    }
+  }
+}

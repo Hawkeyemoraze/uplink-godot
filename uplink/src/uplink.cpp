@@ -55,6 +55,7 @@
 #include "app/app.h"
 #include "app/globals.h"
 #include "app/opengl.h"
+#include "reimagined/smoketest/smoketest.h"		// ReImagined: F0-4 smoke tests
 #include "app/opengl_interface.h"
 #include "app/miscutils.h"
 #include "app/serialise.h"
@@ -69,7 +70,11 @@
 
 #include "game/scriptlibrary.h"
 #include "game/game.h"
+
+#include "reimagined/localization/localization.h"     // ReImagined: D1-core
 #include "reimagined/platform/userpaths.h"   // ReImagined: F0-2 user data folder
+#include "reimagined/audio/musiclibrary.h"   // ReImagined: A9 music library
+#include "reimagined/data/datastartup.h"     // ReImagined: D2-a mods and data files
 
 #include "mmgr.h"
 
@@ -89,6 +94,7 @@ void Init_Music    ();
 void Init_Graphics ();
 void Init_OpenGL   ( int argc, char **argv );
 void Init_Fonts	   ();
+void Init_Localization ();                                   // ReImagined: D1-core
 
 void Run_MainMenu  ();
 void Run_Game      ();
@@ -401,6 +407,7 @@ void RunUplink ( int argc, char **argv )
 		Init_App      ( br_find_exe(NULL) );
 #endif
 		Init_Options  ( argc, argv );
+		ReSmokeTest_Init ( argc, argv );			// ReImagined: F0-4, no-op without --smoketest=
 
 #if defined(FULLGAME) || defined(TESTGAME)
 #if defined(WIN32)
@@ -421,12 +428,15 @@ void RunUplink ( int argc, char **argv )
 			return;
 		}
 
+		Init_Localization ();                                    // ReImagined: needs the archives, before any screen
+
 		Init_Game     ();
 		Init_Graphics ();
 		Init_OpenGL   ( argc, argv );
 		Init_Fonts	  ();
 		Init_Sound    ();
 		Init_Music    ();
+		ReSmokeTest_Start ();					// ReImagined: F0-4, no-op without --smoketest=
 
 		// Run everything
 
@@ -929,6 +939,8 @@ void Init_Options ( int argc, char **argv )
 	// Parse all command line options
 
 	for ( int i = 1; i < argc; ++i ) {
+
+		if ( UtParseCommandLine ( argc, argv, &i ) ) continue;      // ReImagined: "!locale <code>"
 		
 		char type;
 		//char optionname [SIZE_OPTION_NAME];
@@ -1048,6 +1060,9 @@ bool Load_Data ()
     if ( !TestRsLoadArchive ( "patch2.dat" ) ) return false;
     if ( !TestRsLoadArchive ( "patch3.dat" ) ) return false;
 
+	// ReImagined (D2-a): mount mods/, then load software, hardware and gateway tables from data/
+	if ( !RiLoadModsAndGameData ( app->path, app->userpath ) ) return false;
+
 #ifdef _DEBUG
 	//DArray<char *> *fnames = RsListArchive("","");
 	//int fnames_size = fnames->Size();
@@ -1146,6 +1161,8 @@ void Init_Music ()
 #endif
 */
 
+    RiMusic_Initialise ();          // ReImagined: A9 custom tracks, volumes, shuffle, saved track choices
+
     if ( debugging ) printf ( "Finished with Init_Music\n" );
 
 }
@@ -1155,6 +1172,25 @@ void Init_Graphics ()
 {
 	Options *o = app->GetOptions ();
 	o->SetThemeName ( o->GetThemeName() );
+}
+
+// ReImagined (D1-core): localization start-up and runtime font switching.
+static char init_fonts_loaded [256] = "";             // font file Init_Fonts last loaded
+
+static void Localization_LocaleChanged ()
+{
+	// Reload the fonts only if the new locale wants a different font file.
+	const char *wanted = UtGetLocaleFont () ? UtGetLocaleFont () : "fonts/dungeon.ttf";
+	if ( strcmp ( wanted, init_fonts_loaded ) != 0 ) {
+		GciDeleteAllTrueTypeFonts ();
+		Init_Fonts ();
+	}
+}
+
+void Init_Localization ()
+{
+	UtInitialise ( app->userpath );
+	UtAddLocaleListener ( Localization_LocaleChanged );
 }
 
 void Init_Fonts	()
@@ -1171,9 +1207,18 @@ void Init_Fonts	()
 	GciEnableTrueTypeSupport ();
 
 	bool success = false;
-	char *dungeonFontFilename = RsArchiveFileOpen ( "fonts/dungeon.ttf" );
+	// ReImagined: a locale may bring its own font (e.g. one with Cyrillic glyphs); see Init_Localization.
+	char fontFile [256];
+	UplinkStrncpy ( fontFile, UtGetLocaleFont () ? UtGetLocaleFont () : "fonts/dungeon.ttf", sizeof ( fontFile ) );
+	char *dungeonFontFilename = RsArchiveFileOpen ( fontFile );
+	if ( !dungeonFontFilename && strcmp ( fontFile, "fonts/dungeon.ttf" ) != 0 ) {
+		printf ( "Unable to open locale font : %s, using fonts/dungeon.ttf\n", fontFile );
+		UplinkStrncpy ( fontFile, "fonts/dungeon.ttf", sizeof ( fontFile ) );
+		dungeonFontFilename = RsArchiveFileOpen ( fontFile );
+	}
+	UplinkStrncpy ( init_fonts_loaded, fontFile, sizeof ( init_fonts_loaded ) );
 	if ( !dungeonFontFilename ) {
-		printf ( "Unable to open font : %s\n", "fonts/dungeon.ttf" );
+		printf ( "Unable to open font : %s\n", fontFile );
 	}
 	else {
 		if ( debugging ) printf ( "Registering fonts..." );

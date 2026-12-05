@@ -37,6 +37,7 @@
 #include "world/computer/recordbank.h"
 #include "world/computer/computerscreen/useridscreen.h"
 
+#include "reimagined/routes/routes_game.h"   // ReImagined: A4
 #include "mmgr.h"
 
 void UserIDScreenInterface::BypassClick ( Button *button )
@@ -168,6 +169,8 @@ void UserIDScreenInterface::ProceedClick ( Button *button )
 	if ( rec ) {
 
         SgPlaySound ( RsArchiveFileOpen("sounds/login.wav"), "sounds/login.wav", false );
+
+		RiCredsOnLoginSuccess ( comp->ip, name, code );		// ReImagined: A4 remember this login
 
 		// This is our code
 
@@ -374,6 +377,8 @@ void UserIDScreenInterface::Create ( ComputerScreen *newcs )
 
 		}
 
+		RiCredsCreateButtons ( cs->GetComputer ()->ip, 200, 430, 250, true );		// ReImagined: A4 remembered logins
+
 #ifdef CHEATMODES_ENABLED
 		// Create a symbol for quick entry into this screen
 		EclRegisterButton ( 3, 20, 30, 15, "#", "Click here to bypass this screen (DEBUG MODE ONLY)", "useridscreen_bypass" );
@@ -400,6 +405,7 @@ void UserIDScreenInterface::Remove ()
 		EclRemoveButton ( "useridscreen_proceed" );
 
 		EclRemoveButton ( "useridscreen_codestitle" );
+		RiCredsRemoveButtons ();		// ReImagined: A4
 
 		int currentcode = 0;
 		char name [64];

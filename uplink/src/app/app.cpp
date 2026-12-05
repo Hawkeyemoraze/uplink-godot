@@ -27,6 +27,8 @@
 
 #include "options/options.h"
 #include "reimagined/platform/userpaths.h"   // ReImagined: F0-2 user data folder
+#include "reimagined/saveslots/profile.h"    // ReImagined: A3 slots, backups, Hardcore
+#include "reimagined/stats/lifestats.h"      // ReImagined: lifetime stat counters
 
 #include "game/game.h"
 #include "game/data/data.h"
@@ -373,6 +375,8 @@ void App::SaveGame ( char *username )
 
 	MakeDirectory ( userpath );
 
+	RiSaveGameBefore ( userpath, username );		// ReImagined: A3 latch Hardcore, rotating backup of the previous save
+
 	char filename [256];
 	//UplinkSnprintf ( filename, sizeof ( filename ), "%s%s.usr", userpath, username );
 	UplinkSnprintf ( filename, sizeof ( filename ), "%s%s.tmp", userpath, username );
@@ -404,6 +408,7 @@ void App::SaveGame ( char *username )
 		else {
 			printf ( "success\n" );
 			CopyGame ( username, filenamereal );
+			RiSaveGameAfter ( userpath, username );		// ReImagined: A3 stats
 		}
 
 	}
@@ -516,6 +521,8 @@ void App::Close ()
     EclReset ( app->GetOptions ()->GetOptionValue ("graphics_screenwidth"),
 			   app->GetOptions ()->GetOptionValue ("graphics_screenheight") );
 
+	RiStatsFlush ();	// ReImagined: lifetime stats
+
 	if ( game ) game->ExitGame ();
 
     options->ApplyShutdownChanges ();
@@ -618,7 +625,22 @@ void App::Update ()
 
 		// The game has ended and now needs shutting down
 		
-		app->SaveGame ( game->GetWorld ()->GetPlayer ()->handle );				
+		// ReImagined: A3. In normal mode being disavowed/arrested no longer overwrites the live save
+		// (the last autosave stays on file); only Hardcore profiles keep the permadeath save.
+		// Gateway loss, demo/warez endings and the Revelation endings are saved as before.
+		bool softdeath = ( game->GameSpeed () == GAMESPEED_GAMEOVER ) &&
+		                 !game->GetWorld ()->GetPlayer ()->gateway.nuked &&
+		                 !game->GetObituary ()->demogameover &&
+		                 !game->GetObituary ()->warezgameover &&
+		                 !game->GetWorld ()->plotgenerator.revelation_releaseuncontrolled &&
+		                 !game->GetWorld ()->plotgenerator.revelation_releasefailed &&
+		                 RiDeathIsSoft ();
+
+		if ( game->GameSpeed () == GAMESPEED_GAMEOVER && !game->GetWorld ()->GetPlayer ()->gateway.nuked )
+			RiNoteDeath ( softdeath );
+
+		if ( !softdeath )
+			app->SaveGame ( game->GetWorld ()->GetPlayer ()->handle );				
 		game->SetGameSpeed ( GAMESPEED_PAUSED );
 
         EclReset ( app->GetOptions ()->GetOptionValue ("graphics_screenwidth"),

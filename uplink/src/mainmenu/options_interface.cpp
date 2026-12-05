@@ -11,6 +11,8 @@
 
 #include "options/options.h"
 
+#include "reimagined/localization/localization.h"     // ReImagined: D1-core
+
 #include "mmgr.h"
 
 //////////////////////////////////////////////////////////////////////
@@ -50,9 +52,9 @@ void OptionsInterface::GraphicsOptionsClick	( Button *button )
 void OptionsInterface::SoundOptionsClick ( Button *button )
 {
 
-	app->GetMainMenu ()->RunScreen ( MAINMENU_GENERICOPTIONS );
-	UplinkAssert ( app->GetMainMenu ()->GetMenuScreen ()->ScreenID () == MAINMENU_GENERICOPTIONS );
-	((GenericOptionsInterface *) app->GetMainMenu ()->GetMenuScreen ())->SetOptionTYPE ( "sound" );
+	// ReImagined: A9 - the sound button opens the Music & Sound screen (sliders, playlist,
+	// custom tracks) instead of the generic option list.
+	app->GetMainMenu ()->RunScreen ( MAINMENU_MUSICOPTIONS );
 
 }
 
@@ -68,6 +70,13 @@ void OptionsInterface::NetworkOptionsClick ( Button *button )
 
 	app->GetMainMenu ()->RunScreen ( MAINMENU_NETWORKOPTIONS );
 
+}
+
+// ReImagined (D1-core): cycles through the available locales and rebuilds this screen.
+void OptionsInterface::LanguageClick ( Button *button )
+{
+	UtSetLocale ( UtNextLocale ( UtGetLocale () ) );
+	app->GetMainMenu ()->RunScreen ( MAINMENU_OPTIONS );
 }
 
 void OptionsInterface::ReturnToMainMenuClick ( Button *button )
@@ -98,7 +107,15 @@ void OptionsInterface::Create ()
         EclRegisterButton ( -352, screenh - 50, 32, 32, "", "Edit THEME options", "themeoptions" );
 #endif
 
-		EclRegisterButton ( -32, screenh - 50, 32, 32, "", "Return to Main Menu", "mainmenu" );
+		EclRegisterButton ( -32, screenh - 50, 32, 32, "", UT("mainmenu.options.return_tip", "Return to Main Menu"), "mainmenu" );
+
+		// ReImagined: language selector (only useful when a locale file exists besides English)
+		if ( UtNumLocales () > 1 ) {
+			char langcaption [128];
+			UtFormat ( langcaption, sizeof ( langcaption ), UT("mainmenu.options.language", "Language: {1}"), UtGetLocaleName ( UtGetLocale () ) );
+			EclRegisterButton ( 20, screenh - 40, 200, 20, langcaption, UT("mainmenu.options.language_tip", "Click to switch the language"), "language" );
+			EclRegisterButtonCallbacks ( "language", button_draw, LanguageClick, button_click, button_highlight );
+		}
 
 		button_assignbitmaps ( "gameoptions",		"mainmenu/gameoptions.tif",		"mainmenu/gameoptions_h.tif",		"mainmenu/gameoptions_c.tif" );
 		button_assignbitmaps ( "graphicsoptions",	"mainmenu/graphicsoptions.tif", "mainmenu/graphicsoptions_h.tif",	"mainmenu/graphicsoptions_c.tif" );
@@ -158,6 +175,7 @@ void OptionsInterface::Remove ()
 #endif
         EclRemoveButton ( "themeoptions" );
 		EclRemoveButton ( "mainmenu" );
+		if ( EclGetButton ( "language" ) ) EclRemoveButton ( "language" );     // ReImagined: D1-core
 
 	}
 
