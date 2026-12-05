@@ -26,6 +26,7 @@
 #include "reimagined/missions/missiontwists.h"	// ReImagined (B6)
 
 #include "reimagined/difficulty/difficulty.h"	// ReImagined (C6)
+#include "reimagined/c7/c7game.h"				// ReImagined (C7)
 #include "mmgr.h"
 
 Player::Player () : Agent ()
@@ -304,6 +305,9 @@ int Player::TimeToTrace ( char *tracerIP, char *routerIP )
     if ( playeraccesslevel == 1 && tracer->GetComputer ()->TYPE == COMPUTER_TYPE_PUBLICBANKSERVER ) {
         timetonexttrace = (int) ( timetonexttrace * TRACESPEED_MODIFIER_PUBLICBANKSERVERADMIN );
     }
+
+    // ReImagined (C7): a botnet flood on the tracing system slows its trace
+    { float f = RiC7TraceDivisor ( tracerIP ); if ( f > 0.0f && f < 1.0f ) timetonexttrace = (int) ( timetonexttrace / f ); }
 
     // ReImagined (C6): difficulty scales the time between hops; Agent leaves it untouched
     { float k = RiDiff ( "trace_speed" ); if ( k != 1.0f && timetonexttrace > 0 ) timetonexttrace = (int) ( timetonexttrace / k ); }

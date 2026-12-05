@@ -1,0 +1,100 @@
+// ReImagined C7: Ransomware, Botnet_Controller, Update_Implant
+// (reimagined/taskmanager/c7tools.cpp, reimagined/c7/, docs/reimagined/design/C7_CYBERCRIME.md).
+{
+    "format": 1,
+    "software": [
+        {
+            "name": "Ransomware",
+            "manual": ["Locks a company computer and demands a ransom while its staff race to restore from backups.", "Connect with admin access to a company's internal services machine, mainframe or file server and run it. The company may pay within two days, or restore and pay nothing. Delete your log before the case closes or you are traced and fined. A company you hit cannot be hit again for 30 days."],
+            "type": "other",
+            "versions": [
+                {
+                    "version": 1, "cost": 9000, "size": 3,
+                    "description": [
+                        "RANSOMWARE V1.0",
+                        "TYPE: software.Other",
+                        "",
+                        "Locks a company system and mails a ransom demand. One case at a time. Loud: the company always knows it was attacked"
+                    ]
+                },
+                {
+                    "version": 2, "cost": 18000, "size": 3,
+                    "description": [
+                        "RANSOMWARE V2.0",
+                        "TYPE: software.Other",
+                        "",
+                        "Higher demands, slower restores. Two cases at once"
+                    ]
+                },
+                {
+                    "version": 3, "cost": 35000, "size": 3,
+                    "description": [
+                        "RANSOMWARE V3.0",
+                        "TYPE: software.Other",
+                        "",
+                        "Highest demands. Also locks the backups, so most companies pay. Three cases at once"
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Botnet_Controller",
+            "manual": ["Builds a botnet from servers you control, to rent out or to flood a target.", "Connected with admin access, press Recruit to add the machine. Rent pays every day but nodes are found faster. Flood slows the trace of the system you aim it at for a few minutes, then the botnet needs hours to recover. Banks and the Government are not affected."],
+            "type": "other",
+            "versions": [
+                {
+                    "version": 1, "cost": 7000, "size": 2,
+                    "description": [
+                        "BOTNET CONTROLLER V1.0",
+                        "TYPE: software.Other",
+                        "",
+                        "Controls up to 10 recruited servers. Rent them out for a daily fee, or flood a target to slow its trace"
+                    ]
+                },
+                {
+                    "version": 2, "cost": 15000, "size": 2,
+                    "description": [
+                        "BOTNET CONTROLLER V2.0",
+                        "TYPE: software.Other",
+                        "",
+                        "Up to 25 nodes, better rent, harder to find"
+                    ]
+                },
+                {
+                    "version": 3, "cost": 28000, "size": 2,
+                    "description": [
+                        "BOTNET CONTROLLER V3.0",
+                        "TYPE: software.Other",
+                        "",
+                        "Up to 50 nodes, best rent, hardest to find"
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Update_Implant",
+            "manual": ["Plants a backdoor in a software vendor's next update, so its customers' systems open to you.", "Connect with admin access to a Technology company's internal services machine and run it. After about ten days (seven at V2) the update ships and you receive logins for several of its customers, which you can also sell once. Delete the log you leave, or a discovery traces it to you."],
+            "type": "other",
+            "versions": [
+                {
+                    "version": 1, "cost": 20000, "size": 4,
+                    "description": [
+                        "UPDATE IMPLANT V1.0",
+                        "TYPE: software.Other",
+                        "",
+                        "Hides a backdoor in a software vendor's next update. Slow, but when it ships 5 to 8 customers open up to you"
+                    ]
+                },
+                {
+                    "version": 2, "cost": 40000, "size": 4,
+                    "description": [
+                        "UPDATE IMPLANT V2.0",
+                        "TYPE: software.Other",
+                        "",
+                        "Two implants at once, ships faster, harder to find, 8 to 12 customers"
+                    ]
+                }
+            ]
+        }
+    ]
+}

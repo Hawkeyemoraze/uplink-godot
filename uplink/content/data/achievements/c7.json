@@ -1,0 +1,9 @@
+// C7: ransomware, botnet and update implant achievements (lifetime stats written by reimagined/c7).
+{
+    "format": 1,
+    "achievements": [
+        { "id": "c7.pay_up",         "stat": "c7.ransom_paid",             "min": 1,  "title": "Pay up",         "description": "Have a company pay a ransom." },
+        { "id": "c7.herder",         "stat": "c7.botnet_most_nodes",       "min": 50, "title": "Herder",         "description": "Control 50 botnet nodes at once." },
+        { "id": "c7.trusted_update", "stat": "c7.implant_most_customers",  "min": 10, "title": "Trusted update", "description": "Ship an implanted update to 10 or more customers." }
+    ]
+}
