@@ -16,9 +16,14 @@ game's drawing code changed, so `glScissor`, `glReadPixels`, `glBitmap` and
 
 | Option | Default | Meaning |
 |---|---|---|
-| `graphics_uiscale` | `0` | Interface size in percent (`200` = double). `0` = follow the OS display scale. |
-| `graphics_integerscale` | `1` | Whole multiples only, nearest-neighbour: every pixel stays sharp. |
-| `graphics_dpiaware` | `1` | With `uiscale 0`: use the Windows display scale. Off = always 100%. |
+| `graphics_uiscale` | `0` | Interface size in percent (`200` = double). `0` = automatic (below). |
+| `graphics_integerscale` | `0` | Whole multiples only, nearest-neighbour: every pixel stays sharp. |
+| `graphics_dpiaware` | `1` | With `uiscale 0`: never smaller than the Windows display scale. |
+
+Automatic size (`uiscale 0`): a window grows to fill most of the desktop
+(1024x768 becomes about 180% on a 1440p display); fullscreen aims for a logical
+screen about 800 lines high and uses a whole multiple when one is close (1440p and
+4K become exactly 2x and 3x of 1280x720; 1080p becomes 135%).
 
 All three need a restart. Examples:
 

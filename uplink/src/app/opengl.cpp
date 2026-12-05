@@ -76,6 +76,24 @@ local float limit_ui_scale ( float scale, float maxScale, bool integerOnly )
 	return scale;
 
 }
+
+// ReImagined (A1): automatic scale for a fullscreen picture this many pixels high. Aims
+// for a logical screen about 800 lines high, which keeps the small 2001 fonts readable on
+// any display, and prefers a whole multiple when one lands close to that (pixel-crisp).
+local float auto_fullscreen_scale ( int pixelHeight, bool integerOnly )
+{
+
+	float scale = pixelHeight / 800.0f;
+	int whole = (int) ( scale + 0.5f );
+
+	if ( whole >= 1 && pixelHeight / whole >= 700 && pixelHeight / whole <= 960 )
+		return (float) whole;
+
+	if ( integerOnly ) return scale < 1.0f ? 1.0f : (float) (int) scale;
+
+	return scale;
+
+}
 local int mouseX = 0;
 local int mouseY = 0;
 
@@ -118,9 +136,11 @@ void opengl_initialise (int argc, char **argv)
 	//   windowed    logical = the configured resolution, window = logical x scale
 	//   fullscreen  window  = the desktop (borderless) or a display mode (exclusive),
 	//               logical = window / scale, so the picture fills the screen
-	// The scale is graphics_uiscale (percent), or the display scale of the OS when that is 0
-	// and graphics_dpiaware is on. graphics_integerscale keeps it to whole multiples, which
-	// stays pixel-crisp. Safe mode switches scaling off.
+	// The scale is graphics_uiscale (percent). When that is 0 it is chosen automatically: a
+	// window grows to fill most of the desktop, fullscreen aims for a logical screen about
+	// 800 lines high, and with graphics_dpiaware it is never less than the display scale of
+	// the OS. graphics_integerscale keeps it to whole multiples, which stays pixel-crisp.
+	// Safe mode switches scaling off.
 	// The rest of the game reads the logical size from graphics_screenwidth/height, so those
 	// are set for this session only; the configured values are put back when the game closes.
 	bool safeMode = app->GetOptions ()->IsOptionEqualTo ( "graphics_safemode", 1 );
@@ -170,6 +190,11 @@ void opengl_initialise (int argc, char **argv)
 			delete mode;
 		}
 
+		if ( autoScale && !safeMode ) {
+			float fullscreenScale = auto_fullscreen_scale ( windowH, integerScale );
+			if ( fullscreenScale > uiScale ) uiScale = fullscreenScale;
+		}
+
 		float maxScaleW = (float) windowW / (float) minLogicalW;
 		float maxScaleH = (float) windowH / (float) minLogicalH;
 		uiScale = limit_ui_scale ( uiScale, maxScaleW < maxScaleH ? maxScaleW : maxScaleH, integerScale );
@@ -202,7 +227,14 @@ void opengl_initialise (int argc, char **argv)
 			}
 			float maxScaleW = (float) availW / (float) screenWidth;
 			float maxScaleH = (float) availH / (float) screenHeight;
-			uiScale = limit_ui_scale ( uiScale, maxScaleW < maxScaleH ? maxScaleW : maxScaleH, integerScale );
+			float maxScale = maxScaleW < maxScaleH ? maxScaleW : maxScaleH;
+			if ( autoScale && !safeMode ) {
+				// As large as fits, leaving a little desktop around the window; a whole
+				// multiple when that costs less than a quarter step
+				uiScale = maxScale * 0.94f;
+				if ( uiScale - (float) (int) uiScale < 0.25f ) uiScale = (float) (int) uiScale;
+			}
+			uiScale = limit_ui_scale ( uiScale, maxScale, integerScale );
 		}
 
 		windowW = (int) ( screenWidth * uiScale + 0.5f );
