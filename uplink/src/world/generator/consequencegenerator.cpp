@@ -34,6 +34,7 @@
 
 #include "reimagined/market/market_game.h"						// ReImagined: reactive world hooks
 #include "reimagined/heat/heat_game.h"							// ReImagined (F-HEAT)
+#include "reimagined/pentest/pentest.h"							// ReImagined (PENTEST): audit scope
 
 #include "reimagined/difficulty/difficulty.h"						// ReImagined (C6)
 #include "mmgr.h"
@@ -50,6 +51,7 @@ void ConsequenceGenerator::CaughtHacking ( Person *person, Computer *comp )
 	UplinkAssert (person);
 	UplinkAssert (comp);
 
+	if ( RiPentestOnCaughtHacking ( person, comp ) ) return;		// ReImagined (PENTEST): authorised audit, disconnect only
 
 	//
 	// Get the computer to "remember" that is was hacked
@@ -456,6 +458,8 @@ void ConsequenceGenerator::ComputerHacked ( Computer *comp, AccessLog *al )
 
 	UplinkAssert (comp);
 	UplinkAssert (al);
+
+	if ( RiPentestOnComputerHacked ( comp, al ) ) return;		// ReImagined (PENTEST): inside an audit window
 
 	comp->AddToRecentHacks ( 1 );
 

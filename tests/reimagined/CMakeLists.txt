@@ -181,6 +181,21 @@ else()
     target_compile_options(ri_c1_tests PRIVATE -Wall -Wextra)
 endif()
 
+# PENTEST white hat contracts: rules, saved state and the shipped tuning
+add_executable(ri_pentest_tests
+    test_pentest.cpp
+    ${RI_SRC}/reimagined/pentest/pentestrules.cpp
+    ${RI_SRC}/reimagined/data/rijson.cpp
+)
+target_include_directories(ri_pentest_tests PRIVATE ${RI_SRC})
+target_compile_definitions(ri_pentest_tests PRIVATE RI_CONTENT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../uplink/content")
+if(MSVC)
+    target_compile_options(ri_pentest_tests PRIVATE /W4)
+else()
+    target_compile_options(ri_pentest_tests PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME ri_pentest_tests COMMAND ri_pentest_tests)
+
 # C5 one-off puzzle hacks: rules and shipped layouts
 add_executable(ri_c5_tests
     test_puzzles.cpp

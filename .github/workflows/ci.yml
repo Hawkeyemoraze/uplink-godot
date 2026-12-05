@@ -83,7 +83,7 @@ jobs:
           fail=0
           for seed in 101 202 303; do
             UPLINK_SEED=$seed tools/ci/smoke-linux.sh build/linux/bin build/smoke-seed-$seed \
-              saveload missions story b3 puzzles features || fail=1
+              saveload missions story b3 puzzles features pentest || fail=1
           done
           RI_PACING_MONTHS=12 RI_PACING_HACKS=2 UPLINK_SEED=404 \
             tools/ci/smoke-linux.sh build/linux/bin build/smoke-seed-404 pacing || fail=1
