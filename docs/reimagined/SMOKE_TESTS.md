@@ -71,3 +71,16 @@ logs, the plain round-trip saves) expire after 7 days and are private to the rep
 Add a step function in `smoketest.cpp` and chain it with `GciTimerFunc` so real
 frames run in between. A feature that adds saved data (via the F0-3 extension
 chunk) should add its own value to `WorldFacts` so the round trip checks it.
+
+## Seed sweeps
+
+`UPLINK_SEED=<n>` (smoke harness only) seeds the random number generator just before the
+new game is generated, so a world that crashes can be reproduced. Example sweep:
+
+```bash
+for s in $(seq 1 50); do UPLINK_SEED=$s tools/ci/smoke-linux.sh build/linux/bin build/smoke-$s story b3 puzzles; done
+```
+
+CI runs seeds 101, 202 and 303 on `saveload missions story b3 puzzles features`, plus a
+12-month `pacing` run with seed 404. A sweep of seeds 1 to 70 over all modes found no
+failures when this was added.
