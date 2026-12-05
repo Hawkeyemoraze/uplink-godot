@@ -1,7 +1,6 @@
 // ReImagined: in-game self test of player trading, run inside the living market's
-// self test ("features" smoke mode), which snapshots and restores the market, the
-// clock and the news around it. This restores what else it touches: the player's
-// balance, fed heat, the dirty-money ledger and the trading book.
+// self test ("features" smoke mode). It puts back everything it touches: the market,
+// the clock, the player's balance, fed heat, the dirty-money ledger and the trading book.
 
 #include <stdio.h>
 #include <string.h>
@@ -40,6 +39,20 @@ bool RiTradingSelfTest ( std::string &report )
         if ( c->IsTrading () && !c->isProtected && !c->isBank ) names.push_back ( c->name );
     }
     if ( names.size () < 8 ) { report = "not enough companies to trade"; return false; }
+
+    // The hacks below move prices, notoriety and company heat: keep the market and the clock as they were.
+    const char *snapshot = "ri_trading_selftest.tmp";
+    FILE *f = fopen ( snapshot, "wb" );
+    if ( !f ) { report = "cannot write the snapshot file"; return false; }
+    market.Save ( f );
+    fclose ( f );
+    const char *heatSnapshot = "ri_trading_selftest_heat.tmp";
+    f = fopen ( heatSnapshot, "wb" );
+    if ( !f ) { report = "cannot write the heat snapshot file"; return false; }
+    RiHeatSave ( f );
+    fclose ( f );
+    Date dateBefore;
+    dateBefore.SetDate ( &world->date );
 
     const RiTradeTuning tuningBefore = trading.tuning;
     int balanceBefore = player->GetBalance ();
@@ -125,8 +138,18 @@ bool RiTradingSelfTest ( std::string &report )
     trading.tuning = tuningBefore;
     trading.Reset ();
     player->ChangeBalance ( balanceBefore - player->GetBalance (), "self test" );
-    RiHeatSet ( "feds", fedsBefore );
+    f = fopen ( heatSnapshot, "rb" );
+    bool heatRestored = f && RiHeatLoad ( f );
+    if ( f ) fclose ( f );
+    remove ( heatSnapshot );
+    if ( ok && ( !heatRestored || RiHeatGet ( "feds" ) != fedsBefore ) ) FAIL ( "could not restore the heat table" );
     RiDirtyGetLedger () = ledgerBefore;
+    world->date.SetDate ( &dateBefore );
+    f = fopen ( snapshot, "rb" );
+    bool restored = f && market.Load ( f, 1 );
+    if ( f ) fclose ( f );
+    remove ( snapshot );
+    if ( ok && !restored ) FAIL ( "could not restore the market snapshot" );
 
     if ( ok ) report = "trading OK";
     return ok;

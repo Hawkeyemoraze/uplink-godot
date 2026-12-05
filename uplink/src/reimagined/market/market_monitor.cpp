@@ -918,13 +918,13 @@ bool RiMarketMonitorSelfTest ( std::string &report )
         if ( k % ( 2 * RI_TRADE_NUM_STRIKES * RI_TRADE_NUM_EXPIRIES ) == 2 * RI_TRADE_NUM_STRIKES * RI_TRADE_NUM_EXPIRIES - 1 ) DoAction ( ACT_CYCLE_QTY, 0, "" );
         if ( g_page != PAGE_TRADE || !EclGetButton ( "ri_b5_label 8" ) ) { report += "the option ticket broke. "; return false; }
     }
-    g_tKind = RI_TRADE_PUT; g_tStrike = 2; g_tExpiry = 1; g_tQty = 2;
+    g_tKind = RI_TRADE_PUT; g_tStrike = 2; g_tExpiry = 1; g_tQty = 0;      // 10 shares: two of them fit any limit
     Rebuild ();
     DoAction ( ACT_BUY_OPTION, 0, "" );
     g_tKind = RI_TRADE_CALL; g_tStrike = 3; g_tExpiry = 2;
     DoAction ( ACT_BUY_OPTION, 0, "" );
     if ( t.NumOptions () != 2 ) { report += "the Buy this option row bought nothing. "; return false; }
-    g_tKind = RI_TRADE_PUT; g_tStrike = 2; g_tExpiry = 0;
+    g_tKind = RI_TRADE_PUT; g_tStrike = 2; g_tExpiry = 0; g_tQty = 2;
 
     DoAction ( ACT_OPEN_PORTFOLIO, 0, "" );
     if ( g_page != PAGE_PORTFOLIO || !EclGetButton ( "ri_b5_label 7" ) ) { report += "portfolio page is empty. "; return false; }
