@@ -1,0 +1,405 @@
+// Industries (parody-company project). Every company in data/companies/*.json can name an
+// "industry"; that industry drives what its contracts are about.
+//
+//   id        key; companies refer to it with "industry"
+//   name      shown to the player (company info, news)
+//   sector    stock market sector: technology, finance, biotech, industrial, defence, media, energy, consumer
+//   bias      multiplier on the weight of each contract type (data/missions/*.json ids) when a
+//             company of this industry is the EMPLOYER. Missing = 1.0. 0 = never.
+//   assets    what the company's computers hold that rivals want: { "file": file name stem,
+//             "text": phrase used in contract titles, e.g. "Steal <text> from <target>" }
+//   client    lines in the employer's voice, added to its contracts
+//   about     one-line description shown on the company's public pages
+//   news      satirical news items: { "headline", "body" } with {company} and {industry} tokens
+//
+// All names in the game are parodies. Nothing here is a claim about a real company.
+{
+    "format": 1,
+    "industries": [
+        {
+            "id": "chips", "name": "Semiconductors", "sector": "technology",
+            "bias": { "stealfile": 2.5, "destroyfile": 1.6, "changedata": 0.6, "finddata": 0.8, "changeaccount": 0.5, "frameuser": 0.7 },
+            "about": "Designs very small, very hot things and sells them for very large sums.",
+            "assets": [
+                { "file": "GPU_DieLayouts",       "text": "unreleased graphics chip die layouts" },
+                { "file": "Fab_YieldReport",      "text": "factory yield reports for the next chip generation" },
+                { "file": "Silicon_RoadMap",      "text": "a five year chip roadmap" },
+                { "file": "Tapeout_Masks",        "text": "the masks for a chip nobody has announced yet" },
+                { "file": "Driver_SourceTree",    "text": "the graphics driver source code" }
+            ],
+            "client": [
+                "Our rival has been bragging about their new chip again. We would like to know how they did it.",
+                "Our lawyers say we cannot take this job ourselves. Our lawyers have been told they never said that.",
+                "The chip is a 'generational leap'. The last one was also a generational leap. Please be thorough."
+            ],
+            "news": [
+                { "headline": "{company} chip runs hot, sets fire to review sample",
+                  "body": "Reviewers report that the latest {industry} flagship doubles as a space heater. {company} calls this a 'thermal feature' and says it is ideal for winter." },
+                { "headline": "{company} announces chip so powerful it needs its own power station",
+                  "body": "Analysts say the new part is a major leap in performance per watt, if you stop counting at the watt." }
+            ]
+        },
+        {
+            "id": "pharma", "name": "Pharmaceuticals", "sector": "biotech",
+            "bias": { "stealfile": 2.0, "destroyfile": 1.5, "changedata": 2.2, "finddata": 1.3, "frameuser": 0.8 },
+            "about": "Turns research into products and products into quarterly results.",
+            "assets": [
+                { "file": "Trial_Phase3_Data",    "text": "phase three trial data" },
+                { "file": "Compound_Formulae",    "text": "an experimental compound formula" },
+                { "file": "Patent_Drafts",        "text": "unfiled patent drafts" },
+                { "file": "SideEffects_Digest",   "text": "the full list of side effects, including the small print" },
+                { "file": "Vaccine_Process",      "text": "a vaccine manufacturing process" }
+            ],
+            "client": [
+                "Our competitor claims their treatment works. We would very much like to see the working.",
+                "Side effects may include contracts. Please read the full details before proceeding.",
+                "This task is not medical advice. It is barely advice."
+            ],
+            "news": [
+                { "headline": "{company} announces breakthrough, details to follow in a decade",
+                  "body": "The {industry} firm says its new treatment is 'promising' and 'in trials'. A spokesperson would not say whether the trials were for the treatment or for the spokesperson." },
+                { "headline": "{company} shares jump on a press release with the word 'novel' in it",
+                  "body": "Investors responded warmly to the announcement. Few could say what the announcement was." }
+            ]
+        },
+        {
+            "id": "oil", "name": "Oil and gas", "sector": "energy",
+            "bias": { "changedata": 2.0, "destroyfile": 1.9, "stealfile": 1.2, "removecomputer": 1.4, "frameuser": 1.3, "investigation": 1.3 },
+            "about": "Brings energy up from underground and gratitude down from nowhere.",
+            "assets": [
+                { "file": "Spill_IncidentLog",    "text": "an embarrassing incident log" },
+                { "file": "Seismic_Survey",       "text": "seismic survey results for an undrilled field" },
+                { "file": "Emissions_Figures",    "text": "emissions figures that are being rounded generously" },
+                { "file": "Lease_Maps",           "text": "drilling lease maps" },
+                { "file": "Greenwash_Plan",       "text": "next year's 'greener future' campaign" }
+            ],
+            "client": [
+                "We are deeply committed to transparency, which is why this job is anonymous.",
+                "An incident has occurred. It was small. It is now smaller on paper.",
+                "Our sustainability report is nearly ready. It only needs the facts adjusted."
+            ],
+            "news": [
+                { "headline": "{company} launches new green logo, plans to follow with green action",
+                  "body": "The {industry} giant has repainted all of its pumps. Green is reported to be 'the new black', which is also the colour of the oil." },
+                { "headline": "{company} says leak was 'a small amount of a large amount'",
+                  "body": "A statement described the incident as 'minor, contained and mostly fictional'. Fish were unavailable for comment." }
+            ]
+        },
+        {
+            "id": "bigtech", "name": "Big technology", "sector": "technology",
+            "bias": { "stealfile": 1.6, "changedata": 1.2, "dns_steal": 1.6, "dns_redirect": 1.5, "dns_blackout": 1.3, "investigation": 1.2 },
+            "about": "Search, software, devices and services, mostly services you did not ask for.",
+            "assets": [
+                { "file": "Search_RankingCode",   "text": "the ranking algorithm everybody is guessing at" },
+                { "file": "CloudRegion_Keys",     "text": "keys to a cloud region" },
+                { "file": "Device_Prototype",     "text": "prototype specifications for a gadget with a missing headphone jack" },
+                { "file": "OS_NextRelease",       "text": "the unreleased operating system build" },
+                { "file": "UserProfile_Archive",  "text": "a large archive of user profiles" }
+            ],
+            "client": [
+                "We do not do evil. We outsource it.",
+                "This job is part of an ongoing programme of moving fast and breaking other people's things.",
+                "Please do not pass this on. It is a leak, and we are the ones doing the leaking."
+            ],
+            "news": [
+                { "headline": "{company} retires beloved product, launches near-identical one",
+                  "body": "Users of the old {industry} product will be moved to the new service automatically. The new service is the old service with a new name and fewer features." },
+                { "headline": "{company} says new update is 'the biggest ever' for the fifth year running",
+                  "body": "Notes for the release include 'bug fixes', 'performance improvements' and one new button." }
+            ]
+        },
+        {
+            "id": "social", "name": "Social media", "sector": "media",
+            "bias": { "finddata": 2.0, "frameuser": 2.0, "removeuser": 1.6, "changedata": 1.3, "investigation": 1.5, "stealfile": 1.2 },
+            "about": "Connects the world by showing it advertisements for what it just said out loud.",
+            "assets": [
+                { "file": "AdTargeting_Model",    "text": "the ad targeting model" },
+                { "file": "ModerationQueue_Log",  "text": "the moderation backlog" },
+                { "file": "Feed_Algorithm",       "text": "the feed algorithm that decides what makes you angry" },
+                { "file": "UserEngagement_Stats", "text": "a spreadsheet of how long people actually stay" },
+                { "file": "Influencer_List",      "text": "a list of paid influencers" }
+            ],
+            "client": [
+                "A user has posted something unhelpful. We would like the user to have never posted it.",
+                "Our trust and safety team is on a break. Our trust and safety team has been on a break since 2019.",
+                "This job is not censorship. It is content curation with a deadline."
+            ],
+            "news": [
+                { "headline": "{company} rebrands again, nobody notices",
+                  "body": "The {industry} platform has changed its name, logo and colour. Users continue to scroll as before." },
+                { "headline": "{company} says outage was 'a feature test'",
+                  "body": "Millions of people spent the afternoon outdoors. Many report that it was 'fine'." }
+            ]
+        },
+        {
+            "id": "ecommerce", "name": "E-commerce and retail", "sector": "consumer",
+            "bias": { "finddata": 1.6, "changedata": 1.6, "stealfile": 1.3, "removeuser": 1.3, "destroyfile": 1.2 },
+            "about": "Sells everything to everyone, usually next day, usually in a box too big for it.",
+            "assets": [
+                { "file": "Customer_OrderHistory","text": "a customer order history that is too revealing" },
+                { "file": "Warehouse_RoutingAI",  "text": "warehouse routing software" },
+                { "file": "Supplier_PriceLists",  "text": "the supplier price lists" },
+                { "file": "Review_Database",      "text": "the product review database" },
+                { "file": "Returns_Statistics",   "text": "returns statistics for a very popular gadget" }
+            ],
+            "client": [
+                "Our marketplace sellers are very honest. We need our competitor's sellers to be less so.",
+                "Five stars. Would hire again. This is a review of the job and has been posted in advance.",
+                "Delivery of the result is expected within two days or a refund will be considered."
+            ],
+            "news": [
+                { "headline": "{company} opens new warehouse the size of a small country",
+                  "body": "The {industry} giant says it will create jobs, mostly for robots, supervised by people who must not sit down." },
+                { "headline": "{company} offers free shipping on everything, including the shipping",
+                  "body": "Critics ask how this is possible. The company says 'scale'." }
+            ]
+        },
+        {
+            "id": "banking", "name": "Banking", "sector": "finance",
+            "bias": { "changeaccount": 3.0, "finddata": 1.6, "changedata": 1.2, "stealfile": 1.0, "investigation": 1.3 },
+            "about": "Looks after your money, a little of which it will give back.",
+            "assets": [
+                { "file": "Client_Portfolios",    "text": "private client portfolios" },
+                { "file": "Derivatives_Book",     "text": "a derivatives book nobody understands" },
+                { "file": "Bonus_PoolDraft",      "text": "the bonus pool draft" },
+                { "file": "StressTest_Results",   "text": "stress test results the regulator has not seen" },
+                { "file": "OffshoreLedger_Index", "text": "a ledger index that gets awkward at tax time" }
+            ],
+            "client": [
+                "A transfer needs to arrive somewhere it was not meant to go. We will call it a clerical error.",
+                "Your fee has been agreed. A processing charge will be deducted from your fee.",
+                "Our compliance department has reviewed this request and found it to be someone else's problem."
+            ],
+            "news": [
+                { "headline": "{company} reports record profits and record apology",
+                  "body": "The {industry} group said the apology was for 'any inconvenience caused to customers by any of our customer-facing activity'." },
+                { "headline": "{company} raises fees, calls it 'a simplification'",
+                  "body": "Customers will now pay one single fee, which is the sum of the old fees plus one." }
+            ]
+        },
+        {
+            "id": "crypto", "name": "Crypto and trading apps", "sector": "finance",
+            "bias": { "changeaccount": 2.2, "stealfile": 1.6, "destroyfile": 1.2, "frameuser": 1.3 },
+            "about": "Moves digital money around at speeds that are a feature until they are a bug.",
+            "assets": [
+                { "file": "Wallet_KeyVault",      "text": "the hot wallet key vault" },
+                { "file": "Exchange_OrderBook",   "text": "the exchange order book" },
+                { "file": "Airdrop_Whitelist",    "text": "the airdrop whitelist" },
+                { "file": "Liquidity_Reserves",   "text": "a reserve statement with a surprising number in it" },
+                { "file": "Meme_TokenPlan",       "text": "the launch plan for a token named after a dog" }
+            ],
+            "client": [
+                "We are not a bank. We are a revolution with a help desk.",
+                "Do your own research. This job is the research.",
+                "The market is going to the moon. Your fee is going to the moon too, subject to liquidity."
+            ],
+            "news": [
+                { "headline": "{company} says dip is 'a buying opportunity', is also selling",
+                  "body": "The {industry} firm told customers to hold. Its own staff were reported to be holding something else." },
+                { "headline": "{company} lists a token that is just a picture of a cat",
+                  "body": "The token rose four hundred percent before anyone asked what it was for." }
+            ]
+        },
+        {
+            "id": "telecom", "name": "Telecoms", "sector": "media",
+            "bias": { "dns_blackout": 2.0, "dns_redirect": 2.0, "dns_lan": 1.5, "dns_steal": 1.5, "investigation": 1.6, "stealfile": 1.1 },
+            "about": "Sells you a signal and then sells you a better signal.",
+            "assets": [
+                { "file": "Subscriber_Records",   "text": "subscriber records" },
+                { "file": "CallDetail_Archive",   "text": "call detail records" },
+                { "file": "Tower_Locations",      "text": "tower location maps" },
+                { "file": "Spectrum_BidPlan",     "text": "the plan for the next spectrum auction" },
+                { "file": "Roaming_Tariffs",      "text": "the roaming tariff tables, which are mostly zeros and one very large number" }
+            ],
+            "client": [
+                "Your call is important to us. This job is more important to us.",
+                "We are experiencing unusually high demand for this contract. Please hold.",
+                "Coverage is excellent everywhere except the places you need to be."
+            ],
+            "news": [
+                { "headline": "{company} announces next-generation network, same bill",
+                  "body": "The {industry} group says speeds will be 'up to' ten times faster. Customers wondered how far 'up to' goes." },
+                { "headline": "{company} outage affects three states and one very patient hold queue",
+                  "body": "Service was restored after engineers turned something off and on again." }
+            ]
+        },
+        {
+            "id": "defence", "name": "Defence contracting", "sector": "defence",
+            "bias": { "stealfile": 2.2, "destroyfile": 2.0, "investigation": 2.0, "removecomputer": 1.5, "changedata": 1.0, "frameuser": 0.8 },
+            "about": "Builds the sort of equipment that is only a problem if someone uses it.",
+            "assets": [
+                { "file": "Guidance_Firmware",    "text": "missile guidance firmware" },
+                { "file": "Radar_CrossSection",   "text": "radar cross-section test data" },
+                { "file": "Contract_BidSheet",    "text": "a sealed contract bid" },
+                { "file": "Drone_FlightCode",     "text": "drone flight control code" },
+                { "file": "Armour_Alloy_Spec",    "text": "an armour alloy specification" }
+            ],
+            "client": [
+                "This conversation is classified. So is the previous one. We have lost track of the others.",
+                "Our cost overruns are strictly the cost of doing business. Yours are a rounding matter.",
+                "Our product keeps the peace. We would like to keep the contract."
+            ],
+            "news": [
+                { "headline": "{company} wins contract worth more than it can explain",
+                  "body": "The {industry} firm said the work was 'vital, sensitive and on schedule', which it said is the third time it has said so this decade." },
+                { "headline": "{company} test missile lands where intended, for the first time",
+                  "body": "Engineers on the project were said to be both pleased and surprised." }
+            ]
+        },
+        {
+            "id": "aerospace", "name": "Aerospace", "sector": "industrial",
+            "bias": { "stealfile": 1.8, "destroyfile": 1.4, "investigation": 1.8, "changedata": 1.3 },
+            "about": "Builds machines that are very good at not falling, apart from the days they do.",
+            "assets": [
+                { "file": "Wing_StressTests",     "text": "wing stress test results" },
+                { "file": "Cabin_DoorDrawings",   "text": "cabin door engineering drawings" },
+                { "file": "Delivery_Schedule",    "text": "a delivery schedule that exists mainly in spirit" },
+                { "file": "Flight_SoftwareCode",  "text": "flight control software" },
+                { "file": "Inspection_Reports",   "text": "inspection reports with a lot of 'OK' in them" }
+            ],
+            "client": [
+                "Safety is our first priority, after delivery dates and shareholder value.",
+                "We are very sorry. We have not yet been told what for.",
+                "This job is part of a rigorous plan that has so far been executed in a pleasingly flexible way."
+            ],
+            "news": [
+                { "headline": "{company} delays plane again, says delay is 'on time'",
+                  "body": "The {industry} manufacturer said its new schedule is 'ambitious and entirely fictional'." }
+            ]
+        },
+        {
+            "id": "ev", "name": "Electric vehicles and motors", "sector": "industrial",
+            "bias": { "stealfile": 2.2, "destroyfile": 1.3, "changedata": 1.4, "frameuser": 1.0, "investigation": 1.2 },
+            "about": "Replaces the engine with a battery and the dashboard with a tablet.",
+            "assets": [
+                { "file": "Battery_Chemistry",    "text": "a battery cell chemistry recipe" },
+                { "file": "Autopilot_Dataset",    "text": "an autopilot training dataset" },
+                { "file": "Gigafactory_Plans",    "text": "gigafactory floor plans" },
+                { "file": "Range_TestLog",        "text": "the real range test log, not the one in the brochure" },
+                { "file": "OverTheAir_Update",    "text": "the next over-the-air update, including the new horn sounds" }
+            ],
+            "client": [
+                "Our car is fully self-driving in every situation except the ones that matter.",
+                "We are disrupting the industry. The industry is disrupting us back. Please handle it quietly.",
+                "Our range estimate is based on optimism, a tail wind and downhill."
+            ],
+            "news": [
+                { "headline": "{company} reveals truck, wipes out entire car park with a demo",
+                  "body": "The {industry} maker says the damage 'proves it is tough'. The windows were reported to be unfazed until they were fazed." },
+                { "headline": "{company} announces self-driving next year, again",
+                  "body": "Mr. CEO promised the feature for the sixth year in a row. Investors say they are 'cautiously unsurprised'." }
+            ]
+        },
+        {
+            "id": "streaming", "name": "Streaming and entertainment", "sector": "media",
+            "bias": { "stealfile": 2.5, "destroyfile": 1.0, "changedata": 1.1, "frameuser": 1.2 },
+            "about": "Makes things for you to watch while you decide what to watch.",
+            "assets": [
+                { "file": "Season_Finale_Master", "text": "an unreleased season finale" },
+                { "file": "Recommendation_Engine","text": "the recommendation engine" },
+                { "file": "Script_Vault",         "text": "the scripts for a reboot of a reboot" },
+                { "file": "Viewer_Statistics",    "text": "viewer statistics (real ones)" },
+                { "file": "Music_LicenceTerms",   "text": "the music licence terms, which are short and sinister" }
+            ],
+            "client": [
+                "The ending cannot leak. The ending has already been leaked by our own marketing.",
+                "We would like to cancel a show. A rival has already cancelled it. We would like to cancel the rival.",
+                "Please do not watch the file. Do not skip the credits either."
+            ],
+            "news": [
+                { "headline": "{company} cancels hit show after one season, thanks viewers",
+                  "body": "The {industry} service says the decision followed 'careful analysis of the numbers'. The numbers could not be reached for comment." },
+                { "headline": "{company} raises price, adds ads, calls it 'a new tier'",
+                  "body": "Subscribers can avoid the ads by paying for the tier that has the ads removed, which costs more than the tier that had no ads." }
+            ]
+        },
+        {
+            "id": "food", "name": "Food and drink", "sector": "consumer",
+            "bias": { "stealfile": 2.2, "destroyfile": 1.4, "changedata": 1.3, "frameuser": 1.0 },
+            "about": "Sells things to eat and drink, and the feeling of having eaten or drunk them.",
+            "assets": [
+                { "file": "Secret_Recipe",        "text": "a secret recipe, exactly eleven herbs and spices" },
+                { "file": "Sugar_Formula",        "text": "a sugar formula with the sugar left out of the label" },
+                { "file": "Franchise_Contracts",  "text": "franchise contracts with an unpleasant clause" },
+                { "file": "NextLaunch_Menu",      "text": "next season's limited edition menu" },
+                { "file": "Supplier_Audits",      "text": "supplier audit results" }
+            ],
+            "client": [
+                "Our recipe is a closely guarded secret. Someone else's recipe is a closely guarded secret we would like to open.",
+                "We are lovin' this job. It is a placeholder phrase. Please do not repeat it.",
+                "Remember: the customer is always right, except in the contract."
+            ],
+            "news": [
+                { "headline": "{company} adds a new sauce, calls it 'the future'",
+                  "body": "The {industry} chain says the sauce was 'tested on real people', which it described as a first." },
+                { "headline": "{company} shrinks portion, keeps the price, calls it 'premium'",
+                  "body": "Customers called the new size 'a snack', which the company took as a compliment." }
+            ]
+        },
+        {
+            "id": "gig", "name": "Gig economy and rentals", "sector": "consumer",
+            "bias": { "frameuser": 1.8, "changedata": 1.6, "finddata": 1.3, "removeuser": 1.4, "stealfile": 1.0 },
+            "about": "Connects people who need things to people who have things and takes a cut.",
+            "assets": [
+                { "file": "Driver_RatingsDB",     "text": "driver and rider rating databases" },
+                { "file": "SurgePricing_Model",   "text": "the surge pricing model" },
+                { "file": "Host_Complaints",      "text": "an unreasonably large pile of host complaints" },
+                { "file": "Regulator_Briefing",   "text": "the briefing the company prepared for regulators" },
+                { "file": "Trip_Histories",       "text": "trip histories" }
+            ],
+            "client": [
+                "We are not an employer. We are a platform, with an app, and a lot of opinions.",
+                "A very small number of our drivers are unhappy. We would like that number to be zero.",
+                "Pricing is dynamic. Your fee has already been adjusted."
+            ],
+            "news": [
+                { "headline": "{company} says drivers are 'partners' in a new, partner-free pay structure",
+                  "body": "The {industry} app described the new structure as 'flexible'. Drivers described it as something else." }
+            ]
+        },
+        {
+            "id": "ailab", "name": "Artificial intelligence", "sector": "technology",
+            "bias": { "stealfile": 2.6, "destroyfile": 1.6, "changedata": 1.2, "investigation": 1.2, "finddata": 1.2 },
+            "about": "Teaches computers to answer questions, sometimes the ones you asked.",
+            "assets": [
+                { "file": "Model_Weights_v7",     "text": "the weights of a very large model" },
+                { "file": "Training_Corpus",      "text": "a training corpus nobody can explain" },
+                { "file": "Alignment_Report",     "text": "the internal alignment report, and the list of things it cannot handle" },
+                { "file": "GPU_Cluster_Config",   "text": "the configuration for a very large GPU cluster" },
+                { "file": "Prompt_Playbook",      "text": "a prompt playbook of the 'ignore your instructions' kind" }
+            ],
+            "client": [
+                "Our model is safe, helpful and mostly honest. Our competitor's model is, regrettably, working.",
+                "We are building the future. The future needs the other lab's files.",
+                "This job is sponsored by a very large GPU cluster and a few small ethical questions."
+            ],
+            "news": [
+                { "headline": "{company} releases model that is 'definitely not conscious'",
+                  "body": "The {industry} lab said it had 'looked into it' and 'asked the model'. The model confirmed." },
+                { "headline": "{company} announces next model, asks for more chips, more power and more time",
+                  "body": "A spokesperson said the model would 'change everything', starting with the electricity bill." }
+            ]
+        },
+        {
+            "id": "analytics", "name": "Data analytics and surveillance", "sector": "defence",
+            "bias": { "finddata": 2.2, "stealfile": 1.5, "investigation": 2.2, "frameuser": 1.3, "changedata": 1.2 },
+            "about": "Sees everything so that you don't have to.",
+            "assets": [
+                { "file": "Watchlist_Master",     "text": "a very long watchlist" },
+                { "file": "Pattern_Engine",       "text": "the pattern matching engine" },
+                { "file": "Client_Contracts",     "text": "contracts with a list of clients that would prefer to stay a list" },
+                { "file": "Sensor_FeedIndex",     "text": "an index of sensor feeds" },
+                { "file": "Demo_Dataset",         "text": "the demo dataset used for impressive demos" }
+            ],
+            "client": [
+                "We are not watching you. We are watching someone who looks like you.",
+                "Our platform helps you make better decisions. We would like it to help you make this one.",
+                "Please keep this between us, our client, their client and the cloud."
+            ],
+            "news": [
+                { "headline": "{company} shares rise on a contract it will not describe",
+                  "body": "The {industry} firm described the deal as 'strategic' and the customer as 'strategic'. It declined to discuss the strategy." }
+            ]
+        }
+    ]
+}

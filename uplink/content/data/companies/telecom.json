@@ -3,6 +3,6 @@
 {
     "format": 1,
     "companies": [
-        { "name": "Meridian Telecom", "type": "commercial", "size": 35, "growth": 8, "alignment": 0 }
+        { "name": "Meridian Telecom", "industry": "telecom", "type": "commercial", "size": 35, "growth": 8, "alignment": 0 }
     ]
 }

@@ -2,6 +2,7 @@
 // docs/reimagined/MARKET.md. No game dependencies in this file.
 
 #include "reimagined/market/market.h"
+#include "reimagined/industry/industry.h"
 
 #include <math.h>
 #include <string.h>
@@ -199,6 +200,8 @@ int RiMarket::GuessSector ( const char *name, bool isBank )
 {
     if ( isBank ) return RI_SECTOR_FINANCE;
     if ( !name ) return RI_SECTOR_TECH;
+    int fromindustry = RiIndustrySectorOf ( name );     // ReImagined: parody companies name their sector
+    if ( fromindustry >= 0 ) return fromindustry;
 
     std::string lower;
     for ( const char *p = name; *p; ++p ) lower += (char) tolower ( (unsigned char) *p );
