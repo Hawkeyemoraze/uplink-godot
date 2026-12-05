@@ -68,6 +68,20 @@ else()
     target_compile_options(ri_a5_tests PRIVATE -Wall -Wextra)
 endif()
 
+add_executable(ri_b2_tests
+    test_security.cpp
+    ${RI_SRC}/reimagined/security/puzzlelogic.cpp
+    ${RI_SRC}/reimagined/security/securitydefs.cpp
+    ${RI_SRC}/reimagined/data/rijson.cpp
+)
+target_include_directories(ri_b2_tests PRIVATE ${RI_SRC})
+target_compile_definitions(ri_b2_tests PRIVATE RI_CONTENT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../uplink/content")
+if(MSVC)
+    target_compile_options(ri_b2_tests PRIVATE /W4)
+else()
+    target_compile_options(ri_b2_tests PRIVATE -Wall -Wextra)
+endif()
+
 add_executable(ri_a7_tests
     test_taskmanager.cpp
     ${RI_SRC}/reimagined/taskmanager/taskmodel.cpp
@@ -86,4 +100,5 @@ add_test(NAME ri_a7_tests COMMAND ri_a7_tests)
 add_test(NAME ri_a5_tests COMMAND ri_a5_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 add_test(NAME ri_a3_tests COMMAND ri_a3_tests)
 add_test(NAME ri_a4_tests COMMAND ri_a4_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+add_test(NAME ri_b2_tests COMMAND ri_b2_tests)
 add_test(NAME ri_core_tests COMMAND ri_core_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
