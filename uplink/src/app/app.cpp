@@ -46,6 +46,8 @@
 #include "interface/remoteinterface/remoteinterface.h"
 #include "interface/localinterface/phonedialler.h"
 
+#include "app/opengl_interface.h"       // ReImagined: create_msgbox for login errors
+#include "reimagined/localization/localization.h"   // ReImagined: UT
 #include "mmgr.h"
 
 App :: App ()
@@ -298,6 +300,14 @@ void App::LoadGame ( char *username )
 		EclReset ( GetOptions ()->GetOptionValue ("graphics_screenwidth"),
 		           GetOptions ()->GetOptionValue ("graphics_screenheight") );
 		GetMainMenu ()->RunScreen ( MAINMENU_LOGIN );
+
+		// ReImagined: tell the player why nothing happened (unknown or empty agent name)
+		char msg [300];
+		if ( username && *username )
+			UtFormat ( msg, sizeof ( msg ), UT ( "mainmenu.login.badname_msg", "No agent named \"{1}\" exists.\nCheck the spelling, or pick an agent from the list." ), username );
+		else
+			UplinkSafeStrcpy ( msg, UT ( "mainmenu.login.noname_msg", "Please enter your agent name first." ) );
+		create_msgbox ( UT ( "mainmenu.login.badname_title", "Login failed" ), msg );
 
 		return;
 
