@@ -59,4 +59,8 @@ bool RiGlassPanelBox ( int x, int y, int w, int h );
 // 2 program, 3 other. Returns false (draw nothing) without glass buttons.
 bool RiGlassMemoryBlock ( int x, int y, int w, int h, int kind, bool highlighted );
 
+// ReImagined (GW-10): the tutorial's flashing highlight ring around a button
+// (rectangle includes the 3 px ring). pulse 0..1. False without glass buttons.
+bool RiGlassSuperHighlight ( int x, int y, int w, int h, float pulse );
+
 #endif

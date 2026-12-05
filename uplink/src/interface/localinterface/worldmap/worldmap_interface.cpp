@@ -979,9 +979,24 @@ void WorldMapInterface::ZoomButtonDraw ( Button *button, bool highlighted, bool 
 
 }
 
+// ReImagined (GW-10): on wide screens the map was taller than the screen and its button
+// row (Cancel, Connect, Close, zoom) fell off the bottom. Cap the height so the row and
+// the HUD stay visible, and centre the narrower map.
+static int RiLargeMapWidthCapped ()
+{
+    int screenw = app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" );
+    int screenh = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
+    int w = screenw - 23 * 2;
+    int maxh = screenh - 50 - 150;
+    if ( maxh > 0 && 316.0 * ( w / 595.0 ) > maxh ) w = (int) ( maxh * 595.0 / 316.0 );
+    return w;
+}
+
 int WorldMapInterface::GetLargeMapX1()
 {
-    return 23;
+    int screenw = app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" );
+    int x = ( screenw - RiLargeMapWidthCapped () ) / 2;    // ReImagined (GW-10): was 23
+    return x > 23 ? x : 23;
 }
 
 int WorldMapInterface::GetLargeMapY1()
@@ -991,8 +1006,7 @@ int WorldMapInterface::GetLargeMapY1()
 
 int WorldMapInterface::GetLargeMapWidth()
 {
-    int screenw = app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" );
-    return screenw - GetLargeMapX1() * 2;
+    return RiLargeMapWidthCapped ();    // ReImagined (GW-10): was screenw - GetLargeMapX1() * 2
 }
 
 int WorldMapInterface::GetLargeMapHeight()
@@ -1297,33 +1311,33 @@ void WorldMapInterface::CreateWorldMapInterface_Large ()
     // Create a text box for help messages
 
     //EclRegisterButton ( 120, y1 + fullsizeY + 3, 340, 25, "", "", "worldmap_texthelp" );
-	EclRegisterButton ( 235, y1 + fullsizeY + 3, 340, 25, "", "", "worldmap_texthelp" ); 
+	EclRegisterButton ( x1 - 23 + 235, y1 + fullsizeY + 3, 340, 25, "", "", "worldmap_texthelp" );     // ReImagined (GW-10): follows the map
     EclRegisterButtonCallbacks ( "worldmap_texthelp", textbutton_draw, NULL, NULL, NULL );
 
     // Create the control buttons
 
-    EclRegisterButton ( 20, y1 + fullsizeY + 5, 50, 15, UT("localint.worldmap.save", "Save"), UT("localint.worldmap.store_the_current_connection_set_tip", "Store the current connection settings"), "worldmap_saveconnection" );
+    EclRegisterButton ( x1 - 23 + 20, y1 + fullsizeY + 5, 50, 15, UT("localint.worldmap.save", "Save"), UT("localint.worldmap.store_the_current_connection_set_tip", "Store the current connection settings"), "worldmap_saveconnection" );    // ReImagined (GW-10): follows the map
     EclRegisterButtonCallback ( "worldmap_saveconnection", SaveConnectionClick );
 
-    EclRegisterButton ( 75, y1 + fullsizeY + 5, 50, 15, UT("localint.worldmap.load", "Load"), UT("localint.worldmap.load_previously_saved_connection_tip", "Load previously saved connection settings"), "worldmap_loadconnection" );
+    EclRegisterButton ( x1 - 23 + 75, y1 + fullsizeY + 5, 50, 15, UT("localint.worldmap.load", "Load"), UT("localint.worldmap.load_previously_saved_connection_tip", "Load previously saved connection settings"), "worldmap_loadconnection" );    // ReImagined (GW-10): follows the map
     EclRegisterButtonCallback ( "worldmap_loadconnection", LoadConnectionClick );
 
-    EclRegisterButton ( 150, y1 + fullsizeY + 5, 15, 15, "-", UT("localint.worldmap.zoom_out_tip", "Zoom out"), "worldmap_zoomout" );
+    EclRegisterButton ( x1 - 23 + 150, y1 + fullsizeY + 5, 15, 15, "-", UT("localint.worldmap.zoom_out_tip", "Zoom out"), "worldmap_zoomout" );    // ReImagined (GW-10): follows the map
     EclRegisterButtonCallback ( "worldmap_zoomout", ZoomOutClick );
 
-    EclRegisterButton ( 170, y1 + fullsizeY + 5, 50, 15, "---", UT("localint.worldmap.click_to_zoom_tip", "Click to zoom"), "worldmap_zoom" );
+    EclRegisterButton ( x1 - 23 + 170, y1 + fullsizeY + 5, 50, 15, "---", UT("localint.worldmap.click_to_zoom_tip", "Click to zoom"), "worldmap_zoom" );    // ReImagined (GW-10): follows the map
     EclRegisterButtonCallbacks ( "worldmap_zoom", ZoomButtonDraw, ZoomButtonClick, button_click, button_highlight );
 
-    EclRegisterButton ( 225, y1 + fullsizeY + 5, 15, 15, "+", UT("localint.worldmap.zoom_in_tip", "Zoom in"), "worldmap_zoomin" );
+    EclRegisterButton ( x1 - 23 + 225, y1 + fullsizeY + 5, 15, 15, "+", UT("localint.worldmap.zoom_in_tip", "Zoom in"), "worldmap_zoomin" );    // ReImagined (GW-10): follows the map
     EclRegisterButtonCallback ( "worldmap_zoomin", ZoomInClick );
 
-    EclRegisterButton ( 455, y1 + fullsizeY + 5, 70, 15, UT("localint.worldmap.cancel", "Cancel"), UT("localint.worldmap.cancels_changes_made_to_your_tip", "Cancels changes made to your connection"), "worldmap_cancel" );
+    EclRegisterButton ( x1 + fullsizeX - 322, y1 + fullsizeY + 5, 70, 15, UT("localint.worldmap.cancel", "Cancel"), UT("localint.worldmap.cancels_changes_made_to_your_tip", "Cancels changes made to your connection"), "worldmap_cancel" );    // ReImagined (GW-10): follows the map
     EclRegisterButtonCallback ( "worldmap_cancel", CancelClick );
 
-    EclRegisterButton ( 530, y1 + fullsizeY + 5, 70, 15, "", "", "worldmap_connect" );
+    EclRegisterButton ( x1 + fullsizeX - 247, y1 + fullsizeY + 5, 70, 15, "", "", "worldmap_connect" );    // ReImagined (GW-10): follows the map
     EclRegisterButtonCallbacks ( "worldmap_connect", ConnectDraw, ConnectClick, ConnectMouseDown, ConnectMouseMove );
     
-    EclRegisterButton ( 605, y1 + fullsizeY + 6, 13, 13, "", UT("localint.worldmap.close_the_world_map_screen_tip", "Close the World Map screen"), "worldmap_close" );
+    EclRegisterButton ( x1 + fullsizeX - 172, y1 + fullsizeY + 6, 13, 13, "", UT("localint.worldmap.close_the_world_map_screen_tip", "Close the World Map screen"), "worldmap_close" );    // ReImagined (GW-10): follows the map
     button_assignbitmaps ( "worldmap_close", "close.tif", "close_h.tif", "close_c.tif" );
     EclRegisterButtonCallback ( "worldmap_close", CloseClick );
 

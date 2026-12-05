@@ -261,3 +261,15 @@ bool RiGlassMemoryBlock ( int x, int y, int w, int h, int kind, bool highlighted
     }
     return true;
 }
+
+bool RiGlassSuperHighlight ( int x, int y, int w, int h, float pulse )
+{
+    if ( !RiThemeGlassButtons () ) return false;
+    RiRGB accent = RiThemeColour ( "SuperHighlight", RiRGB { 1.0f, 0.86f, 0.30f } );
+    float a = 0.35f + 0.65f * pulse;
+    RiDrawGlow ( x, y, w, h, accent, 0.6f * a, 8 );
+    RiDrawOutline ( x, y, w, h, accent, a );
+    RiDrawOutline ( x + 1, y + 1, w - 2, h - 2, accent, a );
+    RiDrawOutline ( x + 2, y + 2, w - 4, h - 4, RiMix ( accent, RiRGB { 1.0f, 1.0f, 1.0f }, 0.5f ), a * 0.8f );
+    return true;
+}
