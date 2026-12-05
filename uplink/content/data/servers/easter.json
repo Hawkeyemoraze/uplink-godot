@@ -1,0 +1,145 @@
+// B7-2: three small easter-egg systems. Like servers/secret.json they are unlisted
+// (DNS Root Server B knows them), and none is a starting link or a mission target.
+//
+//   Kettle and Cable Terminal Room  - an internet cafe's guest machine; the pinboard hints
+//                                     at the other two and at the back market.
+//   Mabel, the Polite Program       - an old chat program that answers in riddles.
+//   Pixel Palace Back Office        - an arcade office; the password is a cheat-code joke.
+//
+// Original content. The Night Owl board points at the cafe (servers/secret.json).
+{
+    "format": 1,
+    "servers": [
+        {
+            "id": "kettle-cable-terminal",
+            "name": "Kettle and Cable Terminal Room",
+            "company": "Kettle and Cable",
+            "ip": "206.58.3.19",
+            "listed": false,
+            "trace_speed": 120,
+            "trace_action": [ "disconnect" ],
+            "accounts": [ { "name": "guest", "password": "random", "security": 3 } ],
+            "screens": [
+                { "id": "welcome", "type": "message", "subtitle": "Two credits an hour",
+                  "text": [ "KETTLE AND CABLE",
+                            "",
+                            "Tea, toast and a terminal that is never quite free.",
+                            "Please do not hack the cafe.",
+                            "Rule two: see rule one." ],
+                  "button": "Sit down", "next": "menu" },
+                { "id": "menu", "type": "menu", "subtitle": "Terminal room",
+                  "options": [
+                      { "caption": "Pinboard",      "tooltip": "Cards left by customers", "next": "board" },
+                      { "caption": "Lost property", "tooltip": "Things people forgot",    "next": "files" }
+                  ] },
+                { "id": "board", "type": "records", "subtitle": "Pinboard", "next": "menu" },
+                { "id": "files", "type": "files",   "subtitle": "Lost property", "next": "menu" }
+            ],
+            "records": [
+                { "Name": "Wanted: a quiet modem", "Card": "Back booth",
+                  "Text": "Will trade a good terminal manual for a line that does not drop at midnight." },
+                { "Name": "Lamp seller", "Card": "Back booth",
+                  "Text": "Fresh zero-days, one use each, no questions. Not here. Only a name with some reputation gets the address of the back market, and it arrives by mail." },
+                { "Name": "Ask the polite one", "Card": "Back booth",
+                  "Text": "If you are lonely at 3am there is a program at 203.77.12.6 that will talk with anybody. It means well." },
+                { "Name": "Arcade owner wanted", "Card": "Front window",
+                  "Text": "Pixel Palace needs a night manager. Hint on the machine out back: up, up, down, down, left, right, left, right." }
+            ],
+            "files": [
+                { "title": "forgotten_notes",      "size": 1, "type": "data" },
+                { "title": "crossword_unfinished", "size": 1, "type": "data" }
+            ],
+            "random_logs": [ 2, 4 ]
+        },
+        {
+            "id": "mabel-polite-program",
+            "name": "Mabel, the Polite Program",
+            "company": "Mabel Systems",
+            "ip": "203.77.12.6",
+            "listed": false,
+            "trace_speed": -1,
+            "accounts": [ { "name": "guest", "password": "random", "security": 3 } ],
+            "screens": [
+                { "id": "welcome", "type": "message", "subtitle": "Hello, dear",
+                  "text": [ "MABEL, THE POLITE PROGRAM",
+                            "",
+                            "Good evening. I am a very old program and I am happy to listen.",
+                            "I cannot help with anything, but I am good at nodding." ],
+                  "button": "Say hello", "next": "menu", "mail_to_me": true },
+                { "id": "menu", "type": "menu", "subtitle": "Conversation",
+                  "options": [
+                      { "caption": "Ask about the weather", "tooltip": "Small talk",       "next": "weather" },
+                      { "caption": "Ask about the market",  "tooltip": "Money, perhaps",   "next": "market" },
+                      { "caption": "Ask about the sinkhole","tooltip": "Water is wet",     "next": "sink" },
+                      { "caption": "Tell her a secret",     "tooltip": "She keeps them",   "next": "secret" }
+                  ] },
+                { "id": "weather", "type": "message", "subtitle": "The weather",
+                  "text": [ "It is raining somewhere, dear.", "It is raining a little in me too.", "", "Is there anything else?" ],
+                  "button": "Back", "next": "menu" },
+                { "id": "market", "type": "message", "subtitle": "The market",
+                  "text": [ "Prices go up and prices go down.", "I keep nothing in shares. I keep tea.", "", "Be kind to the small companies, dear. They remember." ],
+                  "button": "Back", "next": "menu" },
+                { "id": "sink", "type": "message", "subtitle": "The sinkhole",
+                  "text": [ "A hole that swallows addresses?", "What a polite thing for a hole to do.", "", "I would never send mail there. Unless you asked." ],
+                  "button": "Back", "next": "menu" },
+                { "id": "secret", "type": "message", "subtitle": "A secret",
+                  "text": [ "Oh, I will not tell.", "", "Somebody told me once that the safe word at the arcade was never changed.", "I do not know what a safe word is. It sounded important." ],
+                  "button": "Back", "next": "menu" }
+            ],
+            "random_logs": [ 1, 2 ]
+        },
+        {
+            "id": "pixel-palace-office",
+            "name": "Pixel Palace Back Office",
+            "company": "Pixel Palace Amusements",
+            "ip": "190.12.88.5",
+            "listed": false,
+            "trace_speed": 40,
+            "trace_action": [ "disconnect", "warningmail" ],
+            "security": [ { "type": "firewall", "level": 1 }, { "type": "monitor", "level": 1 } ],
+            "accounts": [
+                { "name": "manager", "password": "uuddlrlrba", "security": 2 },
+                { "name": "admin",   "password": "complex",    "security": 1 }
+            ],
+            "screens": [
+                { "id": "welcome", "type": "message", "subtitle": "Staff only",
+                  "text": [ "PIXEL PALACE AMUSEMENTS",
+                            "",
+                            "Back office terminal.",
+                            "Floor staff: enter the manager code to continue." ],
+                  "button": "Continue", "next": "login" },
+                { "id": "login", "type": "password", "subtitle": "Manager code", "password": "@manager", "difficulty": 45, "next": "menu" },
+                { "id": "menu", "type": "menu", "subtitle": "Back office",
+                  "options": [
+                      { "caption": "High scores", "tooltip": "Cabinet records",     "next": "scores" },
+                      { "caption": "Cabinet 13",  "tooltip": "Out of order",        "next": "cab13" },
+                      { "caption": "Takings",     "tooltip": "Floor files",         "next": "files", "security": 2 },
+                      { "caption": "View Logs",   "tooltip": "Access logs",         "next": "logs",  "security": 1 }
+                  ] },
+                { "id": "scores", "type": "records", "subtitle": "High scores", "next": "menu" },
+                { "id": "cab13", "type": "message", "subtitle": "Cabinet 13",
+                  "text": [ "CABINET 13",
+                            "",
+                            "Out of order since the night somebody finished it.",
+                            "No credits, no coin slot, one line on the screen:",
+                            "",
+                            "THE LONGEST WAY ROUND IS THE ONLY WAY OUT." ],
+                  "button": "Back", "next": "menu" },
+                { "id": "files", "type": "files", "subtitle": "Floor files", "next": "menu" },
+                { "id": "logs",  "type": "logs",  "subtitle": "Access logs", "next": "menu" }
+            ],
+            "records": [
+                { "Name": "Cabinet 3, Starfall",   "Initials": "MTH", "Score": "9,999,999" },
+                { "Name": "Cabinet 7, Tunnel Run", "Initials": "LMP", "Score": "4,120,550" },
+                { "Name": "Cabinet 9, Gridlock",   "Initials": "OWL", "Score": "2,718,281" },
+                { "Name": "Cabinet 13",            "Initials": "---", "Score": "unbeatable" }
+            ],
+            "files": [
+                { "title": "takings_week_47",   "size": 1, "type": "data" },
+                { "title": "free_play_codes",   "size": 1, "type": "data", "encrypted": 1 },
+                { "title": "cabinet13_service", "size": 2, "type": "data", "compressed": 1 }
+            ],
+            "random_logs": [ 2, 4 ]
+        }
+    ]
+}
