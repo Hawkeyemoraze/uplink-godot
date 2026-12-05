@@ -20,6 +20,8 @@
 
 #include "reimagined/c8/c8_game.h"
 #include "reimagined/c8/stuffing.h"
+#include "reimagined/c8/exchange.h"
+#include "game/data/data.h"
 #include "reimagined/core/saveext.h"
 #include "reimagined/core/saveio.h"
 #include "reimagined/difficulty/difficulty.h"
@@ -78,10 +80,26 @@ int RiC8PlaceOn ( Computer *comp, bool force )
     g.visited.insert ( comp->ip );
 
     const RiC8Tuning &t = RiC8GetTuning ();
+    int placed = 0;
+
+    // A found zero-day on a mainframe: sell it on the Exchange or use it.
+    unsigned int hx = RiC8Hash ( g.salt, comp->ip, comp->companyname, 0x0Du );
+    if ( comp->TYPE == COMPUTER_TYPE_CENTRALMAINFRAME && (int) ( hx % 100 ) < t.exploitChance ) {
+        int kind = (int) ( ( hx / 100 ) % RI_EXPLOIT_KINDS );
+        int level = RiC8MaxSecurityLevel ( comp );
+        if ( level < 1 ) level = 1;
+        if ( level > RI_EXPLOIT_MAXLEVEL ) level = RI_EXPLOIT_MAXLEVEL;
+        Data *x = new Data ();
+        x->SetTitle ( (char *) RiExploitProgram ( kind ) );
+        x->SetDetails ( DATATYPE_PROGRAM, 1, 0, 0, (float) level, SOFTWARETYPE_CRACKERS );
+        if ( comp->databank.PutData ( x ) ) { ++placed; printf ( "C8: placed %s v%d on %s\n", RiExploitProgram ( kind ), level, comp->name ); }
+        else delete x;
+    }
+
     unsigned int h = RiC8Hash ( g.salt, comp->ip, comp->companyname, 0xDBu );
     int chance = comp->TYPE == COMPUTER_TYPE_CENTRALMAINFRAME ? t.dbChanceMainframe : t.dbChanceInternal;
-    if ( !force && (int) ( h % 100 ) >= chance ) return 0;
-    if ( HasUserDb ( comp->databank, comp->companyname ) ) return 0;
+    if ( !force && (int) ( h % 100 ) >= chance ) return placed;
+    if ( HasUserDb ( comp->databank, comp->companyname ) ) return placed;
 
     std::string title = RiUserDbTitle ( comp->companyname, SIZE_DATA_TITLE );
     int span = t.dbSizeMax - t.dbSizeMin + 1;
@@ -95,13 +113,14 @@ int RiC8PlaceOn ( Computer *comp, bool force )
     Data *d = new Data ();
     d->SetTitle ( (char *) title.c_str () );
     d->SetDetails ( DATATYPE_DATA, size, encrypted, 0 );
-    if ( !comp->databank.PutData ( d ) ) { delete d; return 0; }
+    if ( !comp->databank.PutData ( d ) ) { delete d; return placed; }
     printf ( "C8: placed \"%s\" (%d GQ%s) on %s\n", title.c_str (), size, encrypted ? ", encrypted" : "", comp->name );
-    return 1;
+    return placed + 1;
 }
 
 void RiC8OnPlayerConnect ( Computer *comp )
 {
+    if ( comp && strcmp ( comp->ip, IP_UPLINKINTERNALSERVICES ) == 0 ) RiExchangeInstall ();
     RiC8PlaceOn ( comp, false );
 }
 

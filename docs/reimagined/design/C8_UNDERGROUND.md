@@ -27,6 +27,7 @@ int dirty = RiDirtyBalance ();
 | Exploit or user database sold on the exchange | 100% | C8 |
 | Contract payment: Change Account (bank fraud) | 100% | C8 (mission COMPLETED observer) |
 | Contract payment: Frame User, Remove User, Remove Computer, Remove Company | 50% | C8 |
+| Contract payment: Change Data (academic, social, criminal records) | 25% | C8 |
 | Every other contract | 0% | (vanilla jobs stay clean) |
 
 Shares are data (`dirty_missions` in `data/c8/base.json`), keyed by mission type name.

@@ -25,6 +25,7 @@ void RiC8TuningDefaults ( RiC8Tuning &t )
     t.dirtyMissions ["removeuser"]     = 0.5;
     t.dirtyMissions ["removecomputer"] = 0.5;
     t.dirtyMissions ["removecompany"]  = 0.5;
+    t.dirtyMissions ["changedata"]     = 0.25;     // record forgery: a black market job (HUBS), partly dirty
 
     const RiTumblerTier tiers [RI_TUMBLER_VERSIONS] = {
         { 0.12,  25000, 12, 0.08,  false },
@@ -45,6 +46,17 @@ void RiC8TuningDefaults ( RiC8Tuning &t )
     t.dbChanceInternal = 35;  t.dbChanceMainframe = 50;
     t.dbEncryptChance = 40;
     t.dbSizeMin = 2;          t.dbSizeMax = 6;
+
+    const double base [RI_EXPLOIT_KINDS]     = { 0,   0,   0,   0,   900 };
+    const double perLevel [RI_EXPLOIT_KINDS] = { 350, 350, 800, 600, 300 };
+    for ( int i = 0; i < RI_EXPLOIT_KINDS; ++i ) { t.exploitBase [i] = base [i]; t.exploitPerLevel [i] = perLevel [i]; }
+    t.dbBase = 1500;
+    t.sellExploit = 0.45;     t.sellDb = 0.50;
+    t.noise = 0.15;
+    t.stockExploitsMin = 4;   t.stockExploitsMax = 7;
+    t.stockDbsMin = 2;        t.stockDbsMax = 3;
+    t.leakCorpHeat = 6;
+    t.exploitChance = 15;
 }
 
 // ---- data ------------------------------------------------------------------------------
@@ -110,8 +122,39 @@ static void Pct ( const RiJson &o, const char *key, int &v, const std::string &s
     Int ( o, key, v, 0, 100, source, w );
 }
 
+static const char *kExploitKeys [RI_EXPLOIT_KINDS] = { "proxy", "firewall", "monitor", "login", "lock" };
+
+static void MergeExchange ( const RiJson &root, const std::string &source, RiC8Tuning &t, std::vector<std::string> &w )
+{
+    const RiJson *x = root.Get ( "exchange" );
+    if ( !x || !x->IsObject () ) return;
+    const RiJson *ex = x->Get ( "exploits" );
+    if ( ex && ex->IsObject () ) {
+        for ( int k = 0; k < RI_EXPLOIT_KINDS; ++k ) {
+            const RiJson *e = ex->Get ( kExploitKeys [k] );
+            if ( !e ) continue;
+            if ( !e->IsObject () ) { w.push_back ( source + ": exchange exploit \"" + kExploitKeys [k] + "\" must be an object (kept)" ); continue; }
+            Dbl ( *e, "base",      t.exploitBase [k],     0.0, 1000000.0, source, w );
+            Dbl ( *e, "per_level", t.exploitPerLevel [k], 0.0, 1000000.0, source, w );
+        }
+    }
+    Dbl ( *x, "user_db_base",  t.dbBase,      0.0, 1000000.0, source, w );
+    Dbl ( *x, "sell_exploit",  t.sellExploit, 0.0, 0.95, source, w );
+    Dbl ( *x, "sell_user_db",  t.sellDb,      0.0, 0.95, source, w );
+    Dbl ( *x, "noise",         t.noise,       0.0, 0.5, source, w );
+    Int ( *x, "stock_exploits_min", t.stockExploitsMin, 0, 12, source, w );
+    Int ( *x, "stock_exploits_max", t.stockExploitsMax, 0, 12, source, w );
+    Int ( *x, "stock_user_dbs_min", t.stockDbsMin, 0, 6, source, w );
+    Int ( *x, "stock_user_dbs_max", t.stockDbsMax, 0, 6, source, w );
+    if ( t.stockExploitsMax < t.stockExploitsMin ) t.stockExploitsMax = t.stockExploitsMin;
+    if ( t.stockDbsMax < t.stockDbsMin ) t.stockDbsMax = t.stockDbsMin;
+    Dbl ( *x, "leak_corp_heat", t.leakCorpHeat, 0.0, 100.0, source, w );
+    Int ( *x, "found_exploit_chance", t.exploitChance, 0, 100, source, w );
+}
+
 static void MergeStuff ( const RiJson &root, const std::string &source, RiC8Tuning &t, std::vector<std::string> &w )
 {
+    MergeExchange ( root, source, t, w );
     const RiJson *s = root.Get ( "stuffing" );
     if ( s && s->IsObject () ) {
         const RiJson *same = s->Get ( "same_db" );
@@ -303,7 +346,8 @@ unsigned int RiC8Hash ( unsigned int salt, const char *a, const char *b, unsigne
     h ^= '|'; h *= 16777619u;
     for ( const char *p = b; p && *p; ++p ) { h ^= (unsigned char) *p; h *= 16777619u; }
     h ^= extra; h *= 16777619u;
-    h ^= h >> 15; h *= 0x2c1b3c6du; h ^= h >> 12;
+    // murmur3 finaliser, so consecutive 'extra' values give independent results
+    h ^= h >> 16; h *= 0x85ebca6bu; h ^= h >> 13; h *= 0xc2b2ae35u; h ^= h >> 16;
     return h;
 }
 
@@ -346,4 +390,95 @@ bool RiUserDbMatches ( const char *title, const char *company )
     std::string c;
     if ( !company || !RiUserDbCompany ( title, c ) || c.empty () ) return false;
     return strncmp ( company, c.c_str (), c.size () ) == 0 && ( strlen ( company ) == c.size () || c.size () >= 55 );     // 55: a company cut short by the 64-char title
+}
+
+// ---- exchange ------------------------------------------------------------------------------
+
+static const char *kExploitPrograms [RI_EXPLOIT_KINDS] = { "0day_Proxy", "0day_Firewall", "0day_Monitor", "0day_Login", "0day_Lock" };
+
+const char *RiExploitProgram ( int kind )
+{
+    return kind >= 0 && kind < RI_EXPLOIT_KINDS ? kExploitPrograms [kind] : NULL;
+}
+
+int RiExploitKindOf ( const char *program )
+{
+    if ( !program ) return -1;
+    for ( int i = 0; i < RI_EXPLOIT_KINDS; ++i ) if ( strcmp ( program, kExploitPrograms [i] ) == 0 ) return i;
+    return -1;
+}
+
+double RiExploitListPrice ( const RiC8Tuning &t, int kind, int level )
+{
+    if ( kind < 0 || kind >= RI_EXPLOIT_KINDS ) return 0.0;
+    if ( level < 1 ) level = 1;
+    if ( level > RI_EXPLOIT_MAXLEVEL ) level = RI_EXPLOIT_MAXLEVEL;
+    return t.exploitBase [kind] + t.exploitPerLevel [kind] * level;
+}
+
+double RiValuationFactor ( double sharePrice, double medianPrice )
+{
+    if ( sharePrice <= 0.0 || medianPrice <= 0.0 ) return 1.0;
+    double f = sqrt ( sharePrice / medianPrice );
+    return f < 0.6 ? 0.6 : f > 2.0 ? 2.0 : f;
+}
+
+double RiUserDbListPrice ( const RiC8Tuning &t, int sizeGq, double valuation )
+{
+    double size = 0.8 + 0.2 * ( sizeGq - 2 );
+    if ( size < 0.8 ) size = 0.8;
+    if ( size > 1.6 ) size = 1.6;
+    return t.dbBase * size * valuation;
+}
+
+int RiExchangeAsk ( double list, double noise, int marketMood, double knob, int ngLevel )
+{
+    double demand = 1.0 + ( marketMood < 0 ? -marketMood : 0 ) / 400.0;
+    double ng = 1.0 + 0.1 * ( ngLevel > 0 ? ngLevel : 0 );
+    double v = list * noise * demand * ( knob > 0.0 ? knob : 1.0 ) * ng;
+    int ask = (int) ( v / 10.0 + 0.5 ) * 10;
+    return ask < 20 ? 20 : ask;
+}
+
+int RiExchangeBid ( int ask, double share )
+{
+    int bid = (int) ( ask * share / 10.0 ) * 10;
+    if ( bid >= ask ) bid = ask - 10;
+    return bid < 10 ? 10 : bid;
+}
+
+void RiExchangeStock ( const RiC8Tuning &t, unsigned int salt, long long day, int rating, std::vector<RiStockItem> &out )
+{
+    out.clear ();
+    char d [32];
+    snprintf ( d, sizeof ( d ), "%lld", day );
+    unsigned int n = 0;
+    #define NEXT() RiC8Hash ( salt, "stock", d, ++n )
+
+    int top = 1 + ( rating > 0 ? rating : 0 ) / 3;         // rating 0..16 -> 1..6
+    if ( top > RI_EXPLOIT_MAXLEVEL ) top = RI_EXPLOIT_MAXLEVEL;
+
+    int spanE = t.stockExploitsMax - t.stockExploitsMin + 1;
+    int exploits = t.stockExploitsMin + (int) ( NEXT () % (unsigned) ( spanE > 0 ? spanE : 1 ) );
+    for ( int i = 0; i < exploits; ++i ) {
+        RiStockItem it;
+        it.kind = (int) ( NEXT () % RI_EXPLOIT_KINDS );
+        int lo = top - 2 < 1 ? 1 : top - 2;
+        it.level = lo + (int) ( NEXT () % (unsigned) ( top - lo + 1 ) );
+        it.pick = 0;
+        it.noise = 1.0 - t.noise + 2.0 * t.noise * ( NEXT () % 1000 ) / 999.0;
+        out.push_back ( it );
+    }
+    int spanD = t.stockDbsMax - t.stockDbsMin + 1;
+    int dbs = t.stockDbsMin + (int) ( NEXT () % (unsigned) ( spanD > 0 ? spanD : 1 ) );
+    for ( int i = 0; i < dbs; ++i ) {
+        RiStockItem it;
+        it.kind = -1;
+        int spanS = t.dbSizeMax - t.dbSizeMin + 1;
+        it.level = t.dbSizeMin + (int) ( NEXT () % (unsigned) ( spanS > 0 ? spanS : 1 ) );
+        it.pick = (int) ( NEXT () % 100000u );
+        it.noise = 1.0 - t.noise + 2.0 * t.noise * ( NEXT () % 1000 ) / 999.0;
+        out.push_back ( it );
+    }
+    #undef NEXT
 }

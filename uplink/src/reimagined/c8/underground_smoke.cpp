@@ -21,12 +21,20 @@
 #include "reimagined/c8/c8_game.h"
 #include "reimagined/c8/dirtymoney.h"
 #include "reimagined/c8/stuffing.h"
+#include "reimagined/c8/exchange.h"
+#include "game/data/data.h"
+#include "interface/remoteinterface/remoteinterface.h"
+#include "world/connection.h"
+#include "world/vlocation.h"
+#include "world/computer/security.h"
+#include "world/computer/securitysystem.h"
 #include "reimagined/heat/heat.h"
 #include "reimagined/smoketest/smoketest.h"
 
 #include "mmgr.h"
 
 std::string RiTumblerSmokeLaunder ( int version, long long amount );     // tumbler.cpp
+int RiZeroDayActiveBypasses ();                                         // zeroday.cpp
 
 #define FAILIF(cond, msg) do { if ( cond ) { error = msg; return -1; } } while (0)
 
@@ -94,9 +102,155 @@ static int StageStuffing ( std::string &shot, std::string &error )
     return 500;
 }
 
+// ---- the Exchange and zero-days ------------------------------------------------------------
+
+static bool s_providerSold = false;
+static void SmokeGoods ( std::vector<RiExchangeGood> &out )
+{
+    if ( s_providerSold ) return;
+    RiExchangeGood g;
+    g.id = "smoke-1"; g.label = "Smoke test finding"; g.price = 1000;
+    out.push_back ( g );
+}
+static bool SmokeSell ( const std::string &id, int ) { if ( id != "smoke-1" ) return false; s_providerSold = true; return true; }
+
+static void Reconnect ( const char *ip )
+{
+    Connection *c = game->GetWorld ()->GetPlayer ()->GetConnection ();
+    c->Disconnect ();
+    c->Reset ();
+    if ( ip ) { c->AddVLocation ( (char *) ip ); c->Connect (); }
+    game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
+}
+
+static Computer *s_fwComp = NULL;
+static int s_fwIndex = -1;
+
+static int StageExchangeOpen ( std::string &shot, std::string &error )
+{
+    Reconnect ( IP_UPLINKINTERNALSERVICES );        // the connect hook installs the Exchange
+    int index = RiExchangeInstall ();
+    FAILIF ( index < 0, "Exchange not installed on Uplink Internal Services" );
+    FAILIF ( RiExchangeInstall () != index, "Exchange installed twice" );
+    VLocation *vl = game->GetWorld ()->GetVLocation ( (char *) IP_UPLINKINTERNALSERVICES );
+    game->GetInterface ()->GetRemoteInterface ()->RunScreen ( index, vl->GetComputer () );
+    shot = "exchange.bmp";
+    return 500;
+}
+
+static int StageExchangeTrade ( std::string &, std::string &error )
+{
+    Player *player = game->GetWorld ()->GetPlayer ();
+    player->ChangeBalance ( 200000, (char *) "Smoke test" );
+    std::vector<RiExchangeOffer> offers;
+    RiExchangeOffers ( offers );
+    int exploit = -1, db = -1;
+    for ( size_t i = 0; i < offers.size (); ++i ) {
+        if ( offers [i].kind >= 0 && exploit < 0 ) exploit = (int) i;
+        if ( offers [i].kind < 0 && db < 0 ) db = (int) i;
+    }
+    RiSmokeLog ( "underground: %d offers today", (int) offers.size () );
+    FAILIF ( exploit < 0 || db < 0, "the Exchange has no exploit or no user DB for sale" );
+
+    long long b0 = player->GetBalance ();
+    bool ok = false;
+    RiExchangeBuy ( exploit, &ok );
+    FAILIF ( !ok || player->GetBalance () != b0 - offers [exploit].ask, "buying an exploit failed" );
+    RiExchangeBuy ( exploit, &ok );
+    FAILIF ( ok, "the same offer was sold twice" );
+    RiExchangeBuy ( db, &ok );
+    FAILIF ( !ok, "buying a user DB failed" );
+
+    if ( !RiExchangeAddGoodsProvider ( "SMOKE.goods", SmokeGoods, SmokeSell ) ) RiSmokeLog ( "underground: smoke provider already registered" );
+    std::vector<RiExchangeHolding> goods;
+    RiExchangeHoldings ( goods );
+    int dbGood = -1, provGood = -1;
+    for ( size_t i = 0; i < goods.size (); ++i ) {
+        if ( goods [i].provider < 0 && goods [i].id == offers [db].title ) dbGood = (int) i;
+        if ( goods [i].provider >= 0 && goods [i].id == "smoke-1" ) provGood = (int) i;
+        if ( goods [i].provider < 0 && goods [i].id == offers [exploit].title )
+            FAILIF ( goods [i].bid >= offers [exploit].ask, "the Exchange pays more than it asks" );
+    }
+    FAILIF ( dbGood < 0 || provGood < 0, "bought user DB or provider goods missing from 'Your goods'" );
+
+    RiDirtyGetLedger ().autoTumble = false;         // so the sale stays dirty and no fee is taken
+    int dirty0 = RiDirtyBalance ();
+    long long b1 = player->GetBalance ();
+    RiExchangeSell ( goods [dbGood], &ok );
+    FAILIF ( !ok || player->GetBalance () != b1 + goods [dbGood].bid, "selling the user DB failed" );
+    FAILIF ( RiDirtyBalance () <= dirty0, "the sale was not booked as dirty money" );
+    std::string company;
+    RiUserDbCompany ( offers [db].title.c_str (), company );
+    FAILIF ( RiHeatGet ( RiHeatKey ( RI_HEAT_KIND_CORP, company.c_str () ).c_str () ) <= 0, "the leak gave no corp heat" );
+    RiExchangeSell ( goods [provGood], &ok );
+    FAILIF ( !ok || !s_providerSold, "provider goods not sold" );
+    RiDirtyGetLedger ().autoTumble = true;
+    RiSmokeLog ( "underground: bought %s for %d, sold a user DB for %d", offers [exploit].label.c_str (), offers [exploit].ask, goods [dbGood].bid );
+
+    // A firewall zero-day on a real firewall.
+    DArray <Computer *> *comps = game->GetWorld ()->computers.ConvertToDArray ();
+    for ( int i = 0; i < comps->Size () && !s_fwComp; ++i ) {
+        Computer *c = comps->ValidIndex ( i ) ? comps->GetData ( i ) : NULL;
+        if ( !c || c->TYPE != COMPUTER_TYPE_INTERNALSERVICESMACHINE ) continue;
+        for ( int k = 0; k < c->security.NumSystems (); ++k ) {
+            SecuritySystem *ss = c->security.GetSystem ( k );
+            if ( ss && ss->TYPE == SECURITY_TYPE_FIREWALL && ss->enabled && !ss->bypassed && ss->level <= 5 ) { s_fwComp = c; s_fwIndex = k; break; }
+        }
+    }
+    delete comps;
+    FAILIF ( !s_fwComp, "no firewall to test the zero-day on" );
+    Data *d = new Data ();
+    d->SetTitle ( (char *) "0day_Firewall" );
+    d->SetDetails ( DATATYPE_PROGRAM, 1, 0, 0, 5.0f, SOFTWARETYPE_CRACKERS );
+    FAILIF ( !player->gateway.databank.PutData ( d ), "no room for the zero-day" );
+    Reconnect ( s_fwComp->ip );
+    game->GetInterface ()->GetTaskManager ()->RunSoftware ( (char *) "0day_Firewall", 5.0f );
+    return 800;
+}
+
+static bool HasProgram ( const char *title, float version )
+{
+    DataBank &db = game->GetWorld ()->GetPlayer ()->gateway.databank;
+    for ( int i = 0; i < db.GetDataSize (); ++i ) {
+        Data *d = db.GetDataFile ( i );
+        if ( d && strcmp ( d->title, title ) == 0 && d->version == version ) return true;
+    }
+    return false;
+}
+
+static int StageZeroDayCheck ( std::string &, std::string &error )
+{
+    SecuritySystem *ss = s_fwComp->security.GetSystem ( s_fwIndex );
+    bool any = false;
+    for ( int k = 0; k < s_fwComp->security.NumSystems (); ++k ) {
+        SecuritySystem *s2 = s_fwComp->security.GetSystem ( k );
+        if ( s2 && s2->TYPE == SECURITY_TYPE_FIREWALL && s2->bypassed ) any = true;
+    }
+    FAILIF ( !any || RiZeroDayActiveBypasses () != 1, "the firewall zero-day did not bypass the firewall" );
+    FAILIF ( HasProgram ( "0day_Firewall", 5.0f ), "the zero-day was not used up" );
+    (void) ss;
+    Reconnect ( NULL );
+    return 300;
+}
+
+static int StageZeroDayEnded ( std::string &, std::string &error )
+{
+    for ( int k = 0; k < s_fwComp->security.NumSystems (); ++k ) {
+        SecuritySystem *s2 = s_fwComp->security.GetSystem ( k );
+        FAILIF ( s2 && s2->TYPE == SECURITY_TYPE_FIREWALL && s2->bypassed, "the bypass outlived the connection" );
+    }
+    FAILIF ( RiZeroDayActiveBypasses () != 0, "bypass list not cleared" );
+    RiSmokeLog ( "underground: firewall zero-day used, bypass ended on disconnect" );
+    return 0;
+}
+
 static int Stage ( int stage, std::string &shot, std::string &error )
 {
     if ( stage == 1 ) return StageStuffing ( shot, error );
+    if ( stage == 2 ) return StageExchangeOpen ( shot, error );
+    if ( stage == 3 ) return StageExchangeTrade ( shot, error );
+    if ( stage == 4 ) return StageZeroDayCheck ( shot, error );
+    if ( stage == 5 ) return StageZeroDayEnded ( shot, error );
     if ( stage != 0 ) return 0;
     FAILIF ( !RiC8GameUp (), "no game" );
     Player *player = game->GetWorld ()->GetPlayer ();
@@ -164,7 +318,7 @@ static int Stage ( int stage, std::string &shot, std::string &error )
 static bool AfterLoad ( std::string &error )
 {
     const RiDirtyLedger &l = RiDirtyGetLedger ();
-    if ( l.dirty != s_wantDirty || l.receivedTotal != s_wantReceived || l.launderedTotal != 10000 || !l.autoTumble || l.PendingTotal () != 30000 ) {
+    if ( l.dirty < s_wantDirty || l.receivedTotal < s_wantReceived || l.launderedTotal != 10000 || !l.autoTumble || l.PendingTotal () != 30000 ) {
         error = "C8.dirty block not restored";
         return false;
     }

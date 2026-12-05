@@ -56,6 +56,15 @@ struct RiC8Tuning
     int    dbEncryptChance;                         // percent
     int    dbSizeMin, dbSizeMax;                    // GQ
 
+    // Exchange
+    double exploitBase [5], exploitPerLevel [5];    // list price = base + perLevel x level, per RI_EXPLOIT_*
+    double dbBase;                                  // user DB list price before size and valuation
+    double sellExploit, sellDb;                     // share of today's list the exchange pays
+    double noise;                                   // daily price noise, +-
+    int    stockExploitsMin, stockExploitsMax, stockDbsMin, stockDbsMax;
+    double leakCorpHeat;                            // corp heat for selling a company's user DB
+    int    exploitChance;                           // percent: a found exploit on a Technology company's server
+
     RiC8Tuning ();
 };
 
@@ -151,6 +160,42 @@ int RiStuffTicks ( const RiC8Tuning &t, int screenDifficulty, int version );
 std::string RiUserDbTitle ( const char *company, int maxlen );
 bool        RiUserDbCompany ( const char *title, std::string &company );
 bool        RiUserDbMatches ( const char *title, const char *company );
+
+// ---- Exchange ----------------------------------------------------------------------------
+
+#define RI_EXPLOIT_PROXY        0
+#define RI_EXPLOIT_FIREWALL     1
+#define RI_EXPLOIT_MONITOR      2
+#define RI_EXPLOIT_LOGIN        3
+#define RI_EXPLOIT_LOCK         4
+#define RI_EXPLOIT_KINDS        5
+#define RI_EXPLOIT_MAXLEVEL     5
+
+const char *RiExploitProgram ( int kind );          // "0day_Proxy", ...
+int         RiExploitKindOf  ( const char *program );   // -1 if not an exploit
+
+double RiExploitListPrice ( const RiC8Tuning &t, int kind, int level );
+
+// Valuation factor shared with C7: a company's share price against the market median,
+// softened (square root) and clamped to 0.6 .. 2.0. 1.0 when either is unknown.
+double RiValuationFactor ( double sharePrice, double medianPrice );
+double RiUserDbListPrice ( const RiC8Tuning &t, int sizeGq, double valuation );
+
+// What the exchange asks today: list x noise x demand (market mood -100..100: a falling market
+// pays a little more) x knob (C6 c8_market_price) x New Game+ (1 + 0.1 N). Rounded to 10.
+int RiExchangeAsk ( double list, double noise, int marketMood, double knob, int ngLevel );
+// What it pays for the same item: share x ask, rounded down to 10, at least 10, always below the ask.
+int RiExchangeBid ( int ask, double share );
+
+// Daily stock, deterministic from the salt and the day. The player's rating picks the levels.
+struct RiStockItem
+{
+    int kind;           // RI_EXPLOIT_* or -1 for a user DB
+    int level;          // exploits: 1..5; user DBs: size in GQ
+    int pick;           // user DBs: index into the candidate companies (mod their count)
+    double noise;       // 1 +- t.noise
+};
+void RiExchangeStock ( const RiC8Tuning &t, unsigned int salt, long long day, int rating, std::vector<RiStockItem> &out );
 
 // Small stable hash (FNV-1a) for placement and rolls.
 unsigned int RiC8Hash ( unsigned int salt, const char *a, const char *b, unsigned int extra );
