@@ -10,6 +10,7 @@
 #include "reimagined/taskmanager/dnsrules.h"
 #include "reimagined/world/phonerules.h"
 #include "reimagined/taskmanager/devicerules.h"
+#include "reimagined/c3/taprules.h"
 
 static int failures = 0;
 
@@ -153,6 +154,52 @@ static void TestDevice ()
     CHECK ( RiDeviceTrackText ( 0, 2.0f, "Tokyo", 0, t, sizeof ( t ) ) == RI_TRACK_OK && strcmp ( t, "Tokyo" ) == 0 );
 }
 
+static void TestTaps ()
+{
+    CHECK ( RiTapTier ( 0.5f ) == 1 && RiTapTier ( 2.0f ) == 2 && RiTapTier ( 9.0f ) == 3 );
+    CHECK ( RiTapMaxTaps ( 3.0f ) == 3 );
+    CHECK ( RiTapCaptureChance ( 1.0f ) < RiTapCaptureChance ( 3.0f ) );
+    CHECK ( RiTapDiscoveryChance ( 1.0f, 0 ) > RiTapDiscoveryChance ( 3.0f, 0 ) );
+    CHECK ( RiTapDiscoveryChance ( 1.0f, 0 ) < RiTapDiscoveryChance ( 1.0f, 50 ) );
+    CHECK ( RiTapDiscoveryChance ( 1.0f, 100000 ) <= 40 );
+    CHECK ( RiTapFine ( 2.0f ) == 2000 );
+    for ( int r = 0; r < 20; ++r ) {
+        CHECK ( RiTapPickKind ( 1.0f, r ) == RI_TAPKIND_EMAIL );
+        CHECK ( RiTapPickKind ( 2.0f, r ) <= RI_TAPKIND_LOGIN );
+    }
+    bool sawrival = false;
+    for ( int r = 0; r < 20; ++r ) if ( RiTapPickKind ( 3.0f, r ) == RI_TAPKIND_RIVAL ) sawrival = true;
+    CHECK ( sawrival );
+    CHECK ( RiTapRouteCheck ( 0, 4 ) == RI_TAPINSTALL_NOTROUTE && RiTapRouteCheck ( 3, 4 ) == RI_TAPINSTALL_NOTROUTE );
+    CHECK ( RiTapRouteCheck ( 1, 4 ) == RI_TAPINSTALL_OK && RiTapRouteCheck ( 2, 4 ) == RI_TAPINSTALL_OK );
+    CHECK ( RiTapRouteCheck ( -1, 4 ) == RI_TAPINSTALL_NOTROUTE );
+
+    RiTapClear ();
+    CHECK ( RiTapInstall ( "1.1.1.1", 1.0f, 1, 4 ) == RI_TAPINSTALL_OK );
+    CHECK ( RiTapInstall ( "1.1.1.1", 1.0f, 1, 4 ) == RI_TAPINSTALL_EXISTS );
+    CHECK ( RiTapInstall ( "2.2.2.2", 1.0f, 2, 4 ) == RI_TAPINSTALL_LIMIT );
+    CHECK ( RiTapInstall ( "2.2.2.2", 2.0f, 0, 4 ) == RI_TAPINSTALL_NOTROUTE );
+    CHECK ( RiTapInstall ( "2.2.2.2", 2.0f, 2, 4 ) == RI_TAPINSTALL_OK );
+    RiTapAgeAll ();
+    RiTapSetSweepScheduled ( true );
+
+    FILE *f = tmpfile ();
+    CHECK ( f != 0 );
+    if ( f ) {
+        RiTapSave ( f );
+        RiTapClear ();
+        CHECK ( RiTapCount () == 0 && !RiTapSweepScheduled () );
+        rewind ( f );
+        CHECK ( RiTapLoad ( f ) );
+        CHECK ( RiTapCount () == 2 && RiTapSweepScheduled () );
+        CHECK ( RiTapAt ( 1 ) && RiTapAt ( 1 )->ip == "2.2.2.2" && RiTapAt ( 1 )->version == 2 && RiTapAt ( 1 )->age == 1 );
+        fclose ( f );
+    }
+    RiTapRemove ( 0 );
+    CHECK ( RiTapCount () == 1 );
+    RiTapClear ();
+}
+
 static void TestDnsAndPhone ()
 {
     char q [64];
@@ -183,6 +230,7 @@ int main ()
 {
     TestDnsAndPhone ();
     TestDevice ();
+    TestTaps ();
     TestSoftwareRules ();
     TestSolver ();
     TestTiers ();
