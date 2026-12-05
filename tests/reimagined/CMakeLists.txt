@@ -262,3 +262,18 @@ else()
     target_compile_options(ri_c6_tests PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME ri_c6_tests COMMAND ri_c6_tests)
+
+# C6-b: manual topics
+add_executable(ri_c6b_tests
+    test_manual.cpp
+    ${RI_SRC}/reimagined/tutorial/manualdata.cpp
+    ${RI_SRC}/reimagined/data/rijson.cpp
+)
+target_include_directories(ri_c6b_tests PRIVATE ${RI_SRC})
+target_compile_definitions(ri_c6b_tests PRIVATE RI_CONTENT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../uplink/content")
+if(MSVC)
+    target_compile_options(ri_c6b_tests PRIVATE /W4)
+else()
+    target_compile_options(ri_c6b_tests PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME ri_c6b_tests COMMAND ri_c6b_tests)

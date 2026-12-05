@@ -5,6 +5,7 @@
     "software": [
         {
             "name": "Sequence_Analyser",
+            "manual": ["Opens progression (pattern) locks.", "Run it on the lock and watch the pattern appear. Higher versions are faster."],
             "type": "cracker",
             "after": "Proxy_Disable",
             "versions": [
@@ -42,6 +43,7 @@
         },
         {
             "name": "VDPIN_Breaker",
+            "manual": ["Opens the vault door PIN lattices that banks use.", "Run it on the lattice. Higher versions are faster."],
             "type": "cracker",
             "after": "Trace_Tracker",
             "versions": [

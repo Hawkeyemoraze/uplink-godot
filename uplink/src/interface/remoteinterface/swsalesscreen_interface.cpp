@@ -34,6 +34,8 @@
 #include "world/company/sale.h"
 #include "world/company/companyuplink.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (C6)
+#include "reimagined/tutorial/manual_interface.h"	// ReImagined (C6)
 #include "mmgr.h"
 
 // === Initialise static variables ============================================
@@ -429,6 +431,16 @@ int SWSalesScreenInterface::NumItemsOnScreen ()
     return availablePixels/20;
 }
 
+// ReImagined (C6): the Manual link in the shop's description pane opens the manual entry for the selected item
+void SWSalesScreenInterface::ManualClick ( Button *button )
+{
+	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
+	Sale *sale = cu ? cu->GetSWSale ( currentselect ) : NULL;
+	if ( !sale ) return;
+	std::string id = std::string ( "sw." ) + sale->title;
+	if ( !RiManualOpenTopic ( id.c_str () ) ) RiManualOpenTopic ( "screen.shop" );
+}
+
 void SWSalesScreenInterface::Create ( ComputerScreen *newcs )
 {
 
@@ -466,6 +478,9 @@ void SWSalesScreenInterface::Create ( ComputerScreen *newcs )
 
 		EclRegisterButton ( baseX, baseY + 40, 72, 15, "Prev Version", "View the previous version", "swsales_prevver" );
 		EclRegisterButtonCallback ( "swsales_prevver", PrevVersionClick );
+
+		EclRegisterButton ( baseX, baseY + 60, 72, 15, UT ( "reimagined.c6.manual_link", "Manual" ), UT ( "reimagined.c6.manual_link_tip", "Read the manual entry for this item" ), "swsales_manual" );	// ReImagined (C6)
+		EclRegisterButtonCallback ( "swsales_manual", ManualClick );
 
 		EclRegisterButton ( baseX, baseY + 110 - 15, 72, 15, "Exit Market", "Close the screen and return to the main menu", "swsales_exit" );
 		EclRegisterButtonCallback ( "swsales_exit", ExitClick );
@@ -506,6 +521,7 @@ void SWSalesScreenInterface::Remove ()
 		EclRemoveButton ( "swsales_accept" );
 		EclRemoveButton ( "swsales_nextver" );
 		EclRemoveButton ( "swsales_prevver" );
+		EclRemoveButton ( "swsales_manual" );		// ReImagined (C6)
 		EclRemoveButton ( "swsales_exit" );
 
         ScrollBox::RemoveScrollBox( "swsales_scroll" );
