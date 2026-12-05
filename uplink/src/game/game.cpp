@@ -35,6 +35,7 @@
 #include "reimagined/core/saveext.h"                // ReImagined: F0-3 save extension chunk
 #include "reimagined/core/hooks.h"                  // ReImagined: per-frame feature hooks
 #include "reimagined/security/securityv2.h"          // ReImagined: B2 Security v2
+#include "reimagined/ngplus/ngplus.h"                // ReImagined: B3 New Game+
 
 #include "mmgr.h"
 
@@ -117,6 +118,7 @@ void Game::NewGame ()
 	NotificationEvent::ScheduleStartingEvents ();
 	WorldGenerator::GenerateAll ();
 	RiSecurityV2OnNewGame ();							// ReImagined: B2 Security v2 systems are placed in new games only
+	RiNgOnNewGame ();									// ReImagined (B3): New Game+ level and world overlay, new profiles only
 	world->plotgenerator.Initialise ();
     world->demoplotgenerator.Initialise ();
 

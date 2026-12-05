@@ -58,6 +58,7 @@
 #include "world/scheduler/notificationevent.h"
 
 #include "mmgr.h"
+#include "reimagined/ngplus/ngplus.h"                // ReImagined: B3 New Game+
 
 
 //////////////////////////////////////////////////////////////////////
@@ -769,6 +770,7 @@ void ScriptLibrary::Script33 ()
 	// Change his uplink rating to beginner
 
 	game->GetWorld ()->GetPlayer ()->rating.SetUplinkRating ( 1 );
+	RiNgApplyPerks ();									// ReImagined (B3): New Game+ perks, once the account exists
 
 
 	// Send notification to the player

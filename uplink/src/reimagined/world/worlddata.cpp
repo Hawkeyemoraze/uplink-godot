@@ -854,8 +854,10 @@ Computer *BuildServer ( const Entry &e, bool lazy = false )
     if ( lazy && !company.empty () && company.size () < SIZE_COMPANY_NAME && !game->GetWorld ()->GetCompany ( Ch ( company ) ) ) {
         Company *c = new Company ();
         c->SetName ( Ch ( company ) );
+        // A shell: type "unknown", like the companies behind personal computers. The mission
+        // generator never picks those as employers (it would look for internal@<name>.net).
         c->SetSize ( COMPANYSIZE_AVERAGE );
-        c->SetTYPE ( COMPANYTYPE_COMMERCIAL );
+        c->SetTYPE ( COMPANYTYPE_UNKNOWN );
         c->SetGrowth ( COMPANYGROWTH_AVERAGE );
         c->SetAlignment ( COMPANYALIGNMENT_AVERAGE );
         game->GetWorld ()->CreateCompany ( c );

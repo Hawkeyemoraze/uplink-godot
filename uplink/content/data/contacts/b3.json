@@ -33,6 +33,7 @@
             "id": "lattice.wren", "storyline": "sinkhole",
             "name": "Wren", "address": "wren@lattice.net", "photo": 12, "voice": 2,
             "calls": [
+                { "dialogue": "wren.invite_again", "when": { "all": [ { "ngplus_ending": "sinkhole" }, { "not": { "flag": "b3.lattice.joined" } }, { "not": { "flag": "b3.lattice.closed" } }, { "loyalty": "none" } ] } },
                 { "dialogue": "wren.invite",   "when": { "all": [ { "not": { "flag": "b3.lattice.joined" } }, { "not": { "flag": "b3.lattice.closed" } }, { "loyalty": "none" } ] } },
                 { "dialogue": "wren.too_late", "when": { "not": { "flag": "b3.lattice.joined" } } },
                 { "dialogue": "wren.carrier",  "when": { "mission": { "id": "sinkhole.s5", "state": "accepted" } } },

@@ -36,6 +36,7 @@
 #include "reimagined/localization/localization.h"     // ReImagined: D1-core
 #include "reimagined/saveslots/slotpanel.h"            // ReImagined: A3
 #include "reimagined/saveslots/slotfiles.h"            // ReImagined: A3
+#include "reimagined/ngplus/ngplus.h"                  // ReImagined: B3 New Game+
 
 #include "mmgr.h"
 
@@ -438,6 +439,7 @@ void LoginInterface::Create ()
 		EclRegisterButtonCallbacks ( "ri_a3_hardcore", LargeTextBoxDraw, HardcoreClick, button_click, button_highlight );
 		if ( app->GetNetwork ()->STATUS == NETWORK_CLIENT ) EclRegisterButtonCallbacks ( "ri_a3_hardcore", LargeTextBoxDraw, NULL, NULL, NULL );
 		UpdateHardcoreCaption ();
+		RiNgPanelCreate ( buttonsX - 95, buttonsY - 50, LargeTextBoxDraw );		// ReImagined (B3): New Game+ choice, shown once an ending is on record
 
 		EclRegisterButton ( buttonsX - 95, buttonsY + 165, 130, 20, UT("reimagined.a3.saves", "Saves"), UT("reimagined.a3.saves_tip", "Save slots and automatic backups of the agent named above"), "ri_a3_saves" );
 		EclRegisterButtonCallbacks ( "ri_a3_saves", LargeTextBoxDraw, SavesClick, button_click, button_highlight );
@@ -540,6 +542,7 @@ void LoginInterface::Remove ()
 		EclRemoveButton ( "retireagent_text" );
 
 		EclRemoveButton ( "ri_a3_hardcore" );		// ReImagined: A3
+		RiNgPanelRemove ();							// ReImagined: B3
 		EclRemoveButton ( "ri_a3_saves" );
 		RiSlotPanelClose ();
 		
