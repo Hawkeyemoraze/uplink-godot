@@ -330,6 +330,7 @@ add_test(NAME ri_c8_tests COMMAND ri_c8_tests)
 add_executable(ri_hw_tests
     test_hardware.cpp
     ${RI_SRC}/reimagined/hardware/hwmodel.cpp
+    ${RI_SRC}/reimagined/hardware/hwpresets.cpp
     ${RI_SRC}/reimagined/data/rijson.cpp
 )
 target_include_directories(ri_hw_tests PRIVATE ${RI_SRC})

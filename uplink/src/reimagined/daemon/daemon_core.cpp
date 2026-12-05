@@ -278,7 +278,7 @@ static const UsageLine kUsage [] = {
     { DV_RUN,           "use.run",        "run <program> [vN] [, <program> ...]" },
     { DV_STOP,          "use.stop",       "stop <program> | stop all" },
     { DV_MONITOR,       "use.monitor",    "monitor trace [on|off]" },
-    { DV_CPU,           "use.cpu",        "cpu <program> <percent> [, ...] | cpu off" },
+    { DV_CPU,           "use.cpu",        "cpu <program> <percent> [, ...] | cpu preset <name> | cpu off" },
     { DV_RECONNECT,     "use.reconnect",  "reconnect" },
     { DV_DISCONNECT,    "use.disconnect", "disconnect" },
     { DV_NOTE,          "use.note",       "note <text>" },
@@ -609,6 +609,15 @@ bool Daemon::DoStop ( const DaemonOrder &o )
 
 bool Daemon::DoCpu ( const DaemonOrder &o )
 {
+    if ( o.preset ) {           // (HW) a saved CPU preset takes over from a dictated split
+        ReleaseAllCpu ();
+        cpu.clear ();
+        std::string said;
+        bool ok = host->CpuPreset ( o.text.c_str (), said );
+        Say ( !said.empty () ? said : T ( "cpu_preset_none", "i have no cpu presets here." ) );
+        return ok;
+    }
+    host->CpuPresetOff ();      // (HW) a dictated split (or "cpu off") ends an active preset
     if ( o.off ) {
         ReleaseAllCpu ();
         cpu.clear ();

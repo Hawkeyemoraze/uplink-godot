@@ -37,6 +37,10 @@ message and does not start it.
 Existing agents' hardware shops are filled when the agent is created, so **new agents** see the
 Scheduler items. (Same rule as every hardware data row, see MODDING.md.)
 
+**CPU presets.** Once a Scheduler is fitted the toolbar has a **CPU** button: save the split
+you have set up under a name and bring it back with one click, or with `cpu preset <name>`
+through the Script Daemon. See HARDWARE.md, "CPU presets".
+
 ## For code (Script Daemon, C3 tools)
 
 CPU shares are fractions of the whole CPU (0.0 to 1.0). The API is in `lib/vanbakel/vanbakel.h`

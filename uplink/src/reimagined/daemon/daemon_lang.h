@@ -60,6 +60,7 @@ struct DaemonOrder
     std::vector<DaemonProgArg> progs;       // run, stop, cpu
     bool                       all;         // stop all
     bool                       off;         // monitor off, cpu off
+    bool                       preset;      // cpu preset [<name>] (HW): text = the name, "" lists them
     int                        number;      // wait seconds, rule number
     DaemonEvent                event;       // when
     int                        eventArg;

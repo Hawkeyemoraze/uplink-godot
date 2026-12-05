@@ -236,14 +236,20 @@ New agents start with Kestrel K3 1300, 2 x Coreline 4 GB DDR3-1333, HDD, no GPU.
   a small starter bill, stock cooling 200 W so a first GPU needs no cooler, bigger top-end
   supplies and coolers because sixteen-processor gateways exist. `hw.price_mult` is not built.
 
-## 9. CPU presets (approved follow-up)
+## 9. CPU presets (built)
 
-* Up to 6 named presets of the CPU split: for each tool name, a weight and an optional
-  floor/ceiling (the A7 pins). Stored in `"HW.state"`.
-* Task Manager adds a small `P` button on the CPU bar: Save current split as..., then one-click
-  apply. Applying matches running tasks by tool name; tools not in the preset keep "auto".
-* Script Daemon can apply a preset by name (`"cpu preset cracking"`), tier 1 vocabulary.
-* Presets need the Task Manager Scheduler tier 1 (same gate as pins).
+* Up to 6 named presets of the CPU split: for each tool name, the share it had. Stored in the
+  save block `"HW.presets"`.
+* A **CPU** toolbar button (shown once a Task Manager Scheduler is fitted, the same gate as
+  pins) opens a panel: type a name, *Save current split*, then one click applies a preset.
+* Applying holds each named tool at its share (A7 floor = ceiling). The plan adapts to what
+  is running: only the preset's tools, and they fill the CPU in proportion; other tools
+  running, and they keep what the preset leaves, at least 6% each. The preset stays active
+  and is re-planned when a tool starts or stops.
+* Script Daemon: `cpu preset <name>` and `cpu presets` (tier 1, part of the `cpu` verb).
+* Changed from the first draft: a toolbar button and panel instead of a `P` button on the CPU
+  bar (no edits to the bar's drawing code), and held shares instead of stored weights and
+  separate pins, because holds are the one way to set several shares at once exactly.
 
 ## 10. Rebalance and verification
 
