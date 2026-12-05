@@ -23,6 +23,7 @@
 
 #include "world/generator/numbergenerator.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -109,7 +110,7 @@ void ClosingInterface::Update ()
 
             case 2:
             {
-                button->SetCaption ( "INTROVERSION" );
+                button->SetCaption ( UT("mainmenu.closing.introversion", "INTROVERSION") );		// ReImagined (D1-bulk)
                 char filename [256];
                 UplinkSnprintf ( filename, sizeof ( filename ), "sounds/%d.wav", NumberGenerator::RandomNumber (9) + 1 );
                 SgPlaySound ( RsArchiveFileOpen ( filename ), filename, true );       

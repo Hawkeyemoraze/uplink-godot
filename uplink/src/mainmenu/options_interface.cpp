@@ -96,15 +96,15 @@ void OptionsInterface::Create ()
 		int screenw = app->GetOptions ()->GetOptionValue ("graphics_screenwidth");
 		int screenh = app->GetOptions ()->GetOptionValue ("graphics_screenheight");
 
-		EclRegisterButton ( -832, screenh - 50, 32, 32, "", "Edit GAME options", "gameoptions" );
-		EclRegisterButton ( -672, screenh - 50, 32, 32, "", "Edit GRAPHICS options", "graphicsoptions" );
-		EclRegisterButton ( -512, screenh - 50, 32, 32, "", "Edit SOUND options", "soundoptions" );
+		EclRegisterButton ( -832, screenh - 50, 32, 32, "", UT("mainmenu.options.edit_game_options_tip", "Edit GAME options"), "gameoptions" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( -672, screenh - 50, 32, 32, "", UT("mainmenu.options.edit_graphics_options_tip", "Edit GRAPHICS options"), "graphicsoptions" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( -512, screenh - 50, 32, 32, "", UT("mainmenu.options.edit_sound_options_tip", "Edit SOUND options"), "soundoptions" );		// ReImagined (D1-bulk)
 
 #ifdef MULTIMONITOR_SUPPORT
-		EclRegisterButton ( -352, screenh - 50, 32, 32, "", "Edit MULTIMONITOR options", "networkoptions" );
-        EclRegisterButton ( -129, screenh - 50, 32, 32, "", "Edit THEME options", "themeoptions" );
+		EclRegisterButton ( -352, screenh - 50, 32, 32, "", UT("mainmenu.options.edit_multimonitor_options_tip", "Edit MULTIMONITOR options"), "networkoptions" );		// ReImagined (D1-bulk)
+        EclRegisterButton ( -129, screenh - 50, 32, 32, "", UT("mainmenu.options.edit_theme_options_tip", "Edit THEME options"), "themeoptions" );		// ReImagined (D1-bulk)
 #else
-        EclRegisterButton ( -352, screenh - 50, 32, 32, "", "Edit THEME options", "themeoptions" );
+        EclRegisterButton ( -352, screenh - 50, 32, 32, "", UT("mainmenu.options.edit_theme_options_tip", "Edit THEME options"), "themeoptions" );		// ReImagined (D1-bulk)
 #endif
 
 		EclRegisterButton ( -32, screenh - 50, 32, 32, "", UT("mainmenu.options.return_tip", "Return to Main Menu"), "mainmenu" );
@@ -133,9 +133,9 @@ void OptionsInterface::Create ()
 
 #ifdef DEMOGAME
 	#ifdef MULTIMONITOR_SUPPORT
-		EclGetButton ( "networkoptions" )->SetTooltip ( "(FULL GAME ONLY) Edit MULTIMONITOR options" );
+		EclGetButton ( "networkoptions" )->SetTooltip ( UT("mainmenu.options.full_game_only_edit_multimonitor", "(FULL GAME ONLY) Edit MULTIMONITOR options") );		// ReImagined (D1-bulk)
 	#endif
-        EclGetButton ( "themeoptions" )->SetTooltip ( "(FULL GAME ONLY) Edit THEME options" );
+        EclGetButton ( "themeoptions" )->SetTooltip ( UT("mainmenu.options.full_game_only_edit_theme", "(FULL GAME ONLY) Edit THEME options") );		// ReImagined (D1-bulk)
 #else
 	#ifdef MULTIMONITOR_SUPPORT
 		EclRegisterButtonCallback ( "networkoptions",	NetworkOptionsClick );			      

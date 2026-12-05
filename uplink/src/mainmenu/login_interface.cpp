@@ -65,7 +65,7 @@ void LoginInterface::CreateExistingGames ()
 
 			char name [32];
 			UplinkSnprintf ( name, sizeof ( name ), "username %d", i );
-			EclRegisterButton ( SX(35), SY(300) + i * 18, SX(170), 15, curAgent, "Log in as this Agent", name );
+			EclRegisterButton ( SX(35), SY(300) + i * 18, SX(170), 15, curAgent, UT("mainmenu.login.log_in_as_this_agent_tip", "Log in as this Agent"), name );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallbacks ( name, textbutton_draw, UserNameClick, button_click, button_highlight );
 
 			delete [] curAgent;
@@ -350,7 +350,7 @@ void LoginInterface::UserNameClick ( Button *button )
 {
 
 	EclRegisterCaptionChange ( "userid_name", button->caption );
-	EclRegisterCaptionChange ( "userid_code", "PASSWORD" );
+	EclRegisterCaptionChange ( "userid_code", UT("mainmenu.login.password", "PASSWORD") );		// ReImagined (D1-bulk)
 
 }
 
@@ -407,9 +407,9 @@ void LoginInterface::Create ()
 
 		if ( app->GetNetwork ()->STATUS == NETWORK_CLIENT ) {
 
-			EclRegisterButton ( 20, 20, 110, 20, "COMMS", "Run as a dumb client, showing the communications status", "client_comms" );
+			EclRegisterButton ( 20, 20, 110, 20, UT("mainmenu.login.comms", "COMMS"), UT("mainmenu.login.run_as_a_dumb_client_tip", "Run as a dumb client, showing the communications status"), "client_comms" );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallback ( "client_comms", CommsClick );
-			EclRegisterButton ( 20, 50, 110, 20, "STATUS", "Run as a dumb client, showing your characters status", "client_status" );
+			EclRegisterButton ( 20, 50, 110, 20, UT("mainmenu.login.status", "STATUS"), UT("mainmenu.login.run_as_a_dumb_client_tip_2", "Run as a dumb client, showing your characters status"), "client_status" );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallback ( "client_status", StatusClick );
 
 		}

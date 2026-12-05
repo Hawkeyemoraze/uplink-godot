@@ -18,6 +18,7 @@
 
 #include "options/options.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -86,17 +87,17 @@ void NetworkOptionsInterface::StatusButtonDraw ( Button *button, bool highlighte
 
 	if ( app->GetNetwork ()->STATUS == NETWORK_NONE ) {
 
-		button->SetCaption ( "Status : Not connected" );
+		button->SetCaption ( UT("mainmenu.networkoptions.status_not_connected", "Status : Not connected") );		// ReImagined (D1-bulk)
 
 	}
 	else if ( app->GetNetwork ()->STATUS == NETWORK_CLIENT ) {
 
-		button->SetCaption ( "Status : Connected to Server" );
+		button->SetCaption ( UT("mainmenu.networkoptions.status_connected_to_server", "Status : Connected to Server") );		// ReImagined (D1-bulk)
 
 	}
 	else if ( app->GetNetwork ()->STATUS == NETWORK_SERVER ) {
 
-		button->SetCaption ( "Status : Server Running" );
+		button->SetCaption ( UT("mainmenu.networkoptions.status_server_running", "Status : Server Running") );		// ReImagined (D1-bulk)
 
 	}
 
@@ -109,7 +110,7 @@ void NetworkOptionsInterface::ServerButtonDraw ( Button *button, bool highlighte
 
 	if ( app->GetNetwork ()->STATUS == NETWORK_NONE ) {
 
-		button->SetCaption ( "Start Server" );
+		button->SetCaption ( UT("mainmenu.networkoptions.start_server", "Start Server") );		// ReImagined (D1-bulk)
 		button_draw ( button, highlighted, clicked );
 
 	}
@@ -120,7 +121,7 @@ void NetworkOptionsInterface::ServerButtonDraw ( Button *button, bool highlighte
 	}
 	else if ( app->GetNetwork ()->STATUS == NETWORK_SERVER ) {
 
-		button->SetCaption ( "Stop Server" );
+		button->SetCaption ( UT("mainmenu.networkoptions.stop_server", "Stop Server") );		// ReImagined (D1-bulk)
 		button_draw ( button, highlighted, clicked );
 
 	}
@@ -132,13 +133,13 @@ void NetworkOptionsInterface::ClientButtonDraw ( Button *button, bool highlighte
 
 	if ( app->GetNetwork ()->STATUS == NETWORK_NONE ) {
 
-		button->SetCaption ( "Connect to Server" );
+		button->SetCaption ( UT("mainmenu.networkoptions.connect_to_server", "Connect to Server") );		// ReImagined (D1-bulk)
 		button_draw ( button, highlighted, clicked );
 
 	}
 	else if ( app->GetNetwork ()->STATUS == NETWORK_CLIENT ) {
 
-		button->SetCaption ( "Disconnect" );
+		button->SetCaption ( UT("mainmenu.networkoptions.disconnect", "Disconnect") );		// ReImagined (D1-bulk)
 		button_draw ( button, highlighted, clicked );
 
 	}
@@ -174,7 +175,7 @@ void NetworkOptionsInterface::Create ()
 
 		// Title bar
 
-		EclRegisterButton ( screenw - 240, screenh - 40, 230,15, "MULTIMONITOR options", "Close this options screen", "network_title" );
+		EclRegisterButton ( screenw - 240, screenh - 40, 230,15, UT("mainmenu.networkoptions.multimonitor_options", "MULTIMONITOR options"), UT("mainmenu.networkoptions.close_this_options_screen_tip", "Close this options screen"), "network_title" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "network_title", CloseClick );
 		EclRegisterMovement ( "network_title", screenw - 240, screenh - 250, 500 );
 
@@ -200,7 +201,7 @@ void NetworkOptionsInterface::Create ()
 
 		// Client IP address
 
-		EclRegisterButton ( screenw - 240, screenh - 40, 230, 15, "localhost", "", "network_clienttarget" );
+		EclRegisterButton ( screenw - 240, screenh - 40, 230, 15, UT("mainmenu.networkoptions.localhost", "localhost"), "", "network_clienttarget" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( "network_clienttarget", textbutton_draw, NULL, NULL, button_highlight );
 		EclRegisterMovement ( "network_clienttarget", screenw - 240, screenh - 135, 500 );
 		EclMakeButtonEditable ( "network_clienttarget" );
@@ -213,7 +214,7 @@ void NetworkOptionsInterface::Create ()
 
 		// Close button
 
-		EclRegisterButton ( screenw - 60, screenh - 40, 50, 15, "Close", "Return to Options menu", "network_close" );
+		EclRegisterButton ( screenw - 60, screenh - 40, 50, 15, UT("mainmenu.networkoptions.close", "Close"), UT("mainmenu.networkoptions.return_to_options_menu_tip", "Return to Options menu"), "network_close" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "network_close", CloseClick );
 
 	}
