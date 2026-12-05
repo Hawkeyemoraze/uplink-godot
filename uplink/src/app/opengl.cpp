@@ -47,6 +47,7 @@
 
 #include "reimagined/ui/windowdrag.h"		// ReImagined (A8)
 #include "reimagined/core/hooks.h"			// ReImagined: Return-key hooks
+#include "reimagined/tutorial/tutorial_game.h"	// ReImagined (C6): tutorial highlight
 
 #include "mmgr.h"
 
@@ -511,6 +512,7 @@ void display(void)
 								  app->GetOptions ()->GetOptionValue ( "graphics_screenheight" ) );
         
 		EclDrawAllButtons ();
+		RiTutHighlightDraw ();				// ReImagined (C6): border around the control the tutorial points at
 
 		glPopAttrib ();
 		glPopMatrix ();

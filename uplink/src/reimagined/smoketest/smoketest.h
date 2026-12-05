@@ -46,6 +46,9 @@ struct RiSmokeMode
 void RiSmokeRegisterMode ( const RiSmokeMode &mode );
 // Writes a "[smoketest] ..." line, for use inside a feature's stages.
 void RiSmokeLog ( const char *fmt, ... );
+// "" when this is not a smoke-test run, else the mode name ("builtin" for the harness's own modes). Lets a feature
+// keep its pop-ups out of other modes' way.
+const char *RiSmokeModeName ();
 
 struct RiSmokeModeRegistrar { RiSmokeModeRegistrar ( const RiSmokeMode &mode ) { RiSmokeRegisterMode ( mode ); } };
 #define RI_REGISTER_SMOKE_MODE(mode)  static RiSmokeModeRegistrar ri_smoke_mode_registrar_ ( mode )

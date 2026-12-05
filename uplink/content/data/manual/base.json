@@ -86,6 +86,9 @@
             "Rival agents and companies you cross may attack your gateway. You get warning signs first: a port scan in the monitor log, a mail from an informant, an inbound trace alert.",
             "Harden the gateway with firewalls, keep Trace Tracker and Counter Trace handy, and repair damage from the Gateway Monitor." ] },
         { "id": "sys.records", "category": "system", "title": "Finding people", "lines": [
-            "IP Lookup and DNS Lookup find systems. Device Tracker finds a phone. Social Engineer gets logins from staff. Route Tap catches traffic on a server you route through." ] }
+            "IP Lookup and DNS Lookup find systems. Device Tracker finds a phone. Social Engineer gets logins from staff. Route Tap catches traffic on a server you route through." ] },
+        { "id": "sys.tutorial", "category": "system", "title": "Tutorial", "lines": [
+            "The tutorial teaches by having you do each step. The control to use pulses, and the panel at the top says what to do.",
+            "Skip step moves on, Show me opens the screen a step needs, and Chapters lets you pick any chapter. Open it from the Tutorial button on the toolbar." ] }
     ]
 }

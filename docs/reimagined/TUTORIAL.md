@@ -26,3 +26,43 @@ the entry of the selected item.
 
 ### Stats
 `c6.manual_opened`.
+
+## The interactive tutorial (C6-b part 2)
+
+Toolbar button **Tutorial** (hidden once every chapter is done) opens the chapter list; the panel at the
+top of the screen shows the running step. A new agent is asked once, a few seconds after the HUD appears:
+**Yes** starts the first chapter, **Later** never asks again for that agent, **Classic tutorial** runs the
+original `Tutorial` program. Nobody is asked once any agent of the profile finished all chapters
+(`c6.tutorial_completed`, in `lifetime_stats.txt`).
+
+* The control to use gets a pulsing border (`RiTutHighlightDraw`, one call after `EclDrawAllButtons` in
+  `app/opengl.cpp`; the smoke harness makes the same call so screenshots show it).
+* The runner polls the step's F-COND condition every half second and moves on when it holds.
+  **Skip step** moves on at once, **Show me** opens the screen named by `show_screen`, **Stop** leaves the
+  chapter and keeps progress.
+* Progress (chapters done, running chapter and step, asked flags) is saved in block `C6.tutorial` v1.
+  Loading a save in the middle of a step restarts that step.
+
+### Data: `data/tutorial/*.json`
+
+```json
+{ "format": 1, "chapters": [
+  { "id": "gateway", "title": "Your gateway", "order": 1, "steps": [
+    { "id": "memory", "text": "Click Memory.", "highlight": "hud_memory", "show_screen": "memory",
+      "until": { "local_screen": "memory" } } ] } ] }
+```
+
+`highlight` is an Eclipse button name or a prefix with a trailing `*`. A chapter without steps, a step
+without `id`, `text` or `until`, or a repeated step id skips the whole chapter with a `DATA :` message.
+Chapter text is localised through `tutorial.<chapter>.<step>` and `tutorial.<chapter>.title`.
+
+Conditions added for tutorials (besides F-COND's own): `route_length`, `local_screen`
+(`map`, `hardware`, `memory`, `status`, `email`, `finance`, `mission`, `notes`, `manual`, ...) and
+`since_step` (`{ "stat": key, "min": n }`: the lifetime counter grew by n since the step began).
+
+### Shipped chapters
+`gateway` (hardware, memory, finances, notes, a note, saving) and `help` (the manual). The practice
+chapters that need the Training Range come with it in a later PR.
+
+### Stats
+`c6.chapter_<id>`, `c6.tutorial_started`, `c6.tutorial_skipped`, `c6.tutorial_completed`.
