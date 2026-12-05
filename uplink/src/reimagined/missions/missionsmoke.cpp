@@ -15,6 +15,7 @@
 #include "world/message.h"
 #include "world/computer/computer.h"
 #include "world/computer/logbank.h"
+#include "world/computer/recordbank.h"
 #include "world/company/company.h"
 #include "world/company/companyuplink.h"
 #include "world/company/mission.h"
@@ -172,6 +173,32 @@ bool RiMissionSmokeRun ( std::string &log, std::string &error )
     if ( RiMissionChainCount () != chains ) FAIL ( "chain count changed from %d to %d while stage 2 is open", chains, RiMissionChainCount () );
     if ( s_events [RI_MISSION_STAGE_ISSUED] < 1 ) FAIL ( "no STAGE_ISSUED event" );
     log += "chain stage 2 issued. ";
+
+    // 5. B8: DNS contracts. Host-name-only briefings carry no link; zone edits complete after the record changes.
+    Mission *byname = NULL;
+    for ( int i = 0; i < 10 && !byname; ++i ) byname = RiMissionGenerateEntry ( "dns_steal", employer );
+    if ( !byname ) FAIL ( "no dns_steal contract" );
+    if ( byname->links.Size () != 0 ) FAIL ( "dns_steal contract hands out %d links", byname->links.Size () );
+    if ( !byname->GetFullDetails () || strstr ( byname->GetFullDetails (), byname->completionA ) ) FAIL ( "dns_steal briefing shows the target address" );
+    const char *zonekinds [2] = { "dns_redirect", "dns_blackout" };
+    for ( int z = 0; z < 2; ++z ) {
+        Mission *dm = NULL;
+        for ( int i = 0; i < 10 && !dm; ++i ) dm = RiMissionGenerateEntry ( zonekinds [z], employer );
+        if ( !dm ) FAIL ( "no %s contract", zonekinds [z] );
+        if ( !TakeFromBBS ( dm ) ) FAIL ( "%s contract was not on the BBS", zonekinds [z] );
+        if ( Complete ( dm, "" ) ) FAIL ( "%s completed before the record was changed", zonekinds [z] );
+        Computer *root = game->GetWorld ()->GetComputer ( dm->completionA );
+        Record *rec = NULL;
+        for ( int i = 0; root && i < root->recordbank.records.Size () && !rec; ++i ) {
+            Record *r = root->recordbank.records.GetData ( i );
+            char *n = r ? r->GetField ( (char *) RECORDBANK_NAME ) : NULL;
+            if ( n && strcmp ( n, dm->completionB ) == 0 ) rec = r;
+        }
+        if ( !rec ) FAIL ( "%s: host %s not found on %s", zonekinds [z], dm->completionB, dm->completionA );
+        rec->ChangeField ( (char *) "Address", z == 0 ? dm->completionC : (char *) "0.0.0.0" );
+        if ( !Complete ( dm, "" ) ) FAIL ( "%s did not complete after the record was changed", zonekinds [z] );
+    }
+    log += "DNS contracts OK. ";
 
     s_observing = false;
     return true;

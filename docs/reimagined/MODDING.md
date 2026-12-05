@@ -467,6 +467,8 @@ Kinds in this build:
 | `removecomputer` | destroy a mainframe | mainframe |
 | `traceuser` | vanilla (never generated at random) | no |
 | `trace_investigation` | B6: trace an intruder across several systems (`hops`, `wipe` params) | no |
+| `dns_steal`, `dns_destroy` | B8: target given by host name only | no |
+| `dns_redirect`, `dns_blackout` | B8: edit a host record on a DNS root server (`root_b`: chance of Root B, default 0.3) | no |
 
 A row with an unknown kind is reported (`DATA :` in `debug.log`) and never posted. Twists,
 chains and the investigation kind only appear in profiles created with B6 or later; older
