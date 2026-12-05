@@ -13,6 +13,7 @@
 #include "reimagined/ui/themedraw.h"
 #include "reimagined/ui/themestyle.h"
 #include "vanbakel.h"
+#include "gucci.h"
 
 #include "mmgr.h"
 
@@ -162,8 +163,14 @@ void RiDrawGlassPanel ( int x, int y, int w, int h, bool glow )
     // ReImagined (GW-7): a dark base first. Without a blur behind the panel
     // (GW-8), text and buttons underneath would show through and fight with
     // the panel's own text, so panels are nearly opaque for now.
+    // ReImagined (GW-8): with frosted glass the base can be lighter, since the
+    // blurred picture underneath no longer competes with the panel's text.
     RiRGB base = RiThemeColour ( "GlassPanelBase", RiRGB { 0.0f, 0.004f, 0.03f } );
-    RiDrawVGradient ( x, y, w, h, base, 0.92f, base, 0.92f );
+    bool blurred = RiThemeBlur ()
+                   && !( app && app->GetOptions () && app->GetOptions ()->IsOptionEqualTo ( "graphics_blur", 0 ) )
+                   && GciBlurRegion ( x, y, w, h );
+    float baseAlpha = blurred ? 0.55f : 0.92f;
+    RiDrawVGradient ( x, y, w, h, base, baseAlpha, base, baseAlpha );
 
     // Panels are a little more solid than buttons so body text stays readable.
     float opacity = RiThemeGlassOpacity ();

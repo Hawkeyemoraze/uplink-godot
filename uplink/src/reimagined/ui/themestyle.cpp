@@ -90,6 +90,11 @@ bool RiThemeGlow ()
     return RiThemeGlassButtons () && RiThemeStyleInt ( "glow", 0 ) != 0;
 }
 
+bool RiThemeBlur ()
+{
+    return RiThemeGlassButtons () && RiThemeStyleInt ( "blur", 0 ) != 0;
+}
+
 float RiThemeGlassOpacity ()
 {
     int pct = RiThemeStyleInt ( "opacity", 70 );
