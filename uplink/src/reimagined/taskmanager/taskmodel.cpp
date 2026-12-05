@@ -5,7 +5,7 @@
 #include "reimagined/taskmanager/taskmodel.h"
 
 static const char *ONE_SHOT [] = {
-    "Trace_Tracker", "IP_Lookup", "IP_Probe", "Tutorial", "Revelation", "Revelation_Tracker",
+    "Trace_Tracker", "IP_Lookup", "DNS_Lookup", "IP_Probe", "Tutorial", "Revelation", "Revelation_Tracker",
     "Uplink_Agent_List", "Faith", "Voice_Analyser", "Gateway_Nuke", "Motion_Sensor",
     "LAN_Scan", "Proxy_Disable", "Firewall_Disable", "Defrag", NULL
 };

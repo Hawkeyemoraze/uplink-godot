@@ -7,6 +7,8 @@
 #include "reimagined/taskmanager/taskmodel.h"
 #include "reimagined/taskmanager/softwarerules.h"
 #include <string.h>
+#include "reimagined/taskmanager/dnsrules.h"
+#include "reimagined/world/phonerules.h"
 
 static int failures = 0;
 
@@ -137,8 +139,35 @@ static void TestSoftwareRules ()
     RiSecurityToolLogText ( 0, 0, 10 ); RiSecurityToolLogText ( 0, b, 0 );
 }
 
+static void TestDnsAndPhone ()
+{
+    char q [64];
+    RiDnsNormalise ( "  HTTP://WWW.Acme-Systems.NET/ ", q, sizeof ( q ) );
+    CHECK ( strcmp ( q, "www.acme-systems.net" ) == 0 );
+    RiDnsNormalise ( "host.", q, sizeof ( q ) );
+    CHECK ( strcmp ( q, "host" ) == 0 );
+    RiDnsNormalise ( "   ", q, sizeof ( q ) );
+    CHECK ( q [0] == 0 );
+    RiDnsNormalise ( "abcdefgh", q, 4 );
+    CHECK ( strcmp ( q, "abc" ) == 0 );
+    RiDnsNormalise ( 0, q, sizeof ( q ) );
+    CHECK ( q [0] == 0 );
+    CHECK ( RiDnsRootCount ( 1.0f ) == 1 && RiDnsRootCount ( 2.0f ) == 2 && RiDnsRootCount ( 5.0f ) == 2 );
+    CHECK ( RiDnsMatches ( "www.acme.net", "www.acme.net", "Acme Public Access" ) );
+    CHECK ( RiDnsMatches ( "acme public access", "www.acme.net", "Acme Public Access" ) );
+    CHECK ( !RiDnsMatches ( "www.other.net", "www.acme.net", "Acme Public Access" ) );
+    CHECK ( !RiDnsMatches ( "", "www.acme.net", 0 ) );
+
+    CHECK ( RiPhoneOutcomeForStatus ( 0 ).answers );
+    RiPhoneOutcome jail = RiPhoneOutcomeForStatus ( 1 ), dead = RiPhoneOutcomeForStatus ( 2 );
+    CHECK ( !jail.answers && jail.endnote == RI_PHONE_NOTE_CUSTODY );
+    CHECK ( !dead.answers && dead.endnote == RI_PHONE_NOTE_NOSERVICE && dead.minrings < jail.minrings );
+    CHECK ( !RiPhoneOutcomeForStatus ( 99 ).answers );
+}
+
 int main ()
 {
+    TestDnsAndPhone ();
     TestSoftwareRules ();
     TestSolver ();
     TestTiers ();
