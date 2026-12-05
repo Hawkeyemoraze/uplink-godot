@@ -42,6 +42,20 @@ struct RiC8Tuning
     RiTumblerTier tumbler [RI_TUMBLER_VERSIONS];
     double leadHeat;        // feds heat for a chain-analysis lead
 
+    // Credential stuffing
+    double stuffSameDb [RI_TUMBLER_VERSIONS];   // a user DB of the target's company, per Cred_Stuffer version
+    double stuffPerCode, stuffCodesMax;         // per known login on another machine of the same company
+    double stuffPerOtherDb, stuffOtherMax;      // per user DB of another company (password reuse)
+    double stuffCap;
+    double stuffPolicyBase, stuffPolicyPerLevel;    // x (base - perLevel x highest security level)
+    int    stuffTicksPerDifficulty;             // CPU ticks per point of screen difficulty, divided by version
+    int    stuffLockoutHours;
+
+    // User DBs (and found exploits) placed on company file servers, new profiles only
+    int    dbChanceInternal, dbChanceMainframe;     // percent
+    int    dbEncryptChance;                         // percent
+    int    dbSizeMin, dbSizeMax;                    // GQ
+
     RiC8Tuning ();
 };
 
@@ -109,5 +123,36 @@ long long RiTumblerLaunder ( const RiC8Tuning &t, RiDirtyLedger &l, int version,
 // Removes the batches that have settled by hourNow; returns how many settled
 // (and their total in *settledAmount).
 int RiTumblerSettle ( RiDirtyLedger &l, long long hourNow, long long *settledAmount );
+
+
+// ---- Credential stuffing --------------------------------------------------------------------
+
+struct RiStuffPool
+{
+    bool sameCompanyDb;         // a user DB of the target's company is in memory
+    int  codesSameCompany;      // logins known for other machines of the target's company
+    int  otherDbs;              // user DBs of other companies in memory
+};
+
+// Chance (0..cap) that a Cred_Stuffer of this version gets in. maxSecurityLevel: the
+// target's highest security system level (0 = none). knob: C6 c8_stuff_chance.
+double RiStuffChance ( const RiC8Tuning &t, const RiStuffPool &pool, int version, int maxSecurityLevel, double knob );
+
+// Deterministic roll in [0, 1) for one computer, game day and pool: retrying the
+// same day with the same data gives the same answer.
+double RiStuffRoll ( unsigned int salt, const char *ip, long long day, const RiStuffPool &pool );
+
+// CPU ticks a run takes.
+int RiStuffTicks ( const RiC8Tuning &t, int screenDifficulty, int version );
+
+// User DB files: "<Company> user DB". Returns false for other titles; company may be cut
+// short by the 64-char title limit, so compare with RiUserDbMatches.
+#define RI_USERDB_SUFFIX " user DB"
+std::string RiUserDbTitle ( const char *company, int maxlen );
+bool        RiUserDbCompany ( const char *title, std::string &company );
+bool        RiUserDbMatches ( const char *title, const char *company );
+
+// Small stable hash (FNV-1a) for placement and rolls.
+unsigned int RiC8Hash ( unsigned int salt, const char *a, const char *b, unsigned int extra );
 
 #endif

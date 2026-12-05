@@ -1,6 +1,7 @@
 // ReImagined (C8): pure rules, see c8rules.h.
 
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "reimagined/c8/c8rules.h"
@@ -32,6 +33,18 @@ void RiC8TuningDefaults ( RiC8Tuning &t )
     };
     for ( int i = 0; i < RI_TUMBLER_VERSIONS; ++i ) t.tumbler [i] = tiers [i];
     t.leadHeat = 5.0;
+
+    t.stuffSameDb [0] = 0.45; t.stuffSameDb [1] = 0.60; t.stuffSameDb [2] = 0.75;
+    t.stuffPerCode = 0.10;    t.stuffCodesMax = 0.30;
+    t.stuffPerOtherDb = 0.03; t.stuffOtherMax = 0.15;
+    t.stuffCap = 0.90;
+    t.stuffPolicyBase = 1.1;  t.stuffPolicyPerLevel = 0.1;
+    t.stuffTicksPerDifficulty = 40;
+    t.stuffLockoutHours = 24;
+
+    t.dbChanceInternal = 35;  t.dbChanceMainframe = 50;
+    t.dbEncryptChance = 40;
+    t.dbSizeMin = 2;          t.dbSizeMax = 6;
 }
 
 // ---- data ------------------------------------------------------------------------------
@@ -52,8 +65,11 @@ static void Dbl ( const RiJson &o, const char *key, double &v, double lo, double
     v = j->number;
 }
 
+static void MergeStuff ( const RiJson &root, const std::string &source, RiC8Tuning &t, std::vector<std::string> &w );
+
 void RiC8TuningMerge ( const RiJson &root, const std::string &source, RiC8Tuning &t, std::vector<std::string> &w )
 {
+    MergeStuff ( root, source, t, w );
     const RiJson *d = root.Get ( "dirty" );
     if ( d && d->IsObject () ) {
         Int ( *d, "receipt_per", t.receiptPer, 1, 100000000, source, w );
@@ -86,6 +102,45 @@ void RiC8TuningMerge ( const RiJson &root, const std::string &source, RiC8Tuning
                 tier.autoMode = v.GetBool ( "auto", tier.autoMode );
             }
         }
+    }
+}
+
+static void Pct ( const RiJson &o, const char *key, int &v, const std::string &source, std::vector<std::string> &w )
+{
+    Int ( o, key, v, 0, 100, source, w );
+}
+
+static void MergeStuff ( const RiJson &root, const std::string &source, RiC8Tuning &t, std::vector<std::string> &w )
+{
+    const RiJson *s = root.Get ( "stuffing" );
+    if ( s && s->IsObject () ) {
+        const RiJson *same = s->Get ( "same_db" );
+        if ( same ) {
+            if ( !same->IsArray () || same->items.size () != RI_TUMBLER_VERSIONS ) w.push_back ( source + ": \"same_db\" must be an array of 3 chances (kept)" );
+            else for ( int i = 0; i < RI_TUMBLER_VERSIONS; ++i ) {
+                const RiJson &v = same->items [i];
+                if ( v.IsNumber () && v.number >= 0.0 && v.number <= 1.0 ) t.stuffSameDb [i] = v.number;
+                else w.push_back ( source + ": \"same_db\" entries must be 0..1 (kept)" );
+            }
+        }
+        Dbl ( *s, "per_code",        t.stuffPerCode,        0.0, 1.0, source, w );
+        Dbl ( *s, "codes_max",       t.stuffCodesMax,       0.0, 1.0, source, w );
+        Dbl ( *s, "per_other_db",    t.stuffPerOtherDb,     0.0, 1.0, source, w );
+        Dbl ( *s, "other_max",       t.stuffOtherMax,       0.0, 1.0, source, w );
+        Dbl ( *s, "cap",             t.stuffCap,            0.0, 1.0, source, w );
+        Dbl ( *s, "policy_base",     t.stuffPolicyBase,     0.0, 2.0, source, w );
+        Dbl ( *s, "policy_per_level", t.stuffPolicyPerLevel, 0.0, 1.0, source, w );
+        Int ( *s, "ticks_per_difficulty", t.stuffTicksPerDifficulty, 1, 100000, source, w );
+        Int ( *s, "lockout_hours",   t.stuffLockoutHours,   0, 24 * 30, source, w );
+    }
+    const RiJson *d = root.Get ( "user_dbs" );
+    if ( d && d->IsObject () ) {
+        Pct ( *d, "chance_internal",  t.dbChanceInternal, source, w );
+        Pct ( *d, "chance_mainframe", t.dbChanceMainframe, source, w );
+        Pct ( *d, "encrypt_chance",   t.dbEncryptChance, source, w );
+        Int ( *d, "size_min", t.dbSizeMin, 1, 20, source, w );
+        Int ( *d, "size_max", t.dbSizeMax, 1, 20, source, w );
+        if ( t.dbSizeMax < t.dbSizeMin ) { w.push_back ( source + ": user_dbs size_max below size_min (raised)" ); t.dbSizeMax = t.dbSizeMin; }
     }
 }
 
@@ -214,4 +269,81 @@ int RiTumblerSettle ( RiDirtyLedger &l, long long hourNow, long long *settledAmo
     }
     if ( settledAmount ) *settledAmount = sum;
     return n;
+}
+
+// ---- credential stuffing -------------------------------------------------------------------
+
+static double Clamp01 ( double v ) { return v < 0.0 ? 0.0 : v > 1.0 ? 1.0 : v; }
+
+double RiStuffChance ( const RiC8Tuning &t, const RiStuffPool &pool, int version, int maxSecurityLevel, double knob )
+{
+    if ( version < 1 ) return 0.0;
+    if ( version > RI_TUMBLER_VERSIONS ) version = RI_TUMBLER_VERSIONS;
+
+    double miss = 1.0;
+    if ( pool.sameCompanyDb ) miss *= 1.0 - Clamp01 ( t.stuffSameDb [version - 1] );
+    double codes = pool.codesSameCompany > 0 ? pool.codesSameCompany * t.stuffPerCode : 0.0;
+    if ( codes > t.stuffCodesMax ) codes = t.stuffCodesMax;
+    miss *= 1.0 - Clamp01 ( codes );
+    double other = pool.otherDbs > 0 ? pool.otherDbs * t.stuffPerOtherDb : 0.0;
+    if ( other > t.stuffOtherMax ) other = t.stuffOtherMax;
+    miss *= 1.0 - Clamp01 ( other );
+
+    if ( maxSecurityLevel < 0 ) maxSecurityLevel = 0;
+    double policy = t.stuffPolicyBase - t.stuffPolicyPerLevel * maxSecurityLevel;
+    if ( policy < 0.0 ) policy = 0.0;
+    double p = ( 1.0 - miss ) * policy * ( knob > 0.0 ? knob : 0.0 );
+    return p > t.stuffCap ? t.stuffCap : p;
+}
+
+unsigned int RiC8Hash ( unsigned int salt, const char *a, const char *b, unsigned int extra )
+{
+    unsigned int h = 2166136261u ^ salt;
+    for ( const char *p = a; p && *p; ++p ) { h ^= (unsigned char) *p; h *= 16777619u; }
+    h ^= '|'; h *= 16777619u;
+    for ( const char *p = b; p && *p; ++p ) { h ^= (unsigned char) *p; h *= 16777619u; }
+    h ^= extra; h *= 16777619u;
+    h ^= h >> 15; h *= 0x2c1b3c6du; h ^= h >> 12;
+    return h;
+}
+
+double RiStuffRoll ( unsigned int salt, const char *ip, long long day, const RiStuffPool &pool )
+{
+    char sig [64];
+    snprintf ( sig, sizeof ( sig ), "%lld/%d/%d/%d", day, pool.sameCompanyDb ? 1 : 0, pool.codesSameCompany, pool.otherDbs );
+    return ( RiC8Hash ( salt, ip, sig, 0x57u ) % 10000u ) / 10000.0;
+}
+
+int RiStuffTicks ( const RiC8Tuning &t, int screenDifficulty, int version )
+{
+    if ( version < 1 ) version = 1;
+    if ( screenDifficulty < 1 ) screenDifficulty = 1;
+    int ticks = t.stuffTicksPerDifficulty * screenDifficulty / version;
+    return ticks < 1 ? 1 : ticks;
+}
+
+std::string RiUserDbTitle ( const char *company, int maxlen )
+{
+    std::string suffix = RI_USERDB_SUFFIX;
+    std::string name = company ? company : "";
+    int room = maxlen - 1 - (int) suffix.size ();
+    if ( room < 1 ) room = 1;
+    if ( (int) name.size () > room ) name.resize ( room );
+    return name + suffix;
+}
+
+bool RiUserDbCompany ( const char *title, std::string &company )
+{
+    if ( !title ) return false;
+    size_t n = strlen ( title ), s = strlen ( RI_USERDB_SUFFIX );
+    if ( n <= s || strcmp ( title + n - s, RI_USERDB_SUFFIX ) != 0 ) return false;
+    company.assign ( title, n - s );
+    return true;
+}
+
+bool RiUserDbMatches ( const char *title, const char *company )
+{
+    std::string c;
+    if ( !company || !RiUserDbCompany ( title, c ) || c.empty () ) return false;
+    return strncmp ( company, c.c_str (), c.size () ) == 0 && ( strlen ( company ) == c.size () || c.size () >= 55 );     // 55: a company cut short by the 64-char title
 }

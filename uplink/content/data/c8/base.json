@@ -17,5 +17,17 @@
             { "fee": 0.08, "daily_cap": 80000,  "settle_hours": 6,  "lead_chance": 0.04,  "auto": true  },
             { "fee": 0.05, "daily_cap": 250000, "settle_hours": 2,  "lead_chance": 0.015, "auto": true  }
         ]
+    },
+    "stuffing": {
+        // Chance = 1 - product of misses, times (policy_base - policy_per_level x highest security level), capped.
+        "same_db": [ 0.45, 0.60, 0.75 ],
+        "per_code": 0.10, "codes_max": 0.30,
+        "per_other_db": 0.03, "other_max": 0.15,
+        "cap": 0.90, "policy_base": 1.1, "policy_per_level": 0.1,
+        "ticks_per_difficulty": 40, "lockout_hours": 24
+    },
+    "user_dbs": {
+        // Placed on Internal Services / Mainframes the first time the player connects (new profiles only).
+        "chance_internal": 35, "chance_mainframe": 50, "encrypt_chance": 40, "size_min": 2, "size_max": 6
     }
 }

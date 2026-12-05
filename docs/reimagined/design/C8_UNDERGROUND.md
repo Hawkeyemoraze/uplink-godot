@@ -89,9 +89,9 @@ Chance for computer of company C, combining independent sources (`1 - product(1 
 Then multiplied by the target's password policy: `1.1 - 0.1 x highest security level` (no
 security: 1.1, level 5: 0.6), capped at 90%.
 
-Failure: a *suspicious* "repeated failed logins" log (same as Dictionary Hacker, so the usual Log
-Deleter answer works), the screen locks the stuffer out for 24 game hours, and a running monitor
-starts a trace. The roll is deterministic per computer per game day and pool, so retrying without
+Starting a run on a monitored system starts a trace (as Password Breaker does). Failure: a
+*suspicious* "repeated failed logins" log (same chain as Dictionary Hacker, so the usual Log Deleter
+answer works) and the machine locks the stuffer out for 24 game hours. The roll is deterministic per computer per game day and pool, so retrying without
 new data is pointless. Success is quiet. Shop: V1 4,000, V2 9,000, V3 18,000.
 
 Balance: Password Breaker (1,500) still opens everything, slowly and quietly. The stuffer is the

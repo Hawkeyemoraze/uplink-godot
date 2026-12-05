@@ -42,6 +42,14 @@ static void TestShippedData ()
         CHECK ( t.tumbler [i].autoMode == defaults.tumbler [i].autoMode );
     }
 
+    for ( int i = 0; i < RI_TUMBLER_VERSIONS; ++i ) CHECK ( t.stuffSameDb [i] == defaults.stuffSameDb [i] );
+    CHECK ( t.stuffPerCode == defaults.stuffPerCode && t.stuffCodesMax == defaults.stuffCodesMax );
+    CHECK ( t.stuffPerOtherDb == defaults.stuffPerOtherDb && t.stuffOtherMax == defaults.stuffOtherMax );
+    CHECK ( t.stuffCap == defaults.stuffCap && t.stuffPolicyBase == defaults.stuffPolicyBase && t.stuffPolicyPerLevel == defaults.stuffPolicyPerLevel );
+    CHECK ( t.stuffTicksPerDifficulty == defaults.stuffTicksPerDifficulty && t.stuffLockoutHours == defaults.stuffLockoutHours );
+    CHECK ( t.dbChanceInternal == defaults.dbChanceInternal && t.dbChanceMainframe == defaults.dbChanceMainframe );
+    CHECK ( t.dbEncryptChance == defaults.dbEncryptChance && t.dbSizeMin == defaults.dbSizeMin && t.dbSizeMax == defaults.dbSizeMax );
+
     // Difficulty knobs exist and patch the presets.
     RiJson diff;
     CHECK ( LoadJson ( RI_CONTENT_DIR "/data/difficulty/c8.json", diff ) );

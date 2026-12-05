@@ -12,12 +12,15 @@
 #include "world/world.h"
 #include "world/player.h"
 #include "world/computer/databank.h"
+#include "world/computer/computer.h"
+#include "world/computer/logbank.h"
 
 #include "interface/interface.h"
 #include "interface/taskmanager/taskmanager.h"
 
 #include "reimagined/c8/c8_game.h"
 #include "reimagined/c8/dirtymoney.h"
+#include "reimagined/c8/stuffing.h"
 #include "reimagined/heat/heat.h"
 #include "reimagined/smoketest/smoketest.h"
 
@@ -30,8 +33,70 @@ std::string RiTumblerSmokeLaunder ( int version, long long amount );     // tumb
 static long long s_wantDirty = 0;
 static long long s_wantReceived = 0;
 
+static std::string s_lockedIp;
+
+static int Suspicious ( Computer *c )
+{
+    int n = 0;
+    for ( int i = 0; i < c->logbank.logs.Size (); ++i )
+        if ( c->logbank.logs.ValidIndex ( i ) && c->logbank.logs.GetData ( i )->SUSPICIOUS == LOG_SUSPICIOUS ) ++n;
+    return n;
+}
+
+// Credential stuffing: placement, the pool, a success and a failure with its log and lockout.
+static int StageStuffing ( std::string &shot, std::string &error )
+{
+    Player *player = game->GetWorld ()->GetPlayer ();
+    DArray <Computer *> *comps = game->GetWorld ()->computers.ConvertToDArray ();
+    int placed = 0, wins = 0, fails = 0;
+    for ( int i = 0; i < comps->Size () && ( wins == 0 || fails == 0 ); ++i ) {
+        if ( !comps->ValidIndex ( i ) ) continue;
+        Computer *c = comps->GetData ( i );
+        if ( !c || c->TYPE != COMPUTER_TYPE_INTERNALSERVICESMACHINE ) continue;
+        if ( RiC8PlaceOn ( c, true ) <= 0 ) continue;
+        ++placed;
+
+        // Steal it (unencrypted copy), as File_Copier + Decrypter would.
+        Data *d = new Data ();
+        d->SetTitle ( (char *) RiUserDbTitle ( c->companyname, SIZE_DATA_TITLE ).c_str () );
+        d->SetDetails ( DATATYPE_DATA, 1, 0, 0 );
+        if ( !player->gateway.databank.PutData ( d ) ) { delete d; break; }
+        RiStuffPool pool = RiC8StuffPool ( c );
+        if ( !pool.sameCompanyDb ) { error = "the stolen user DB is not in the pool"; delete comps; return -1; }
+
+        int before = Suspicious ( c );
+        bool in = RiC8StuffAttempt ( c, 1 );
+        if ( in ) {
+            ++wins;
+            if ( Suspicious ( c ) != before || RiC8StuffLockedOut ( c->ip ) ) { error = "a successful stuffing left a trace"; delete comps; return -1; }
+        }
+        else {
+            ++fails;
+            if ( Suspicious ( c ) != before + 1 || !RiC8StuffLockedOut ( c->ip ) ) { error = "a failed stuffing left no log or lockout"; delete comps; return -1; }
+            s_lockedIp = c->ip;
+        }
+        // Keep memory free for the next one.
+        for ( int k = 0; k < player->gateway.databank.GetDataSize (); ++k ) {
+            Data *m = player->gateway.databank.GetDataFile ( k );
+            if ( m && strcmp ( m->title, d->title ) == 0 ) { player->gateway.databank.RemoveDataFile ( k ); break; }
+        }
+    }
+    delete comps;
+    RiSmokeLog ( "underground: user DBs placed %d, stuffing wins %d, fails %d", placed, wins, fails );
+    if ( wins == 0 || fails == 0 ) { error = "stuffing never both won and failed"; return -1; }
+
+    Data *d = new Data ();
+    d->SetTitle ( (char *) "Cred_Stuffer" );
+    d->SetDetails ( DATATYPE_PROGRAM, 2, 0, 0, 1.0f );
+    if ( !player->gateway.databank.PutData ( d ) ) { delete d; error = "no room for Cred_Stuffer"; return -1; }
+    game->GetInterface ()->GetTaskManager ()->RunSoftware ( (char *) "Cred_Stuffer", 1.0f );
+    shot = "credstuffer.bmp";
+    return 500;
+}
+
 static int Stage ( int stage, std::string &shot, std::string &error )
 {
+    if ( stage == 1 ) return StageStuffing ( shot, error );
     if ( stage != 0 ) return 0;
     FAILIF ( !RiC8GameUp (), "no game" );
     Player *player = game->GetWorld ()->GetPlayer ();
@@ -103,7 +168,8 @@ static bool AfterLoad ( std::string &error )
         error = "C8.dirty block not restored";
         return false;
     }
-    RiSmokeLog ( "underground: C8.dirty restored" );
+    if ( s_lockedIp.empty () || !RiC8StuffLockedOut ( s_lockedIp.c_str () ) ) { error = "C8.stuff lockout not restored"; return false; }
+    RiSmokeLog ( "underground: C8.dirty and C8.stuff restored" );
     return true;
 }
 
