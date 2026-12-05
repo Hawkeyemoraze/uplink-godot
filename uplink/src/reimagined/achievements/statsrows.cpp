@@ -31,6 +31,15 @@ static const Known KNOWN [] = {
     { "a10.most_systems_hacked",    "Most systems hacked (one agent)" },
     { "a10.most_people_hurt",       "Most people hurt (one agent)" },
     { "a10.most_high_security_hacks","Most high security hacks (one agent)" },
+    { "c7.ransom_locked",           "Systems held for ransom" },
+    { "c7.ransom_paid",             "Ransoms paid" },
+    { "c7.ransom_credits",          "Ransom credits" },
+    { "c7.botnet_recruited",        "Botnet nodes recruited" },
+    { "c7.botnet_most_nodes",       "Largest botnet" },
+    { "c7.botnet_floods",           "Botnet floods" },
+    { "c7.botnet_rent_credits",     "Botnet rent credits" },
+    { "c7.implant_shipped",         "Implanted updates shipped" },
+    { "c7.implant_sale_credits",    "Access list sales (credits)" },
     { 0, 0 }
 };
 

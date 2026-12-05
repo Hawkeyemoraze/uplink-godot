@@ -1,0 +1,80 @@
+// ReImagined C8: underground software (docs/reimagined/design/C8_UNDERGROUND.md).
+// The programs are registered in code (reimagined/c8/).
+{
+    "format": 1,
+    "software": [
+        {
+            "name": "Cred_Stuffer",
+            "manual": ["Tries leaked logins on a password or user-id screen: the user databases in your memory, and the logins you already know for the same company's other machines.",
+                       "Click it, then click the login screen. A user DB of the target's own company works best; databases of other companies help a little (people reuse passwords). Strict security lowers the odds.",
+                       "Fast, but loud when it fails: a suspicious log, and that machine locks you out for a day. Encrypted user DBs must be decrypted first."],
+            "type": "cracker",
+            "after": "Password_Breaker",
+            "versions": [
+                {
+                    "version": 1, "cost": 4000, "size": 2,
+                    "description": [
+                        "CRED STUFFER V1.0",
+                        "TYPE: software.Cracker",
+                        "",
+                        "Sprays leaked logins at a login screen. 45% with the company's own user DB."
+                    ]
+                },
+                {
+                    "version": 2, "cost": 9000, "size": 2,
+                    "description": [
+                        "CRED STUFFER V2.0",
+                        "TYPE: software.Cracker",
+                        "",
+                        "60% with the company's own user DB, twice as fast."
+                    ]
+                },
+                {
+                    "version": 3, "cost": 18000, "size": 3,
+                    "description": [
+                        "CRED STUFFER V3.0",
+                        "TYPE: software.Cracker",
+                        "",
+                        "75% with the company's own user DB, three times as fast."
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Crypto_Tumbler",
+            "manual": ["Launders dirty money (ransoms, rentals, exploit sales, payment for bank fraud and other criminal contracts) so the feds cannot follow it.",
+                       "Run it and press Launder. The fee is charged at once and the money is clean after a few game hours. Unlaundered money raises federal heat every day.",
+                       "Version 2 and 3 can launder incoming payments automatically while they are in memory. Each batch has a small chance of being flagged by chain analysis."],
+            "type": "other",
+            "versions": [
+                {
+                    "version": 1, "cost": 3000, "size": 1,
+                    "description": [
+                        "CRYPTO TUMBLER V1.0",
+                        "TYPE: software.Other",
+                        "",
+                        "Mixes dirty money through a chain of wallets. Fee 12%, up to 25,000 credits a day, clean after 12 hours."
+                    ]
+                },
+                {
+                    "version": 2, "cost": 10000, "size": 1,
+                    "description": [
+                        "CRYPTO TUMBLER V2.0",
+                        "TYPE: software.Other",
+                        "",
+                        "Fee 8%, up to 80,000 credits a day, clean after 6 hours. Can launder incoming payments automatically."
+                    ]
+                },
+                {
+                    "version": 3, "cost": 24000, "size": 2,
+                    "description": [
+                        "CRYPTO TUMBLER V3.0",
+                        "TYPE: software.Other",
+                        "",
+                        "Fee 5%, up to 250,000 credits a day, clean after 2 hours, rarely flagged. Automatic mode."
+                    ]
+                }
+            ]
+        }
+    ]
+}

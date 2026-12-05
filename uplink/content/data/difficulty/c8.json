@@ -1,0 +1,14 @@
+// ReImagined C8: difficulty knobs for the underground (docs/reimagined/design/C8_UNDERGROUND.md).
+{
+    "format": 1,
+    "knobs": {
+        "c8_dirty_heat":    { "min": 0.25, "max": 2.0, "label": "Heat from dirty money",   "key": "reimagined.c8.knob_dirty_heat",    "harder": "up" },
+        "c8_market_price":  { "min": 0.5,  "max": 2.0, "label": "Exchange prices",         "key": "reimagined.c8.knob_market_price",  "harder": "up" },
+        "c8_stuff_chance":  { "min": 0.25, "max": 2.0, "label": "Credential stuffing odds", "key": "reimagined.c8.knob_stuff_chance", "harder": "down" }
+    },
+    "presets": [
+        { "id": "story",   "values": { "c8_dirty_heat": 0.5,  "c8_market_price": 0.85, "c8_stuff_chance": 1.2 } },
+        { "id": "veteran", "values": { "c8_dirty_heat": 1.25, "c8_market_price": 1.1,  "c8_stuff_chance": 0.9 } },
+        { "id": "elite",   "values": { "c8_dirty_heat": 1.5,  "c8_market_price": 1.25, "c8_stuff_chance": 0.8 } }
+    ]
+}

@@ -178,6 +178,10 @@ static void ApplyEntry ( RiMissionTables &t, const RiJson &row, const std::strin
         if ( !RiMissionReadRatingTable ( *v, e.weight ) ) { Warn ( t, source, v->line, "'weight' must be a number or an array of numbers" ); ok = false; }
     }
     if ( !ReadScale ( t, row, "payment_scale", e.paymentScale, source ) ) ok = false;
+    if ( const RiJson *v = row.Get ( "hub" ) ) {
+        if ( v->IsString () && ( v->string == "legal" || v->string == "black_market" ) ) e.hub = v->string;
+        else { Warn ( t, source, v->line, "'hub' must be \"legal\" or \"black_market\"" ); ok = false; }
+    }
     if ( const RiJson *v = row.Get ( "enabled" ) ) {
         if ( v->IsBool () ) e.enabled = v->boolean; else { Warn ( t, source, v->line, "'enabled' must be true or false" ); ok = false; }
     }

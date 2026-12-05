@@ -75,6 +75,20 @@ jobs:
           UPLINK_SMOKE_SERVERS: "IBI Case Files Database:0,1,4,5|Central Medical Database:0,2,3|DNS Root Server B:0,3|Meridian Telecom Call Records:0,1,5|Night Owl Exchange:0,1,2,3|HALCYON-7 Simulation Cluster:0,1,2,3,6|Perihelion Cold Store:0,2,3"
         run: tools/ci/smoke-linux.sh build/linux/bin build/smoke servers
 
+      # Random-world crashes (story companies as employers, companies without a contact
+      # person) only show on some worlds. UPLINK_SEED fixes the world; a few fixed seeds
+      # per mode keep this cheap. Run more locally with SEEDS="1 2 3 ... 70".
+      - name: Smoke tests (seed sweep)
+        run: |
+          fail=0
+          for seed in 101 202 303; do
+            UPLINK_SEED=$seed tools/ci/smoke-linux.sh build/linux/bin build/smoke-seed-$seed \
+              saveload missions story b3 puzzles features || fail=1
+          done
+          RI_PACING_MONTHS=12 RI_PACING_HACKS=2 UPLINK_SEED=404 \
+            tools/ci/smoke-linux.sh build/linux/bin build/smoke-seed-404 pacing || fail=1
+          exit $fail
+
       - name: Upload screenshots and logs
         if: always()
         uses: actions/upload-artifact@v5
@@ -84,6 +98,7 @@ jobs:
             build/smoke/**/*.png
             build/smoke/**/*.log
             build/smoke/**/*.sav
+            build/smoke-seed-*/**/*.log
           retention-days: 7
           if-no-files-found: ignore
 
