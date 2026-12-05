@@ -325,3 +325,16 @@ else()
     target_compile_options(ri_c8_tests PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME ri_c8_tests COMMAND ri_c8_tests)
+
+# GW-2: theme fonts (theme.txt "Font" lines)
+add_executable(ri_gw2_tests
+    test_themefonts.cpp
+    ${RI_SRC}/reimagined/ui/themefonts.cpp
+)
+target_include_directories(ri_gw2_tests PRIVATE ${RI_SRC})
+if(MSVC)
+    target_compile_options(ri_gw2_tests PRIVATE /W4)
+else()
+    target_compile_options(ri_gw2_tests PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME ri_gw2_tests COMMAND ri_gw2_tests)
