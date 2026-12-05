@@ -108,7 +108,6 @@ int main ()
         std::string text, error;
         RiJson root;
         CHECK ( RiReadWholeFile ( ( content + "/data/tutorial/range.json" ).c_str (), text ) && RiJsonParse ( text, root, error ) );
-        RiCondRegister ( "connected_to", Stub ); RiCondRegister ( "route_through", Stub ); RiCondRegister ( "logged_in", Stub );
         RiTutMerge ( root, "range.json", td, tw );
         size_t withServers = 0, gives = 0;
         for ( size_t c = 0; c < td.chapters.size (); ++c ) { withServers += td.chapters [c].servers.empty () ? 0 : 1; gives += td.chapters [c].give.size (); }
