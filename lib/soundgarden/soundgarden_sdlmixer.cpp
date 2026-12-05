@@ -32,10 +32,11 @@
 
 static MODULE *mikmodModule = NULL;
 static bool    mikmodReady  = false;
+static bool    mikmodPaused = false;                   // ReImagined: A9 pause support
 
 static void SgMikModHook ( void *udata, Uint8 *stream, int len )
 {
-  if ( mikmodModule && Player_Active () )
+  if ( mikmodModule && !mikmodPaused && Player_Active () )
     VC_WriteBytes ( (SBYTE *) stream, len );
   else
     memset ( stream, 0, len );
@@ -86,6 +87,13 @@ static void SgSetProcessPriority();
 
 static int playerVolume = SDL_MIX_MAXVOLUME / 2;
 
+// ReImagined (A9): user-facing volume sliders, 0-100 each. They multiply the
+// original levels (playerVolume = internal fade level, chunk volume = effects),
+// so 100 sounds exactly like the Dev CD.
+static int musicGain  = 100;
+static int sfxGain    = 100;
+static bool musicPaused = false;
+
 static bool SgInitialised = false;
 
 //#define _DEBUG
@@ -123,10 +131,14 @@ void SgInitialise ()
     return;
   }
 
-  int fragmentSize = 512;
+  // ReImagined (D4): CD-quality output (the Dev CD used 22.05 kHz) and decoders for
+  // custom music (ogg/mp3/flac/mod...). Mix_Init only reports what loaded; a missing
+  // decoder just means that file type can't be played.
+  Mix_Init ( MIX_INIT_OGG | MIX_INIT_MP3 | MIX_INIT_FLAC | MIX_INIT_MOD );
 
-  //if (Mix_OpenAudio(44100, MIX_DEFAULT_FORMAT, 2, fragmentSize)==-1) {
-  if (Mix_OpenAudio(22050, MIX_DEFAULT_FORMAT, 2, fragmentSize)==-1) {
+  int fragmentSize = 1024;
+
+  if (Mix_OpenAudio(44100, MIX_DEFAULT_FORMAT, 2, fragmentSize)==-1) {
     printf("Mix_OpenAudio error: %s\n", Mix_GetError());
     return;
   }
@@ -244,7 +256,7 @@ void SgPlaySound ( char *fullfilename, char *id, bool synchronised )
 
   }
 
-  Mix_VolumeChunk(sample, MIX_MAX_VOLUME / 4 );
+  Mix_VolumeChunk(sample, ( MIX_MAX_VOLUME / 4 ) * sfxGain / 100 );    // ReImagined: effects slider
   if ( Mix_PlayChannel(-1 /* First free unreserved channel */, sample, 0 /* number of loops */) == -1 ) {
     SgDebugPrintf("SoundGarden WARNING : Failed to play sound file %s\n (%s)\n", 
       fullfilename, Mix_GetError());
@@ -254,7 +266,7 @@ void SgPlaySound ( char *fullfilename, char *id, bool synchronised )
 static int musicVol()
 {
 	//return (int) ( playerVolume / 20.0 * ( MIX_MAX_VOLUME / 4.0 ) );
-	return (int) ( playerVolume / 20.0 * ( MIX_MAX_VOLUME / 1.5 ) );
+	return (int) ( playerVolume / 20.0 * ( MIX_MAX_VOLUME / 1.5 ) * musicGain / 100.0 );   // ReImagined: music slider
 }
 
 void SgPlayMod ( char *fullfilename )
@@ -264,6 +276,10 @@ void SgPlayMod ( char *fullfilename )
     return;
 
   SgStopMod ();
+  musicPaused = false;                                 // ReImagined: a new track always starts playing
+#ifdef SG_HAVE_MIKMOD
+  mikmodPaused = false;
+#endif
 
 #ifdef SG_HAVE_MIKMOD
   if ( SgIsUniFile ( fullfilename ) && SgMikModInit () ) {
@@ -339,6 +355,61 @@ void SgStopMod ()
     Mix_FreeMusic(currentmod);  /* and free the module */
     currentmod = NULL;
   }
+}
+
+// ReImagined (A9) ---------------------------------------------------------
+
+void SgSetMusicGain ( int percent )
+{
+  if ( percent < 0 ) percent = 0;
+  if ( percent > 100 ) percent = 100;
+  musicGain = percent;
+  if (!SgInitialised) return;
+  Mix_VolumeMusic( musicVol() );
+#ifdef SG_HAVE_MIKMOD
+  if ( mikmodModule ) Player_SetVolume ( (SWORD) ( musicVol () * 128 / MIX_MAX_VOLUME ) );
+#endif
+}
+
+int SgGetMusicGain () { return musicGain; }
+
+void SgSetSfxGain ( int percent )
+{
+  if ( percent < 0 ) percent = 0;
+  if ( percent > 100 ) percent = 100;
+  sfxGain = percent;
+}
+
+int SgGetSfxGain () { return sfxGain; }
+
+void SgPauseMod ( bool pause )
+{
+  if (!SgInitialised) return;
+  if ( pause == musicPaused ) return;
+
+#ifdef SG_HAVE_MIKMOD
+  if ( mikmodModule ) {
+    mikmodPaused = pause;                              // the hook outputs silence while paused
+    Player_TogglePause ();
+    musicPaused = pause;
+    return;
+  }
+#endif
+  if ( currentmod ) {
+    if ( pause ) Mix_PauseMusic (); else Mix_ResumeMusic ();
+    musicPaused = pause;
+  }
+}
+
+bool SgIsModPaused () { return musicPaused; }
+
+bool SgIsModPlaying ()
+{
+  if (!SgInitialised) return false;
+#ifdef SG_HAVE_MIKMOD
+  if ( mikmodModule ) return true;
+#endif
+  return currentmod != NULL;
 }
 
 bool SgModFinished ()

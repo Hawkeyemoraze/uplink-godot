@@ -72,6 +72,7 @@
 
 #include "reimagined/localization/localization.h"     // ReImagined: D1-core
 #include "reimagined/platform/userpaths.h"   // ReImagined: F0-2 user data folder
+#include "reimagined/audio/musiclibrary.h"   // ReImagined: A9 music library
 
 #include "mmgr.h"
 
@@ -1152,6 +1153,8 @@ void Init_Music ()
     SgPlaylist_AddSong ("sad", "music/symphonic.uni" );
 #endif
 */
+
+    RiMusic_Initialise ();          // ReImagined: A9 custom tracks, volumes, shuffle, saved track choices
 
     if ( debugging ) printf ( "Finished with Init_Music\n" );
 
