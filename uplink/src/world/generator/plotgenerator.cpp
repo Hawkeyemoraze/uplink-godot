@@ -34,6 +34,7 @@
 #include "world/generator/missiongenerator.h"
 #include "world/scheduler/runplotsceneevent.h"
 #include "world/scheduler/notificationevent.h"
+#include "reimagined/localization/localization.h" // ReImagined: D1 plot text
 #include "world/generator/langenerator.h"
 #include "world/generator/namegenerator.h"
 
@@ -613,8 +614,8 @@ bool PlotGenerator::PlayerContactsARC ( Message *msg )
 		Message *msg = new Message ();
 		msg->SetFrom ( "internal@ARC.net" );
 		msg->SetTo ( "PLAYER" );
-		msg->SetSubject ( "Welcome to ARC" );
-		msg->SetBody ( "Thank you for replying to our offer, agent.  We knew that you "
+		msg->SetSubject ( UT ( "plot.welcome_to_arc", "Welcome to ARC" ) );
+		msg->SetBody ( UT ( "plot.thank_you_for_replying_to_our", "Thank you for replying to our offer, agent.  We knew that you "
 					   "would make the right decision.\n\n"
 					   "As it happens, we have some work for you to get started on immediately.\n"
 					   "We are getting ready to test out Revelation and we want you to help.  "
@@ -623,7 +624,7 @@ bool PlotGenerator::PlayerContactsARC ( Message *msg )
 					   "donation of 10000c to help you with any equipment you might need.\n\n"
 					   "The attached file is to be used as part of your mission.  DO NOT ATTEMPT TO RUN "
 					   "THE ATTACHED PROGRAM LOCALLY.\n\n"
-					   "[END]" );
+					   "[END]" ) );
 		msg->AttachData ( revelation );
 		msg->Send ();
 
@@ -724,15 +725,15 @@ bool PlotGenerator::PlayerContactsARUNMOR ( Message *msg )
 			Message *msg = new Message ();
 			msg->SetTo ( "PLAYER" );
 			msg->SetFrom ( "internal@Arunmor.net" );
-			msg->SetSubject ( "Your recent submission" );
-			msg->SetBody ( "Let us be the first to congratulate you Agent - we have been "
+			msg->SetSubject ( UT ( "plot.your_recent_submission", "Your recent submission" ) );
+			msg->SetBody ( UT ( "plot.let_us_be_the_first_to", "Let us be the first to congratulate you Agent - we have been "
 						   "totally unable to find any copies of Revelation "
 						   "and we had been hoping that you would decide to work for us.\n\n"
 						   "Thanks to your submission, we will now be able to catch up with the "
                            "research of our counter virus to Revelation.  We have already deposited "
 						   "the full reward into your account.\n\n"
 						   "We will have some more work for you soon regarding this project.  "
-                           "We will let you know." );
+                           "We will let you know." ) );
 			msg->Send ();
 
 			specialmissionscompleted |= (1 << SPECIALMISSION_BACKFIRE);
@@ -777,15 +778,15 @@ bool PlotGenerator::PlayerContactsARUNMOR ( Message *msg )
 				Message *msg = new Message ();
 				msg->SetTo ( "PLAYER" );
 				msg->SetFrom ( "Arunmor" );
-				msg->SetSubject ( "Your recent submission" );
-				msg->SetBody ( "Let us be the first to congratulate you Agent - we have been "
+				msg->SetSubject ( UT ( "plot.your_recent_submission", "Your recent submission" ) );
+				msg->SetBody ( UT ( "plot.let_us_be_the_first_to_2", "Let us be the first to congratulate you Agent - we have been "
 							   "totally unable to recover Revelation from our damaged machines "
 							   "and we had been hoping that somebody out there would have a copy of it.\n\n"
 							   "Of course, we won't ask where you got it, nor will we let it become known who sent it too us.\n\n"
 							   "Thanks to your submission, we will now be able to pull several weeks ahead of Revelation.  We have already deposited "
 							   "the full reward of 25000c into your account.\n\n"
 							   "We may have some more work for you in future.\n\n"
-							   "Once again thank you for your contribution to project Faith." );
+							   "Once again thank you for your contribution to project Faith." ) );
 				msg->Send ();
 
 			}
@@ -796,12 +797,12 @@ bool PlotGenerator::PlayerContactsARUNMOR ( Message *msg )
 				Message *msg = new Message ();
 				msg->SetTo ( "PLAYER" );
 				msg->SetFrom ( "Arunmor" );
-				msg->SetSubject ( "Your recent submission" );
-				msg->SetBody ( "Thank you for your recent submission of the Revelation virus, and congratulations on finding "
+				msg->SetSubject ( UT ( "plot.your_recent_submission", "Your recent submission" ) );
+				msg->SetBody ( UT ( "plot.thank_you_for_your_recent_submission", "Thank you for your recent submission of the Revelation virus, and congratulations on finding "
 							   "such a rare item.  Unfortunately, we already have a copy of this version of the virus, so what "
 							   "you have sent is will not prove useful.\n\n"
 							   "As such, we are unable to pay you any reward.  If you find any newer versions, please send them "
-							   "to us." );
+							   "to us." ) );
 				msg->Send ();
 
 			}
@@ -1251,19 +1252,19 @@ void PlotGenerator::Run_Act1Scene3 ()
 		return;
 
 	std::ostrstream details;
-	details << "One of the top ranking Uplink Agents has broken the silence over the recent "
+	details << UT ( "plot.one_of_the_top_ranking_uplink", "One of the top ranking Uplink Agents has broken the silence over the recent "
 			   "activity of ARC (Andromeda Research Corporation) and raised doubts over the "
 			   "morality of the work being done.\n\n"
 			   "The announcement comes less than a month after ARC began recruiting all the top "
 			   "agents for work on some unspecified project.\n\n"
-			   "The man in question, known as Agent " << agent->handle << ", is on one of the top "
+			   "The man in question, known as Agent " ) << agent->handle << UT ( "plot.is_on_one_of_the_top", ", is on one of the top "
 			   "ranked Agents in the world and is well respected throughout the hacker community.\n\n"
 			   "He states that 'We don't know anything about this company ARC - some of the work "
 			   "that i've seen done for them is highly suspicious and could be used in a very "
 			   "destructive manner if properly exploited.  ARC are relying on the unofficial code of "
 			   "honour of Uplink Agents - that they won't discuss what they were working on.  Someone "
 			   "needs to come forward and explain what this company is up to.'\n\n"
-			   "Once again, ARC refused to comment, but did say that a press release was imminent."
+			   "Once again, ARC refused to comment, but did say that a press release was imminent." )
 			   << '\x0';
 
 	News *news = new News ();
@@ -1316,11 +1317,11 @@ void PlotGenerator::Run_Act1Scene4 ()
 	//
 
 	std::ostrstream details;
-	details << "In a suprising development in the mystery of Andromeda Research Corporation (ARC), "
+	details << UT ( "plot.in_a_suprising_development_in_the", "In a suprising development in the mystery of Andromeda Research Corporation (ARC), "
 			   "the number one rated Uplink Agent has come forward and tried to re-assure the community.\n\n"
-			   "This comes two days after Agent " << scene3guy->handle << " publicly expressed concern "
+			   "This comes two days after Agent " ) << scene3guy->handle << UT ( "plot.publicly_expressed_concern_that_arc_were", " publicly expressed concern "
 			   "that ARC were hiring agents to work on some kind of weapon.\n\n"
-			   "The Agent, known amoungst the hacker community as " << agent->handle << ", says in his statement "
+			   "The Agent, known amoungst the hacker community as " ) << agent->handle << UT ( "plot.says_in_his_statement_that_i", ", says in his statement "
 			   "that 'I have been working for ARC on a confidential project for the past two weeks.  The project "
 			   "is immensly ambitious in nature but is nothing to worry about.  ARC have been keeping the public "
 			   "in the dark to protect their trade secrets.  Uplink Agents should not be afraid of accepting jobs "
@@ -1328,8 +1329,8 @@ void PlotGenerator::Run_Act1Scene4 ()
 			   "'Some people have said they think ARC are building some kind of military weapon - I can say that I "
 			   "have had full access to the ARC Central Mainframe for the past week and there is nothing of the sort "
 			   "on the system.  What they are doing is being kept under wraps but it is definately not a weapon.'\n\n"
-			   "Agent " << agent->handle << " is a well respected hacker with years of experience and his comments "
-			   "will certainly re-assure the community."
+			   "Agent " ) << agent->handle << UT ( "plot.is_a_well_respected_hacker_with", " is a well respected hacker with years of experience and his comments "
+			   "will certainly re-assure the community." )
 			   << '\x0';
 
 
@@ -1438,7 +1439,7 @@ void PlotGenerator::Run_Act1Scene5 ()
 	//
 
 	std::ostrstream details;
-	details << "Agent " << agent->handle << " has been found dead in his house after an apparent suicide.\n"
+	details << UT ( "plot.agent", "Agent " ) << agent->handle << UT ( "plot.has_been_found_dead_in_his", " has been found dead in his house after an apparent suicide.\n"
 			   "Preliminary forensic analysis suggests he overdosed on sleeping pills.\n\n"
 			   "He was at the top of the Agent leaderboard and made the news recently after commenting on the "
 			   "actions of Andromeda Research Corporation (ARC).  He had been working for them on their latest "
@@ -1446,7 +1447,7 @@ void PlotGenerator::Run_Act1Scene5 ()
 			   "the mystery surrounding the project.\n\n"
 			   "ARC released a statement earlier today, stating 'He was the best programmer we had ever seen and "
 			   "was a lead player in the project.  For something like this happen is a tradgedy of the greatest order.  "
-			   "Our thoughts go out to this mans family and friends.'"
+			   "Our thoughts go out to this mans family and friends.'" )
 			   << '\x0';
 
 	News *news = new News ();
@@ -1496,7 +1497,7 @@ void PlotGenerator::Run_Act1Scene7 ()
 			return;
 
 		std::ostrstream body;
-		body << "[Autosend - 7 day delay expired]\n"
+		body << UT ( "plot.autosend_7_day_delay_expired_sent", "[Autosend - 7 day delay expired]\n"
 				"[Sent to ALL-AGENTS]\n\n"
 				"Agents,\n"
 				"If you are reading this email then it means I am dead.  I have been working for "
@@ -1508,7 +1509,7 @@ void PlotGenerator::Run_Act1Scene7 ()
 				"Unfortunately they saw what I was doing and I had to leave quick, and I haven't had time "
 				"to analyse the project files yet.  If you read this then they have already caught me.\n\n"
 				"ARC cannot be trusted.  We must come together as a group and find out what they are up to "
-				"before something terrible happens.  I don't know if it's already too late."
+				"before something terrible happens.  I don't know if it's already too late." )
 				<< '\x0';
 
 		char from [32];
@@ -1522,7 +1523,7 @@ void PlotGenerator::Run_Act1Scene7 ()
 		Message *msg = new Message ();
 		msg->SetTo ( "PLAYER" );
 		msg->SetFrom ( from );
-		msg->SetSubject ( "Warning about ARC" );
+		msg->SetSubject ( UT ( "plot.warning_about_arc", "Warning about ARC" ) );
 		msg->SetBody ( body.str () );
 		msg->GiveLink ( comp->ip );
 		msg->GiveCode ( comp->ip, code );
@@ -1568,7 +1569,7 @@ void PlotGenerator::Run_Act1Scene8 ()
 	if ( !playercancelsmail ) {
 
 		std::ostrstream details;
-		details << "Uplink Corporation has issued a formal warning to all of its agents, warning them "
+		details << UT ( "plot.uplink_corporation_has_issued_a_formal", "Uplink Corporation has issued a formal warning to all of its agents, warning them "
 				   "against accepting work for Andromeda Research Corporation (ARC).\n\n"
 				   "In a statement released today, they say 'Uplink Corporation is currently investigating "
 				   "the claim that ARC have been developing some kind of high-tech weapon, using the "
@@ -1577,13 +1578,13 @@ void PlotGenerator::Run_Act1Scene8 ()
 				   "have been a related murder.\n\n"
 				   "'Until we can determine if these charges have any truth in them, we must insist that all "
 				   "Uplink Agents refuse any work being offered to them from ARC or anyone working for that company.  "
-				   "Anyone caught working for this company will lose their Uplink status immediately.\n\n";
+				   "Anyone caught working for this company will lose their Uplink status immediately.\n\n" );
 #ifdef DEMOGAME
-        details << "'In addition, all news and data related to ARC will be classified and restricted to those agents "
+        details << UT ( "plot.in_addition_all_news_and_data", "'In addition, all news and data related to ARC will be classified and restricted to those agents "
 				   "with fully registered accounts.  Those agents using the Demo Uplink client will not be able to "
 				   "view any more of this information, in the interests of our own internal security.\n\n"
 				   "'Any agents using the Demo Uplink client who wish to purchase the full client can do so by "
-				   "visiting www.introversion.co.uk'";
+				   "visiting www.introversion.co.uk'" );
 #endif
         details << '\x0';
 
@@ -1671,20 +1672,20 @@ void PlotGenerator::Run_Act2Scene1 ()
     if ( game->GetWorld ()->GetPlayer ()->gateway.databank.GetData ( "RevelationCoreV0.7" ) ) {
 
 		std::ostrstream body;
-		body << "Agent " << game->GetWorld ()->GetPlayer ()->handle << ",\n"
-			 << "We couldn't help but notice that you have been poking into our "
+		body << UT ( "plot.agent", "Agent " ) << game->GetWorld ()->GetPlayer ()->handle << ",\n"
+			 << UT ( "plot.we_couldn_t_help_but_notice", "We couldn't help but notice that you have been poking into our "
                 "business recently, and if our backup logs are correct, you are now "
                 "in possesion of something that is very important to us.\n\n"
                 "Of course, you could make use of this data.  You could probably get "
                 "quite a lot of money for it.  Or you could come and work for us.\n"
                 "You obviously have the talent.  We were amazed when we realised what you had done.\n\n"
                 "We believe you will find that we can offer huge rewards for successfull applicants.\n\n"
-				"Reply to this email (or send one to internal@ARC.net) if you are interested in discussing this further."
+				"Reply to this email (or send one to internal@ARC.net) if you are interested in discussing this further." )
 			 << '\x0';
 
 		Message *msg = new Message ();
 		msg->SetFrom ( "internal@ARC.net" );
-		msg->SetSubject ( "An offer you can't refuse" );
+		msg->SetSubject ( UT ( "plot.an_offer_you_can_t_refuse", "An offer you can't refuse" ) );
 		msg->SetTo ( "PLAYER" );
 		msg->SetBody ( body.str () );
 		msg->Send ();
@@ -1700,11 +1701,11 @@ void PlotGenerator::Run_Act2Scene1 ()
 			return;
 
 		std::ostrstream body;
-		body << "Agent " << game->GetWorld ()->GetPlayer ()->handle << ",\n"
-			 << "We have been tidying up some of our loose ends recently and we "
+		body << UT ( "plot.agent", "Agent " ) << game->GetWorld ()->GetPlayer ()->handle << ",\n"
+			 << UT ( "plot.we_have_been_tidying_up_some", "We have been tidying up some of our loose ends recently and we "
 			    "couldn't help but notice that you seem to have done us a very "
-				"large favour.  It appears that Agent " << act1scene4->handle <<
-				" was quite resourceful and would have sent a warning mail to all "
+				"large favour.  It appears that Agent " ) << act1scene4->handle <<
+				UT ( "plot.was_quite_resourceful_and_would_have", " was quite resourceful and would have sent a warning mail to all "
 				"agents about us, almost from beyond the grave.\n\n"
 				"We didn't find out about this until it would have been too late, "
 				"but we were very suprised to see that you stopped this from happening "
@@ -1715,12 +1716,12 @@ void PlotGenerator::Run_Act2Scene1 ()
 				"Why are we offering this to you?  You managed to trace back to his "
 				"computer system several days before any of our guys could get there.  "
 				"You obviously have talent.  And your motives appear to be good as well.\n\n"
-				"Reply to this email (or send one to internal@ARC.net) if you are interested in discussing this further."
+				"Reply to this email (or send one to internal@ARC.net) if you are interested in discussing this further." )
 			 << '\x0';
 
 		Message *msg = new Message ();
 		msg->SetFrom ( "internal@ARC.net" );
-		msg->SetSubject ( "An offer you can't refuse" );
+		msg->SetSubject ( UT ( "plot.an_offer_you_can_t_refuse", "An offer you can't refuse" ) );
 		msg->SetTo ( "PLAYER" );
 		msg->SetBody ( body.str () );
 		msg->Send ();
@@ -1732,8 +1733,8 @@ void PlotGenerator::Run_Act2Scene1 ()
     else if ( playervisitsplotsites ) {
 
 		std::ostrstream body;
-		body << "Agent " << game->GetWorld ()->GetPlayer ()->handle << ",\n"
-			 << "We couldn't help but notice that you have recently been poking around in "
+		body << UT ( "plot.agent", "Agent " ) << game->GetWorld ()->GetPlayer ()->handle << ",\n"
+			 << UT ( "plot.we_couldn_t_help_but_notice_2", "We couldn't help but notice that you have recently been poking around in "
                 "some of our computer systems, presumably attempting to determine what is "
                 "happening with our company at the moment. We feel we should warn you at this "
                 "time that any attempt to gain unauthorised access to our systems will result in "
@@ -1744,12 +1745,12 @@ void PlotGenerator::Run_Act2Scene1 ()
                 "If you would be interested in doing some work for us, we'd love to hear from you. Reply "
                 "to this email or send one to internal@ARC.net, and we will see what we can do.  We think "
                 "you will find that ARC offer the best rates for freelance agents in the business.\n\n"
-                "We look forward to hearing from you."
+                "We look forward to hearing from you." )
 			 << '\x0';
 
 		Message *msg = new Message ();
 		msg->SetFrom ( "internal@ARC.net" );
-		msg->SetSubject ( "An offer you can't refuse" );
+		msg->SetSubject ( UT ( "plot.an_offer_you_can_t_refuse", "An offer you can't refuse" ) );
 		msg->SetTo ( "PLAYER" );
 		msg->SetBody ( body.str () );
 		msg->Send ();
@@ -1820,8 +1821,8 @@ void PlotGenerator::Run_Act2Scene3 ()
 	if ( RiStoryBlocksVanillaOffers () ) return;			// ReImagined (B3): Sinkhole branch, no counter offer
 
     std::ostrstream body;
-    body << "Agent " << game->GetWorld ()->GetPlayer ()->handle << "\n\n"
-         << "Firstly let us congratulate you on scoring such a lucrative deal with "
+    body << UT ( "plot.agent", "Agent " ) << game->GetWorld ()->GetPlayer ()->handle << "\n\n"
+         << UT ( "plot.firstly_let_us_congratulate_you_on", "Firstly let us congratulate you on scoring such a lucrative deal with "
             "the Andromeda Research Corporation.  Secondly, let us warn you that you "
             "are making a big mistake.\n\n"
             "You must have read the headlines, and by now you have probably guessed what "
@@ -1830,18 +1831,18 @@ void PlotGenerator::Run_Act2Scene3 ()
             "before you go ahead.\n\n"
             "Whatever ARC have offered you, we can do better.  We have a vested interest "
             "in stopping ARC, so we would like to offer you a counter-proposal.  Send us "
-            "a copy of whatever ARC sent you, and we'll reward you with " << PAYMENT_SPECIALMISSION_BACKFIRE << "c.  You can "
+            "a copy of whatever ARC sent you, and we'll reward you with " ) << PAYMENT_SPECIALMISSION_BACKFIRE << UT ( "plot.c_you_can_work_for_us", "c.  You can "
             "work for us full time.\n\n"
             "Simply reply to this email with the ARC data attached.\n\n"
             "Before you answer, think about the moral implications of what you are about "
             "to do.  Can you really trust ARC, who recently made the news by murdering "
-            "two of their best Uplink Agents?"
+            "two of their best Uplink Agents?" )
          << '\x0';
 
     Message *msg = new Message ();
     msg->SetTo ( "PLAYER" );
     msg->SetFrom ( "internal@Arunmor.net" );
-    msg->SetSubject ( "Counter offer from a friend" );
+    msg->SetSubject ( UT ( "plot.counter_offer_from_a_friend", "Counter offer from a friend" ) );
     msg->SetBody ( body.str () );
     msg->Send ();
 
@@ -1865,14 +1866,14 @@ void PlotGenerator::Run_Act3Scene1 ()
         Message *msg = new Message ();
         msg->SetTo ( "PLAYER" );
         msg->SetFrom ( "internal@ARC.net" );
-        msg->SetSubject ( "Warning" );
-        msg->SetBody ( "So it seems that you were working for the enemy behind our backs all this time.  You cannot imagine "
+        msg->SetSubject ( UT ( "plot.warning", "Warning" ) );
+        msg->SetBody ( UT ( "plot.so_it_seems_that_you_were", "So it seems that you were working for the enemy behind our backs all this time.  You cannot imagine "
                        "how suprised we were when we heard that Arunmor had received a complete copy of Revelation, and that "
                        "it was an Uplink Agent who was the source.  Unfortunately for you, you are the only Uplink Agent "
                        "who could have sent them this copy.  This makes you our new enemy.\n\n"
                        "Take this message however you want - but Andromeda Research Corporation will not let this betrayal go "
                        "unpunished.  We'll be watching you, and when we finally come after you, you're going to wish you had "
-                       "never heard of Arunmor Corporation or Uplink." );
+                       "never heard of Arunmor Corporation or Uplink." ) );
         msg->Send ();
 
         News *news = new News ();
@@ -1989,26 +1990,26 @@ void PlotGenerator::Run_Act3Scene3 ()
 {
 
     std::ostrstream details;
-    details <<  "Arunmor Corporation have been working hard on researching the recently discovered "
+    details <<  UT ( "plot.arunmor_corporation_have_been_working_hard", "Arunmor Corporation have been working hard on researching the recently discovered "
                 "Revelation project, and have released details of their findings.\n\n"
                 "'Revelation is the most destructive computer virus we have ever seen' said the CEO of "
                 "Arunmor Corporation earlier today.  'At first we thought it was targetted specifically at us. "
                 "It has now become clear that the aim of Revelation is to totally destroy the Internet, from the inside.\n\n"
                 "'Once released, it will spead like wildfire to all the main systems, then eventually to the entire Internet, "
                 "destroying everything in its path.  Its payload is extremely well designed and will take down any system "
-                "it comes up against.'\n\n";
+                "it comes up against.'\n\n" );
 
     if ( playerloyalty == 1 )
-        details << "'We have hired a small number of capable Uplink Agents to help work against this.'\n\n";
+        details << UT ( "plot.we_have_hired_a_small_number", "'We have hired a small number of capable Uplink Agents to help work against this.'\n\n" );
 
     else
-        details << "We will be posting missions on the Uplink BBS mission board.  Any agents that can help us will be "
+        details << UT ( "plot.we_will_be_posting_missions_on", "We will be posting missions on the Uplink BBS mission board.  Any agents that can help us will be "
                    "well rewarded, and will be fighting for a good cause.\n\n"
                    "'The offer of 25000c for any data on related to Revelation is still open, and will remain open "
-                   "for the next 48 hours.'\n\n";
+                   "for the next 48 hours.'\n\n" );
 
-    details << "'Our Faith project is now aiming to provide a counter-virus that will stop Revelation in its tracks.'\n";
-    details << "Federal Agents today began an investigation into the activities of Andromeda Research Corporation.";
+    details << UT ( "plot.our_faith_project_is_now_aiming", "'Our Faith project is now aiming to provide a counter-virus that will stop Revelation in its tracks.'\n" );
+    details << UT ( "plot.federal_agents_today_began_an_investigation", "Federal Agents today began an investigation into the activities of Andromeda Research Corporation." );
     details << '\x0';
 
 
@@ -2039,17 +2040,17 @@ void PlotGenerator::Run_Act3Scene4 ()
 {
 
     std::ostrstream details;
-    details << "Federal Agents today made their first public announcement on their investigation into Andromeda Research Corporation (ARC).\n\n"
+    details << UT ( "plot.federal_agents_today_made_their_first", "Federal Agents today made their first public announcement on their investigation into Andromeda Research Corporation (ARC).\n\n"
                "'Our investigation so far has uncovered a number of disturbing facts, however no concrete evidence has yet been discovered' "
                "said a Federal Spokesman. 'It would appear that ARC are developing a software tool in an attempt to damage the operation of the "
                "Internet. So far no evidence has been found and no witnesses have come forward to back this up.'\n\n"
-               "'It is our belief that ARC were responsible for the murder of " << act1scene4agent << " and possibly one other, but until "
+               "'It is our belief that ARC were responsible for the murder of " ) << act1scene4agent << UT ( "plot.and_possibly_one_other_but_until", " and possibly one other, but until "
                "we aquire evidence we will be unable to act in any legal way.'\n\n"
                "Most importantly, we have determined that Andromeda Research Corporation is privately owned and controlled by the secretive group 'Andromeda', "
                "and that the CEO and the Managing Director of ARC are both core members of this group.  Our profile of Andromeda lists them as "
                "well funded Anti-Capitalist Techno-Anarchists, which would seem to fit the charges against them.  So far, we have not had any success in finding this group.'\n\n"
                "'Their only real-world presence that we are aware of is their Public Access Terminal, but the registered contact details of that site are all fake.'\n\n"
-               "'We intend to continue our investigation and appeal for anyone with any information to come forward.'"
+               "'We intend to continue our investigation and appeal for anyone with any information to come forward.'" )
             << '\x0';
 
 
@@ -2614,10 +2615,10 @@ void PlotGenerator::Run_Act5Scene2 ()
         Message *msg = new Message ();
         msg->SetTo ( "PLAYER" );
         msg->SetFrom ( "internal@ARC.net" );
-        msg->SetSubject ( "Revelation Tracker" );
-        msg->SetBody ( "This message includes our Revelation Tracker Software. This will tell you "
+        msg->SetSubject ( UT ( "plot.revelation_tracker", "Revelation Tracker" ) );
+        msg->SetBody ( UT ( "plot.this_message_includes_our_revelation_tracker", "This message includes our Revelation Tracker Software. This will tell you "
                        "how many systems have been infected with the Virus.\n"
-                       "You will need this for your next mission." );
+                       "You will need this for your next mission." ) );
         msg->AttachData ( data );
         msg->Send ();
 
@@ -2631,10 +2632,10 @@ void PlotGenerator::Run_Act5Scene2 ()
         Message *msg2 = new Message ();
         msg2->SetTo ( "PLAYER" );
         msg2->SetFrom ( "internal@ARC.net" );
-        msg2->SetSubject ( "Revelation" );
-        msg2->SetBody ( "This message includes a copy of the Revelation virus.\n"
+        msg2->SetSubject ( UT ( "plot.revelation", "Revelation" ) );
+        msg2->SetBody ( UT ( "plot.this_message_includes_a_copy_of", "This message includes a copy of the Revelation virus.\n"
                         "You will need this file for your next mission.\n\n"
-                        "DO NOT ATTEMPT TO RUN IT LOCALLY" );
+                        "DO NOT ATTEMPT TO RUN IT LOCALLY" ) );
         msg2->AttachData ( data2 );
         msg2->Send ();
 
@@ -2918,8 +2919,8 @@ void PlotGenerator::Run_Act5Scene6 ()
          Message *msg = new Message ();
          msg->SetTo ( "PLAYER" );
          msg->SetFrom ( "internal@Arunmor.net" );
-         msg->SetSubject ( "Arunmor has been busted" );
-         msg->SetBody ( "We know you're busy, so we'll make this brief.\n\n"
+         msg->SetSubject ( UT ( "plot.arunmor_has_been_busted", "Arunmor has been busted" ) );
+         msg->SetBody ( UT ( "plot.we_know_you_re_busy_so", "We know you're busy, so we'll make this brief.\n\n"
                         "We've just been informed that Federal Agents have broken into "
                         "ARCs headquarters and have arrested the staff and seized the "
                         "equipment there.\n\n"
@@ -2928,7 +2929,7 @@ void PlotGenerator::Run_Act5Scene6 ()
                         "beaten them. This is our best chance to put an end to the "
                         "Revelation threat once and for all.\n\n"
                         "Do your best and hurry.\n\n"
-                        "END" );
+                        "END" ) );
          msg->Send ();
 
     }
@@ -3090,7 +3091,7 @@ Mission *PlotGenerator::GenerateMission_Tracer ()
 		return NULL;
 
     std::ostrstream fulldetails;
-    fulldetails << "One of our sources within Andromeda Research Corporation has discovered that ARC "
+    fulldetails << UT ( "plot.one_of_our_sources_within_andromeda", "One of our sources within Andromeda Research Corporation has discovered that ARC "
                    "are planning on launching Revelation from three primary systems. When the time is right, "
                    "their Agents will enter these systems and begin running Revelation.\n\n"
                    "We already have two of the systems covered, but the third is wide open.  We need you to "
@@ -3106,16 +3107,16 @@ Mission *PlotGenerator::GenerateMission_Tracer ()
                    "will ensure nobody else can see it.\n\n"
                    "Cover your tracks and get out.  Reply to this email when you are done.\n\n"
 				   "Codename: Tracer\n\n"
-                   "Payment will be " << PAYMENT_SPECIALMISSION_TRACER << "\n\n"
-                << "Our FileServer: " << ourcomp->ip << "\n"
-                << "Target system: " << comp->name << "\n"
-                << "Target IP: " << comp->ip
+                   "Payment will be " ) << PAYMENT_SPECIALMISSION_TRACER << "\n\n"
+                << UT ( "plot.our_fileserver", "Our FileServer: " ) << ourcomp->ip << "\n"
+                << UT ( "plot.target_system", "Target system: " ) << comp->name << "\n"
+                << UT ( "plot.target_ip", "Target IP: " ) << comp->ip
                 << '\x0';
 
     std::ostrstream details;
-	details << "Payment for this job is " << PAYMENT_SPECIALMISSION_TRACER << " credits.\n"
-			<< "This job has been assigned an Uplink difficulty of " << 10 << ".\n"
-			<< "This mission cannot be auto-accepted."
+	details << UT ( "plot.payment_for_this_job_is", "Payment for this job is " ) << PAYMENT_SPECIALMISSION_TRACER << UT ( "plot.credits", " credits.\n" )
+			<< UT ( "plot.this_job_has_been_assigned_an", "This job has been assigned an Uplink difficulty of " ) << 10 << ".\n"
+			<< UT ( "plot.this_mission_cannot_be_auto_accepted", "This mission cannot be auto-accepted." )
 			<< '\x0';
 
 
@@ -3130,9 +3131,9 @@ Mission *PlotGenerator::GenerateMission_Tracer ()
 	m->SetDescription ( SpecialMissionDescription (SPECIALMISSION_TRACER) );
     m->SetDetails ( details.str () );
 	m->SetFullDetails ( fulldetails.str () );
-    m->SetWhySoMuchMoney ( "The mission is extremely important." );
-    m->SetHowSecure ( "The target will be very secure." );
-    m->SetWhoIsTheTarget ( "Andromeda Research Corporation." );
+    m->SetWhySoMuchMoney ( UT ( "plot.the_mission_is_extremely_important", "The mission is extremely important." ) );
+    m->SetHowSecure ( UT ( "plot.the_target_will_be_very_secure", "The target will be very secure." ) );
+    m->SetWhoIsTheTarget ( UT ( "plot.andromeda_research_corporation", "Andromeda Research Corporation." ) );
     m->GiveLink ( comp->ip );
     m->GiveLink ( ourcomp->ip );
     m->GiveCode ( ourcomp->ip, code );
@@ -3196,7 +3197,7 @@ Mission *PlotGenerator::GenerateMission_TakeMeToYourLeader ()
     //
 
     std::ostrstream fulldetails;
-    fulldetails << "We have recently been co-operating with Federal Agents in an attempt to bring the CEO "
+    fulldetails << UT ( "plot.we_have_recently_been_co_operating", "We have recently been co-operating with Federal Agents in an attempt to bring the CEO "
                    "of Andromeda Research Corporation into custody for questioning.  Unfortunately, for various "
                    "legal and political reasons, the Feds are refusing to arrest the man due to a lack of evidence "
                    "against him.  We are going to provide that evidence.\n\n"
@@ -3210,19 +3211,19 @@ Mission *PlotGenerator::GenerateMission_TakeMeToYourLeader ()
                    "It is important to note that nobody else knows of this attack - even the system administrators at our "
                    "Internal Services System.  They will still try to trace you, and if you are caught we will not be "
                    "coming to rescue you.\n\n"
-				   "Codename: TakeMeToYourLeader\n\n"
-                << "Our FileServer: " << ourcomp->ip << "\n"
-                << "Username: " << username << "\n"
-                << "Password: " << password << "\n"
-                << "Filename: Revelation\n"
-                << "Target system: " << target->name << "\n"
-                << "Target IP: " << target->ip
+				   "Codename: TakeMeToYourLeader\n\n" )
+                << UT ( "plot.our_fileserver", "Our FileServer: " ) << ourcomp->ip << "\n"
+                << UT ( "plot.username", "Username: " ) << username << "\n"
+                << UT ( "plot.password", "Password: " ) << password << "\n"
+                << UT ( "plot.filename_revelation", "Filename: Revelation\n" )
+                << UT ( "plot.target_system", "Target system: " ) << target->name << "\n"
+                << UT ( "plot.target_ip", "Target IP: " ) << target->ip
                 << '\x0';
 
     std::ostrstream details;
-	details << "Payment for this job is " << PAYMENT_SPECIALMISSION_TAKEMETOYOURLEADER << " credits.\n"
-			<< "This job has been assigned an Uplink difficulty of " << 10 << ".\n"
-			<< "This mission cannot be auto-accepted."
+	details << UT ( "plot.payment_for_this_job_is", "Payment for this job is " ) << PAYMENT_SPECIALMISSION_TAKEMETOYOURLEADER << UT ( "plot.credits", " credits.\n" )
+			<< UT ( "plot.this_job_has_been_assigned_an", "This job has been assigned an Uplink difficulty of " ) << 10 << ".\n"
+			<< UT ( "plot.this_mission_cannot_be_auto_accepted", "This mission cannot be auto-accepted." )
 			<< '\x0';
 
 	Mission *m = new Mission ();
@@ -3236,9 +3237,9 @@ Mission *PlotGenerator::GenerateMission_TakeMeToYourLeader ()
 	m->SetDescription ( SpecialMissionDescription (SPECIALMISSION_TAKEMETOYOURLEADER) );
     m->SetDetails ( details.str () );
 	m->SetFullDetails ( fulldetails.str () );
-    m->SetWhySoMuchMoney ( "It involves very important people." );
-    m->SetHowSecure ( "It won't be a problem." );
-    m->SetWhoIsTheTarget ( "The CEO of Andromeda Research Corporation." );
+    m->SetWhySoMuchMoney ( UT ( "plot.it_involves_very_important_people", "It involves very important people." ) );
+    m->SetHowSecure ( UT ( "plot.it_won_t_be_a_problem", "It won't be a problem." ) );
+    m->SetWhoIsTheTarget ( UT ( "plot.the_ceo_of_andromeda_research_corporation", "The CEO of Andromeda Research Corporation." ) );
     m->GiveLink ( target->ip );
     m->GiveLink ( ourcomp->ip );
     m->GiveCode ( ourcomp->ip, code );
@@ -3324,7 +3325,7 @@ Mission *PlotGenerator::GenerateMission_ARCInfiltration ()
 
 	UplinkStrncpy ( description, SpecialMissionDescription (SPECIALMISSION_ARCINFILTRATION), sizeof ( description ) );
 
-	fulldetails << "As you may be aware, ARC are storing most of their Research on their Local Area Network system. "
+	fulldetails << UT ( "plot.as_you_may_be_aware_arc", "As you may be aware, ARC are storing most of their Research on their Local Area Network system. "
                    "However, what is not commonly known is that the critical data (ie the research files themselves) "
                    "are actually stored on a Stand-Alone file server, which is physically disconnected from the rest "
                    "of the Internet.  When the file server is connected for use, the ARC LAN itself is "
@@ -3338,24 +3339,24 @@ Mission *PlotGenerator::GenerateMission_ARCInfiltration ()
                    "You may also have noticed that the CEO of ARC was recently arrested and questioned by Federal Agents "
                    "in connection with Revelation. We believe ARC are planning to launch Revelation early due to this.  "
                    "This makes the success of this mission Super critical.\n\n"
-                   "You will be paid " << PAYMENT_SPECIALMISSION_ARCINFILTRATION << "c for this mission.\n\n"
-				   "Codename: ARCInfiltration\n\n";
+                   "You will be paid " ) << PAYMENT_SPECIALMISSION_ARCINFILTRATION << UT ( "plot.c_for_this_mission_codename_arcinfiltration", "c for this mission.\n\n"
+				   "Codename: ARCInfiltration\n\n" );
 
-	fulldetails << "Target computer : " << target->name << "\n"
-				<< "IP : " << target->ip << "\n\n"
-				<< "Once complete, dump the files you have to this computer:\n"
+	fulldetails << UT ( "plot.target_computer", "Target computer : " ) << target->name << "\n"
+				<< UT ( "plot.ip", "IP : " ) << target->ip << "\n\n"
+				<< UT ( "plot.once_complete_dump_the_files_you", "Once complete, dump the files you have to this computer:\n" )
 				<< ourcomp->name << "\n"
-				<< "IP : " << ourcomp->ip << "\n\n"
-				<< "USERNAME : " << username << "\n"
-				<< "PASSWORD : " << password << "\n\n"
-                << "Reply to this mail when you have finished.\n\n"
+				<< UT ( "plot.ip", "IP : " ) << ourcomp->ip << "\n\n"
+				<< UT ( "plot.username_2", "USERNAME : " ) << username << "\n"
+				<< UT ( "plot.password_2", "PASSWORD : " ) << password << "\n\n"
+                << UT ( "plot.reply_to_this_mail_when_you", "Reply to this mail when you have finished.\n\n" )
 				<< "END"
 				<< '\x0';
 
     std::ostrstream details;
-	details << "Payment for this job is " << PAYMENT_SPECIALMISSION_ARCINFILTRATION << " credits.\n"
-			<< "This job has been assigned an Uplink difficulty of " << 10 << ".\n"
-			<< "This mission cannot be auto-accepted."
+	details << UT ( "plot.payment_for_this_job_is", "Payment for this job is " ) << PAYMENT_SPECIALMISSION_ARCINFILTRATION << UT ( "plot.credits", " credits.\n" )
+			<< UT ( "plot.this_job_has_been_assigned_an", "This job has been assigned an Uplink difficulty of " ) << 10 << ".\n"
+			<< UT ( "plot.this_mission_cannot_be_auto_accepted", "This mission cannot be auto-accepted." )
 			<< '\x0';
 
 	// Insert the mission
@@ -3371,9 +3372,9 @@ Mission *PlotGenerator::GenerateMission_ARCInfiltration ()
 	mission->SetDescription  ( description );
     mission->SetDetails      ( details.str () );
 	mission->SetFullDetails  ( fulldetails.str () );
-    mission->SetWhySoMuchMoney ( "This mission will be extremely difficult" );
-    mission->SetWhoIsTheTarget ( "Andromeda Research Corporation" );
-    mission->SetHowSecure ( "The system will be extremely secure." );
+    mission->SetWhySoMuchMoney ( UT ( "plot.this_mission_will_be_extremely_difficult", "This mission will be extremely difficult" ) );
+    mission->SetWhoIsTheTarget ( UT ( "plot.andromeda_research_corporation_2", "Andromeda Research Corporation" ) );
+    mission->SetHowSecure ( UT ( "plot.the_system_will_be_extremely_secure", "The system will be extremely secure." ) );
 	mission->GiveLink ( target->ip );
 	mission->GiveLink ( ourcomp->ip );
 	mission->GiveCode ( ourcomp->ip, code );
@@ -3441,7 +3442,7 @@ Mission *PlotGenerator::GenerateMission_CounterAttack ()
 
 
     std::ostrstream details;
-    details << "Our tracer programs have just informed us that Revelation has been released "
+    details << UT ( "plot.our_tracer_programs_have_just_informed", "Our tracer programs have just informed us that Revelation has been released "
                "into the wild by Andromeda Research Corporation.  Only a small number of systems "
                "are currently infected but more will certainly follow.  This is what we have been planning for.\n\n"
                "Revelation will infect a system, wait for a few minutes, then spread to two other systems. The origional "
@@ -3451,10 +3452,10 @@ Mission *PlotGenerator::GenerateMission_CounterAttack ()
                "You will also need to download Faith - our countervirus.  This is run by copying it into the databanks of "
                "the infected systems, dropping into a command prompt, and running it.\n\n"
                "There isn't much time.  You have only minutes until Revelation spreads beyond control. Get moving.\n\n"
-			   "Codename: CounterAttack\n\n"
-            << "Our FileServer: " << ourcomp->ip << "\n"
-            << "Username: " << username << "\n"
-            << "Password: " << password << "\n"
+			   "Codename: CounterAttack\n\n" )
+            << UT ( "plot.our_fileserver", "Our FileServer: " ) << ourcomp->ip << "\n"
+            << UT ( "plot.username", "Username: " ) << username << "\n"
+            << UT ( "plot.password", "Password: " ) << password << "\n"
             << '\x0';
 
     //
@@ -3485,7 +3486,7 @@ Mission *PlotGenerator::GenerateMission_MaidenFlight ()
 		return NULL;
 
 	std::ostrstream fulldetails;
-	fulldetails << "Our corporation has been developing a software product known as Revelation for some time now, "
+	fulldetails << UT ( "plot.our_corporation_has_been_developing_a", "Our corporation has been developing a software product known as Revelation for some time now, "
 				   "and Version 1.0 is finally ready.  In order to test and refine this program, we need to test it "
 				   "in the real world.  Your mission will be to install and run Revelation for us.\n\n"
 				   "The target system is the Arunmor Internal Services System.  You will need to first locate this computer. "
@@ -3497,11 +3498,11 @@ Mission *PlotGenerator::GenerateMission_MaidenFlight ()
 				   "the program you will need to enter a command prompt and run it from there.\n\n"
 				   "DO NOT ATTEMPT TO RUN REVELATION ON YOUR COMPUTER.\n\n"
 				   "Once complete, contact us at internal@ARC.net and we'll arrange your debrief and payment.\n"
-				   "You will be paid a further "
+				   "You will be paid a further " )
                 << PAYMENT_SPECIALMISSION_MAIDENFLIGHT
-                << "c for successful completion of this mission.\n\n"
+                << UT ( "plot.c_for_successful_completion_of_this", "c for successful completion of this mission.\n\n"
 				   "Codename: MaidenFlight\n\n"
-				   "[END]"
+				   "[END]" )
 				<< '\x0';
 
 
@@ -3593,7 +3594,7 @@ Mission *PlotGenerator::GenerateMission_Darwin ()
 
 	UplinkStrncpy ( description, SpecialMissionDescription (SPECIALMISSION_DARWIN), sizeof ( description ) );
 
-	fulldetails << "The results of our recent test have been extremely encouraging.  Revelation is easily "
+	fulldetails << UT ( "plot.the_results_of_our_recent_test", "The results of our recent test have been extremely encouraging.  Revelation is easily "
                    "destructive enough to take out most of the Internet when it is finally released.  Unfortunately, "
                    "it is not particularly virulant.  In other words, it doesn't spread very fast.  We need to fix this.\n\n"
                    "We've looked around and we have found a company called Darwin Research Associates.  They are currently "
@@ -3604,17 +3605,17 @@ Mission *PlotGenerator::GenerateMission_Darwin ()
                    "We have determined that over 80Gqs of their research is stored on this system.\n\n"
                    "Once you have stolen the research, copy it onto the File Server that we have set up for you, detailed below.\n\n"
                    "We are confident we will be able to use their artificial life code to make Revelation spread like wildfire."
-                   "You will be paid " << PAYMENT_SPECIALMISSION_DARWIN << "c for this mission.\n\n"
-				   "Codename: Darwin\n\n";
+                   "You will be paid " ) << PAYMENT_SPECIALMISSION_DARWIN << UT ( "plot.c_for_this_mission_codename_darwin", "c for this mission.\n\n"
+				   "Codename: Darwin\n\n" );
 
-	fulldetails << "Target computer : " << target->name << "\n"
-				<< "IP : " << target->ip << "\n\n"
-				<< "Once complete, dump the files you have to this computer:\n"
+	fulldetails << UT ( "plot.target_computer", "Target computer : " ) << target->name << "\n"
+				<< UT ( "plot.ip", "IP : " ) << target->ip << "\n\n"
+				<< UT ( "plot.once_complete_dump_the_files_you", "Once complete, dump the files you have to this computer:\n" )
 				<< ourcomp->name << "\n"
-				<< "IP : " << ourcomp->ip << "\n\n"
-				<< "USERNAME : " << username << "\n"
-				<< "PASSWORD : " << password << "\n\n"
-                << "Reply to this mail when you have finished.\n\n"
+				<< UT ( "plot.ip", "IP : " ) << ourcomp->ip << "\n\n"
+				<< UT ( "plot.username_2", "USERNAME : " ) << username << "\n"
+				<< UT ( "plot.password_2", "PASSWORD : " ) << password << "\n\n"
+                << UT ( "plot.reply_to_this_mail_when_you", "Reply to this mail when you have finished.\n\n" )
 				<< "END"
 				<< '\x0';
 
@@ -3673,24 +3674,24 @@ Mission *PlotGenerator::GenerateMission_SaveItForTheJury ()
 
     UplinkStrncpy ( description, SpecialMissionDescription (SPECIALMISSION_SAVEITFORTHEJURY), sizeof ( description ) );
 
-    fulldetails << "We have decided that it is time to get personal.  The chief technical director of "
-                   "Arunmor Corporation, Mr " << poorsod->name << ", has recently excelled in his line of work.\n"
+    fulldetails << UT ( "plot.we_have_decided_that_it_is", "We have decided that it is time to get personal.  The chief technical director of "
+                   "Arunmor Corporation, Mr " ) << poorsod->name << UT ( "plot.has_recently_excelled_in_his_line", ", has recently excelled in his line of work.\n"
                    "He has managed to make a number of breakthrough's in their research into Revelation, and no doubt "
                    "his presence at Arunmor has increased the power of their rival virus Faith.  We have decided that "
                    "his life should now come to an effective end.\n\n"
                    "In addition, we'd like to strike a blow to Arunmor's public image as well.  As such, we'd like you "
                    "to frame their chief tech for something particularly nasty - Bank Fraud.\n\n"
                    "Break in to the bank below, and start messing around.  Make sure they notice you.  Then break in "
-                   "to one of your relay systems and modify the logs so that " << poorsod->name << " is incriminated.\n\n"
+                   "to one of your relay systems and modify the logs so that " ) << poorsod->name << UT ( "plot.is_incriminated_to_do_this_you", " is incriminated.\n\n"
                    "To do this, you'll need to make the log point back to his home computer - address below.\n"
-				   "Codename: SaveItForTheJury\n\n";
-    fulldetails << "\n\nTARGET BANK:\n"
-				<< bank->name << "\n"
-				   "IP: " << bank->ip << "\n";
+				   "Codename: SaveItForTheJury\n\n" );
+    fulldetails << UT ( "plot.target_bank", "\n\nTARGET BANK:\n" )
+				<< bank->name << UT ( "plot.ip_2", "\n"
+				   "IP: " ) << bank->ip << "\n";
 	fulldetails << "\n"
-				<< "Target individual :\n"
+				<< UT ( "plot.target_individual", "Target individual :\n" )
 				<< poorsod->name << "\n"
-                << "His personal computer: " << personalComputer->ip << "\n"
+                << UT ( "plot.his_personal_computer", "His personal computer: " ) << personalComputer->ip << "\n"
                 << '\x0';
 
 	//
@@ -3747,7 +3748,7 @@ Mission *PlotGenerator::GenerateMission_ShinyHammer ()
     // Ahhh... a nice simple one for a change
 
     std::ostrstream details;
-    details << "We are getting tired of racing against Arunmor Corporation, and recently "
+    details << UT ( "plot.we_are_getting_tired_of_racing", "We are getting tired of racing against Arunmor Corporation, and recently "
                "their Faith project has been performing well against Revelation.  We need "
                "to put a stop to this.  Since the CEO of our company was arrested, Arunmor have "
                "been catching up with our research every day.\n\n"
@@ -3759,11 +3760,11 @@ Mission *PlotGenerator::GenerateMission_ShinyHammer ()
                "Your task is simple.  Find their Local Area Network, break in to it, and delete "
                "all the files you find.  Then take down the entire system.\n\n"
 			   "Codename: ShinyHammer\n\n"
-               "You will encounter severe resistance.  We are prepared to pay you "
+               "You will encounter severe resistance.  We are prepared to pay you " )
             << PAYMENT_SPECIALMISSION_SHINYHAMMER
-            << " credits for completion of this mission.  If you succeed, we believe we will be able to "
+            << UT ( "plot.credits_for_completion_of_this_mission", " credits for completion of this mission.  If you succeed, we believe we will be able to "
                "take advantage of their momentary confusion and launch Revelation successfully.\n\n"
-               "Be patient...the time is near."
+               "Be patient...the time is near." )
             << '\x0';
 
     Mission *m = new Mission ();
@@ -3786,10 +3787,10 @@ Mission *PlotGenerator::GenerateMission_GrandTour ()
 {
 
     std::ostrstream details;
-    details << "In your email inbox you will see two emails from us - one containing the final version "
+    details << UT ( "plot.in_your_email_inbox_you_will", "In your email inbox you will see two emails from us - one containing the final version "
                "of the Revelation virus, and the other containing a tracker which will list the systems "
                "currently infected.\n\n"
-               "This is your green light agent " << game->GetWorld ()->GetPlayer ()->handle << " - we have "
+               "This is your green light agent " ) << game->GetWorld ()->GetPlayer ()->handle << UT ( "plot.we_have_selected_you_as_our", " - we have "
                "selected you as our most successful freelance agent to carry out our final mission. Your aim is "
                "simple - release Revelation onto as many systems as you possibly can before our entire company "
                "is shut down by Federal Agents.\n\n"
@@ -3803,7 +3804,7 @@ Mission *PlotGenerator::GenerateMission_GrandTour ()
                "Think about it - we can destroy all records of ownership, reset everyone back to square one, crash "
                "the whole damn system.  Think of it!\n\n"
                "This will be our last message to you - if all goes to plan, we will never speak again.\n\n"
-               "The codename for this mission is GrandTour.  Best of luck.  ARC out."
+               "The codename for this mission is GrandTour.  Best of luck.  ARC out." )
             << '\x0';
 
 
@@ -3839,14 +3840,14 @@ bool PlotGenerator::IsMissionComplete_Tracer ()
         Message *msg = new Message ();
         msg->SetFrom ( "internal@Arunmor.net" );
         msg->SetTo ( "PLAYER" );
-        msg->SetSubject ( "Congratulations" );
-        msg->SetBody ( "We just started receiving ping signals from our Tracer Software.\n"
+        msg->SetSubject ( UT ( "plot.congratulations", "Congratulations" ) );
+        msg->SetBody ( UT ( "plot.we_just_started_receiving_ping_signals", "We just started receiving ping signals from our Tracer Software.\n"
                        "This means it is set up correctly and working. Time will tell if they managed "
                        "to spot what you are doing.\n\n"
                        "We have made the full mission payment into your account.\n\n"
                        "When the time comes, well send you some Tracer software that you can run on "
                        "your local system.  This will list all of the computers that have been infected "
-                       "with the Revelation virus." );
+                       "with the Revelation virus." ) );
         msg->Send ();
 
         version_faith += 1.0;
@@ -3876,8 +3877,8 @@ bool PlotGenerator::IsMissionComplete_Tracer ()
         Message *msg = new Message ();
         msg->SetFrom ( "internal@Arunmor.net" );
         msg->SetTo ( "PLAYER" );
-        msg->SetSubject ( "Failure" );
-        msg->SetBody ( "We haven't received any ping signals from our Tracer yet.  You can't have installed it right." );
+        msg->SetSubject ( UT ( "plot.failure", "Failure" ) );
+        msg->SetBody ( UT ( "plot.we_haven_t_received_any_ping", "We haven't received any ping signals from our Tracer yet.  You can't have installed it right." ) );
         msg->Send ();
 
         return false;
@@ -3904,8 +3905,8 @@ bool PlotGenerator::IsMissionComplete_TakeMeToYourLeader ()
 		Message *m = new Message ();
 		m->SetFrom ( "internal@Arunmor.net" ); // Ammended by Ashley Pinner
 		m->SetTo ( "PLAYER" );
-		m->SetSubject ( "Congratulations" );
-		m->SetBody ( "That looks like a total success to us. We'll have to keep quiet for a while, but it looks like "
+		m->SetSubject ( UT ( "plot.congratulations", "Congratulations" ) );
+		m->SetBody ( UT ( "plot.that_looks_like_a_total_success", "That looks like a total success to us. We'll have to keep quiet for a while, but it looks like "
                      "the Feds are getting ready to arrest the CEO of Andromeda Research Corporation tommorow.\n\n"
                      "It also looks like we are going to be able to question him about Revelation.  This is going to "
                      "help our cause.\n\n"
@@ -3915,7 +3916,7 @@ bool PlotGenerator::IsMissionComplete_TakeMeToYourLeader ()
                      "If we are very lucky, this man will help us find the leader of Andromeda.\n\n"
                      "It is also likely that our funding will be increased due to this outbreak.  The Government is "
                      "getting quite desperate at the moment - they think their entire infrastructure may be destroyed, "
-                     "and we are the only people who can offer them a solution." );
+                     "and we are the only people who can offer them a solution." ) );
 		m->Send ();
 
         version_faith += 1.0;
@@ -3996,10 +3997,10 @@ bool PlotGenerator::IsMissionComplete_ARCInfiltration ()
         Message *msg = new Message ();
         msg->SetTo ( "PLAYER" );
         msg->SetFrom ( "internal@Arunmor.net" );
-        msg->SetSubject ( "No files found" );
-        msg->SetBody ( "We don't see any useful files on the File Server we specified.\n"
+        msg->SetSubject ( UT ( "plot.no_files_found", "No files found" ) );
+        msg->SetBody ( UT ( "plot.we_don_t_see_any_useful", "We don't see any useful files on the File Server we specified.\n"
                        "Have you copied the files onto the file server?  Have you remembered "
-                       "to decrypt the files so we can read them?" );
+                       "to decrypt the files so we can read them?" ) );
         msg->Send ();
 
         return false;
@@ -4008,23 +4009,23 @@ bool PlotGenerator::IsMissionComplete_ARCInfiltration ()
     else {
 
         std::ostrstream body;
-        body << "\n\nWe can see "
-             << foundsize << " Gigaquads of useful data which will help us "
-             "perfect Faith.\n"
-             << "Congratulations on your success Agent "
+        body << UT ( "plot.we_can_see", "\n\nWe can see " )
+             << foundsize << UT ( "plot.gigaquads_of_useful_data_which_will", " Gigaquads of useful data which will help us "
+             "perfect Faith.\n" )
+             << UT ( "plot.congratulations_on_your_success_agent", "Congratulations on your success Agent " )
              << game->GetWorld ()->GetPlayer ()->handle
-             << ". We are still not entirely confident that we can stop an outbreak of Revelation, "
+             << UT ( "plot.we_are_still_not_entirely_confident", ". We are still not entirely confident that we can stop an outbreak of Revelation, "
                 "but this data will certainly improve our chances.\n\n"
                 "We have managed to determine that the reproductive systems in the Revelation virus "
                 "are based on data and code stolen from Darwin Research Associates a few weeks ago.  The "
                 "virus mutates, multiplies and evolves, much like a real life form.  We believe the way "
-                "to defeat it is to attack it with another virus that it cannot evolve against."
+                "to defeat it is to attack it with another virus that it cannot evolve against." )
              << '\x0';
 
         Message *msg = new Message ();
         msg->SetTo ( "PLAYER" );
         msg->SetFrom ( "internal@Arunmor.net" );
-        msg->SetSubject ( "Congratulations" );
+        msg->SetSubject ( UT ( "plot.congratulations", "Congratulations" ) );
         msg->SetBody ( body.str () );
         msg->Send ();
 
@@ -4071,13 +4072,13 @@ bool PlotGenerator::IsMissionComplete_MaidenFlight ()
 		Message *m = new Message ();
 		m->SetFrom ( "internal@ARC.net" );
 		m->SetTo ( "PLAYER" );
-		m->SetSubject ( "Congratulations" );
-		m->SetBody ( "Congratulations on your recent success agent - we are very pleased "
+		m->SetSubject ( UT ( "plot.congratulations", "Congratulations" ) );
+		m->SetBody ( UT ( "plot.congratulations_on_your_recent_success_agent", "Congratulations on your recent success agent - we are very pleased "
 					 "with the way things turned out.  We have made the appropriate payment into "
 					 "your account.\n\n"
 					 "No doubt this event will manage a lot of media coverage so it "
 					 "is probably best if you keep a low profile for a short while.  We will contact "
-					 "you again soon with some more work." );
+					 "you again soon with some more work." ) );
 		m->Send ();
 
         // Player now works for ARC
@@ -4163,10 +4164,10 @@ bool PlotGenerator::IsMissionComplete_Darwin ()
         Message *msg = new Message ();
         msg->SetTo ( "PLAYER" );
         msg->SetFrom ( "internal@ARC.net" );
-        msg->SetSubject ( "No files found" );
-        msg->SetBody ( "We don't see any useful files on the File Server we specified.\n"
+        msg->SetSubject ( UT ( "plot.no_files_found", "No files found" ) );
+        msg->SetBody ( UT ( "plot.we_don_t_see_any_useful", "We don't see any useful files on the File Server we specified.\n"
                        "Have you copied the files onto the file server?  Have you remembered "
-                       "to decrypt the files so we can read them?" );
+                       "to decrypt the files so we can read them?" ) );
         msg->Send ();
 
         return false;
@@ -4175,21 +4176,21 @@ bool PlotGenerator::IsMissionComplete_Darwin ()
     else {
 
         std::ostrstream body;
-        body << "Congratulations on your success Agent "
+        body << UT ( "plot.congratulations_on_your_success_agent", "Congratulations on your success Agent " )
              << game->GetWorld ()->GetPlayer ()->handle
-             << "\n\nWe can see "
-             << foundsize << " Gigaquads of useful data which will help us "
+             << UT ( "plot.we_can_see", "\n\nWe can see " )
+             << foundsize << UT ( "plot.gigaquads_of_useful_data_which_will_2", " Gigaquads of useful data which will help us "
              "perfect Revelation.  At the moment the virus does not spread particularly well - "
              "if the security systems of the local machine are still running, the virus has "
              "trouble getting out of the system at all.  We are planning on using the research "
              "that Darwin has conducted to make the virus mutate and evolve, in order to "
-             "combat any defense systems it comes up against."
+             "combat any defense systems it comes up against." )
              << '\x0';
 
         Message *msg = new Message ();
         msg->SetTo ( "PLAYER" );
         msg->SetFrom ( "internal@ARC.net" );
-        msg->SetSubject ( "Congratulations" );
+        msg->SetSubject ( UT ( "plot.congratulations", "Congratulations" ) );
         msg->SetBody ( body.str () );
         msg->Send ();
 
@@ -4333,15 +4334,15 @@ bool PlotGenerator::IsMissionComplete_SaveItForTheJury ()
         Message *msg = new Message ();
         msg->SetTo ( "PLAYER" );
         msg->SetFrom ( "internal@ARC.net" );
-        msg->SetSubject ( "Congratulations" );
-        msg->SetBody ( "Well done Agent - we have checked the systems ourselves and have determined that "
+        msg->SetSubject ( UT ( "plot.congratulations", "Congratulations" ) );
+        msg->SetBody ( UT ( "plot.well_done_agent_we_have_checked", "Well done Agent - we have checked the systems ourselves and have determined that "
                        "enough evidence has been planted to convict the man.  Police will soon be receiving "
                        "an anonymous tip, which should end his work at Arunmor.\n\n"
                        "We are planning on using this instance to cast doubt over the actions of Arunmor Corporation. "
                        "Currently they are receiving a great deal of funding from the Government and are making "
                        "very fast progress on their Faith countervirus.  This has become something of an arms race. "
                        "Hopefully the Government will be less willing to fund such an operation when they hear about "
-                       "this financial scandal." );
+                       "this financial scandal." ) );
         msg->Send ();
 
         version_faith -= 1.0f;
@@ -4370,10 +4371,10 @@ bool PlotGenerator::IsMissionComplete_SaveItForTheJury ()
         Message *msg = new Message ();
         msg->SetTo ( "PLAYER" );
         msg->SetFrom ( "internal@ARC.net" );
-        msg->SetSubject ( "The wrong person has been framed" );
-        msg->SetBody ( "We've looked at the systems involved, and we can see that you have performed the hack.\n"
+        msg->SetSubject ( UT ( "plot.the_wrong_person_has_been_framed", "The wrong person has been framed" ) );
+        msg->SetBody ( UT ( "plot.we_ve_looked_at_the_systems", "We've looked at the systems involved, and we can see that you have performed the hack.\n"
                        "However, it doesn't appear that the logs lead back to his home computer.  You must fix this \n"
-                       "before somebody traces the wrong person." );
+                       "before somebody traces the wrong person." ) );
         msg->Send ();
 
         return false;
@@ -4384,8 +4385,8 @@ bool PlotGenerator::IsMissionComplete_SaveItForTheJury ()
         Message *msg = new Message ();
         msg->SetTo ( "PLAYER" );
         msg->SetFrom ( "internal@ARC.net" );
-        msg->SetSubject ( "Failure to complete mission" );
-        msg->SetBody ( "You don't appear to have done the hack or framed the man in question." );
+        msg->SetSubject ( UT ( "plot.failure_to_complete_mission", "Failure to complete mission" ) );
+        msg->SetBody ( UT ( "plot.you_don_t_appear_to_have", "You don't appear to have done the hack or framed the man in question." ) );
         msg->Send ();
 
         return false;
@@ -4406,19 +4407,19 @@ bool PlotGenerator::IsMissionComplete_ShinyHammer ()
     Message *msg = new Message ();
     msg->SetTo ( "PLAYER" );
     msg->SetFrom ( "internal@ARC.net" );
-    msg->SetSubject ( "CONGRATULATIONS" );
+    msg->SetSubject ( UT ( "plot.congratulations_2", "CONGRATULATIONS" ) );
 
     if ( !computer->isrunning && computer->databank.formatted ) {
 
         // Success!
 
-        msg->SetBody ( "We've just heard the news about Arunmor's research - congratulations!\n\n"
+        msg->SetBody ( UT ( "plot.we_ve_just_heard_the_news", "We've just heard the news about Arunmor's research - congratulations!\n\n"
                        "It looks like you performed the job with your usual style and skill.  Well done.\n\n"
                        "Faith is certain to take a major blow from this.  We are planning on releasing Revelation "
                        "very shortly...there are just a few more things to take care of first.\n\n"
                        "It is likely that Arunmor had some backups of the countervirus somewhere, so we will have to "
                        "move quickly to take advantage of their loss.\n"
-                       "We will contact you soon." );
+                       "We will contact you soon." ) );
 
         version_faith -= 2.0;
 
@@ -4427,12 +4428,12 @@ bool PlotGenerator::IsMissionComplete_ShinyHammer ()
 
         // Shut down the system, didn't delete the files
 
-        msg->SetBody ( "Well done for attempting the Arunmor crash mission.  It appears you shut down the system, "
+        msg->SetBody ( UT ( "plot.well_done_for_attempting_the_arunmor", "Well done for attempting the Arunmor crash mission.  It appears you shut down the system, "
                        "which will cause them problems.  But it appears they have recovered the data from back-ups.\n\n"
                        "You should have deleted all the files before you shut the system down.\n\n"
                        "Still, this will hurt Arunmor.  We are planning on releasing Revelation "
                        "very shortly...there are just a few more things to take care of first.\n\n"
-                       "We will contact you soon." );
+                       "We will contact you soon." ) );
 
         version_faith -= 0.5;
 
@@ -4441,11 +4442,11 @@ bool PlotGenerator::IsMissionComplete_ShinyHammer ()
 
         // Didn't shut down system, but did delete files
 
-        msg->SetBody ( "Congratulations on deleting the data on Arunmor's Local Area Network.  It appears you didn't "
+        msg->SetBody ( UT ( "plot.congratulations_on_deleting_the_data_on", "Congratulations on deleting the data on Arunmor's Local Area Network.  It appears you didn't "
                        "quite manage to shut down the system, but that's ok.  We've dealt them a nasty blow.  "
                        "We are planning on releasing Revelation "
                        "very shortly...there are just a few more things to take care of first.\n\n"
-                       "We will contact you soon." );
+                       "We will contact you soon." ) );
 
         version_faith -= 1.0;
 
@@ -4454,7 +4455,7 @@ bool PlotGenerator::IsMissionComplete_ShinyHammer ()
 
         // Total failure
 
-        msg->SetBody ( "You don't appear to have damaged the Arunmor Local Area Network very much.  Try again." );
+        msg->SetBody ( UT ( "plot.you_don_t_appear_to_have_2", "You don't appear to have damaged the Arunmor Local Area Network very much.  Try again." ) );
         msg->Send ();
 
         return false;
@@ -4506,33 +4507,33 @@ void PlotGenerator::NewsRevelationUsed ( char *ip, int success )
 	std::ostrstream headline;
 	std::ostrstream part1, part2, part3;
 
-	part1 << comp->companyname << " has been attacked by a computer virus.  "
-								  "The virus first infected the " << comp->name << ".";
+	part1 << comp->companyname << UT ( "plot.has_been_attacked_by_a_computer", " has been attacked by a computer virus.  "
+								  "The virus first infected the " ) << comp->name << ".";
 
 	switch ( success ) {
 
-		case 0:		part2 << "System administrators were able to contain the virus before it managed any serious damage.  It appears the virus was totally contained.";			break;
-		case 1:		part2 << "The virus destroyed most of the data and logs on the computer but the company was able to stop the virus from spreading to other systems.";		break;
-		case 2:		part2 << "The " << comp->name << " was totally destroyed and the virus spread to many neighbouring systems, causing a great deal of damage.";				break;
-		case 3:		part2 << "It appears that the entire corporate computer network owned by " << comp->companyname << " was severely damaged by the virus.";					break;
+		case 0:		part2 << UT ( "plot.system_administrators_were_able_to_contain", "System administrators were able to contain the virus before it managed any serious damage.  It appears the virus was totally contained." );			break;
+		case 1:		part2 << UT ( "plot.the_virus_destroyed_most_of_the", "The virus destroyed most of the data and logs on the computer but the company was able to stop the virus from spreading to other systems." );		break;
+		case 2:		part2 << UT ( "plot.the", "The " ) << comp->name << UT ( "plot.was_totally_destroyed_and_the_virus", " was totally destroyed and the virus spread to many neighbouring systems, causing a great deal of damage." );				break;
+		case 3:		part2 << UT ( "plot.it_appears_that_the_entire_corporate", "It appears that the entire corporate computer network owned by " ) << comp->companyname << UT ( "plot.was_severely_damaged_by_the_virus", " was severely damaged by the virus." );					break;
 
 	};
 
 	switch ( numuses_revelation ) {
 
 		case 0:
-		case 1:		part3 << "This is the first time that this virus has been seen in the wild, but experts who analysed it say it has incredible power.  "
-							 "After analysing the virus in detail, it has been determined that the name of the virus is Revelation.";
-					headline << "Unknown virus outbreak at " << comp->companyname;
+		case 1:		part3 << UT ( "plot.this_is_the_first_time_that", "This is the first time that this virus has been seen in the wild, but experts who analysed it say it has incredible power.  "
+							 "After analysing the virus in detail, it has been determined that the name of the virus is Revelation." );
+					headline << UT ( "plot.unknown_virus_outbreak_at", "Unknown virus outbreak at " ) << comp->companyname;
 					break;
 
-		case 2:		part3 << "Upon closer inspection, industry experts have been able to determine that the Revelation computer virus is responsible.  "
-							 "This is the second time that Revelation has been deployed on the internet.";
-					headline << "Revelation seen for second time at " << comp->companyname;
+		case 2:		part3 << UT ( "plot.upon_closer_inspection_industry_experts_have", "Upon closer inspection, industry experts have been able to determine that the Revelation computer virus is responsible.  "
+							 "This is the second time that Revelation has been deployed on the internet." );
+					headline << UT ( "plot.revelation_seen_for_second_time_at", "Revelation seen for second time at " ) << comp->companyname;
 					break;
 
-		default:	part3 << "Once again Revelation is responsible for this destruction.";
-					headline << "Revelation outbreak yet again";
+		default:	part3 << UT ( "plot.once_again_revelation_is_responsible_for", "Once again Revelation is responsible for this destruction." );
+					headline << UT ( "plot.revelation_outbreak_yet_again", "Revelation outbreak yet again" );
 					break;
 
 	};
@@ -4641,14 +4642,14 @@ void PlotGenerator::Disinfected ( char *ip )
          Message *msg = new Message ();
          msg->SetTo ( "PLAYER" );
          msg->SetFrom ( "internal@Arunmor.net" );
-         msg->SetSubject ( "Revelation has been destroyed" );
-         msg->SetBody ( "Congratulations would seem to be in order - not only have you "
+         msg->SetSubject ( UT ( "plot.revelation_has_been_destroyed", "Revelation has been destroyed" ) );
+         msg->SetBody ( UT ( "plot.congratulations_would_seem_to_be_in", "Congratulations would seem to be in order - not only have you "
                         "stopped Revelation in its tracks, you've also wiped out any trace "
                         "of the virus on the Internet.\n\n"
                         "As you are probably aware, Andromeda Research Corporation has been "
                         "raided and won't be doing any more damage at any point in the future. "
                         "The key members of the company are facing some serious charges.\n\n"
-                        "Once again, a sincere thank you from Arunmor Corporation." );
+                        "Once again, a sincere thank you from Arunmor Corporation." ) );
          msg->Send ();
 
          PlayerCompletesSpecialMission ( SPECIALMISSION_COUNTERATTACK );
@@ -4665,11 +4666,11 @@ void PlotGenerator::Disinfected ( char *ip )
               Message *msg = new Message ();
               msg->SetFrom ( "internal@UplinkCorporation.net" );
               msg->SetTo ( "PLAYER" );
-              msg->SetSubject ( "Code won" );
+              msg->SetSubject ( UT ( "plot.code_won", "Code won" ) );
 
               std::ostrstream body;
-              body << "Congratulations,\n"
-                      "You won the following code:\n\n"
+              body << UT ( "plot.congratulations_you_won_the_following_code", "Congratulations,\n"
+                      "You won the following code:\n\n" )
                    << winningDesc << "\n"
                    << winningCode << "\n"
                    << '\x0';
@@ -4765,10 +4766,10 @@ void PlotGenerator::MessageIncompatibleSaveGame ( const char *fileassert, int li
 	Message *msg = new Message ();
 	msg->SetFrom ( "Problems@UplinkCorporation.net" );
 	msg->SetTo ( "PLAYER" );
-	msg->SetSubject ( "Problems" );
+	msg->SetSubject ( UT ( "plot.problems", "Problems" ) );
 
 	std::ostrstream body;
-	body << "Agent,\n"
+	body << UT ( "plot.agent_if_you_are_reading_this", "Agent,\n"
 			"If you are reading this email then it means your gateway got corrupted beyond "
 			"any chances of recovery.\n\n"
 			"You'll be forced to start under a new agent if you want to continue to work for us.\n"
@@ -4777,9 +4778,9 @@ void PlotGenerator::MessageIncompatibleSaveGame ( const char *fileassert, int li
 			"*** Technical info : This is normally appenning when playing with an old agent in a "
 			"new version of Uplink.\n"
 			"The storyline won't work with this agent.\n\n"
-			"Location  :\n"
+			"Location  :\n" )
 			<< fileassert << "\n"
-			<< "Line      : "
+			<< UT ( "plot.line", "Line      : " )
 			<< lineassert
 			<< "\n"
 			<< '\x0';
