@@ -1,0 +1,48 @@
+// ReImagined (D2-b): companies, servers, LANs and per-person records defined in data.
+//
+//   data/world/*.json        world-generation settings (number of random companies, people, ...)
+//   data/companies/*.json    fixed companies, with the vanilla server set or a chosen one
+//   data/servers/*.json      fixed servers: screens, accounts, files, logs, records,
+//                            and records added for every person in the world
+//   data/lans/*.json         LANs: a random cluster of a chosen difficulty, or a fixed layout
+//
+// Files merge like the D2-a tables (see gamedata.h): entries are keyed by "id"
+// ("name" for companies), later files patch earlier ones field by field, and
+// "remove": true deletes an entry. The format is documented in
+// docs/reimagined/MODDING.md.
+//
+// All of this only runs when a new game world is generated, so existing saves
+// never change. Hooks in WorldGenerator / RecordGenerator call the functions
+// below.
+
+#ifndef _included_reimagined_worlddata_h
+#define _included_reimagined_worlddata_h
+
+// Loads the four folders. Called from RiLoadModsAndGameData after the D2-a
+// tables. Problems are warnings (debug.log, "DATA :") and skip the bad entry.
+void RiWorldDataLoad ();
+
+// A value from data/world/*.json ("world": { key: value }), or 'def'.
+int  RiWorldSetting ( const char *key, int def );
+
+// --- generation hooks ------------------------------------------------------
+
+// End of WorldGenerator::GenerateSpecifics: data companies, then servers, then LANs.
+void RiWorldGenerateSpecifics ();
+
+// End of WorldGenerator::GenerateAll: links the player starts with, and the
+// optional UPLINK_DUMP_WORLD report.
+void RiWorldAfterGenerateAll ();
+
+// From RecordGenerator::GenerateRecords / GenerateRecords_Player: adds the
+// "person_records" of every data server that exists in this world.
+void RiWorldGenerateRecordsForPerson ( const char *personname, bool isplayer );
+
+// True for a data company with "mission_target": false. WorldGenerator::
+// GetRandomCompany skips these, like it skips Government and Uplink.
+bool RiWorldIsExcludedCompany ( const char *companyname );
+
+// Number of loaded entries, for tests and the dump.
+int  RiWorldDataCount ( const char *kind );     // "companies", "servers", "lans"
+
+#endif

@@ -39,7 +39,7 @@ for mode in "${MODES[@]}"; do
     rc=$?
     secs=$(( $(date +%s) - start ))
 
-    log="$home/.uplink/debug.log"
+    log="$home/.local/share/uplink-reimagined/debug.log"; [ -f "$log" ] || log="$home/.uplink/debug.log"
     [ -f "$log" ] && cp "$log" "$out/debug.log"
     grep -h '\[smoketest\]' "$out/debug.log" 2>/dev/null || echo "(no [smoketest] lines; see console.log)"
     if [ $rc -ne 0 ]; then

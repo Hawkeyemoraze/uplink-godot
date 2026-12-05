@@ -1,0 +1,16 @@
+// A company with a chosen set of servers. Leave out "servers" to get the
+// vanilla set (public access, internal services, mainframe, LAN, terminals).
+{
+    "format": 1,
+    "companies": [
+        {
+            "name": "Halcyon Archives",
+            "type": "commercial",
+            "size": 12,
+            "growth": 5,
+            "alignment": 10,
+            "mission_target": true,
+            "servers": [ "publicaccess", "internal", { "template": "terminal", "count": 2 } ]
+        }
+    ]
+}

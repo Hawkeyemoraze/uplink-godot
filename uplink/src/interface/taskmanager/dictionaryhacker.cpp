@@ -35,6 +35,12 @@
 #include "world/computer/computerscreen/useridscreen.h"
 #include "world/player.h"
 
+#include "reimagined/localization/localization.h"		// ReImagined (A11)
+#include "reimagined/taskmanager/softwarerules.h"
+#include "reimagined/taskmanager/securitylog.h"
+
+#include <time.h>
+
 #include "mmgr.h"
 
 
@@ -47,6 +53,7 @@ DictionaryHacker::DictionaryHacker () : UplinkTask ()
 
 	numticksrequired = 0;
 	progress = 0;
+	timersync = 0;
 
 	targetstring = NULL;
 
@@ -76,6 +83,16 @@ void DictionaryHacker::Tick ( int n )
 			// Don't do anything
 
 		}
+		else if ( status == DICTIONARYHACKER_FAILED ) {
+
+			// ReImagined (A11): show the failure for a few seconds, then close
+
+			if ( time ( NULL ) > timersync ) {
+				SvbRemoveTask ( this );
+				return;
+			}
+
+		}
 		else if ( status == DICTIONARYHACKER_INPROGRESS ) {
 
 			for ( int count = 0; count < n; ++count ) {
@@ -96,10 +113,15 @@ void DictionaryHacker::Tick ( int n )
 				// Test to see if we have checked all possible words
 				if ( currentindex >= game->GetWorld ()->passwords.Size () ) {
 
-					// Terminate this task
-					SvbRemoveTask ( this );			
+					// ReImagined (A11): the whole dictionary has been tried. Say so instead of
+					// silently vanishing: this password needs a Password Breaker.
 
-					// WARNING - This instance has been deleted - do not access any more data
+					status = DICTIONARYHACKER_FAILED;
+					timersync = time ( NULL ) + 4;
+
+					char failname [128];
+					UplinkSnprintf ( failname, sizeof ( failname ), "dictionaryhacker %d", SvbLookupPID (this) );
+					EclRegisterCaptionChange ( failname, UT ( "reimagined.a11.dict_failed", "\nNot in dictionary\n\nUse a Password Breaker" ) );
 					return;
 
 				}
@@ -252,8 +274,10 @@ void DictionaryHacker::SetTarget ( UplinkObject *uo, char *uos, int uoi )
 			delete [] username;
 		username = NULL;
 
-		numticksrequired = TICKSREQUIRED_DICTIONARYHACKER;
+		numticksrequired = RiDictionaryHackerTicksPerWord ( TICKSREQUIRED_DICTIONARYHACKER, version );		// ReImagined (A11): newer versions are faster
 		progress = 0;
+
+		RiLeaveSuspiciousLog ( comp, RI_LOGKIND_DICTIONARY );		// ReImagined (A11): a dictionary attack is loud
 
 		if ( comp->security.IsRunning_Monitor () ) 	
 			game->GetWorld ()->GetPlayer ()->GetConnection ()->BeginTrace ();
@@ -299,10 +323,12 @@ void DictionaryHacker::SetTarget ( UplinkObject *uo, char *uos, int uoi )
 			password = new char [passwordsize];
 			UplinkStrncpy ( password, passwd, passwordsize );
 
-			numticksrequired = TICKSREQUIRED_DICTIONARYHACKER;
+			numticksrequired = RiDictionaryHackerTicksPerWord ( TICKSREQUIRED_DICTIONARYHACKER, version );		// ReImagined (A11)
 			progress = 0;
 
 			status = DICTIONARYHACKER_INPROGRESS;
+
+			RiLeaveSuspiciousLog ( comp, RI_LOGKIND_DICTIONARY );		// ReImagined (A11)
 
 			if ( comp->security.IsRunning_Monitor () ) 	
 				game->GetWorld ()->GetPlayer ()->GetConnection ()->BeginTrace ();

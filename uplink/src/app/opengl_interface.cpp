@@ -530,6 +530,514 @@ void text_draw	( int x, int y, const char *string, int linesize )
 
 }
 
+// ============================================================================
+// ReImagined (A2): text editing in every editable button.
+//
+// The Dev CD could only append to and delete from the end of a text field. The
+// field under the mouse now has a caret and a selection (byte offsets into the
+// caption, always on UTF-8 character boundaries), so text can be edited in the
+// middle, selected, copied, cut and pasted. Focus still follows the mouse, as
+// in the original.
+
+local char textedit_name [256] = "";			// Button the caret belongs to
+local int textedit_caret = 0;					// Caret position
+local int textedit_anchor = 0;					// Other end of the selection ( == caret when nothing is selected )
+local bool textedit_dragging = false;			// Selecting with the mouse
+local char textedit_drawnname [256] = "";		// Last field whose caret was drawn by text_draw
+
+#define TEXTEDIT_MAXPASTE 4096
+
+local int textedit_clamp ( const char *text, int offset )
+{
+
+	int len = (int) strlen ( text );
+	if ( offset < 0 ) offset = 0;
+	if ( offset >= len ) return len;
+	return (int) GciUtf8CharStart ( text, offset );
+
+}
+
+// Points the edit state at this button. Moving to another field puts the
+// caret at the end, which is where the original always typed.
+local void textedit_sync ( Button *button )
+{
+
+	if ( strcmp ( textedit_name, button->name ) != 0 ) {
+		UplinkStrncpy ( textedit_name, button->name, sizeof ( textedit_name ) );
+		textedit_caret = textedit_anchor = (int) strlen ( button->caption );
+		textedit_dragging = false;
+	}
+
+	textedit_caret = textedit_clamp ( button->caption, textedit_caret );
+	textedit_anchor = textedit_clamp ( button->caption, textedit_anchor );
+
+}
+
+// A few fields draw themselves (masked passwords, the big login name) and show
+// no caret. They keep the original behaviour of typing at the end; moving an
+// invisible caret around would only confuse.
+local bool textedit_caretvisible ( Button *button )
+{
+
+	return strcmp ( textedit_drawnname, button->name ) == 0;
+
+}
+
+local int textedit_next ( const char *text, int offset )
+{
+
+	if ( !text [offset] ) return offset;
+	unsigned int cp;
+	return offset + GciUtf8Decode ( text + offset, &cp );
+
+}
+
+local int textedit_prev ( const char *text, int offset )
+{
+
+	if ( offset <= 0 ) return 0;
+	return (int) GciUtf8CharStart ( text, offset - 1 );
+
+}
+
+local bool textedit_isspace ( char c )
+{
+
+	return c == ' ' || c == '\n' || c == '\t';
+
+}
+
+local int textedit_wordleft ( const char *text, int offset )
+{
+
+	while ( offset > 0 && textedit_isspace ( text [offset - 1] ) ) --offset;
+	while ( offset > 0 && !textedit_isspace ( text [offset - 1] ) ) --offset;
+	return offset;
+
+}
+
+local int textedit_wordright ( const char *text, int offset )
+{
+
+	while ( text [offset] && !textedit_isspace ( text [offset] ) ) ++offset;
+	while ( text [offset] && textedit_isspace ( text [offset] ) ) ++offset;
+	return offset;
+
+}
+
+local int textedit_linestart ( const char *text, int offset )
+{
+
+	while ( offset > 0 && text [offset - 1] != '\n' ) --offset;
+	return offset;
+
+}
+
+local int textedit_lineend ( const char *text, int offset )
+{
+
+	while ( text [offset] && text [offset] != '\n' ) ++offset;
+	return offset;
+
+}
+
+// Replaces the selection (or nothing) with newtext and leaves the caret after it
+local void textedit_replace ( Button *button, int from, int to, const char *newtext )
+{
+
+	std::string caption ( button->caption );
+	if ( from > to ) { int t = from; from = to; to = t; }
+	if ( to > (int) caption.size () ) to = (int) caption.size ();
+	if ( from > to ) from = to;
+
+	caption.replace ( from, to - from, newtext );
+	button->SetCaption ( (char *) caption.c_str () );
+
+	textedit_caret = textedit_anchor = from + (int) strlen ( newtext );
+
+}
+
+local int textedit_textwidth ( const char *text, int numbytes )
+{
+
+	if ( numbytes <= 0 ) return 0;
+	std::string part ( text, numbytes );
+	return GciTextWidth ( (char *) part.c_str () );
+
+}
+
+// The lines of a wrapped caption as ( start offset, length ) pairs, the way
+// text_draw lays them out. Returns the number of lines.
+struct TextEditLine { int start; int length; };
+
+local int textedit_layout ( Button *button, LList <char *> *wrappedtext, TextEditLine *lines, int maxlines )
+{
+
+	int captionlen = (int) strlen ( button->caption );
+	int numlines = 0;
+
+	if ( !wrappedtext || !wrappedtext->ValidIndex (0) ) return 0;
+	char *base = wrappedtext->GetData (0);
+
+	for ( int i = 0; i < wrappedtext->Size () && numlines < maxlines; ++i ) {
+
+		int start = (int) ( wrappedtext->GetData (i) - base );
+		if ( start > captionlen ) break;				// wordwraptext adds an entry after its own final newline
+		int length = (int) strlen ( wrappedtext->GetData (i) );
+		if ( start + length > captionlen ) length = captionlen - start;
+
+		lines [numlines].start = start;
+		lines [numlines].length = length;
+		++numlines;
+
+	}
+
+	return numlines;
+
+}
+
+#define TEXTEDIT_MAXLINES 256
+
+local int textedit_lineof ( TextEditLine *lines, int numlines, int offset )
+{
+
+	int line = 0;
+	for ( int i = 0; i < numlines; ++i )
+		if ( lines [i].start <= offset )
+			line = i;
+	return line;
+
+}
+
+// Selection highlight and caret for the field being edited. Called by
+// text_draw between the background and the text.
+local void textedit_draw ( Button *button, LList <char *> *wrappedtext, bool showcaret )
+{
+
+	TextEditLine lines [TEXTEDIT_MAXLINES];
+	int numlines = textedit_layout ( button, wrappedtext, lines, TEXTEDIT_MAXLINES );
+	UplinkStrncpy ( textedit_drawnname, button->name, sizeof ( textedit_drawnname ) );
+	if ( numlines == 0 ) return;
+
+	int selstart = textedit_caret < textedit_anchor ? textedit_caret : textedit_anchor;
+	int selend   = textedit_caret < textedit_anchor ? textedit_anchor : textedit_caret;
+
+	if ( selstart < selend ) {
+
+		SetColour ( "ButtonHighlightedB" );
+
+		for ( int i = 0; i < numlines; ++i ) {
+
+			int from = selstart > lines [i].start ? selstart : lines [i].start;
+			int to = selend < lines [i].start + lines [i].length ? selend : lines [i].start + lines [i].length;
+			if ( from >= to ) continue;
+
+			const char *linetext = button->caption + lines [i].start;
+			int x1 = button->x + 10 + textedit_textwidth ( linetext, from - lines [i].start );
+			int x2 = button->x + 10 + textedit_textwidth ( linetext, to - lines [i].start ) + 1;
+			int y1 = button->y + i * 15;
+			int y2 = y1 + 14;
+
+			glBegin ( GL_QUADS );
+				glVertex2i ( x1, y1 );
+				glVertex2i ( x2, y1 );
+				glVertex2i ( x2, y2 );
+				glVertex2i ( x1, y2 );
+			glEnd ();
+
+		}
+
+	}
+
+	SetColour ( "DefaultText" );
+
+	if ( showcaret ) {
+
+		int line = textedit_lineof ( lines, numlines, textedit_caret );
+		int offset = textedit_caret - lines [line].start;
+		if ( offset > lines [line].length ) offset = lines [line].length;
+
+		int xpos = button->x + 10 + textedit_textwidth ( button->caption + lines [line].start, offset );
+		int ypos = button->y + 10 + line * 15;
+
+		GciDrawText ( xpos, ypos, "_" );
+
+	}
+
+}
+
+// Caret position for a point inside the button
+local int textedit_offsetat ( Button *button, int x, int y )
+{
+
+	LList <char *> *wrappedtext = wordwraptext ( button->caption, button->width );
+	if ( !wrappedtext ) return 0;
+
+	TextEditLine lines [TEXTEDIT_MAXLINES];
+	int numlines = textedit_layout ( button, wrappedtext, lines, TEXTEDIT_MAXLINES );
+
+	int result = (int) strlen ( button->caption );
+
+	if ( numlines > 0 ) {
+
+		int line = ( y - button->y ) / 15;
+		if ( line < 0 ) line = 0;
+		if ( line > numlines - 1 ) line = numlines - 1;
+
+		const char *linetext = button->caption + lines [line].start;
+		int target = x - ( button->x + 10 );
+		int offset = 0;
+		int widthbefore = 0;
+
+		while ( offset < lines [line].length ) {
+
+			int next = textedit_next ( linetext, offset );
+			if ( next > lines [line].length ) break;
+			int widthafter = textedit_textwidth ( linetext, next );
+			if ( target < ( widthbefore + widthafter ) / 2 ) break;
+			widthbefore = widthafter;
+			offset = next;
+
+		}
+
+		result = lines [line].start + offset;
+
+	}
+
+	if ( wrappedtext->ValidIndex (0) && wrappedtext->GetData (0) )
+		delete [] wrappedtext->GetData (0);
+	delete wrappedtext;
+
+	return result;
+
+}
+
+local void textedit_copy ( Button *button )
+{
+
+	int selstart = textedit_caret < textedit_anchor ? textedit_caret : textedit_anchor;
+	int selend   = textedit_caret < textedit_anchor ? textedit_anchor : textedit_caret;
+	if ( selstart >= selend ) return;
+
+	std::string selection ( button->caption + selstart, selend - selstart );
+	std::string utf8;
+	GciSetClipboardText ( GciNormaliseText ( selection.c_str (), utf8 ) );
+
+}
+
+local void textedit_paste ( Button *button )
+{
+
+	char *clipboard = GciGetClipboardText ();
+	if ( !clipboard ) return;
+
+	// One-line fields get the text on one line; bigger boxes keep the line breaks
+	bool multiline = ( button->height >= 30 );
+
+	std::string text;
+	for ( const char *c = clipboard; *c && text.size () < TEXTEDIT_MAXPASTE; ++c ) {
+
+		if ( *c == '\r' ) continue;
+		else if ( *c == '\n' ) text += ( multiline ? '\n' : ' ' );
+		else if ( *c == '\t' ) text += ' ';
+		else if ( (unsigned char) *c < 32 ) continue;
+		else text += *c;
+
+	}
+
+	delete [] clipboard;
+
+	// Never keep half of a multi-byte character from a cut-off paste
+	text.resize ( textedit_clamp ( text.c_str (), (int) text.size () ) );
+	if ( !multiline )
+		while ( !text.empty () && text [text.size () - 1] == ' ' ) text.resize ( text.size () - 1 );
+
+	if ( !text.empty () )
+		textedit_replace ( button, textedit_caret, textedit_anchor, text.c_str () );
+
+}
+
+void textbutton_keypress ( Button *button, char key )
+{
+
+	UplinkAssert (button);
+
+	textedit_sync ( button );
+
+	bool selection = ( textedit_caret != textedit_anchor );
+	bool ctrl = ( GciGetKeyModifiers () & GCI_MOD_CTRL ) != 0;
+
+	if ( key == 8 ) {
+
+		// Backspace key: the selection, the word (with Ctrl) or the character before the caret
+
+		if ( selection )
+			textedit_replace ( button, textedit_caret, textedit_anchor, "" );
+		else if ( ctrl )
+			textedit_replace ( button, textedit_wordleft ( button->caption, textedit_caret ), textedit_caret, "" );
+		else
+			textedit_replace ( button, textedit_prev ( button->caption, textedit_caret ), textedit_caret, "" );
+
+	}
+	else if ( key == 127 ) {
+
+		// Delete key: the selection, the word (with Ctrl) or the character after the caret
+
+		if ( selection )
+			textedit_replace ( button, textedit_caret, textedit_anchor, "" );
+		else if ( ctrl )
+			textedit_replace ( button, textedit_caret, textedit_wordright ( button->caption, textedit_caret ), "" );
+		else
+			textedit_replace ( button, textedit_caret, textedit_next ( button->caption, textedit_caret ), "" );
+
+	}
+	else if ( key == 27 ) {
+
+		// Escape key
+		button->SetCaption ( "" );
+		textedit_caret = textedit_anchor = 0;
+
+	}
+	else if ( key == 13 ) {
+
+		// Enter key
+		textedit_replace ( button, textedit_caret, textedit_anchor, "\n" );
+
+	}
+	else {
+
+		// Bytes of one multi-byte character arrive one call at a time, in order
+		char text [2] = { key, 0 };
+		textedit_replace ( button, textedit_caret, textedit_anchor, text );
+
+	}
+
+	EclDirtyButton ( button->name );
+
+}
+
+bool textbutton_specialkey ( Button *button, int key )
+{
+
+	UplinkAssert (button);
+
+	textedit_sync ( button );
+
+	int modifiers = GciGetKeyModifiers ();
+	bool shift = ( modifiers & GCI_MOD_SHIFT ) != 0;
+	bool ctrl  = ( modifiers & GCI_MOD_CTRL ) != 0;
+	const char *text = button->caption;
+
+	bool moved = false;
+	int newcaret = textedit_caret;
+
+	switch ( key ) {
+
+		case GCI_KEY_LEFT:
+			if ( ctrl )											newcaret = textedit_wordleft ( text, textedit_caret );
+			else if ( !shift && textedit_caret != textedit_anchor )	newcaret = textedit_caret < textedit_anchor ? textedit_caret : textedit_anchor;
+			else												newcaret = textedit_prev ( text, textedit_caret );
+			moved = true;
+			break;
+
+		case GCI_KEY_RIGHT:
+			if ( ctrl )											newcaret = textedit_wordright ( text, textedit_caret );
+			else if ( !shift && textedit_caret != textedit_anchor )	newcaret = textedit_caret > textedit_anchor ? textedit_caret : textedit_anchor;
+			else												newcaret = textedit_next ( text, textedit_caret );
+			moved = true;
+			break;
+
+		case GCI_KEY_HOME:
+			newcaret = ctrl ? 0 : textedit_linestart ( text, textedit_caret );
+			moved = true;
+			break;
+
+		case GCI_KEY_END:
+			newcaret = ctrl ? (int) strlen ( text ) : textedit_lineend ( text, textedit_caret );
+			moved = true;
+			break;
+
+		case GCI_KEY_SELECTALL:
+			textedit_anchor = 0;
+			textedit_caret = (int) strlen ( text );
+			break;
+
+		case GCI_KEY_COPY:
+			textedit_copy ( button );
+			break;
+
+		case GCI_KEY_CUT:
+			if ( textedit_caret != textedit_anchor ) {
+				textedit_copy ( button );
+				textedit_replace ( button, textedit_caret, textedit_anchor, "" );
+			}
+			break;
+
+		case GCI_KEY_PASTE:
+			textedit_paste ( button );
+			break;
+
+		default:
+			return false;
+
+	}
+
+	if ( moved && textedit_caretvisible ( button ) ) {
+		textedit_caret = newcaret;
+		if ( !shift ) textedit_anchor = newcaret;
+	}
+
+	curserflash = time(NULL) + 1;				// Show the caret straight away
+	EclDirtyButton ( button->name );
+	return true;
+
+}
+
+void textbutton_mousedown ( Button *button, int x, int y )
+{
+
+	UplinkAssert (button);
+
+	textedit_sync ( button );
+
+	if ( !textedit_caretvisible ( button ) ) return;
+
+	textedit_caret = textedit_offsetat ( button, x, y );
+	if ( !( GciGetKeyModifiers () & GCI_MOD_SHIFT ) )
+		textedit_anchor = textedit_caret;
+	textedit_dragging = true;
+
+	curserflash = time(NULL) + 1;
+	EclDirtyButton ( button->name );
+
+}
+
+void textbutton_mousedrag ( int x, int y )
+{
+
+	if ( !textedit_dragging ) return;
+
+	Button *button = EclGetButton ( textedit_name );
+	if ( !button || !EclIsButtonEditable ( textedit_name ) ) {
+		textedit_dragging = false;
+		return;
+	}
+
+	textedit_caret = textedit_clamp ( button->caption, textedit_offsetat ( button, x, y ) );
+	textedit_anchor = textedit_clamp ( button->caption, textedit_anchor );
+	EclDirtyButton ( button->name );
+
+}
+
+void textbutton_mouseup ()
+{
+
+	textedit_dragging = false;
+
+}
+
+// ============================================================================
+
 void text_draw ( Button *button, bool highlighted, bool clicked ) 
 {
 
@@ -552,27 +1060,25 @@ void text_draw ( Button *button, bool highlighted, bool clicked )
 	}
 	else {
 
-		// Highlighted - put a symbol at the end of every other second
+		// Highlighted - put a symbol at the caret every other second
+		// ReImagined (A2): the caret can be anywhere in the text, and part of it can be selected
+
+		textedit_sync ( button );
+
+		wrappedtext = wordwraptext ( button->caption, button->width );
+
+		bool showcaret = false;
 
 		if ( time(NULL) >= (curserflash - 1) ) {
 
-			size_t newcaptionsize = strlen(button->caption) + 2;
-			char *newcaption = new char [newcaptionsize];
-			UplinkSnprintf ( newcaption, newcaptionsize, "%s_", button->caption );
-
-			wrappedtext = wordwraptext ( newcaption, button->width );
-
-			delete [] newcaption;					// It was copied by wordwraptext
+			showcaret = true;
 
 			if ( time(NULL) >= curserflash ) 
 				curserflash = time(NULL) + 2;
 
 		}
-		else {
 
-			wrappedtext = wordwraptext ( button->caption, button->width );
-
-		}
+		textedit_draw ( button, wrappedtext, showcaret );
 
 		// Must dirty this button so the curser is redrawn
 
@@ -625,53 +1131,6 @@ void textbutton_draw  ( Button *button, bool highlighted, bool clicked )
 	}
 
 	glDisable ( GL_SCISSOR_TEST );
-
-}
-
-void textbutton_keypress ( Button *button, char key )
-{
-
-	UplinkAssert (button);
-
-	if ( key == 8 ) {
-
-		// Backspace key
-
-		// ReImagined (D1-core): remove a whole character, which may be several UTF-8 bytes
-		if ( strlen(button->caption) > 0 )
-			*((button->caption) + GciUtf8CharStart ( button->caption, strlen(button->caption) - 1 )) = 0;
-	
-	}
-	else if ( key == 27 ) {
-
-		// Escape key
-		button->SetCaption ( "" );
-
-	}
-	else if ( key == 13 ) {
-
-		// Enter key
-		size_t newcaptionsize = strlen(button->caption) + 2;
-		char *newcaption = new char [newcaptionsize];
-		UplinkSnprintf ( newcaption, newcaptionsize, "%s\n", button->caption );
-		
-		button->SetCaption ( newcaption );
-
-		delete [] newcaption;
-
-	}
-	else {
-
-		size_t newcaptionsize = strlen(button->caption) + 2;
-		char *newcaption = new char [newcaptionsize];
-		UplinkSnprintf ( newcaption, newcaptionsize, "%s%c", button->caption, key );
-		button->SetCaption ( newcaption );
-
-		delete [] newcaption;
-
-	}
-
-	EclDirtyButton ( button->name );
 
 }
 

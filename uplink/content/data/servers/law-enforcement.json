@@ -1,0 +1,74 @@
+// B1: the IBI Case Files Database, a hard law-enforcement server holding an
+// investigation file on every person and agent in the world.
+{
+    "format": 1,
+    "servers": [
+        {
+            "id": "ibi-case-files",
+            "name": "IBI Case Files Database",
+            "title": "International Bureau of Investigation",
+            "company": "International Bureau of Investigation",
+            "trace_speed": 8,
+            "trace_action": [ "disconnect", "legal" ],
+            "security": [ { "type": "proxy", "level": 3 }, { "type": "firewall", "level": 3 }, { "type": "monitor", "level": 3 } ],
+            "player_link": false,
+            "accounts": [
+                { "name": "admin",     "password": "complex", "security": 1 },
+                { "name": "director",  "password": "complex", "security": 2 },
+                { "name": "fieldagent","password": "random",  "security": 3 }
+            ],
+            "screens": [
+                { "id": "welcome", "type": "message", "subtitle": "Restricted system",
+                  "text": [ "INTERNATIONAL BUREAU OF INVESTIGATION",
+                            "",
+                            "This system holds active and closed case files. Access is",
+                            "restricted to sworn Bureau personnel.",
+                            "",
+                            "Unauthorised access is a federal offence. All connections",
+                            "are traced and prosecuted.",
+                            "",
+                            "A Bureau account and an elliptic-curve cypher are required." ],
+                  "button": "Proceed", "next": "gate" },
+                { "id": "gate", "type": "highsecurity", "subtitle": "Authorisation required",
+                  "systems": [ { "name": "UserID / password verification", "page": "login" },
+                               { "name": "Elliptic-Curve Encryption Cypher", "page": "cypher" } ],
+                  "next": "menu" },
+                { "id": "login",  "type": "userid", "subtitle": "Log in", "difficulty": 260, "next": "gate" },
+                { "id": "cypher", "type": "cypher", "subtitle": "Enter elliptic-curve encryption cypher", "difficulty": 260, "next": "gate" },
+                { "id": "menu", "type": "menu", "subtitle": "Case Management",
+                  "options": [
+                      { "caption": "Case files",     "tooltip": "Browse investigation files",  "next": "cases",    "security": 3 },
+                      { "caption": "Evidence store", "tooltip": "Seized data and evidence",    "next": "evidence", "security": 2 },
+                      { "caption": "View logs",      "tooltip": "Access logs",                 "next": "logs",     "security": 1 },
+                      { "caption": "Security",       "tooltip": "Security systems",            "next": "security", "security": 1 }
+                  ] },
+                { "id": "cases",    "type": "records",  "subtitle": "Case files",     "next": "menu" },
+                { "id": "evidence", "type": "files",    "subtitle": "Evidence store", "next": "menu" },
+                { "id": "logs",     "type": "logs",     "subtitle": "Access logs",    "next": "menu" },
+                { "id": "security", "type": "security", "subtitle": "Security",       "next": "menu" }
+            ],
+            "files": [
+                { "title": "Seized data - case {random:10000:99999}", "size": [ 2, 8 ], "encrypted": [ 1, 4 ], "count": [ 4, 8 ] },
+                { "title": "Wiretap transcripts {random:1:52}",       "size": [ 1, 4 ], "encrypted": [ 2, 5 ], "count": [ 2, 4 ] },
+                { "title": "Informant register",                      "size": 3,        "encrypted": 5 }
+            ],
+            "random_logs": [ 4, 10 ],
+            "person_records": {
+                "who": "everyone",
+                "fields": {
+                    "Case number": "IBI-{random:100000:999999}",
+                    "Status": [ { "text": "No active investigation", "weight": 14 },
+                                { "text": "Person of interest", "weight": 3 },
+                                { "text": "Under investigation", "weight": 2 },
+                                { "text": "Under surveillance", "weight": 1 },
+                                { "text": "Wanted for questioning", "weight": 1 } ],
+                    "Case officer": "Special Agent {person}",
+                    "Known associates": { "some_of": [ "{person}", "{person}", "{person}" ], "min": 0, "max": 2, "separator": "\n", "none": "None recorded" },
+                    "Surveillance": { "chance": 12, "value": [ "Phone tap authorised", "Mail intercept authorised", "Network monitoring of {ip}" ], "else": "None" },
+                    "Notes": { "player": "Registered Uplink agent. No action.",
+                               "other": { "chance": 15, "value": [ "Linked to {company}", "Frequent travel, source of funds unclear", "Testified in a {company} fraud case" ], "else": "None" } }
+                }
+            }
+        }
+    ]
+}

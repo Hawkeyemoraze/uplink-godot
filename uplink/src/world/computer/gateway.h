@@ -30,6 +30,7 @@
 #define GATEWAYUPGRADETYPE_MEMORY			4
 #define GATEWAYUPGRADETYPE_SECURITY			5
 #define GATEWAYUPGRADETYPE_POWER			6
+#define GATEWAYUPGRADETYPE_TASKMGR			7			// ReImagined (A7): value = Task Manager tier
 
 // ============================================================================
 
@@ -89,6 +90,7 @@ public:
 	void GiveCPU ( char *CPUName );						
 	int GetNumCPUs ();
 	int GetCPUSpeed ();
+	int GetTaskManagerTier ();							// ReImagined (A7): 0 if none installed
 	LList <char *> *GetCPUs ();
 
 	int GetBandwidth ();								// Returns min ( modemspeed, gatewaydef.bandwidth )

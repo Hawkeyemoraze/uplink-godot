@@ -1,0 +1,226 @@
+// ReImagined (A8): see windowdrag.h
+
+#include "stdafx.h"
+
+#include <string.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+#include "eclipse.h"
+#include "vanbakel.h"
+
+#include "app/opengl_interface.h"
+
+#include "game/game.h"
+
+#include "interface/interface.h"
+#include "interface/taskmanager/taskmanager.h"
+#include "interface/taskmanager/uplinktask.h"
+
+#include "reimagined/ui/windowdrag.h"
+
+#include "mmgr.h"
+
+
+#define WINDOWDRAG_MAXBUTTONS 64
+#define WINDOWDRAG_THRESHOLD  5					// Pixels the mouse must travel before a press becomes a drag
+
+static char members [WINDOWDRAG_MAXBUTTONS][128];	// The buttons of the window under the last press, back to front
+static int nummembers = 0;
+
+static bool armed = false;						// Left button is down on a part of the window that can drag it
+static bool dragging = false;
+static int pressX = 0, pressY = 0;				// Where the button went down
+static int lastX = 0, lastY = 0;				// Mouse position the window has been moved to so far
+
+
+// Tools that have no MoveTo of their own, so the window can't tell us its
+// buttons. They are found by name instead: "<prefix> <pid>" and "<prefix>_xxx <pid>".
+static const char *nameprefixes [] = { "passwordbreaker", "dictionaryhacker", "iplookup", "probe", "defrag", NULL };
+
+
+static void AddMember ( const char *name )
+{
+
+	if ( nummembers >= WINDOWDRAG_MAXBUTTONS ) return;
+	if ( strlen ( name ) >= sizeof ( members [0] ) ) return;
+
+	for ( int i = 0; i < nummembers; ++i )
+		if ( strcmp ( members [i], name ) == 0 )
+			return;
+
+	strcpy ( members [nummembers], name );
+	++nummembers;
+
+}
+
+static bool IsMember ( const char *name )
+{
+
+	for ( int i = 0; i < nummembers; ++i )
+		if ( strcmp ( members [i], name ) == 0 )
+			return true;
+
+	return false;
+
+}
+
+// Tool buttons are named "<something> <pid>"
+static int PidFromName ( const char *name )
+{
+
+	const char *space = strrchr ( name, ' ' );
+	if ( !space || space == name || !space [1] ) return -1;
+
+	for ( const char *c = space + 1; *c; ++c )
+		if ( *c < '0' || *c > '9' )
+			return -1;
+
+	return atoi ( space + 1 );
+
+}
+
+// Fills members with the buttons of the tool window that buttonname is part
+// of. Returns false if it is not part of one.
+static bool FindWindow ( char *buttonname )
+{
+
+	nummembers = 0;
+
+	if ( !game || !game->IsRunning () ) return false;
+
+	int pid = PidFromName ( buttonname );
+	if ( pid == -1 ) return false;
+
+	UplinkTask *task = (UplinkTask *) SvbGetTask ( pid );
+	if ( !task ) return false;
+
+	//
+	// Ask the window itself: every tool moves and raises all of its buttons
+	// in MoveTo, so a recorded (not executed) MoveTo lists them, back to front
+	//
+
+	EclStartRecording ();
+	task->MoveTo ( 0, 0, 0 );
+	EclStopRecording ();
+
+	for ( int i = 0; i < EclGetNumRecorded (); ++i )
+		if ( EclGetButton ( EclGetRecorded (i) ) )
+			AddMember ( EclGetRecorded (i) );
+
+	if ( nummembers > 0 )
+		return IsMember ( buttonname );
+
+	//
+	// A tool without MoveTo: match by name
+	//
+
+	for ( int p = 0; nameprefixes [p]; ++p ) {
+
+		size_t prefixlen = strlen ( nameprefixes [p] );
+		if ( strncmp ( buttonname, nameprefixes [p], prefixlen ) != 0 ) continue;
+		if ( buttonname [prefixlen] != ' ' && buttonname [prefixlen] != '_' ) continue;
+
+		// Back to front, so raising them in this order keeps their own stacking
+		for ( int i = EclGetNumButtons () - 1; i >= 0; --i ) {
+
+			Button *b = EclGetButtonAtIndex (i);
+			if ( !b || !b->name ) continue;
+			if ( strncmp ( b->name, nameprefixes [p], prefixlen ) != 0 ) continue;
+			if ( b->name [prefixlen] != ' ' && b->name [prefixlen] != '_' ) continue;
+			if ( PidFromName ( b->name ) != pid ) continue;
+
+			AddMember ( b->name );
+
+		}
+
+		return IsMember ( buttonname );
+
+	}
+
+	return false;
+
+}
+
+// Text fields select text on a drag and scroll bars act on the press itself,
+// so those never start a window drag.
+static bool CanDragFrom ( char *buttonname )
+{
+
+	if ( EclIsButtonEditable ( buttonname ) ) return false;
+
+	Button *button = EclGetButton ( buttonname );
+	if ( !button ) return false;
+
+	return button->HasMouseDownFunction ( button_click ) || button->HasMouseDownFunction ( NULL );
+
+}
+
+void WindowDragMouseDown ( char *buttonname, int x, int y )
+{
+
+	armed = false;
+	dragging = false;
+
+	if ( !buttonname || !FindWindow ( buttonname ) ) return;
+
+	// Click to front
+	for ( int i = 0; i < nummembers; ++i )
+		EclButtonBringToFront ( members [i] );
+
+	if ( CanDragFrom ( buttonname ) ) {
+		armed = true;
+		pressX = lastX = x;
+		pressY = lastY = y;
+	}
+
+}
+
+void WindowDragMouseMove ( int x, int y )
+{
+
+	if ( !armed ) return;
+
+	if ( !dragging ) {
+
+		if ( abs ( x - pressX ) < WINDOWDRAG_THRESHOLD && abs ( y - pressY ) < WINDOWDRAG_THRESHOLD )
+			return;
+
+		dragging = true;
+
+		// A window that was glued to the pointer (picked up earlier) is put down by dragging it
+		if ( game && game->IsRunning () )
+			game->GetInterface ()->GetTaskManager ()->SetTargetProgram ( -1 );
+
+	}
+
+	int dx = x - lastX;
+	int dy = y - lastY;
+	if ( dx == 0 && dy == 0 ) return;
+
+	for ( int i = 0; i < nummembers; ++i )
+		EclMoveButtonBy ( members [i], dx, dy );		// Does nothing for a button that has gone
+
+	lastX = x;
+	lastY = y;
+
+}
+
+bool WindowDragMouseUp ()
+{
+
+	bool wasdragging = dragging;
+
+	armed = false;
+	dragging = false;
+
+	return wasdragging;
+
+}
+
+bool WindowDragInProgress ()
+{
+
+	return dragging;
+
+}

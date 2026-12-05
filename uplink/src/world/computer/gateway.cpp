@@ -438,6 +438,23 @@ int Gateway::GetCPUSpeed ()
 
 }
 
+// ReImagined (A7): highest tier among the installed Task Manager hardware
+
+int Gateway::GetTaskManagerTier ()
+{
+
+	int tier = 0;
+
+	for ( int i = 0; i < hardware.Size (); ++i ) {
+		const ComputerUpgrade *cu = GetHardwareUpgrade ( hardware.GetData (i) );
+		if ( cu && cu->TYPE == GATEWAYUPGRADETYPE_TASKMGR && cu->data > tier )
+			tier = cu->data;
+	}
+
+	return tier;
+
+}
+
 LList <char *> *Gateway::GetCPUs ()
 {
 

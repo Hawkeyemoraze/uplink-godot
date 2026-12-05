@@ -48,6 +48,9 @@
 #include "interface/taskmanager/taskmanager.h"
 
 #include "reimagined/core/toolregistry.h"		// ReImagined: F0-3 tool registry
+#include "reimagined/taskmanager/taskmodel.h"	// ReImagined: A7 task manager rules
+#include "reimagined/localization/localization.h"
+#include "app/opengl_interface.h"
 
 #include "mmgr.h"
 
@@ -88,10 +91,40 @@ RI_REGISTER_TOOL      ( "LAN_Spoof",          LanSpoof,           RI_TOOL_FOLLOW
 RI_REGISTER_TOOL      ( "LAN_Force",          LanForce,           RI_TOOL_FOLLOWMOUSE );
 
 
+// ReImagined (A7): called when the player presses a CPU pin they have no hardware for
+
+static void LimitControlsDenied ()
+{
+
+	create_msgbox ( UT ( "reimagined.a7.title", "Task Manager" ),
+					UT ( "reimagined.a7.locked", "CPU minimums, maximums and holds need a Task Manager Scheduler. You can buy one from the Uplink hardware market." ) );
+
+}
+
+int TaskManager::GetTier ()
+{
+
+	return game->GetWorld ()->GetPlayer ()->gateway.GetTaskManagerTier ();
+
+}
+
+int TaskManager::CheckCanRun ( char *name )
+{
+
+	return RiTaskCanStart ( name, GetTier (), SvbNumTasks (), SvbCountTasks ( name ) );
+
+}
+
 TaskManager::TaskManager ()
 {
 	
 	SvbReset ();
+
+	// ReImagined (A7)
+	SvbSetLimitDeniedCallback ( LimitControlsDenied );
+	SvbSetLimitLabels ( UT ( "reimagined.a7.pin_tip", "Pin this task's CPU: auto, minimum (m), maximum (M) or hold (=)" ),
+						UT ( "reimagined.a7.pin_locked_tip", "Needs a Task Manager Scheduler upgrade" ),
+						UT ( "reimagined.a7.starved_tip", "Starved of CPU: raise its minimum, lower other tasks' or close something" ) );
 
 	targetprogram = -1;
 	targetprogramreason = 0;
@@ -117,6 +150,28 @@ void TaskManager::RunSoftware ( char *name, float version )
 	if ( !tool ) {
 		printf ( "Task Manager warning : Called RunSoftware, name not recognised '%s'\n", name );
 		return;
+	}
+
+	// ReImagined (A7): limits on programs running at once and on copies of one program
+
+	int refusal = CheckCanRun ( name );
+
+	if ( refusal != 0 ) {
+
+		char msg [256];
+
+		if ( refusal == 1 )
+			UtFormat ( msg, sizeof ( msg ),
+					   UT ( "reimagined.a7.too_many", "The Task Manager is full ({1} programs running). Close one first, or buy a better Task Manager Scheduler." ),
+					   UtArg ( SvbNumTasks () ) );
+		else
+			UtFormat ( msg, sizeof ( msg ),
+					   UT ( "reimagined.a7.too_many_copies", "You are already running as many copies of {1} as the Task Manager allows. Close one first, or buy a better Task Manager Scheduler." ),
+					   name );
+
+		create_msgbox ( UT ( "reimagined.a7.title", "Task Manager" ), msg );
+		return;
+
 	}
 
 	UplinkTask *task = tool->create ();
@@ -240,6 +295,8 @@ void TaskManager::Update ()
 		int cpuspeed = game->GetWorld ()->GetPlayer ()->gateway.GetCPUSpeed ();
 		cpuspeed /= numcyclespersecond;
 		
+		SvbSetLimitControls ( RiTaskTierInfo ( GetTier () ).limitcontrols );		// ReImagined (A7)
+
 		SvbCycle ( cpuspeed );
 
 		lastcycle = (int) EclGetAccurateTime ();

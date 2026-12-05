@@ -1,0 +1,15 @@
+// B1: International Bureau of Investigation, a law-enforcement agency.
+{
+    "format": 1,
+    "companies": [
+        {
+            "name": "International Bureau of Investigation",
+            "type": "government",
+            "size": 40,
+            "growth": 0,
+            "alignment": 30,
+            "mission_target": false,
+            "servers": [ "publicaccess" ]
+        }
+    ]
+}

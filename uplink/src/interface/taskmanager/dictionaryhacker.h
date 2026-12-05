@@ -10,6 +10,7 @@
 
 #define DICTIONARYHACKER_WAITING		0
 #define DICTIONARYHACKER_INPROGRESS		1
+#define DICTIONARYHACKER_FAILED			2			// ReImagined (A11): password not in the dictionary
 
 
 class DictionaryHacker : public UplinkTask  
@@ -24,6 +25,8 @@ protected:
 
 	float numticksrequired;
 	int progress;
+
+	time_t timersync;								// ReImagined (A11): how long the failure message stays
 
 protected:
 
