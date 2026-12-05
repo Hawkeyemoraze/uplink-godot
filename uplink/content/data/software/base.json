@@ -452,6 +452,34 @@
             ]
         },
         {
+            "name": "Device_Tracker",
+            "type": "other",
+            "versions": [
+                {
+                    "version": 1,
+                    "cost": 6000,
+                    "size": 2,
+                    "description": [
+                        "DEVICE TRACKER V1.0",
+                        "TYPE: software.Other",
+                        "",
+                        "While connected to Meridian Telecom Call Records, shows the cell a person's phone last used. Dead or jailed people show as offline"
+                    ]
+                },
+                {
+                    "version": 2,
+                    "cost": 12000,
+                    "size": 2,
+                    "description": [
+                        "DEVICE TRACKER V2.0",
+                        "TYPE: software.Other",
+                        "",
+                        "As V1, and also shows when the phone was last seen"
+                    ]
+                }
+            ]
+        },
+        {
             "name": "IP_Probe",
             "type": "other",
             "versions": [

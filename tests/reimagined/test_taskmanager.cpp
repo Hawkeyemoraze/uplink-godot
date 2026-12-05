@@ -9,6 +9,7 @@
 #include <string.h>
 #include "reimagined/taskmanager/dnsrules.h"
 #include "reimagined/world/phonerules.h"
+#include "reimagined/taskmanager/devicerules.h"
 
 static int failures = 0;
 
@@ -139,6 +140,19 @@ static void TestSoftwareRules ()
     RiSecurityToolLogText ( 0, 0, 10 ); RiSecurityToolLogText ( 0, b, 0 );
 }
 
+static void TestDevice ()
+{
+    char t [64];
+    CHECK ( RiDeviceTrackText ( 0, 1.0f, "London", "14:32, 3 - 2 - 2010", t, sizeof ( t ) ) == RI_TRACK_OK );
+    CHECK ( strcmp ( t, "London" ) == 0 );
+    CHECK ( RiDeviceTrackText ( 0, 2.0f, "London", "14:32, 3 - 2 - 2010", t, sizeof ( t ) ) == RI_TRACK_OK );
+    CHECK ( strcmp ( t, "London, 14:32" ) == 0 );
+    CHECK ( RiDeviceTrackText ( 1, 2.0f, "London", "14:32", t, sizeof ( t ) ) == RI_TRACK_OFFLINE && t [0] == 0 );
+    CHECK ( RiDeviceTrackText ( 2, 1.0f, "London", "14:32", t, sizeof ( t ) ) == RI_TRACK_OFFLINE );
+    CHECK ( RiDeviceTrackText ( 0, 1.0f, 0, 0, t, sizeof ( t ) ) == RI_TRACK_NODATA );
+    CHECK ( RiDeviceTrackText ( 0, 2.0f, "Tokyo", 0, t, sizeof ( t ) ) == RI_TRACK_OK && strcmp ( t, "Tokyo" ) == 0 );
+}
+
 static void TestDnsAndPhone ()
 {
     char q [64];
@@ -168,6 +182,7 @@ static void TestDnsAndPhone ()
 int main ()
 {
     TestDnsAndPhone ();
+    TestDevice ();
     TestSoftwareRules ();
     TestSolver ();
     TestTiers ();

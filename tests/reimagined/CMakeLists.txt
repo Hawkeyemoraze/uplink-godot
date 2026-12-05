@@ -87,6 +87,7 @@ add_executable(ri_a7_tests
     ${RI_SRC}/reimagined/taskmanager/taskmodel.cpp
     ${RI_SRC}/reimagined/taskmanager/softwarerules.cpp
     ${RI_SRC}/reimagined/taskmanager/dnsrules.cpp
+    ${RI_SRC}/reimagined/taskmanager/devicerules.cpp
     ${RI_SRC}/reimagined/world/phonerules.cpp
     ${RI_SRC}/../../lib/vanbakel/cpumodel.cpp
 )
