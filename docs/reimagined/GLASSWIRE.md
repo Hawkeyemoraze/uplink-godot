@@ -7,7 +7,8 @@ is switched on by the theme or an option and falls back to the original drawing.
 
 Plan (one small PR each): GW-1 smooth text, GW-2 theme fonts, GW-3 theme style flags
 and draw primitives, GW-4 the Glasswire theme folder, GW-5 sharp scaling, GW-6
-background blur, GW-7 per-screen passes, GW-8 make it the default.
+icons and glass panels, GW-7 per-screen passes, GW-8 background blur, GW-9 make it
+the default.
 
 ## GW-1 Smooth text
 
@@ -64,7 +65,7 @@ and appears in Options → Theme as **Glasswire Classic**. It sets the fonts (Ex
 text, JetBrains Mono for data, Michroma for display titles; all SIL Open Font License,
 licences in `fonts/`), glass buttons with glow, and a deeper blue palette. Images not in
 the folder come from the original `graphics/`, so the theme can grow screen by screen.
-The original theme stays the default until GW-8.
+The original theme stays the default until GW-9.
 
 ## GW-5 Sharp scaling
 
@@ -88,3 +89,20 @@ unchanged; only pixel-based calls need help:
 
 At k = 1 (no enlargement, option off, safe mode, no framebuffers) nothing changes.
 `GciGetRenderScale()` reports k.
+
+## GW-6 Icons and glass panels
+
+The Glasswire folder now ships its own button images, drawn from scratch by
+`tools/art/glasswire_icons.py` (Pillow; run it again after changing a glyph). Each is
+an uncompressed RGB TIFF at the original file's pixel size, so layouts do not move:
+
+- HUD toolbar (`hud/*.tif`), game speed buttons, close / add / back / link / up / down.
+- The square bullet beside remote menu options (`menuscreenoption*.tif`), teal as in the
+  mockup.
+- `accessdenied.tif`, `accessgranted.tif` and `proceed*.tif`. The original files bake
+  these English words into the image; these do the same with the same words.
+
+With `Style buttons glass`, scrolling text boxes and scroll boxes use the glass button
+face, and message boxes and the Dictionary Hacker borders use a new glass panel
+(`RiDrawGlassPanel`: PanelBackground colours, GlassBorder edge, soft GlassGlow).
+

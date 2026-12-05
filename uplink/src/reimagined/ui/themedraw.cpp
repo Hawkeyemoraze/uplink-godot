@@ -135,3 +135,21 @@ void RiDrawGlassButton ( int x, int y, int w, int h, bool highlighted, bool clic
     RiRGB edge = RiThemeColour ( "GlassBorder", RiMix ( b, kWhite, 0.45f ) );
     RiDrawOutline ( x, y, w, h, edge, highlighted || clicked ? 0.95f : 0.65f );
 }
+
+void RiDrawGlassPanel ( int x, int y, int w, int h, bool glow )
+{
+    RiRGB a = RiThemeColour ( "PanelBackgroundA", RiRGB { 0.02f, 0.05f, 0.10f } );
+    RiRGB b = RiThemeColour ( "PanelBackgroundB", RiRGB { 0.04f, 0.08f, 0.42f } );
+    RiRGB edge = RiThemeColour ( "GlassBorder", RiMix ( b, kWhite, 0.45f ) );
+
+    if ( glow && RiThemeGlow () )
+        RiDrawGlow ( x, y, w, h, RiThemeColour ( "GlassGlow", edge ), 0.22f, 7 );
+
+    // Panels are a little more solid than buttons so body text stays readable.
+    float opacity = RiThemeGlassOpacity ();
+    float top = opacity * 0.75f + 0.15f;
+    float bottom = opacity + ( 1.0f - opacity ) * 0.4f;
+    RiDrawVGradient ( x, y, w, h, b, top, a, bottom );
+    RiDrawVGradient ( x + 1, y + 1, w - 2, 1, kWhite, 0.10f, kWhite, 0.10f );
+    RiDrawOutline ( x, y, w, h, edge, 0.55f );
+}
