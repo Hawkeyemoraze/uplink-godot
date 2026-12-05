@@ -68,11 +68,11 @@ struct RiAnonymizer
     std::string id;
     std::string name;
     int    hops;            // virtual hops (shown to the player)
-    double traceMult;       // x the trace step through your gateway
+    double hopTrace;        // each hidden hop slows a trace like this fraction of an admin bounce
     double latencyMs;
     int    dailyCost;
     int    rating;          // Uplink rating needed to rent
-    RiAnonymizer () : hops ( 1 ), traceMult ( 1.0 ), latencyMs ( 0 ), dailyCost ( 0 ), rating ( 0 ) {}
+    RiAnonymizer () : hops ( 1 ), hopTrace ( 1.0 ), latencyMs ( 0 ), dailyCost ( 0 ), rating ( 0 ) {}
 };
 
 struct RiBounceConfig

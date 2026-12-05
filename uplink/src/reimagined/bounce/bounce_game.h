@@ -57,6 +57,33 @@ void RiBouncePlayerRouteIps ( std::vector<std::string> &ips );
 
 std::string RiBounceFormatSeconds ( double seconds );      // "3m 10s"
 
+// ---- owned nodes and anonymizers ----------------------------------------------------------------
+
+class Connection;
+
+// Player::TimeToTrace multiplies the time of the step through routerIP by this. 'applied' is
+// the access multiplier vanilla already used for that hop (0.1 / 0.7 / 1.0): owned nodes count
+// as admin times their bonus; the step through the gateway also has to get
+// through the live anonymizer's hidden hops (each like an admin bounce x its hop_trace).
+float RiBounceTraceFactor ( const char *routerIP, float applied );
+
+// Connection::Connect for the player: snapshot the anonymizer used for this connection, install
+// the anonymizer service when the player reaches the black market.
+void RiBounceOnPlayerConnect ( Connection *connection );
+// Connection::Connect, for the player's log on location 'index' of the route: false = write no
+// log there (an owned node). 'fromip' may be replaced (the first hop names the anonymizer).
+bool RiBounceLogHop ( Connection *connection, int index, char *fromip, int fromsize );
+
+// The anonymizer that applies now (the live one while connected, else the rented one). NULL = none.
+const RiAnonymizer *RiBounceActiveAnonymizer ();
+// Rents an anonymizer (charges the first day) or, with id "", stops renting. Returns the
+// player-facing result; *ok tells whether it happened.
+std::string RiBounceRent ( const char *id, bool *ok );
+// Cheapest plans: the next connection goes out without the anonymizer (not saved).
+void RiBounceSkipAnonymizerOnce ( bool skip );
+bool RiBounceSkippingAnonymizer ();
+int  RiBounceInstallAnonymizerService ();          // black market screen index, -1 if none
+
 // ---- world map (bounce_panel.cpp) ---------------------------------------------------------
 
 void RiBounceWorldMapCreate ( int x1, int y1, int w, int h );     // after the large map's own buttons

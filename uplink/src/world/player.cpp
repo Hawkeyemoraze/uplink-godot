@@ -24,6 +24,7 @@
 #include "world/generator/consequencegenerator.h"
 
 #include "reimagined/missions/missiontwists.h"	// ReImagined (B6)
+#include "reimagined/bounce/bounce_game.h"   // ReImagined: bounce routing
 
 #include "reimagined/difficulty/difficulty.h"	// ReImagined (C6)
 #include "reimagined/c7/c7game.h"				// ReImagined (C7)
@@ -304,6 +305,16 @@ int Player::TimeToTrace ( char *tracerIP, char *routerIP )
 
     if ( playeraccesslevel == 1 && tracer->GetComputer ()->TYPE == COMPUTER_TYPE_PUBLICBANKSERVER ) {
         timetonexttrace = (int) ( timetonexttrace * TRACESPEED_MODIFIER_PUBLICBANKSERVERADMIN );
+    }
+
+    // ReImagined (bounce): owned nodes count as admin x their bonus; the gateway step goes through the anonymizer
+    {
+        float applied = 1.0f;
+        if ( playeraccesslevel == -1 && tracer->GetComputer ()->traceaction > COMPUTER_TRACEACTION_FINE ) applied = (float) TRACESPEED_MODIFIER_NOACCOUNT;
+        else if ( playeraccesslevel == 1 ) applied = (float) TRACESPEED_MODIFIER_ADMINACCESS;
+        else if ( playeraccesslevel != -1 ) applied = (float) TRACESPEED_MODIFIER_HASACCOUNT;
+        float f = strcmp ( tracerIP, routerIP ) != 0 ? RiBounceTraceFactor ( routerIP, applied ) : 1.0f;	// the target itself is no bounce
+        if ( f != 1.0f && timetonexttrace > 0 ) timetonexttrace = (int) ( timetonexttrace * f );
     }
 
     // ReImagined (C7): a botnet flood on the tracing system slows its trace

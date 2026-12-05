@@ -23,6 +23,7 @@
 #include "world/vlocation.h"
 #include "world/computer/computer.h"
 #include "world/computer/recordbank.h"
+#include "world/computer/logbank.h"
 
 #include "reimagined/difficulty/difficulty.h"
 #include "reimagined/smoketest/smoketest.h"
@@ -31,6 +32,7 @@
 #include "reimagined/c7/c7game.h"
 #include "reimagined/c7/c7rules.h"
 #include "reimagined/bounce/bounce_game.h"
+#include "reimagined/missions/hubs.h"
 #include "interface/localinterface/worldmap/worldmap_interface.h"
 #include "eclipse.h"
 #include "interface/interface.h"
@@ -211,16 +213,95 @@ int MapInfo ( std::string &shot, std::string &error )
     return 1000;
 }
 
+// Last log on 'comp' written by the player, or NULL.
+AccessLog *LastPlayerLog ( Computer *comp, int countBefore )
+{
+    for ( int i = comp->logbank.logs.Size () - 1; i >= countBefore && i >= 0; --i )
+        if ( comp->logbank.logs.ValidIndex ( i ) && strcmp ( comp->logbank.logs.GetData ( i )->fromname, "PLAYER" ) == 0 )
+            return comp->logbank.logs.GetData ( i );
+    return NULL;
+}
+
+int s_paidBalance = 0;
+
+int OwnedAndAnonymizer ( std::string &shot, std::string &error )
+{
+    WorldMapInterface::CreateWorldMapInterface ( WORLDMAP_SMALL );
+    Connection *c = ThePlayer ()->GetConnection ();
+    c->Disconnect (); c->Reset ();
+
+    Computer *target = Find ( COMPUTER_TYPE_INTERNALSERVICESMACHINE, s_offlineIp.c_str () );
+    Computer *node = target ? Find ( COMPUTER_TYPE_INTERNALSERVICESMACHINE, target->ip ) : NULL;
+    if ( !target || !node || node == target ) { error = "no two machines for the owned-node test"; return -1; }
+    ThePlayer ()->GiveLink ( target->ip ); ThePlayer ()->GiveLink ( node->ip );
+
+    // an owned node slows the trace like admin x the botnet bonus
+    int before = Player::TimeToTrace ( target->ip, node->ip );
+    RiBotNode n; n.ip = node->ip; n.age = 0;
+    RiC7Get ().nodes.push_back ( n );
+    int after = Player::TimeToTrace ( target->ip, node->ip );
+    RiSmokeLog ( "bounce: hop through %s: %d s, as a botnet node %d s", node->name, before, after );
+    if ( after <= before ) { error = "an owned node did not slow the trace"; return -1; }
+
+    // rent the VPN: the first day is charged, the anonymizer service is on the black market
+    int gwBefore = Player::TimeToTrace ( target->ip, ThePlayer ()->localhost );
+    ThePlayer ()->rating.uplinkrating = 8;
+    ThePlayer ()->ChangeBalance ( 20000, (char *) "smoke" );
+    int balance = ThePlayer ()->GetBalance ();
+    bool ok = false;
+    std::string msg = RiBounceRent ( "vpn", &ok );
+    if ( !ok || ThePlayer ()->GetBalance () != balance - RiBounceConf ().FindAnonymizer ( "vpn" )->dailyCost ) { error = "renting failed: " + msg; return -1; }
+    if ( RiBlackMarket () && RiBounceInstallAnonymizerService () < 0 ) { error = "anonymizer service not installed on the black market"; return -1; }
+
+    // dial gateway -> InterNIC -> node -> target
+    int logsInternic = 0, logsNode = 0;
+    Computer *internic = game->GetWorld ()->GetVLocation ( (char *) IP_INTERNIC )->GetComputer ();
+    RiBounceGetState ().SetPatched ( IP_INTERNIC, false );
+    logsInternic = internic->logbank.logs.Size ();
+    logsNode = node->logbank.logs.Size ();
+    c->AddVLocation ( (char *) IP_INTERNIC ); c->AddVLocation ( node->ip ); c->AddVLocation ( target->ip );
+    std::string err;
+    if ( !RiBounceCheckPlayerRoute ( err ) ) { error = "the test route was refused: " + err; return -1; }
+    c->Connect ();
+    game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
+    if ( RiBounceGetState ().liveAnon != "vpn" ) { error = "the connection did not take the anonymizer"; return -1; }
+    int gwAfter = Player::TimeToTrace ( target->ip, ThePlayer ()->localhost );
+    RiSmokeLog ( "bounce: gateway step %d s, through the VPN %d s", gwBefore, gwAfter );
+    if ( gwAfter <= gwBefore ) { error = "the VPN did not slow the gateway step"; return -1; }
+    AccessLog *first = LastPlayerLog ( internic, logsInternic );
+    if ( !first || strcmp ( first->fromip, ThePlayer ()->localhost ) == 0 ) { error = "the first hop's log names the gateway despite the VPN"; return -1; }
+    RiSmokeLog ( "bounce: first hop log from '%s'", first->fromip );
+    if ( LastPlayerLog ( node, logsNode ) ) { error = "the owned node kept a log"; return -1; }
+
+    c->Disconnect (); c->Reset ();
+    game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
+    RiC7Get ().nodes.pop_back ();
+
+    // daily rent: make yesterday the last paid day, the tick charges again
+    RiBounceGetState ().anonPaidDay = RiC7DayNow () - 1;
+    s_paidBalance = ThePlayer ()->GetBalance ();
+    return 1500;
+}
+
+int RentCharged ( std::string &shot, std::string &error )
+{
+    if ( RiBounceGetState ().anonPaidDay != RiC7DayNow () || ThePlayer ()->GetBalance () >= s_paidBalance ) { error = "the daily rent was not charged"; return -1; }
+    bool ok = false;
+    RiBounceRent ( "", &ok );
+    if ( !ok || !RiBounceGetState ().anonymizer.empty () ) { error = "could not stop renting"; return -1; }
+    RiBounceGetState ().SetPatched ( s_patchedIp, true );
+    RiSmokeLog ( "bounce: daily rent charged, rental stopped" );
+    return 0;
+}
+
 int Stage ( int stage, std::string &shot, std::string &error )
 {
     switch ( stage ) {
         case 0: return Knowledge ( shot, error );
         case 1: return Planner ( shot, error );
         case 2: return MapInfo ( shot, error );
-        default:
-            WorldMapInterface::CreateWorldMapInterface ( WORLDMAP_SMALL );
-            ThePlayer ()->GetConnection ()->Reset ();
-            return 0;
+        case 3: return OwnedAndAnonymizer ( shot, error );
+        default: return RentCharged ( shot, error );
     }
 }
 
