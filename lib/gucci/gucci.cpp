@@ -34,8 +34,10 @@ private:
     int err;
 };
 
-static std::map<int, FTGLBitmapFont *> fonts;
-//static std::map<int, FTGLPixmapFont *> fonts;
+// ReImagined (GW-1): fonts are held by their FTGL base class so each slot can be either
+// the original 1-bit bitmap font or an antialiased pixmap font (see GciSetSmoothText).
+static std::map<int, FTFont *> fonts;
+static bool gci_smoothtext = true;
 #endif // USE_FTGL
 
 #ifdef USE_GLTT
@@ -62,6 +64,23 @@ static BTree<FTFace *> faces;
 
 int  gci_defaultfont = HELVETICA_12;
 bool gci_truetypeenabled = false;
+
+// ReImagined (GW-1): antialiased text. Takes effect for fonts loaded after the call.
+void GciSetSmoothText ( bool smooth )
+{
+#ifdef USE_FTGL
+	gci_smoothtext = smooth;
+#endif
+}
+
+bool GciGetSmoothText ()
+{
+#ifdef USE_FTGL
+	return gci_smoothtext;
+#else
+	return false;
+#endif
+}
 
 void GciSetDefaultFont ( int STYLE )
 {
@@ -153,8 +172,7 @@ void GciDrawText ( int x, int y, char *text, int STYLE )
         font->output( x, y, text );
 #endif // USE_GLTT
 #ifdef USE_FTGL
-		FTGLBitmapFont *font = fonts[STYLE];
-		//FTGLPixmapFont *font = fonts[STYLE];
+		FTFont *font = fonts[STYLE];                    // ReImagined (GW-1): bitmap or pixmap
         glRasterPos2i(x, y);
 		// ReImagined: FTGL reads char* as UTF-8; normalise 8-bit Dev CD text first.
 		static std::string utf8;
@@ -219,8 +237,11 @@ bool GciLoadTrueTypeFont ( int index, char *fontname, char *filename, int size )
 #ifdef USE_FTGL
         int pointSize = int (size * 72.0 / 96.0 + 0.5);
         
-        FTGLBitmapFont *font = new FTGLBitmapFont(filename);
-        //FTGLPixmapFont *font = new FTGLPixmapFont(filename);
+        // ReImagined (GW-1): pixmap fonts draw antialiased glyphs (alpha-blended in the
+        // current raster colour); bitmap fonts are the original 1-bit glyphs.
+        FTFont *font;
+        if (gci_smoothtext) font = new FTGLPixmapFont(filename);
+        else                font = new FTGLBitmapFont(filename);
         if (font->Error() != 0 || !font->FaceSize(pointSize, 96)) {
             delete font;
             return false;
@@ -259,8 +280,7 @@ void GciDeleteAllTrueTypeFonts ()
     for (map<int, GLTTBitmapFont *>::iterator x = fonts.begin(); x != fonts.end(); x++)
         GciDeleteTrueTypeFont(x->first);
 #else
-    for (map<int, FTGLBitmapFont *>::iterator x = fonts.begin(); x != fonts.end(); x++)
-    //for (map<int, FTGLPixmapFont *>::iterator x = fonts.begin(); x != fonts.end(); x++)
+    for (map<int, FTFont *>::iterator x = fonts.begin(); x != fonts.end(); x++)    // ReImagined (GW-1)
         GciDeleteTrueTypeFont(x->first);
 #endif
     // Delete all the frickin' faces

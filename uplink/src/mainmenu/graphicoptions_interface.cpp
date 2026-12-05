@@ -27,6 +27,8 @@
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
+void Init_Fonts ();                                            // ReImagined (GW-1): uplink.cpp
+
 
 int GraphicOptionsInterface::newScreenWidth = 0;
 int GraphicOptionsInterface::newScreenHeight = 0;
@@ -174,6 +176,15 @@ bool GraphicOptionsInterface::ChangeOptionValue ( char *option, int newvalue )
 
 		if ( newvalue == 0 ) EclDisableAnimations ();
 		else				 EclEnableAnimations ();
+
+        return false;
+
+	}
+	else if ( strcmp ( option, "graphics_smoothtext" ) == 0 ) {             // ReImagined (GW-1): applies at once
+
+    	app->GetOptions ()->SetOptionValue ( option, newvalue );
+		GciDeleteAllTrueTypeFonts ();
+		Init_Fonts ();
 
         return false;
 
