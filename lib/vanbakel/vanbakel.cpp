@@ -21,6 +21,14 @@ local int ypos;
 
 local int nextpid = 0;
 
+local bool limitcontrols = false;                // ReImagined (A7)
+local void (*limitdenied) () = NULL;
+local const char *label_pin     = "Pin this task's CPU: auto, minimum, maximum, or hold";
+local const char *label_locked  = "Needs a Task Manager Scheduler upgrade";
+local const char *label_starved = "Starved of CPU: raise its minimum or stop other tasks";
+
+void SvbCompensatePriorities_Vanilla ();         // ReImagined (A7): the original body of SvbCompensatePriorities
+
 void SvbReset ()
 {
 
@@ -209,7 +217,47 @@ void SvbChangePriority ( int index, double amount, bool locked )
 
 }
 
+// ReImagined (A7): runs the CPU model over the task list and writes the result
+// back as the tasks' priorities.
+
+void SvbApplyLimits ()
+{
+
+	int n = tasklist.Size ();
+	if ( n <= 0 ) return;
+
+	SvbCpuEntry *entries = new SvbCpuEntry [n];
+
+	for ( int i = 0; i < n; ++i ) {
+		TaskWrapper *tw = tasklist [i];
+		entries [i].weight  = tw->priority;
+		entries [i].floor   = tw->floor;
+		entries [i].ceiling = tw->ceiling;
+		entries [i].share   = 0.0;
+		entries [i].starved = false;
+	}
+
+	SvbCpuSolve ( entries, n );
+
+	for ( int i = 0; i < n; ++i ) {
+		TaskWrapper *tw = tasklist [i];
+		tw->priority = entries [i].share;
+		tw->starved  = entries [i].starved;
+	}
+
+	delete [] entries;
+
+}
+
 void SvbCompensatePriorities ()
+{
+
+	SvbCompensatePriorities_Vanilla ();
+	SvbApplyLimits ();
+
+}
+
+void SvbCompensatePriorities_Vanilla ()
 {
 
 	if ( tasklist.Size () <= 0 )
@@ -273,6 +321,121 @@ void SvbCycle ( int n )
 	}
 
 }
+
+// ReImagined (A7): public CPU limit API ======================================
+
+static bool SvbLimitsChanged ()
+{
+	SvbApplyLimits ();
+	SvbUpdateInterface ();
+	return true;
+}
+
+bool SvbSetFloor ( int pid, double floor )
+{
+	TaskWrapper *tw = SvbGetTaskWrapper ( pid );
+	if ( !tw ) return false;
+	tw->floor = ( floor > 0.0 ) ? ( floor > 1.0 ? 1.0 : floor ) : 0.0;
+	if ( tw->ceiling < tw->floor ) tw->ceiling = tw->floor;
+	return SvbLimitsChanged ();
+}
+
+bool SvbSetCeiling ( int pid, double ceiling )
+{
+	TaskWrapper *tw = SvbGetTaskWrapper ( pid );
+	if ( !tw ) return false;
+	tw->ceiling = ( ceiling > 0.0 ) ? ( ceiling > 1.0 ? 1.0 : ceiling ) : 0.0;
+	if ( tw->floor > tw->ceiling ) tw->floor = tw->ceiling;
+	return SvbLimitsChanged ();
+}
+
+bool SvbHoldShare ( int pid, double share )
+{
+	TaskWrapper *tw = SvbGetTaskWrapper ( pid );
+	if ( !tw ) return false;
+	if ( !( share > 0.0 ) ) share = 0.0;
+	if ( share > 1.0 ) share = 1.0;
+	tw->floor = tw->ceiling = share;
+	return SvbLimitsChanged ();
+}
+
+bool SvbClearLimits ( int pid )
+{
+	TaskWrapper *tw = SvbGetTaskWrapper ( pid );
+	if ( !tw ) return false;
+	tw->floor = 0.0;
+	tw->ceiling = 1.0;
+	return SvbLimitsChanged ();
+}
+
+bool SvbSetShare ( int pid, double share )
+{
+	int index = SvbLookupIndex ( pid );
+	if ( index < 0 ) return false;
+	if ( !( share > 0.0 ) ) share = 0.0;
+	if ( share > 1.0 ) share = 1.0;
+	SvbChangePriority ( index, share - tasklist [index]->priority );
+	SvbCompensatePriorities ();
+	SvbUpdateInterface ();
+	return true;
+}
+
+double SvbGetShare ( int pid )
+{
+	TaskWrapper *tw = SvbGetTaskWrapper ( pid );
+	return tw ? tw->priority : -1.0;
+}
+
+double SvbGetFloor ( int pid )
+{
+	TaskWrapper *tw = SvbGetTaskWrapper ( pid );
+	return tw ? tw->floor : -1.0;
+}
+
+double SvbGetCeiling ( int pid )
+{
+	TaskWrapper *tw = SvbGetTaskWrapper ( pid );
+	return tw ? tw->ceiling : -1.0;
+}
+
+bool SvbIsStarved ( int pid )
+{
+	TaskWrapper *tw = SvbGetTaskWrapper ( pid );
+	return tw && tw->starved;
+}
+
+int SvbNumStarved ()
+{
+	int count = 0;
+	for ( int i = 0; i < tasklist.Size (); ++i )
+		if ( tasklist [i] && tasklist [i]->starved ) ++count;
+	return count;
+}
+
+int SvbCountTasks ( const char *name )
+{
+	int count = 0;
+	if ( !name ) return 0;
+	for ( int i = 0; i < tasklist.Size (); ++i )
+		if ( tasklist [i] && tasklist [i]->name && strcmp ( tasklist [i]->name, name ) == 0 ) ++count;
+	return count;
+}
+
+void SvbSetLimitDeniedCallback ( void (*callback) () ) { limitdenied = callback; }
+void SvbNotifyLimitDenied ()                           { if ( limitdenied ) limitdenied (); }
+const char *SvbLabelPin     ()                         { return label_pin; }
+const char *SvbLabelLocked  ()                         { return label_locked; }
+const char *SvbLabelStarved ()                         { return label_starved; }
+
+void SvbSetLimitLabels ( const char *pin_tip, const char *locked_tip, const char *starved_tip )
+{
+	if ( pin_tip )     label_pin     = pin_tip;
+	if ( locked_tip )  label_locked  = locked_tip;
+	if ( starved_tip ) label_starved = starved_tip;
+}
+
+void SvbSetLimitControls ( bool enabled ) { limitcontrols = enabled; }
+bool SvbGetLimitControls ()               { return limitcontrols; }
 
 int SvbLookupIndex ( int pid )
 {
@@ -511,6 +674,7 @@ void SvbUpdateInterface ()
 
 			EclRegisterResize ( name, (int)(tw->priority * 100), 10, 500 );
 			EclGetButton ( name )->SetCaption ( caption );
+			SvbRefreshColumn ( i );						// ReImagined (A7): pin mode, starved tooltip
 
 		}
 
