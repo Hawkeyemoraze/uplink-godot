@@ -32,6 +32,7 @@
 #include "interface/remoteinterface/changegatewayscreen_interface.h"
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
+#include "reimagined/hardware/hwgame.h"		// ReImagined (HW): modern hardware
 #include "mmgr.h"
 
 
@@ -344,7 +345,9 @@ void ChangeGatewayScreenInterface::ShowGateway ( int index )
 	    EclRegisterCaptionChange ( "changegateway_stats1", newstats1 );
 	    EclRegisterCaptionChange ( "changegateway_stats2", newstats2 );
 
-	    EclRegisterCaptionChange ( "changegateway_text", gd->description, 1500 );
+	    // ReImagined (HW): the platform (sockets, RAM type, graphics slots) under the description
+	    std::string hwtext = std::string ( gd->description ) + "\n\n" + RiHwPlatformText ( gd->name, gd->maxcpus );
+	    EclRegisterCaptionChange ( "changegateway_text", (char *) hwtext.c_str (), 1500 );
 
 
 	    // Show the new picture

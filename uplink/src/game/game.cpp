@@ -39,6 +39,7 @@
 #include "reimagined/difficulty/difficulty_game.h"    // ReImagined: C6
 #include "reimagined/puzzles/c5game.h"               // ReImagined: C5 puzzle hacks
 #include "reimagined/c8/stuffing.h"                  // ReImagined: C8 user DBs
+#include "reimagined/hardware/hwgame.h"              // ReImagined (HW): modern hardware
 
 #include "mmgr.h"
 
@@ -125,6 +126,7 @@ void Game::NewGame ()
 	RiDiffOnNewGame ();									// ReImagined (C6): the difficulty chosen at agent creation is latched, and new systems follow it
 	RiC5OnNewGame ();									// ReImagined: C5 classic-mission puzzles follow the option at agent creation
 	RiC8OnNewGame ();									// ReImagined (C8): user DBs on company file servers, new profiles only
+	RiHwOnNewGame ();									// ReImagined (HW): starter RAM, hardware market
 	world->plotgenerator.Initialise ();
     world->demoplotgenerator.Initialise ();
 
@@ -393,6 +395,8 @@ bool Game::Load ( FILE *file )
 		}
 
 	}
+
+	if ( gamespeed != GAMESPEED_GAMEOVER ) RiHwOnGameLoaded ();		// ReImagined (HW): old hardware to modern parts, market resync
 
 	LoadID_END ( file );
 

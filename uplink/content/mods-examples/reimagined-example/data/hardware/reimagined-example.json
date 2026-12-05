@@ -1,19 +1,24 @@
-// Adds a new CPU to the Uplink hardware shop, listed right after the 150 Ghz one.
-// Hardware works purely from its type and value, so no code is needed.
+// Adds a new CPU to the Uplink hardware shop, listed right after the Kestrel K7 2750.
+// "spec" gives the socket, cores, threads, clock and IPC; "value" is the rating the game
+// shows (GHz x IPC x 4.4118 x ( cores + 0.25 x extra threads )). See docs/reimagined/HARDWARE.md.
+// A CPU row without a "spec" still works: it fits every gateway and counts as four cores.
 {
     "format": 1,
     "hardware": [
         {
-            "name": "CPU ( 175 Ghz )",
+            "name": "Kestrel K7 2790 Grey",
             "type": "cpu",
-            "value": 175,
-            "cost": 10000,
+            "value": 233,
+            "cost": 12500,
             "size": 0,
-            "after": "CPU ( 150 Ghz )",
+            "after": "Kestrel K7 2750",
+            "spec": { "socket": "KS4", "cores": 8, "threads": 16, "ghz": 4.6, "ipc": 1.15, "watts": 125 },
             "description": [
-                "CPU ( 175 Ghz )",
+                "Kestrel K7 2790 Grey",
                 "",
-                "A tuned 150 Ghz core sold through grey-market channels.",
+                "8 cores / 16 threads, 4.6 GHz, socket KS4. Rating 233.",
+                "",
+                "A tuned K7 sold through grey-market channels.",
                 "Faster, but nobody will say where it came from."
             ]
         }

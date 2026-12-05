@@ -1,0 +1,56 @@
+// ReImagined (HW): rules for the modern hardware model (reimagined/hardware/hwmodel.cpp).
+// Parts live in data/hardware/*.json. Explained in docs/reimagined/HARDWARE.md.
+// Later files and mods patch this one: "rules" fields replace, "tools" and "platforms"
+// entries merge by name ("remove": true drops one).
+{
+    "format": 1,
+    "rules": {
+        "core_rate_per_ghz": 4.4118,      // core rate = GHz x IPC x this (starter quad-core = 60)
+        "smt_value": 0.25,              // a second thread on a core is worth this much of a core
+        "ram_base_mts": 1333,           // RAM speed factor = ( MT/s / base ) ^ exponent
+        "ram_speed_exponent": 0.15,
+        "ram_base_gb": 8,               // programs bonus = floor ( per_doubling x log2 ( GB / base ) )
+        "ram_slots_per_doubling": 2,
+        "ram_min_bonus": -2,
+        "default_class": "light"
+    },
+    "classes": [
+        { "name": "light",  "slots": 16 },
+        { "name": "medium", "slots": 32 },
+        { "name": "heavy",  "slots": 128 }
+    ],
+    // Thread class per tool, and whether the tool also uses the graphics cards.
+    "tools": [
+        { "name": "Password_Breaker",  "class": "heavy", "gpu": true },
+        { "name": "Dictionary_Hacker", "class": "heavy", "gpu": true },
+        { "name": "Decrypter",         "class": "heavy", "gpu": true },
+        { "name": "Decypher",          "class": "heavy", "gpu": true },
+        { "name": "Proxy_Bypass",      "class": "medium" },
+        { "name": "Firewall_Bypass",   "class": "medium" },
+        { "name": "Encryption_Bypass", "class": "medium" },
+        { "name": "Monitor_Bypass",    "class": "medium" },
+        { "name": "Proxy_Disable",     "class": "medium" },
+        { "name": "Firewall_Disable",  "class": "medium" },
+        { "name": "LAN_Probe",         "class": "medium" },
+        { "name": "LAN_Spoof",         "class": "medium" },
+        { "name": "LAN_Force",         "class": "medium" },
+        { "name": "LAN_Scan",          "class": "medium" },
+        { "name": "Voice_Analyser",    "class": "medium" }
+    ],
+    // Gateway platforms, by the gateway's name in gatewaydefs.txt (spaces inside the name are
+    // ignored when matching). Gateways not listed get "default". A gateway takes one RAM
+    // generation and has a number of RAM slots (sticks); all sticks must be the same speed.
+    "platforms": [
+        { "name": "default",                          "sockets": [ "KS1", "H11", "KS4", "H14", "KS5", "H17", "KX4", "KX5", "HS3" ], "ram_gen": 4, "ram_slots": 4, "gpu_slots": 0 },
+        { "name": "Gateway ALPHA",                    "sockets": [ "KS1", "H11" ],               "ram_gen": 3, "ram_slots": 2, "gpu_slots": 1 },
+        { "name": "Gateway ALPHA /CPU",               "sockets": [ "KS1", "H11" ],               "ram_gen": 3, "ram_slots": 2, "gpu_slots": 1 },
+        { "name": "Gateway ALPHA /MEMORY",            "sockets": [ "KS1", "H11" ],               "ram_gen": 3, "ram_slots": 4, "gpu_slots": 1 },
+        { "name": "The VIRTUANET R-Access Gateway",   "sockets": [ "KS1", "H11" ],               "ram_gen": 3, "ram_slots": 4, "gpu_slots": 1 },
+        { "name": "The KRONOS Corp 80-860 Gateway",   "sockets": [ "KS4", "H14" ],               "ram_gen": 4, "ram_slots": 2, "gpu_slots": 2 },
+        { "name": "The ZION-780 series Workstation",  "sockets": [ "KS4", "H14", "KX4" ],        "ram_gen": 4, "ram_slots": 4, "gpu_slots": 2 },
+        { "name": "The UNITY High-Security platform", "sockets": [ "KS5", "H17", "KX5" ],        "ram_gen": 5, "ram_slots": 4, "gpu_slots": 2 },
+        { "name": "The AM-CORE File Server",          "sockets": [ "KX4", "HS3" ],               "ram_gen": 4, "ram_slots": 8, "gpu_slots": 1 },
+        { "name": "The OMEGA Parallel Supercomputer", "sockets": [ "HS3", "KX5" ],               "ram_gen": 5, "ram_slots": 8, "gpu_slots": 4 },
+        { "name": "The TRINITY-1686a gateway",        "sockets": [ "KS5", "H17", "KX5", "HS3" ], "ram_gen": 5, "ram_slots": 8, "gpu_slots": 4 }
+    ]
+}

@@ -37,6 +37,7 @@
 #include "interface/remoteinterface/hwsalesscreen_interface.h"
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
+#include "reimagined/hardware/hwgame.h"		// ReImagined (HW): modern hardware
 #include "mmgr.h"
 
 
@@ -165,7 +166,7 @@ void HWSalesScreenInterface::DrawHWButton ( Button *button, bool highlighted, bo
 
 		bool hasmoney = ( game->GetWorld ()->GetPlayer ()->GetBalance () >= sv->cost );
 
-		if ( hasmoney ) 	SetColour ( "DefaultText" );
+		if ( hasmoney && RiHwCanBuy ( sale, NULL ) ) 	SetColour ( "DefaultText" );		// ReImagined (HW): dimmed if it does not fit
 		else                SetColour ( "DimmedText" );
 
 		char name [SIZE_SALE_TITLE];		
@@ -276,6 +277,14 @@ void HWSalesScreenInterface::AcceptClick ( Button *button )
 			EclRegisterCaptionChange ( "hwsales_details", UT("remote.hwsalesscreen.you_do_not_have_enough", "You do not have enough credits to purchase this device.") );		// ReImagined (D1-bulk)
 			return;
 
+		}
+
+		// ReImagined (HW): processors, graphics cards and RAM must fit the gateway's platform
+
+		std::string hwreason;
+		if ( !RiHwCanBuy ( sale, &hwreason ) ) {
+			EclRegisterCaptionChange ( "hwsales_details", (char *) hwreason.c_str () );
+			return;
 		}
 
 		//
@@ -482,6 +491,16 @@ void HWSalesScreenInterface::CreateMenu ( ComputerScreen *newcs )
 		button_assignbitmaps ( "hwsales_showmenu 3", "upgrades/cooling.tif", "upgrades/cooling_h.tif", "upgrades/cooling_c.tif" );
 		EclRegisterButton ( 115, 280, 100, 15, UT("remote.hwsalesscreen.cooling", "Cooling"), " ", "hwsales_caption 3" );		// ReImagined (D1-bulk)
 */
+		// ReImagined (HW): graphics cards (hardware type 9) and RAM (type 10)
+
+		EclRegisterButton ( 80, 330, 32, 32, " ", UT("reimagined.hw.shop_gpu_tip", "Show Graphics cards"), "hwsales_showmenu 9" );
+		button_assignbitmaps ( "hwsales_showmenu 9", "upgrades/cpu.tif", "upgrades/cpu_h.tif", "upgrades/cpu_c.tif" );
+		EclRegisterButton ( 115, 330, 100, 15, UT("reimagined.hw.shop_gpu", "Graphics"), " ", "hwsales_caption 9" );
+
+		EclRegisterButton ( 280, 280, 32, 32, " ", UT("reimagined.hw.shop_ram_tip", "Show RAM sticks"), "hwsales_showmenu 10" );
+		button_assignbitmaps ( "hwsales_showmenu 10", "upgrades/memory.tif", "upgrades/memory_h.tif", "upgrades/memory_c.tif" );
+		EclRegisterButton ( 315, 280, 100, 15, UT("reimagined.hw.shop_ram", "RAM"), " ", "hwsales_caption 10" );
+
 		// Memory
 
 		EclRegisterButton ( 280, 180, 32, 32, " ", UT("remote.hwsalesscreen.show_memory_upgrades_tip", "Show Memory upgrades"), "hwsales_showmenu 4" );		// ReImagined (D1-bulk)
@@ -501,9 +520,9 @@ void HWSalesScreenInterface::CreateMenu ( ComputerScreen *newcs )
 		EclRegisterButton ( 315, 280, 100, 15, UT("remote.hwsalesscreen.power", "Power"), " ", "hwsales_caption 6" );		// ReImagined (D1-bulk)
 */
 
-		EclRegisterButton ( 280, 320, 32, 32, " ", UT("remote.hwsalesscreen.return_to_the_main_menu_tip", "Return to the main menu"), "hwsales_exit" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 280, 330, 32, 32, " ", UT("remote.hwsalesscreen.return_to_the_main_menu_tip", "Return to the main menu"), "hwsales_exit" );		// ReImagined (D1-bulk)  ReImagined (HW): y 320 -> 330, new row above
 		button_assignbitmaps ( "hwsales_exit", "upgrades/exit.tif", "upgrades/exit_h.tif", "upgrades/exit_c.tif" );
-		EclRegisterButton ( 315, 320, 100, 15, UT("remote.hwsalesscreen.exit", "Exit"), " ", "hwsales_exitcaption" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 315, 330, 100, 15, UT("remote.hwsalesscreen.exit", "Exit"), " ", "hwsales_exitcaption" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "hwsales_exit", ExitClick );
 		EclRegisterButtonCallbacks ( "hwsales_exitcaption", DrawMainTitle, NULL, NULL, NULL );
 
@@ -514,6 +533,8 @@ void HWSalesScreenInterface::CreateMenu ( ComputerScreen *newcs )
 		EclRegisterButtonCallback ( "hwsales_showmenu 4", ShowSalesMenuClick );
 		EclRegisterButtonCallback ( "hwsales_showmenu 5", ShowSalesMenuClick );
 		EclRegisterButtonCallback ( "hwsales_showmenu 7", ShowSalesMenuClick );		// ReImagined (A7)
+		EclRegisterButtonCallback ( "hwsales_showmenu 9", ShowSalesMenuClick );		// ReImagined (HW)
+		EclRegisterButtonCallback ( "hwsales_showmenu 10", ShowSalesMenuClick );
 //		EclRegisterButtonCallback ( "hwsales_showmenu 6", ShowSalesMenuClick );
 				
 		EclRegisterButtonCallbacks ( "hwsales_caption 1", DrawMainTitle, NULL, NULL, NULL );
@@ -522,6 +543,8 @@ void HWSalesScreenInterface::CreateMenu ( ComputerScreen *newcs )
 		EclRegisterButtonCallbacks ( "hwsales_caption 4", DrawMainTitle, NULL, NULL, NULL );
 		EclRegisterButtonCallbacks ( "hwsales_caption 5", DrawMainTitle, NULL, NULL, NULL );
 		EclRegisterButtonCallbacks ( "hwsales_caption 7", DrawMainTitle, NULL, NULL, NULL );	// ReImagined (A7)
+		EclRegisterButtonCallbacks ( "hwsales_caption 9", DrawMainTitle, NULL, NULL, NULL );	// ReImagined (HW)
+		EclRegisterButtonCallbacks ( "hwsales_caption 10", DrawMainTitle, NULL, NULL, NULL );
 //		EclRegisterButtonCallbacks ( "hwsales_caption 6", DrawMainTitle, NULL, NULL, NULL );
 
 	}
@@ -610,6 +633,8 @@ void HWSalesScreenInterface::RemoveMenu ()
 	EclRemoveButton ( "hwsales_showmenu 4" );
 	EclRemoveButton ( "hwsales_showmenu 5" );
 	EclRemoveButton ( "hwsales_showmenu 7" );		// ReImagined (A7)
+	EclRemoveButton ( "hwsales_showmenu 9" );		// ReImagined (HW)
+	EclRemoveButton ( "hwsales_showmenu 10" );
 //	EclRemoveButton ( "hwsales_showmenu 6" );
 
 	EclRemoveButton ( "hwsales_caption 1" );
@@ -618,6 +643,8 @@ void HWSalesScreenInterface::RemoveMenu ()
 	EclRemoveButton ( "hwsales_caption 4" );
 	EclRemoveButton ( "hwsales_caption 5" );
 	EclRemoveButton ( "hwsales_caption 7" );		// ReImagined (A7)
+	EclRemoveButton ( "hwsales_caption 9" );		// ReImagined (HW)
+	EclRemoveButton ( "hwsales_caption 10" );
 //	EclRemoveButton ( "hwsales_caption 6" );
 
     EclRemoveButton ( "hwsales_exit" );

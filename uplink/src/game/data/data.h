@@ -49,7 +49,7 @@
 #define		PLAYER_START_NEUROMANCERRATING  5
 
 #define		PLAYER_START_GATEWAYNAME		"Gateway ALPHA       "
-#define		PLAYER_START_CPUTYPE			"CPU ( 60 Ghz )"
+#define		PLAYER_START_CPUTYPE			"Kestrel K3 1300"			// ReImagined (HW): was "CPU ( 60 Ghz )", same speed
 #define		PLAYER_START_MODEMSPEED			1
 #define		PLAYER_START_MEMORYSIZE			24
 

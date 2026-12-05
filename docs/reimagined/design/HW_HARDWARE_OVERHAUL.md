@@ -41,7 +41,7 @@ A CPU row carries a `spec` object:
 
 Arithmetic (`hwmodel.cpp`, pure, unit tested):
 
-* `core rate = ghz x ipc x 4.4` (4.4 makes the starter quad-core exactly 60).
+* `core rate = ghz x ipc x 4.4118` (this makes the starter quad-core exactly 60).
 * `total = core rate x ( cores + 0.25 x ( threads - cores ) )`. An SMT thread is worth a quarter
   of a core. `value` in the row is this total (rounded), so `Gateway::GetCPUSpeed` and the
   "replace the slowest CPU" logic keep working.
@@ -107,58 +107,66 @@ add). C7 botnet/crypto income is not GPU-driven in this pass (follow-up note in 
 
 ## 4. RAM
 
-Type `ram` (hardware type 10). One kit per gateway; buying a kit replaces the installed one.
-`value` = capacity in GB; `spec`: `{ "gen": 4, "mts": 3200 }`.
+Type `ram` (hardware type 10). **RAM is bought one stick at a time** (owner decision):
+`value` = GB of one stick; `spec`: `{ "gen": 4, "mts": 3200 }`.
 
-* **Programs loaded at once** = Task Manager tier limit (A7: 8/10/13/16) **+ RAM bonus**:
-  `floor ( 2 x log2 ( GB / 8 ) )`, never below -2. 8 GB +0, 16 GB +2, 32 GB +4, 64 GB +6,
-  128 GB +8, 512 GB +12. Starting over the limit shows the A7 "too many programs" message with
-  "(add RAM)".
-* **Speed factor** on every CPU rate: `( MT/s / 1333 ) ^ 0.15`, so the starter kit is exactly 1.0. DDR3-1600 1.03,
-  DDR4-3200 1.14, DDR5-6000 1.25, DDR5-8600 1.32.
-* Platforms accept some generations (section 5) and a maximum capacity.
+* Every stick in a gateway must be the **same generation and speed**. Sizes may be mixed
+  (1x8, 2x8, 4x8, 1x16, 2x16 ...).
+* A gateway takes **one generation** and has a number of **RAM slots** (section 5).
+* Buying a matching stick uses a free slot. With the slots full it replaces the smallest stick
+  (refused if it is not bigger). A stick of another speed replaces the whole set; the shop
+  text says so and a mail lists what was removed.
+* **Programs loaded at once** = Task Manager tier limit (A7: 8/10/13/16) **+ RAM bonus** from
+  the total: `floor ( 2 x log2 ( GB / 8 ) )`, never below -2. 8 GB +0, 12 GB +1, 16 GB +2,
+  32 GB +4, 64 GB +6, 128 GB +8, 512 GB +12.
+* **Speed factor** on every CPU rate: `( MT/s / 1333 ) ^ 0.15`, so the starter sticks are exactly
+  1.0. DDR3-1600 1.03, DDR4-3200 1.14, DDR5-6000 1.25, DDR5-8600 1.32.
 
-| Kit | GB | Gen | MT/s | Cost |
+| Stick | GB | Gen | MT/s | Cost |
 |---|---|---|---|---|
-| Coreline 8 GB DDR3-1333 (start) | 8 | 3 | 1333 | 400 |
-| Coreline 16 GB DDR3-1600 | 16 | 3 | 1600 | 2,500 |
-| Valkyr 32 GB DDR3-1866 | 32 | 3 | 1866 | 7,000 |
-| Coreline 16 GB DDR4-2400 | 16 | 4 | 2400 | 3,500 |
-| Valkyr 32 GB DDR4-3200 | 32 | 4 | 3200 | 8,000 |
-| Valkyr 64 GB DDR4-3600 | 64 | 4 | 3600 | 17,000 |
-| Coreline 128 GB DDR4-3200 ECC | 128 | 4 | 3200 | 32,000 |
-| Coreline 256 GB DDR4-3200 ECC | 256 | 4 | 3200 | 65,000 |
-| Coreline 32 GB DDR5-4800 | 32 | 5 | 4800 | 14,000 |
-| Valkyr 64 GB DDR5-6000 | 64 | 5 | 6000 | 30,000 |
-| Valkyr 128 GB DDR5-6400 | 128 | 5 | 6400 | 60,000 |
-| Coreline 512 GB DDR5-5600 ECC | 512 | 5 | 5600 | 260,000 |
-| Valkyr Apex 96 GB DDR5-8600 | 96 | 5 | 8600 | 600,000 |
+| Coreline 4 GB DDR3-1333 (start: two) | 4 | 3 | 1333 | 200 |
+| Coreline 8 GB DDR3-1333 | 8 | 3 | 1333 | 900 |
+| Coreline 4 GB DDR3-1600 | 4 | 3 | 1600 | 500 |
+| Coreline 8 GB DDR3-1600 | 8 | 3 | 1600 | 1,500 |
+| Valkyr 8 GB DDR3-1866 | 8 | 3 | 1866 | 3,000 |
+| Coreline 8 / 16 GB DDR4-2400 | 8 / 16 | 4 | 2400 | 1,500 / 3,200 |
+| Valkyr 8 / 16 / 32 GB DDR4-3200 | 8 / 16 / 32 | 4 | 3200 | 2,200 / 4,500 / 9,500 |
+| Valkyr 16 / 32 GB DDR4-3600 | 16 / 32 | 4 | 3600 | 7,000 / 14,000 |
+| Coreline 64 GB DDR4-2933 ECC | 64 | 4 | 2933 | 20,000 |
+| Coreline 16 / 32 GB DDR5-4800 | 16 / 32 | 5 | 4800 | 6,000 / 13,000 |
+| Valkyr 16 / 32 GB DDR5-6000 | 16 / 32 | 5 | 6000 | 10,000 / 21,000 |
+| Valkyr 32 / 48 GB DDR5-6400 | 32 / 48 | 5 | 6400 | 30,000 / 48,000 |
+| Coreline 64 / 128 GB DDR5-5600 ECC | 64 / 128 | 5 | 5600 | 55,000 / 120,000 |
+| Valkyr Apex 24 / 48 GB DDR5-8600 | 24 / 48 | 5 | 8600 | 150,000 / 320,000 |
+
+Two 8 GB DDR3-1600 sticks (16 GB, the old luxury) cost 3,000c. Eight Apex 48 GB sticks in a
+TRINITY cost 2.56 million.
 
 ## 5. Gateway platforms
 
 `hwmodel/base.json` maps each gateway (by its `gatewaydefs.txt` name) to a platform. Unknown
-gateways (mods) get a permissive default: every socket, DDR4/DDR5, 128 GB, 1 GPU slot per two
+gateways (mods) get a permissive default: every socket, DDR4, 4 RAM slots, 1 GPU slot per two
 CPU slots (minimum 1).
 
-| Gateway | Sockets | RAM gens | Max RAM | GPU slots |
+| Gateway | Sockets | RAM | RAM slots | GPU slots |
 |---|---|---|---|---|
-| ALPHA, ALPHA /CPU, ALPHA /MEMORY | KS1 H11 | 3 | 32 | 1 |
-| VIRTUANET R-Access | KS1 H11 KS4 H14 | 3, 4 | 64 | 1 |
-| KRONOS 80-860 | KS4 H14 | 4 | 64 | 2 |
-| ZION-780 | KS4 H14 KS5 H17 | 4, 5 | 128 | 2 |
-| UNITY High-Security | KS5 H17 KX4 | 4, 5 | 128 | 2 |
-| AM-CORE File Server | KX4 HS3 | 4 | 512 | 1 |
-| OMEGA Parallel Supercomputer | HS3 KX4 | 4, 5 | 512 | 4 |
-| TRINITY-1686a | KS5 H17 KX5 HS3 | 5 | 512 | 4 |
+| ALPHA, ALPHA /CPU | KS1 H11 | DDR3 | 2 | 1 |
+| ALPHA /MEMORY, VIRTUANET R-Access | KS1 H11 | DDR3 | 4 | 1 |
+| KRONOS 80-860 | KS4 H14 | DDR4 | 2 | 2 |
+| ZION-780 | KS4 H14 KX4 | DDR4 | 4 | 2 |
+| UNITY High-Security | KS5 H17 KX5 | DDR5 | 4 | 2 |
+| AM-CORE File Server | KX4 HS3 | DDR4 | 8 | 1 |
+| OMEGA Parallel Supercomputer | HS3 KX5 | DDR5 | 8 | 4 |
+| TRINITY-1686a | KS5 H17 KX5 HS3 | DDR5 | 8 | 4 |
 
 * The shop dims parts that do not fit the current gateway and refuses them with the reason
-  ("needs socket KS5", "this gateway takes DDR4 or DDR5").
+  ("needs socket KS5", "this gateway takes DDR4 only").
 * `InstallHardwareEvent` checks again on install (the gateway may have changed) and refunds.
 * **Changing gateway** (`Gateway::ExchangeGatewayComplete`): parts that do not fit are removed
-  and listed in the existing "Removed hardware items" mail. If no CPU or no RAM would remain,
-  Uplink fits the cheapest compatible one free of charge and says so. GPUs over the slot
-  count are removed weakest first.
-* The gateway purchase screen's stats add a line: sockets, RAM generations, GPU slots.
+  and listed in a mail. RAM over the slot count loses its smallest sticks. If no CPU or no RAM
+  would remain, Uplink fits the cheapest compatible one free of charge and says so. GPUs over
+  the slot count are removed weakest first.
+* The gateway purchase screen adds the platform: sockets, RAM generation and slots, GPU slots.
 
 ## 6. Storage, files and bandwidth (approved follow-ups)
 
@@ -196,8 +204,9 @@ change:
    legacy chips. So `CPU ( 60 Ghz )` becomes a Kestrel K3 1300, `CPU ( Turbo 200 Ghz )` in a
    ZION becomes a K7 2750, and an OMEGA with 16 x 200 GHz becomes 5 Bastion 8290 (similar total,
    far more parallel, less per tool).
-2. **No RAM installed**: fit the largest compatible kit costing at most 10% of the gateway's
-   price (at least the cheapest compatible kit). ALPHA gets the 8 GB DDR3 starter.
+2. **No RAM installed**: fit two sticks (one if the gateway has one slot) of the largest
+   compatible stick costing at most 4% of the gateway's price (at least the cheapest
+   compatible stick). ALPHA gets the 2 x 4 GB DDR3 starter.
 3. **No storage item**: HDD.
 4. **Shop resync**: Uplink's hardware sale list is rebuilt from the data whenever it differs
    (legacy rows dropped, new rows added). Pending install events own a copy of their sale, so
@@ -205,7 +214,7 @@ change:
 5. A one-time mail "Your gateway has been upgraded to modern equivalents" lists what changed
    (flag in `"HW.state"`).
 
-New agents start with Kestrel K3 1300, Coreline 8 GB DDR3-1333, HDD, no GPU.
+New agents start with Kestrel K3 1300, 2 x Coreline 4 GB DDR3-1333, HDD, no GPU.
 
 ## 8. Running costs and heat (approved follow-up)
 
@@ -245,7 +254,7 @@ New agents start with Kestrel K3 1300, Coreline 8 GB DDR3-1333, HDD, no GPU.
   game (TRINITY, K9 7970, 4090, 128 GB DDR5) about 10x single tool, 80x cracking, 26 programs.
 * Price check against payments: early missions 1-3k, so first upgrades cost a few missions;
   late-game gateways 80-125k; the flagship GPU (160k), Forge Pro (750k), Titanus (900k) and
-  DDR5-8600 kit (600k) are each worth more than a late gateway.
+  a set of DDR5-8600 sticks (150-320k each) are each worth more than a late gateway.
 * C6 difficulty: `hw.price_mult` knob (Easy 0.8, Normal 1.0, Hard 1.25) on all hardware
   prices; `hw.power_mult` on the bill.
 * NG+ keeps nothing hardware-related (same as now).

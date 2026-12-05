@@ -4,6 +4,7 @@
         {
             "name": "CPU ( 20 Ghz )",
             "type": "cpu",
+            "legacy": true,
             "value": 20,
             "cost": 250,
             "size": 0,
@@ -16,6 +17,7 @@
         {
             "name": "CPU ( 60 Ghz )",
             "type": "cpu",
+            "legacy": true,
             "value": 60,
             "cost": 1000,
             "size": 0,
@@ -28,6 +30,7 @@
         {
             "name": "CPU ( 80 Ghz )",
             "type": "cpu",
+            "legacy": true,
             "value": 80,
             "cost": 1300,
             "size": 0,
@@ -40,6 +43,7 @@
         {
             "name": "CPU ( 100 Ghz )",
             "type": "cpu",
+            "legacy": true,
             "value": 100,
             "cost": 3000,
             "size": 0,
@@ -52,6 +56,7 @@
         {
             "name": "CPU ( 120 Ghz )",
             "type": "cpu",
+            "legacy": true,
             "value": 120,
             "cost": 5000,
             "size": 0,
@@ -64,6 +69,7 @@
         {
             "name": "CPU ( 150 Ghz )",
             "type": "cpu",
+            "legacy": true,
             "value": 150,
             "cost": 8000,
             "size": 0,
@@ -76,6 +82,7 @@
         {
             "name": "CPU ( Turbo 200 Ghz )",
             "type": "cpu",
+            "legacy": true,
             "value": 200,
             "cost": 12000,
             "size": 0,
