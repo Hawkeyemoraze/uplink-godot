@@ -726,7 +726,31 @@ void GciMainLoop()
 	  case SDLK_DELETE:    ascii = 127; break;
 	  default: break;
 	}
-	if (ascii) {
+	// ReImagined (A2): editing keys. Ctrl without Alt, because AltGr is Ctrl+Alt on Windows.
+	int editKey = 0;
+	SDL_Keymod mod = SDL_GetModState ();
+	bool ctrl = (mod & KMOD_CTRL) && !(mod & KMOD_ALT);
+	bool shift = (mod & KMOD_SHIFT) != 0;
+	switch (event.key.keysym.sym) {
+	  case SDLK_LEFT:   editKey = GCI_KEY_LEFT;  break;
+	  case SDLK_RIGHT:  editKey = GCI_KEY_RIGHT; break;
+	  case SDLK_UP:     editKey = GCI_KEY_UP;    break;
+	  case SDLK_DOWN:   editKey = GCI_KEY_DOWN;  break;
+	  case SDLK_HOME:   editKey = GCI_KEY_HOME;  break;
+	  case SDLK_END:    editKey = GCI_KEY_END;   break;
+	  case SDLK_a:      if (ctrl) editKey = GCI_KEY_SELECTALL; break;
+	  case SDLK_c:      if (ctrl) editKey = GCI_KEY_COPY;  break;
+	  case SDLK_x:      if (ctrl) editKey = GCI_KEY_CUT;   break;
+	  case SDLK_v:      if (ctrl) editKey = GCI_KEY_PASTE; break;
+	  case SDLK_INSERT: if (ctrl) editKey = GCI_KEY_COPY; else if (shift) editKey = GCI_KEY_PASTE; break;
+	  case SDLK_DELETE: if (shift) editKey = GCI_KEY_CUT; break;
+	  default: break;
+	}
+	if (editKey) {
+	  if (gciSpecialHandlerP)
+	    (*gciSpecialHandlerP)(editKey, x, y);
+	}
+	else if (ascii) {
 	  if (gciKeyboardHandlerP)
 	    (*gciKeyboardHandlerP)((unsigned char) ascii, x, y);
 	}
@@ -910,6 +934,33 @@ static unsigned _GciGetAccurateTime ()
 
 }
 
+
+// ReImagined (A2): modifier keys held right now, and the system clipboard (UTF-8).
+int GciGetKeyModifiers ()
+{
+	SDL_Keymod mod = SDL_GetModState ();
+	int result = 0;
+	if ( mod & KMOD_SHIFT ) result |= GCI_MOD_SHIFT;
+	if ( ( mod & KMOD_CTRL ) && !( mod & KMOD_ALT ) ) result |= GCI_MOD_CTRL;
+	if ( mod & KMOD_ALT ) result |= GCI_MOD_ALT;
+	return result;
+}
+
+char *GciGetClipboardText ()
+{
+	if ( !SDL_HasClipboardText () ) return NULL;
+	char *sdlText = SDL_GetClipboardText ();
+	if ( !sdlText ) return NULL;
+	char *result = new char [strlen ( sdlText ) + 1];
+	strcpy ( result, sdlText );
+	SDL_free ( sdlText );
+	return result;
+}
+
+void GciSetClipboardText ( const char *text )
+{
+	if ( text ) SDL_SetClipboardText ( text );
+}
 
 // ReImagined: desktop size of the primary display, for borderless fullscreen.
 bool GciGetDesktopSize ( int *width, int *height )

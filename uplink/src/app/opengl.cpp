@@ -622,6 +622,16 @@ void specialkeyboard (int key, int x, int y)
 
     if ( app->Closed () ) return;
 
+	// ReImagined (A2): arrows, Home/End, Ctrl+A/C/X/V go to the text field under the mouse
+	if ( key >= GCI_KEY_LEFT ) {
+
+		char *name = EclGetHighlightedButton ();
+		if ( EclIsButtonEditable (name) )
+			textbutton_specialkey ( EclGetButton (name), key );
+		return;
+
+	}
+
 	switch ( key ) {
 
 		case GCI_KEY_F1:							// Cheat menu
@@ -716,6 +726,8 @@ void mouse ( int button, int state, int x, int y )
 
 		if ( name ) {
 			Button *button = EclGetButton ( name );
+			// ReImagined (A2): clicking in a text field places the caret
+			if ( button && EclIsButtonEditable ( name ) ) textbutton_mousedown ( button, x, y );
 			if ( button ) button->MouseDown ();			
 		}
 
@@ -724,6 +736,7 @@ void mouse ( int button, int state, int x, int y )
 
 		EclUnClickButton ();
         ScrollBox::UnGrabScrollBar();
+		textbutton_mouseup ();						// ReImagined (A2)
 		//GciPostRedisplay ();
 
 		char *name = EclGetButtonAtCoord ( x, y );
@@ -838,6 +851,8 @@ void mousemove(int x, int y)
     // Update scroll bars
 
     if ( ScrollBox::IsGrabInProgress() ) ScrollBox::UpdateGrabScroll();
+
+	textbutton_mousedrag ( x, y );					// ReImagined (A2): select text by dragging
 
 
     bool showSWMouse = app->GetOptions ()->IsOptionEqualTo ( "graphics_softwaremouse", 1 );
