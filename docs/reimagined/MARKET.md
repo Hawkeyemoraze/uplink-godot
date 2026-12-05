@@ -230,6 +230,16 @@ int   RiWorldMarketMood ();                        // -100 (panic) .. 100 (eupho
 void  RiWorldSubscribe ( RiWorldEventFn fn );      // hack reported, crash, bankruptcy, ...
 ```
 
+### Market monitor
+
+`reimagined/market/market_monitor.*` is a local screen (toolbar button "Stock",
+`SCREEN_RI_MARKET`). Overview: index, mood, notoriety, a 60-day index graph and the
+day's gainers and losers. List: every company with price and day change. Detail (click
+a company): price graph, 30-day change, sector, behaviour, analyst rating, takeover bid,
+your standing and their suspicion, then the contract outlook (how often it hires you,
+what it pays against the standard rate, the work it wants most) and its rivals. It
+refreshes once a game hour.
+
 ## 9. Files touched outside `reimagined/`
 
 Small, marked `ReImagined:` edits only: `world/company/company.cpp` (live price and

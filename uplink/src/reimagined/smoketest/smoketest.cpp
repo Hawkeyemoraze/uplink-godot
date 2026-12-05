@@ -31,6 +31,7 @@
 #include "interface/taskmanager/taskmanager.h"
 
 #include "reimagined/market/market_selftest.h"
+#include "reimagined/market/market_monitor.h"
 #include "reimagined/core/toolregistry.h"
 #include "reimagined/security/puzzlescreen.h"
 #include "reimagined/security/puzzlescreen_interface.h"
@@ -489,12 +490,16 @@ void StepFeatures2 ( int )
 		        (int) RiDaemon ().Rules ().size (), (int) RiDaemon ().Loadouts ().size () );
 		RiDaemonOpenPanel ();
 		CHECK ( game->GetInterface ()->GetLocalInterface ()->InScreen () == SCREEN_RI_DAEMON, "daemon panel did not open" );
-	} else {
+	} else if ( s_featStage == 3 ) {
 		CHECK ( CaptureScreen ( "feat-daemon.bmp" ), "daemon panel looks blank" );
 		RiDaemonSubmit ( "stop all" );
 		CHECK ( SvbCountTasks ( "Password_Breaker" ) == 0, "daemon 'stop all' left Password Breaker running" );
 		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
 		Log ( "C3-AI Script Daemon ran orders, held the CPU split and drew its panel" );
+		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_RI_MARKET );      // B5 market monitor
+	} else {
+		CHECK ( CaptureScreen ( "feat-market.bmp" ), "market monitor looks blank" );
+		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
 		GciTimerFunc ( 300, StepSave, 0 );
 		return;
 	}
