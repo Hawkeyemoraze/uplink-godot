@@ -82,16 +82,17 @@ local float limit_ui_scale ( float scale, float maxScale, bool integerOnly )
 }
 
 // ReImagined (A1): automatic scale for a fullscreen picture this many pixels high. Aims
-// for a logical screen about 720 lines high (was 800: too small to read at 1080p), which
-// keeps the small 2001 fonts readable on any display, and prefers a whole multiple when
-// one lands close to that (pixel-crisp). 1080p = 150%, 1440p = 200%, 4K = 300%.
+// for a logical screen about 540 lines high (800 and then 720 were still too small to read
+// on a 1080p laptop), which shows the 2001 fonts at about twice their size per 1080 lines,
+// and prefers a whole multiple when one lands close to that (pixel-crisp).
+// 1080p = 200%, 1440p = 267%, 4K = 400%.
 local float auto_fullscreen_scale ( int pixelHeight, bool integerOnly )
 {
 
-	float scale = pixelHeight / 720.0f;
+	float scale = pixelHeight / 540.0f;
 	int whole = (int) ( scale + 0.5f );
 
-	if ( whole >= 1 && pixelHeight / whole >= 660 && pixelHeight / whole <= 800 )
+	if ( whole >= 1 && pixelHeight / whole >= 520 && pixelHeight / whole <= 600 )
 		return (float) whole;
 
 	if ( integerOnly ) return scale < 1.0f ? 1.0f : (float) (int) scale;
@@ -167,8 +168,8 @@ void opengl_initialise (int argc, char **argv)
 
 	// Smallest logical screen the scale may leave: the layouts need 640x480, and an
 	// automatic choice should not make the desktop feel cramped.
-	int minLogicalW = autoScale ? 1024 : 640;
-	int minLogicalH = autoScale ? 720 : 480;
+	int minLogicalW = autoScale ? 960 : 640;				// ReImagined: was 1024x720, see auto_fullscreen_scale
+	int minLogicalH = autoScale ? 540 : 480;
 
 	int desktopW = 0, desktopH = 0;
 	bool haveDesktop = GciGetDesktopSize ( &desktopW, &desktopH );
@@ -268,6 +269,12 @@ void opengl_initialise (int argc, char **argv)
 	if ( debugging ) printf ( "UI scaling %s: logical screen %dx%d, shown at %d%%\n",
 							  GciIsScalingActive () ? "on" : "off", screenWidth, screenHeight,
 							  (int) ( GciGetPresentationScale () * 100 + 0.5f ) );
+
+	// ReImagined: the main menu and loading screens place everything with SX()/SY(), whose
+	// factors Init_Options took from the configured resolution. With scaling the logical
+	// screen is a different size (and shape), which left those screens off-centre and partly
+	// off screen, so set the factors from the size the game really lays out for.
+	SetWindowScaleFactor ( screenWidth / 640.0f, screenHeight / 480.0f );
 
 	if ( screenWidth != configuredW || screenHeight != configuredH ) {
 		app->GetOptions ()->SetOptionValue ( "graphics_screenwidth", screenWidth );

@@ -19,6 +19,7 @@
 #include "options/options.h"
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
+#include "reimagined/ui/menumotion.h"		// ReImagined: options screens appear in place
 #include "mmgr.h"
 
 
@@ -177,40 +178,40 @@ void NetworkOptionsInterface::Create ()
 
 		EclRegisterButton ( screenw - 240, screenh - 40, 230,15, UT("mainmenu.networkoptions.multimonitor_options", "MULTIMONITOR options"), UT("mainmenu.networkoptions.close_this_options_screen_tip", "Close this options screen"), "network_title" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "network_title", CloseClick );
-		EclRegisterMovement ( "network_title", screenw - 240, screenh - 250, 500 );
+		RiMenuMovement ( "network_title", screenw - 240, screenh - 250, 500 );
 
 		// Status of network
 
 		EclRegisterButton ( screenw - 240, screenh - 40, 230, 30, "checking...", "", "network_details" );
 		EclRegisterButtonCallbacks ( "network_details", textbutton_draw, NULL, NULL, NULL );	
-		EclRegisterMovement ( "network_details", screenw - 240, screenh - 230, 500 );
+		RiMenuMovement ( "network_details", screenw - 240, screenh - 230, 500 );
 
 		EclRegisterButton ( screenw - 240, screenh - 40, 230, 15, "checking...", "", "network_status" );
 		EclRegisterButtonCallbacks ( "network_status", StatusButtonDraw, NULL, NULL, NULL );
-		EclRegisterMovement ( "network_status", screenw - 240, screenh - 195, 500 );
+		RiMenuMovement ( "network_status", screenw - 240, screenh - 195, 500 );
 
 		// Client / Server buttons
 
 		EclRegisterButton ( screenw - 240, screenh - 40, 110, 30, "...", "...", "network_client" );
 		EclRegisterButtonCallbacks ( "network_client", ClientButtonDraw, ClientButtonClick, button_click, button_highlight );
-		EclRegisterMovement ( "network_client", screenw - 240, screenh - 170, 500 );
+		RiMenuMovement ( "network_client", screenw - 240, screenh - 170, 500 );
 
 		EclRegisterButton ( screenw - 120, screenh - 40, 110, 30, "...", "...", "network_server" );
 		EclRegisterButtonCallbacks ( "network_server", ServerButtonDraw, ServerButtonClick, button_click, button_highlight );
-		EclRegisterMovement ( "network_server", screenw - 120, screenh - 170, 500 );
+		RiMenuMovement ( "network_server", screenw - 120, screenh - 170, 500 );
 
 		// Client IP address
 
 		EclRegisterButton ( screenw - 240, screenh - 40, 230, 15, UT("mainmenu.networkoptions.localhost", "localhost"), "", "network_clienttarget" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( "network_clienttarget", textbutton_draw, NULL, NULL, button_highlight );
-		EclRegisterMovement ( "network_clienttarget", screenw - 240, screenh - 135, 500 );
+		RiMenuMovement ( "network_clienttarget", screenw - 240, screenh - 135, 500 );
 		EclMakeButtonEditable ( "network_clienttarget" );
 
 		// Network connections
 
 		EclRegisterButton ( screenw - 240, screenh - 40, 230, 60, "", "", "network_connections" );
 		EclRegisterButtonCallbacks ( "network_connections", textbutton_draw, NULL, NULL, NULL );		
-		EclRegisterMovement ( "network_connections", screenw - 240, screenh - 110, 500 );
+		RiMenuMovement ( "network_connections", screenw - 240, screenh - 110, 500 );
 
 		// Close button
 

@@ -27,6 +27,7 @@
 #include "reimagined/ui/themestyle.h"
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
+#include "reimagined/ui/menumotion.h"		// ReImagined: options screens appear in place
 #include "mmgr.h"
 
 void Init_Fonts ();                                            // ReImagined (GW-1): uplink.cpp
@@ -392,7 +393,7 @@ void GraphicOptionsInterface::SetOptionTYPE ( char *newtype )
 	UtFormat ( title, sizeof ( title ), UT("mainmenu.graphicoptions.options", "{1} options"), optionTYPE );		// ReImagined (D1-bulk)
 	RegisterButton ( screenw - 210, screenh - 40, 200, 15, title, "Close this options screen", "graphic_title" );
 	EclRegisterButtonCallback ( "graphic_title", ReturnToMainMenuClick );
-	EclRegisterMovement ( "graphic_title", screenw - 210, screenh - 100 - options->Size () * 20, 500 );
+	RiMenuMovement ( "graphic_title", screenw - 210, screenh - 100 - options->Size () * 20, 500 );
 
 	//
 	// Create Each option name and text edit box
@@ -433,8 +434,8 @@ void GraphicOptionsInterface::SetOptionTYPE ( char *newtype )
 		}
 
 		int timems = (int) ( 500 * ((float) (i + 1) / (float) options->Size ()) );
-		EclRegisterMovement ( name1, screenw - 210, screenh - 90 - i * 20, timems );
-		EclRegisterMovement ( name2, screenw - 60, screenh - 90 - i * 20, timems );
+		RiMenuMovement ( name1, screenw - 210, screenh - 90 - i * 20, timems );
+		RiMenuMovement ( name2, screenw - 60, screenh - 90 - i * 20, timems );
 
 	}
 
