@@ -1,0 +1,10 @@
+// C8: underground achievements (lifetime stats written by reimagined/c8).
+{
+    "format": 1,
+    "achievements": [
+        { "id": "c8.spin_cycle",     "stat": "c8.laundered",      "min": 250000, "title": "Spin cycle",                 "description": "Launder 250,000 credits through a crypto tumbler." },
+        { "id": "c8.password_reuse", "stat": "c8.stuff_success",  "min": 25,     "title": "Password reuse is a sin",    "description": "Get into 25 systems with leaked logins." },
+        { "id": "c8.broker",         "stat": "c8.exploits_sold",  "min": 20,     "title": "Broker",                     "description": "Sell 20 zero-days on the Exchange." },
+        { "id": "c8.leaker",         "stat": "c8.dbs_sold",       "min": 10,     "title": "Leaker",                     "description": "Sell 10 stolen user databases." }
+    ]
+}

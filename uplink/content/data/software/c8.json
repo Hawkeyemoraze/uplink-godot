@@ -4,6 +4,43 @@
     "format": 1,
     "software": [
         {
+            "name": "Cred_Stuffer",
+            "manual": ["Tries leaked logins on a password or user-id screen: the user databases in your memory, and the logins you already know for the same company's other machines.",
+                       "Click it, then click the login screen. A user DB of the target's own company works best; databases of other companies help a little (people reuse passwords). Strict security lowers the odds.",
+                       "Fast, but loud when it fails: a suspicious log, and that machine locks you out for a day. Encrypted user DBs must be decrypted first."],
+            "type": "cracker",
+            "after": "Password_Breaker",
+            "versions": [
+                {
+                    "version": 1, "cost": 4000, "size": 2,
+                    "description": [
+                        "CRED STUFFER V1.0",
+                        "TYPE: software.Cracker",
+                        "",
+                        "Sprays leaked logins at a login screen. 45% with the company's own user DB."
+                    ]
+                },
+                {
+                    "version": 2, "cost": 9000, "size": 2,
+                    "description": [
+                        "CRED STUFFER V2.0",
+                        "TYPE: software.Cracker",
+                        "",
+                        "60% with the company's own user DB, twice as fast."
+                    ]
+                },
+                {
+                    "version": 3, "cost": 18000, "size": 3,
+                    "description": [
+                        "CRED STUFFER V3.0",
+                        "TYPE: software.Cracker",
+                        "",
+                        "75% with the company's own user DB, three times as fast."
+                    ]
+                }
+            ]
+        },
+        {
             "name": "Crypto_Tumbler",
             "manual": ["Launders dirty money (ransoms, rentals, exploit sales, payment for bank fraud and other criminal contracts) so the feds cannot follow it.",
                        "Run it and press Launder. The fee is charged at once and the money is clean after a few game hours. Unlaundered money raises federal heat every day.",

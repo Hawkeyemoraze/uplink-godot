@@ -25,11 +25,12 @@ float RiDictionaryHackerSpeed ( float version );
 float RiDictionaryHackerTicksPerWord ( float basetickssperword, float version );
 
 // The text of the suspicious log the tools leave. buffer is always terminated.
-// kind: 0 = dictionary hacker, 1 = firewall disable, 2 = proxy disable
+// kind: 0 = dictionary hacker, 1 = firewall disable, 2 = proxy disable, 3 = credential stuffing (C8)
 void RiSecurityToolLogText ( int kind, char *buffer, int buffersize );
 
 #define RI_LOGKIND_DICTIONARY   0
 #define RI_LOGKIND_FIREWALL     1
 #define RI_LOGKIND_PROXY        2
+#define RI_LOGKIND_STUFFING     3       // C8 Cred_Stuffer
 
 #endif

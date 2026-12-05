@@ -27,6 +27,7 @@ int dirty = RiDirtyBalance ();
 | Exploit or user database sold on the exchange | 100% | C8 |
 | Contract payment: Change Account (bank fraud) | 100% | C8 (mission COMPLETED observer) |
 | Contract payment: Frame User, Remove User, Remove Computer, Remove Company | 50% | C8 |
+| Contract payment: Change Data (academic, social, criminal records) | 25% | C8 |
 | Every other contract | 0% | (vanilla jobs stay clean) |
 
 Shares are data (`dirty_missions` in `data/c8/base.json`), keyed by mission type name.
@@ -89,9 +90,9 @@ Chance for computer of company C, combining independent sources (`1 - product(1 
 Then multiplied by the target's password policy: `1.1 - 0.1 x highest security level` (no
 security: 1.1, level 5: 0.6), capped at 90%.
 
-Failure: a *suspicious* "repeated failed logins" log (same as Dictionary Hacker, so the usual Log
-Deleter answer works), the screen locks the stuffer out for 24 game hours, and a running monitor
-starts a trace. The roll is deterministic per computer per game day and pool, so retrying without
+Starting a run on a monitored system starts a trace (as Password Breaker does). Failure: a
+*suspicious* "repeated failed logins" log (same chain as Dictionary Hacker, so the usual Log Deleter
+answer works) and the machine locks the stuffer out for 24 game hours. The roll is deterministic per computer per game day and pool, so retrying without
 new data is pointless. Success is quiet. Shop: V1 4,000, V2 9,000, V3 18,000.
 
 Balance: Password Breaker (1,500) still opens everything, slowly and quietly. The stuffer is the
@@ -99,8 +100,9 @@ fast, chancy, loud alternative for long, well-defended passwords; the payoff for
 
 ## 4. The exchange (zero-days and user databases)
 
-A new **Exchange** entry on the Uplink Internal Services menu (added on connect for C8 profiles,
-between *Mission list* and *Software upgrades*). Two lists: *For sale* (refreshed every game day)
+An **Exchange** entry on the Uplink Internal Services menu, just above *Software upgrades* (added
+the first time the player connects, so older profiles get it too). When the contract hubs
+(`HUBS.md`) give a profile a black market server, the Exchange moves there (screen 10). Two lists: *For sale* (refreshed every game day)
 and *Your goods* (exploits and user DBs in your memory, with the price the exchange pays).
 
 ### Zero-days
@@ -139,8 +141,8 @@ leak lists near 4,800, a small shell's near 700.
 
 ### Where found exploits come from
 
-Technology-sector companies' Internal Services and Mainframes hold a `0day_<Layer>` file 15% of the
-time (placed with the user DBs). A V3 Counter_Trace capture of a rival (C1) is a natural later
+Company Mainframes hold a `0day_<Layer>` program 15% of the time (placed with the user DBs, new
+profiles only), at the mainframe's highest security level. A V3 Counter_Trace capture of a rival (C1) is a natural later
 source; out of scope here.
 
 ## 5. The underground price list (all six tools)
@@ -173,10 +175,10 @@ Knobs (in `data/difficulty/c8.json`): `c8_dirty_heat` (harder: up; 0.5 / 1 / 1.2
 `c8_market_price` (harder: up; 0.85 / 1 / 1.1 / 1.25), `c8_stuff_chance` (harder: down;
 1.2 / 1 / 0.9 / 0.8). NG+ scales exchange prices like contracts.
 
-Stats: `c8.laundered`, `c8.tumbler_leads`, `c8.stuff_success`, `c8.stuff_fail`,
-`c8.exploits_used`, `c8.exploits_sold`, `c8.dbs_sold`, `c8.dirty_received`. Achievements:
-*Clean hands* (launder 250,000), *Password reuse is a sin* (25 stuffed logins), *Broker* (sell 20
-items on the exchange).
+Stats: `c8.laundered`, `c8.tumbler_fees`, `c8.tumbler_leads`, `c8.stuff_success`, `c8.stuff_fail`,
+`c8.exploits_bought`, `c8.exploits_used`, `c8.exploits_sold`, `c8.dbs_bought`, `c8.dbs_sold`,
+`c8.dirty_received`. Achievements: *Spin cycle* (launder 250,000), *Password reuse is a sin* (25
+stuffed logins), *Broker* (sell 20 zero-days), *Leaker* (sell 10 user DBs).
 
 ## 7. Verification
 
@@ -184,8 +186,9 @@ items on the exchange).
 * Smoke mode `underground` (`UPLINK_SMOKE_MODE=underground`, deterministic with `UPLINK_SEED`): new
   game, dirty income, launder, a stuffed login on a placed user DB, buy and use a firewall zero-day,
   sell a user DB, save, reload, check the blocks.
-* The pacing report gains a C8 line: fed heat over 90 days for a scripted "ransom every 3 days"
-  player with and without a V2 tumbler.
+* `ri_c8_tests` balance simulation: a 20,000 payment every 3 days for 90 days. Never laundering
+  puts fed heat over 60 (backtraces) on day 21 and at 100 later; a V1 tumbler used by hand peaks at
+  3 for 72,000 in fees; V2 auto mode stays at 0 for 48,000.
 
 ## 8. Delivery
 

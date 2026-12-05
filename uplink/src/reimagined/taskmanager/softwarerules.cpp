@@ -27,6 +27,7 @@ void RiSecurityToolLogText ( int kind, char *buffer, int buffersize )
     if ( kind == RI_LOGKIND_DICTIONARY ) text = "Repeated failed login attempts (dictionary attack)";
     if ( kind == RI_LOGKIND_FIREWALL )   text = "Firewall disabled remotely";
     if ( kind == RI_LOGKIND_PROXY )      text = "Proxy disabled remotely";
+    if ( kind == RI_LOGKIND_STUFFING )   text = "Repeated failed login attempts (leaked credentials)";
 
     strncpy ( buffer, text, (size_t) buffersize - 1 );
     buffer [buffersize - 1] = '\0';

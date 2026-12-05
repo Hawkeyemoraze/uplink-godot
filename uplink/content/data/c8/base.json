@@ -8,7 +8,7 @@
         "receipt_per": 4000, "receipt_max": 8,
         "daily_per": 25000,  "daily_max": 6,
         // Share of a contract payment that counts as dirty, by mission type. Others are clean.
-        "missions": { "changeaccount": 1.0, "frameuser": 0.5, "removeuser": 0.5, "removecomputer": 0.5, "removecompany": 0.5 }
+        "missions": { "changeaccount": 1.0, "frameuser": 0.5, "removeuser": 0.5, "removecomputer": 0.5, "removecompany": 0.5, "changedata": 0.25 }
     },
     "tumbler": {
         "lead_heat": 5,
@@ -17,5 +17,32 @@
             { "fee": 0.08, "daily_cap": 80000,  "settle_hours": 6,  "lead_chance": 0.04,  "auto": true  },
             { "fee": 0.05, "daily_cap": 250000, "settle_hours": 2,  "lead_chance": 0.015, "auto": true  }
         ]
+    },
+    "stuffing": {
+        // Chance = 1 - product of misses, times (policy_base - policy_per_level x highest security level), capped.
+        "same_db": [ 0.45, 0.60, 0.75 ],
+        "per_code": 0.10, "codes_max": 0.30,
+        "per_other_db": 0.03, "other_max": 0.15,
+        "cap": 0.90, "policy_base": 1.1, "policy_per_level": 0.1,
+        "ticks_per_difficulty": 40, "lockout_hours": 24
+    },
+    "user_dbs": {
+        // Placed on Internal Services / Mainframes the first time the player connects (new profiles only).
+        "chance_internal": 35, "chance_mainframe": 50, "encrypt_chance": 40, "size_min": 2, "size_max": 6
+    },
+    "exchange": {
+        // List price of an exploit = base + per_level x level (1..5). Ask = list x daily noise x demand x C6 knob x NG+.
+        "exploits": {
+            "proxy":    { "base": 0,   "per_level": 350 },
+            "firewall": { "base": 0,   "per_level": 350 },
+            "monitor":  { "base": 0,   "per_level": 800 },
+            "login":    { "base": 0,   "per_level": 600 },
+            "lock":     { "base": 900, "per_level": 300 }
+        },
+        // User DB list = user_db_base x size factor (2 GQ 0.8 .. 6 GQ 1.6) x valuation (0.6 .. 2.0).
+        "user_db_base": 1500,
+        "sell_exploit": 0.45, "sell_user_db": 0.50, "noise": 0.15,
+        "stock_exploits_min": 4, "stock_exploits_max": 7, "stock_user_dbs_min": 2, "stock_user_dbs_max": 3,
+        "leak_corp_heat": 6, "found_exploit_chance": 15
     }
 }
