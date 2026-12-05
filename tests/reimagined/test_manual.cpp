@@ -7,16 +7,28 @@
 #include <vector>
 
 #include "reimagined/data/rijson.h"
+#include "reimagined/cond/cond.h"
 #include "reimagined/tutorial/manualdata.h"
+#include "reimagined/tutorial/tutorialrules.h"
 
 static int failures = 0;
 #define CHECK(cond) do { if ( !(cond) ) { printf ( "FAIL %s:%d  %s\n", __FILE__, __LINE__, #cond ); ++failures; } } while (0)
+
+static bool Stub ( const RiJson &, const RiCondContext * ) { return false; }
 
 static bool Merge ( const std::string &text, const std::string &name, RiManualData &d, std::vector<std::string> &w )
 {
     RiJson root; std::string error;
     if ( !RiJsonParse ( text, root, error ) ) { printf ( "%s: %s\n", name.c_str (), error.c_str () ); return false; }
     RiManualMergeFile ( root, name, d, w );
+    return true;
+}
+
+static bool Merge2 ( const std::string &text, RiTutData &d, std::vector<std::string> &w )
+{
+    RiJson root; std::string error;
+    if ( !RiJsonParse ( text, root, error ) ) { printf ( "%s\n", error.c_str () ); return false; }
+    RiTutMerge ( root, "test", d, w );
     return true;
 }
 
@@ -80,6 +92,60 @@ int main ()
     RiManualWrap ( in, 12, out );
     CHECK ( out.size () == 8 && out [0] == "one two" && out [1] == "three four" && out [2] == "five six" && out [3] == "seven" && out [4].empty () && out [5].size () == 12 );
     for ( size_t i = 0; i < out.size (); ++i ) CHECK ( out [i].size () <= 12 );
+
+    // ---- tutorial rules ----
+    // the engine registers these three (tutorial_game.cpp); the parser only needs to know the keys
+    RiCondRegister ( "local_screen", Stub ); RiCondRegister ( "since_step", Stub ); RiCondRegister ( "route_length", Stub );
+    RiTutData td;
+    std::vector<std::string> tw;
+    {
+        std::string text, error;
+        RiJson root;
+        CHECK ( RiReadWholeFile ( ( content + "/data/tutorial/base.json" ).c_str (), text ) && RiJsonParse ( text, root, error ) );
+        RiTutMerge ( root, "base.json", td, tw );
+    }
+    CHECK ( tw.empty () && td.chapters.size () >= 2 );
+    std::vector<int> order = RiTutOrder ( td );
+    for ( size_t i = 1; i < order.size (); ++i ) CHECK ( td.chapters [order [i - 1]].order <= td.chapters [order [i]].order );
+    int before = RiCondWarningCount ();
+    for ( size_t c = 0; c < td.chapters.size (); ++c )
+        for ( size_t k = 0; k < td.chapters [c].steps.size (); ++k ) {
+            const RiTutStep &st = td.chapters [c].steps [k];
+            RiCond *cond = RiCondParse ( st.until, "tutorial test" );
+            CHECK ( cond && !RiCondIsConstFalse ( cond ) );                      // parses, and is not "false" from bad data
+            RiCondFree ( cond );
+            CHECK ( st.highlight.empty () || RiTutMatch ( st.highlight, st.highlight ) );
+        }
+    CHECK ( RiCondWarningCount () == before );
+
+    CHECK ( RiTutMatch ( "worldmap_*", "worldmap_3" ) && !RiTutMatch ( "worldmap_*", "hud_map" ) && RiTutMatch ( "hud_map", "hud_map" ) && !RiTutMatch ( "hud_map", "hud_map2" ) && !RiTutMatch ( "", "x" ) );
+
+    // runner: start, advance, finish, all done
+    RiTutProgress pr;
+    CHECK ( !RiTutStart ( td, pr, "nothing" ) && RiTutCurrent ( td, pr ) == NULL && RiTutAdvance ( td, pr ) == RI_TUT_NONE );
+    CHECK ( RiTutStart ( td, pr, "help" ) && RiTutCurrent ( td, pr ) && RiTutCurrent ( td, pr )->id == "manual" );
+    CHECK ( RiTutAdvance ( td, pr ) == RI_TUT_STEP && RiTutCurrent ( td, pr )->id == "read" );
+    std::string saved = RiTutProgressToText ( pr );
+    RiTutProgress back;
+    CHECK ( RiTutProgressFromText ( saved, back ) && back.chapter == "help" && back.step == 1 );          // position survives a save
+    CHECK ( RiTutAdvance ( td, pr ) == RI_TUT_STEP && RiTutAdvance ( td, pr ) == RI_TUT_CHAPTER_DONE && pr.done.count ( "help" ) && pr.chapter.empty () );
+    CHECK ( RiTutStart ( td, pr, "gateway" ) );
+    RiTutEvent last = RI_TUT_NONE;
+    for ( int i = 0; i < 20 && !pr.chapter.empty (); ++i ) last = RiTutAdvance ( td, pr );
+    CHECK ( last == RI_TUT_ALL_DONE && RiTutChaptersDone ( td, pr ) == (int) td.chapters.size () );
+    pr.dontAsk = true; pr.asked = true;
+    CHECK ( RiTutProgressFromText ( RiTutProgressToText ( pr ), back ) && back.dontAsk && back.asked && back.done.size () == pr.done.size () );
+    CHECK ( !RiTutProgressFromText ( "junk 1\n", back ) );
+
+    // merge problems are reported, good chapters survive, a mod can replace or remove a chapter
+    RiTutData bad;
+    std::vector<std::string> bw;
+    CHECK ( Merge2 ( "{ \"chapters\": [ { \"id\": \"a\", \"steps\": [ { \"id\": \"s\", \"text\": \"t\", \"until\": { \"flag\": \"x\" } } ] },"
+                     " { \"id\": \"b\", \"steps\": [ { \"id\": \"s\", \"text\": \"t\" } ] }, { \"id\": \"c\", \"steps\": [] }, { \"id\": \"d d\" },"
+                     " { \"id\": \"e\", \"steps\": [ { \"id\": \"s\", \"text\": \"t\", \"until\": true }, { \"id\": \"s\", \"text\": \"u\", \"until\": true } ] } ] }", bad, bw ) );
+    CHECK ( bad.chapters.size () == 1 && bad.Find ( "a" ) && bw.size () == 4 );
+    CHECK ( Merge2 ( "{ \"chapters\": [ { \"id\": \"a\", \"title\": \"New\", \"steps\": [ { \"id\": \"z\", \"text\": \"t\", \"until\": true } ] } ] }", bad, bw ) && bad.Find ( "a" )->title == "New" && bad.Find ( "a" )->steps [0].id == "z" );
+    CHECK ( Merge2 ( "{ \"chapters\": [ { \"id\": \"a\", \"remove\": true } ] }", bad, bw ) && bad.chapters.empty () );
 
     if ( failures ) { printf ( "%d failure(s)\n", failures ); return 1; }
     printf ( "ri_c6b_tests: all passed\n" );

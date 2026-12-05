@@ -70,6 +70,7 @@
 #include "world/generator/plotgenerator.h"
 
 #include "reimagined/smoketest/smoketest.h"
+#include "reimagined/tutorial/tutorial_game.h"
 #include "reimagined/missions/missionsmoke.h"
 
 // ---------------------------------------------------------------------------
@@ -158,6 +159,7 @@ bool CaptureScreen ( const char *name )
 	glTranslatef ( 0.375f, 0.375f, 0.0f );
 	EclClearRectangle ( 0, 0, w, h );
 	EclDrawAllButtons ();
+	RiTutHighlightDraw ();		// same as display() in app/opengl.cpp
 	glPopAttrib ();
 	glPopMatrix ();
 	glMatrixMode ( GL_MODELVIEW );
@@ -1193,6 +1195,12 @@ void StepFinalPlainRoundTrip ( int )
 } // namespace
 
 // ---------------------------------------------------------------------------
+
+const char *RiSmokeModeName ()
+{
+	if ( s_mode == MODE_NONE ) return "";
+	return s_mode == MODE_EXTERNAL && s_ext ? s_ext->name : "builtin";
+}
 
 bool ReSmokeTest_Init ( int argc, char **argv )
 {

@@ -1,0 +1,32 @@
+// C6-b: tutorial chapters. Each step says what to do, which control to highlight (an Eclipse button
+// name, or a prefix ending in * for a family) and an F-COND condition that is true once it is done.
+// Extra conditions for tutorials: route_length, local_screen, since_step (see tutorial_game.h).
+// Steps are skippable, so a step that needs something the agent lacks (Hardcore has no Save button)
+// never blocks anyone. Order: chapters are listed by "order".
+{
+    "format": 1,
+    "chapters": [
+        { "id": "gateway", "title": "Your gateway", "order": 1, "steps": [
+            { "id": "hardware", "text": "This is your gateway: the computer you hack from. Click Hardware to see its parts.",
+              "highlight": "hud_hardware", "show_screen": "hardware", "until": { "local_screen": "hardware" } },
+            { "id": "memory", "text": "Programs and stolen files live in your memory banks. Click Memory to see them.",
+              "highlight": "hud_memory", "show_screen": "memory", "until": { "local_screen": "memory" } },
+            { "id": "finance", "text": "Click Finances to see your bank accounts. You start with 3000 credits.",
+              "highlight": "hud_finance", "show_screen": "finance", "until": { "local_screen": "finance" } },
+            { "id": "notes", "text": "Open your Notes. There is a page for every mission and one for anything else.",
+              "highlight": "ri_a5_notes", "show_screen": "notes", "until": { "local_screen": "notes" } },
+            { "id": "note", "text": "Type a note into the line at the bottom of the Notes and press Add.",
+              "highlight": "ri_a5_new", "until": { "since_step": { "stat": "a5.lines_added", "min": 1 } } },
+            { "id": "save", "text": "Open Save, type a name and save your game to a slot. Hardcore agents have no Save button: skip this step.",
+              "highlight": "ri_a3_save_hud", "until": { "since_step": { "stat": "a3.slot_saves", "min": 1 } } }
+        ] },
+        { "id": "help", "title": "Finding help", "order": 90, "steps": [
+            { "id": "manual", "text": "The manual explains every tool, screen and system. Click Manual.",
+              "highlight": "ri_c6_manual", "show_screen": "manual", "until": { "local_screen": "manual" } },
+            { "id": "read", "text": "Click an entry in the list to read it. Use the category button at the top to see hardware, screens and systems.",
+              "highlight": "ri_c6_man_row*", "until": { "since_step": { "stat": "c6.manual_opened", "min": 1 } } },
+            { "id": "shop", "text": "The software shop has a Manual button too, next to each item's description. That is all for this chapter.",
+              "until": { "not": { "local_screen": "manual" } } }
+        ] }
+    ]
+}

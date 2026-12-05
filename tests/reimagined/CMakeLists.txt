@@ -282,6 +282,9 @@ add_test(NAME ri_c6_tests COMMAND ri_c6_tests)
 add_executable(ri_c6b_tests
     test_manual.cpp
     ${RI_SRC}/reimagined/tutorial/manualdata.cpp
+    ${RI_SRC}/reimagined/tutorial/tutorialrules.cpp
+    ${RI_SRC}/reimagined/cond/cond.cpp
+    ${RI_SRC}/reimagined/core/registrar.cpp
     ${RI_SRC}/reimagined/data/rijson.cpp
 )
 target_include_directories(ri_c6b_tests PRIVATE ${RI_SRC})
