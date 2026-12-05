@@ -1,0 +1,9 @@
+// C1: defensive gameplay achievements (lifetime stats written by reimagined/defense).
+{
+    "format": 1,
+    "achievements": [
+        { "id": "c1.nobody_home",      "stat": "c1.intrusions_blocked",   "min": 5, "title": "Nobody home",      "description": "Throw five intruders out of your gateway." },
+        { "id": "c1.return_to_sender", "stat": "c1.rivals_jailed",        "min": 1, "title": "Return to sender", "description": "Get a rival agent arrested with their own case notes." },
+        { "id": "c1.clean_hands",      "stat": "c1.backtraces_survived",  "min": 1, "title": "Clean hands",      "description": "Survive a backtrace because the logs on your route were gone." }
+    ]
+}

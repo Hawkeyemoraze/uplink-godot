@@ -1,0 +1,79 @@
+// ReImagined C1: defensive software (reimagined/taskmanager/defensetools.cpp,
+// docs/reimagined/DEFENSE.md).
+{
+    "format": 1,
+    "software": [
+        {
+            "name": "Counter_Trace",
+            "type": "security",
+            "versions": [
+                {
+                    "version": 1, "cost": 3000, "size": 2,
+                    "description": [
+                        "COUNTER TRACE V1.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Run it while someone is attacking your gateway. Tells you what kind of attacker you are dealing with."
+                    ]
+                },
+                {
+                    "version": 2, "cost": 8000, "size": 2,
+                    "description": [
+                        "COUNTER TRACE V2.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Also follows the attacker past their last bounce and gives you their name."
+                    ]
+                },
+                {
+                    "version": 3, "cost": 18000, "size": 3,
+                    "description": [
+                        "COUNTER TRACE V3.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Also finds the address of a rival agent's own gateway and adds it to your links, so you can pay them a visit."
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Traffic_Filter",
+            "type": "security",
+            "versions": [
+                {
+                    "version": 1, "cost": 2500, "size": 1,
+                    "description": [
+                        "TRAFFIC FILTER V1.0",
+                        "TYPE: software.Security",
+                        "",
+                        "While it runs, a flood against your gateway costs you half as much bandwidth."
+                    ]
+                },
+                {
+                    "version": 2, "cost": 7000, "size": 1,
+                    "description": [
+                        "TRAFFIC FILTER V2.0",
+                        "TYPE: software.Security",
+                        "",
+                        "While it runs, a flood against your gateway costs you a quarter as much bandwidth."
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Gateway_Scan",
+            "type": "security",
+            "versions": [
+                {
+                    "version": 1, "cost": 1500, "size": 1,
+                    "description": [
+                        "GATEWAY SCAN V1.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Checks your memory banks for corrupted software and for files an intruder left behind, and removes what was planted."
+                    ]
+                }
+            ]
+        }
+    ]
+}
