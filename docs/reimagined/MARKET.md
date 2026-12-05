@@ -253,6 +253,14 @@ quiet world). Code: `reimagined/market/market_pacing.*`. A quiet world gives abo
 stories a day and no failures in three months; ten destroyed systems a month gives about
 2.2 a day, with roughly two suspensions a month and under one liquidation.
 
+### Tuning
+
+`data/market/*.json` (mods may add their own; later files win):
+
+| key | default | meaning |
+|---|---|---|
+| `lifestyle_min_days` | 60 | Days a company keeps a behaviour before it may drift to another by itself. Bad news (scandal, breach, distress) still acts at once. 60 gives about one change per company every two and a half months (measured over twelve months with the pacing report); the first version used 14 and changed about monthly. |
+
 ## 9. Files touched outside `reimagined/`
 
 Small, marked `ReImagined:` edits only: `world/company/company.cpp` (live price and
