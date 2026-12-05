@@ -61,13 +61,14 @@ jobs:
           ccache --show-stats
 
       # F-COND / F-MAIL / F-BEATS rules (no engine needed).
-      - name: Unit tests (conditions, correspondence, story)
+      - name: Unit tests (conditions, correspondence, story, New Game+)
         run: |
           cmake -S tests/reimagined -B build/tests-reimagined -G Ninja
-          cmake --build build/tests-reimagined --target ri_cond_tests ri_corresp_tests ri_story_tests
+          cmake --build build/tests-reimagined --target ri_cond_tests ri_corresp_tests ri_story_tests ri_ngplus_tests
           build/tests-reimagined/ri_cond_tests
           build/tests-reimagined/ri_corresp_tests
           build/tests-reimagined/ri_story_tests
+          build/tests-reimagined/ri_ngplus_tests
 
       - name: Smoke tests (boot to menu, save/load round trip)
         run: tools/ci/smoke-linux.sh build/linux/bin build/smoke

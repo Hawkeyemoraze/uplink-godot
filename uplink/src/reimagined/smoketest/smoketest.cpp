@@ -565,6 +565,10 @@ void StepMenu ( int )
 	        "login screen has no 'new game' button" );
 	Log ( "main menu is up (screen %d)", screen );
 
+	if ( s_mode == MODE_EXTERNAL && s_ext->atMenu ) {
+		std::string error;
+		CHECK ( s_ext->atMenu ( error ), "%s at the menu: %s", s_ext->name, error.c_str () );
+	}
 	CHECK ( CaptureScreen ( "menu.bmp" ), "menu screenshot looks blank" );
 
 	if ( s_mode == MODE_MENU ) { Finish ( 0 ); return; }

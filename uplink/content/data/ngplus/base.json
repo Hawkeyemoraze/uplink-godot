@@ -1,0 +1,32 @@
+// B3: New Game+. Perks a new agent may start with once any ending is on record, and
+// what each New Game+ level changes in the new world. Mods may add or replace perks
+// (same "id") and change the level numbers.
+//
+// Perk effects (all optional): "money", "software" (name, version, size, type: fileutil,
+// security, crackers, bypasser, lantool, other), "links" (server names), "flags" (story
+// flags set to 1), "rating_steps" (Uplink rating steps above Beginner).
+{
+    "format": 1,
+    "ngplus": {
+        "levels": {
+            "max_level": 3,
+            "trace_speed_per_level": -0.10,
+            "security_per_level": 1,
+            "payment_per_level": 0.10,
+            "aggression_per_level": 0.25
+        },
+        "perks": [
+            { "id": "seed_money", "title": "Seed money", "tip": "Start with 8,000 extra credits",
+              "money": 8000 },
+            { "id": "old_tools", "title": "Old tools", "tip": "Start with Log Deleter v3 and Trace Tracker v2",
+              "software": [ { "name": "Log_Deleter", "version": 3, "size": 1, "type": "security" },
+                            { "name": "Trace_Tracker", "version": 2, "size": 2, "type": "security" } ] },
+            { "id": "hardened", "title": "Hardened gateway", "tip": "Start with a level 1 firewall bypass kit",
+              "software": [ { "name": "Firewall_Bypass", "version": 1, "size": 1, "type": "bypasser" } ] },
+            { "id": "contacts", "title": "Old contacts", "tip": "Start with links to the Night Owl Exchange and DNS Root Server B, and Wren already knows you",
+              "links": [ "Night Owl Exchange", "DNS Root Server B" ], "flags": [ "b3.ngplus.contacts" ] },
+            { "id": "reputation", "title": "Reputation", "tip": "Start two Uplink ratings higher",
+              "rating_steps": 2 }
+        ]
+    }
+}

@@ -13,7 +13,9 @@
         "start": { "all": [ { "vanilla_act": { "at_least": [ 1, 8 ] } },
                             { "not": { "vanilla_act": { "at_least": [ 5, 1 ] } } },
                             { "loyalty": "none" },
-                            { "rating": { "uplink_min": "Experienced" } } ] },
+                            { "any": [ { "rating": { "uplink_min": "Experienced" } },
+                                       { "ngplus_level": { "min": 1 } },
+                                       { "flag": "b3.ngplus.contacts" } ] } ] },
         "cast": { "mole": "random_person", "intercept_director": "random_person" },
         "on_start": [ { "set_flag": { "name": "b3.config.burn_disables_tracker", "value": 1 } } ],
 
@@ -103,7 +105,9 @@
             { "id": "invite", "delay": "+1d", "when": { "loyalty": "none" },
               "do": [ { "know_contact": "lattice.wren" },
                       { "mail": "sinkhole.invite" },
-                      { "call": { "dialogue": "wren.invite" } } ] },
+                      { "if": { "ngplus_ending": "sinkhole" },
+                        "then": [ { "call": { "dialogue": "wren.invite_again" } } ],
+                        "else": [ { "call": { "dialogue": "wren.invite" } } ] } ] },
 
             { "id": "dial_tone", "when": { "flag": "b3.lattice.joined" },
               "do": [ { "file": { "server": "Meridian Telecom Subscriber Database", "title": "Intercept export log", "size": 3 } },
@@ -197,6 +201,19 @@
                            { "text": "No. Don't call again.", "next": "no", "actions": [ { "set_flag": "b3.lattice.closed" } ] } ] },
             { "id": "yes", "say": "Good. Check your mail. And {player}: from now on, this number is the only one you trust.", "end": true },
             { "id": "no", "say": "Then you never heard from me. Good luck with whichever of them gets to you first.", "end": true } ] },
+
+        // New Game+ after a Sinkhole ending: Wren half remembers.
+        { "id": "wren.invite_again", "contact": "lattice.wren", "lines": [
+            { "id": "a", "say": "{player}? My name is Wren, I keep exchanges running for Meridian Telecom, and... this is strange. We've done this before, haven't we? I had the whole speech ready and I feel as if you've already heard it.",
+              "choices": [ { "text": "The Lattice. The sinkhole. I'm in.", "next": "yes", "actions": [ { "set_flag": "b3.lattice.joined" } ] },
+                           { "text": "Tell me anyway.", "next": "b" },
+                           { "text": "Not this time. Don't call again.", "next": "no", "actions": [ { "set_flag": "b3.lattice.closed" } ] } ] },
+            { "id": "b", "say": "Meridian sells call records, ARC is a customer, and ARC has a way onto the telephone backbone. A few of us inside want to make the network swallow Revelation. We need someone outside. If you join us, you don't work for ARC or Arunmor.",
+              "choices": [ { "text": "I'm in.", "next": "yes", "actions": [ { "set_flag": "b3.lattice.joined" } ] },
+                           { "text": "Call me later.", "end": true },
+                           { "text": "No. Don't call again.", "next": "no", "actions": [ { "set_flag": "b3.lattice.closed" } ] } ] },
+            { "id": "yes", "say": "Then you know what comes next better than I do. Check your mail.", "end": true },
+            { "id": "no", "say": "Then you never heard from me. Again.", "end": true } ] },
 
         { "id": "wren.too_late", "contact": "lattice.wren", "lines": [
             { "say": "You've picked your side, or you told me not to call. Either way this line isn't for you any more.", "end": true } ] },
