@@ -59,6 +59,7 @@ const char *cells [] = { "Andromeda Cell 1", "Andromeda Cell 2", "Andromeda Cell
 RiC5PlaceBreach ( "echoes_lastcell", cells, 3 );
 RiC5AddListener ( MyFn );   // (id, RI_C5_EVENT_SOLVED | _FAILED | _FALLBACK, answer)
 RiC5IsSolved ( id ); RiC5Failures ( id ); RiC5FallbackOffered ( id );
+RiC5Unplace ( computer, id );   // take an unsolved puzzle away again (B3: mission finished the slow way)
 RiC5Answer ( id ); RiC5AnswerCorrect ( id );                       // forensics: who was named
 RiC5ResetPuzzle ( id );                                            // e.g. E5 resets after a game hour
 ```

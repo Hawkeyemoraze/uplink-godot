@@ -158,7 +158,7 @@ Actions (`"do"` lists; `{ "if": cond, "then": [...], "else": [...] }` branches):
 | `stat`, `agent_stat` | add to a lifetime or per-agent counter |
 | `heat` | `{faction, amount}`: company heat (B5) or a story faction |
 | `daemon_say` | a line from the Script Daemon, when installed |
-| `puzzle` | place a C5 puzzle in front of a server's files: `{ "id", "server" }`, or `"servers": [...]` (one per node of a Coordinated Breach), plus `"vars"` for the puzzle's text variables. Sets the flags `c5.solved.<id>`, `c5.correct.<id>` (forensics: right name), `c5.fallback.<id>` (three failures) and the storyline variable `c5.answer.<id>` (`story_puzzles.cpp`) |
+| `puzzle` | place a C5 puzzle in front of a server's files: `{ "id", "server" }`, or `"servers": [...]` (one per node of a Coordinated Breach), plus `"vars"` for the puzzle's text variables. Sets the flags `c5.solved.<id>`, `c5.correct.<id>` (forensics: right name), `c5.fallback.<id>` (three failures) and the storyline variable `c5.answer.<id>` (`story_puzzles.cpp`). `"remove": true` takes an unsolved puzzle away again |
 | `vanilla` | `{act, scene, delay}`: hand control back to the Revelation plot |
 | `ending` | record an ending (`b3.ending.<id>`), for play-on and New Game+ |
 | `game_over` | end the game with a reason |
@@ -180,7 +180,7 @@ How each mission completes today:
 | Mission | Completion |
 |---|---|
 | E1 Residue | delete `Revelation` from three picked systems |
-| E2 Ledger | mail `IBI case <name>` (IBI evidence store) to Arunmor |
+| E2 Ledger | C5 *Filesystem Maze* (`echoes_ledger_maze`) in front of the IBI evidence store: Take copies `IBI case <name>` to the gateway; mail it to Arunmor. After three lockouts the same file is also on the IBI Records Annex (a harder server, no maze). If E2 ends with the maze unsolved, the maze is removed so E4 can use the evidence store. |
 | E3 Leak | Route Tap on the Night Owl Exchange, then mail `FAITH-SRC buyer list` to Arunmor (loyal) or to the buyer (35,000c, Arunmor heat +40, the Arunmor job fails) |
 | E4 Inquiry | C5 *Log Forensics* (`echoes_inquiry`) in front of the IBI Case Files: the person the player names is charged. Right name: the mole. Wrong name: that person is arrested (framed). After three failed timelines Arunmor also accepts a name by mail. |
 | E5 Last Cell | C5 *Coordinated Breach* (`echoes_lastcell`) across the three cell servers, then delete `Andromeda core` on each. No slower path. |
@@ -193,8 +193,11 @@ How each mission completes today:
 
 Differences from the spec, all because of what exists today: S1's log is on the Subscriber
 Database (the Call Records system has no file server); E3 uses a `tap_on` condition instead
-of a capture template inside C3's tap engine. The E2 ledger maze (`echoes_ledger_maze`)
-ships with C5 but is not placed: E2 still completes on the mailed case file.
+of a capture template inside C3's tap engine.
+
+Fallbacks follow `design/C5_PUZZLE_HACKS.md` section 3 for E2, S3 and E5 (E5 has none by
+design). E4 and S5 are listed there as "none" too, but ship with a slower path after three
+failures; remove the `inquiry_fallback` / `carrier_fallback` beats to go back to the spec.
 
 Owner's choice: `b3.config.burn_disables_tracker` (set to 1 in `sinkhole.json` `on_start`)
 makes burning the archive wipe the call records. Set it to 0 to keep Device Tracker working.

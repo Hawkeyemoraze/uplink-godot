@@ -38,7 +38,7 @@
                     { "path": "/archive/sealed/case_0042", "kind": "dir", "decoy": true },
                     { "path": "/archive/sealed/case_{case}", "kind": "dir" },
                     { "path": "/archive/sealed/case_{case}/summary.txt", "kind": "file", "text": "Subject: {cfo}. Transfers from ARC accounts to shell companies, 18 months before Revelation." },
-                    { "path": "/archive/sealed/case_{case}/IBI case {cfo}.dat", "kind": "goal", "text": "Full IBI case file on {cfo}." }
+                    { "path": "/archive/sealed/case_{case}/IBI case {cfo}", "kind": "goal", "text": "Full IBI case file on {cfo}." }
                 ]
             }
         },

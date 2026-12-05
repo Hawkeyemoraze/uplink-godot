@@ -40,6 +40,9 @@ int  RiC5Place ( const char *computer, const char *puzzleid, int node = 0, int g
 
 // Places every node of a Coordinated Breach, one computer per node, in order.
 bool RiC5PlaceBreach ( const char *puzzleid, const char * const *computers, int count );
+// Takes a placed puzzle away again without solving it (the story moved on another way): the
+// gated screen goes back where it was. False if it is not placed there (or is already solved).
+bool RiC5Unplace ( const char *computer, const char *puzzleid );
 
 // Story variables used in a puzzle's texts ("{mole}" -> a cast name). Set them
 // before the player first opens the puzzle; they are saved with it.
