@@ -28,7 +28,7 @@ const char *RiSlotName ( int slot )
     static const char *names [] = {
         "CORE", "D1", "D2", "PLATFORM", "A3", "A4", "A5", "A6", "A7", "AUDIO",
         "A10", "A11", "A12", "B1", "B2", "B3", "B4", "B5", "B6", "B7",
-        "B8", "C1", "C3", "C3AI", "C5", "C6", "MODS"
+        "B8", "C1", "C3", "C3AI", "C5", "C6", "MODS", "CORRESP", "HEAT"
     };
 
     if ( slot >= 0 && slot < (int) ( sizeof ( names ) / sizeof ( names[0] ) ) )

@@ -49,6 +49,14 @@ bool RiWorldIsExcludedCompany ( const char *companyname );
 // DNS-style host name of a computer, e.g. "internal.acme-systems.net" (B1/B8).
 std::string RiWorldHostName ( Computer *comp );
 
+// F-BEATS: the computer of the data server with this "id", created now if this world does
+// not have it yet (a save from before the server existed, or a story server from
+// data/story/servers/, which are never created at world generation). Idempotent.
+// NULL if there is no such entry or it cannot be built.
+Computer *RiWorldEnsureServer ( const char *id );
+// The "name" of a data server entry ("" if unknown); does not create it.
+std::string RiWorldServerName ( const char *id );
+
 // Number of loaded entries, for tests and the dump.
 int  RiWorldDataCount ( const char *kind );     // "companies", "servers", "lans"
 

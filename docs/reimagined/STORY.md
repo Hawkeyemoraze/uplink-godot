@@ -1,0 +1,190 @@
+# Conditions, correspondence and story beats (F-COND, F-MAIL, F-BEATS)
+
+Three small frameworks that let a storyline be written as data. The specs are in
+`design/FRAMEWORKS.md`; this page is the reference for what was built.
+
+| Part | Code | Data | Save block |
+|---|---|---|---|
+| Conditions | `reimagined/cond/` | used inside the other two | none (`CORE.agentstats` for per-agent counters) |
+| Correspondence: contacts, mail with replies, phone calls | `reimagined/corresp/` | `data/contacts/*.json` | `CORRESP.state` |
+| Story beats and story missions | `reimagined/story/` | `data/story/*.json`, `data/story/servers/*.json` | `B3.story` |
+
+The rules of each part (`cond.cpp`, `corresp.cpp`, `replies.cpp`, `phonecall.cpp`,
+`storyrules.cpp`, `actions.cpp`) have no engine dependencies and are unit tested
+(`ri_cond_tests`, `ri_corresp_tests`, `ri_story_tests`). The game side is in the
+`*_game.cpp` files. The smoke mode `story` runs a built-in storyline in the real game.
+
+Mods use the same folders: a mod's `data/story/x.json` adds a storyline, and an entry
+with the same `id` replaces the base one (`"remove": true` deletes it).
+
+## 1. Conditions
+
+A condition is JSON. `true` and `false` are constants; an object with several keys means
+all of them; `{"all": [...]}`, `{"any": [...]}` and `{"not": ...}` combine. A key nobody
+registered makes the whole condition false and prints one `DATA` warning.
+
+| Key | Arguments | True when |
+|---|---|---|
+| `flag` | name, or `{name, value / min / max}` | the story flag is set (or in range) |
+| `stat` / `agent_stat` | `{key, min, max}` | lifetime (profile) / per-agent counter is in range |
+| `connected_to` | server name or IP | the player is connected to it |
+| `route_through` | `{server}` | the current bounce route passes through it |
+| `logged_in` | `{server, security_max}` | connected with that access level or better |
+| `file_on` | `{server, title / prefix}` | a file is in the server's databank |
+| `file_on_gateway` | `{title / prefix}` | a file is in the player's memory |
+| `log_on` | `{server, from_ip, contains}` | a log on the server matches (`from_ip: "player"`) |
+| `record` | `{server, name, field, equals / contains}` | a record field matches |
+| `person` | `{name / role, status}` | `alive`, `jailed` or `dead` |
+| `money` | `{min, max}` | the player's balance is in range |
+| `rating` | `{uplink_min, neuromancer_min, neuromancer_max}` | rating numbers or names |
+| `software` / `hardware` | `{name, version_min}` / `{name}` or `{type, value_min}` | the player owns it |
+| `running` | program name | a task with that name is running |
+| `screen_open` / `remote_screen` | name / `{server, type, index}` | a local panel / remote screen is showing |
+| `mail_received` | `{from, subject_contains}` | such a mail is in the inbox |
+| `mission` | `"storyline.id"` or `{id, state}` | story mission is `offered`, `accepted`, `done` (default), `failed`, `none` |
+| `date_after` | `"+2d"` (after the current beat or storyline start) or `{year, month, day, hour, minute}` | game time has passed |
+| `loyalty` | `arc`, `arunmor`, `lattice`, `none` | the player's side |
+| `heat` | `{faction, min, max}` | company heat (B5 world state) or a story faction's heat |
+| `difficulty` | `{min, max}` of `story`, `agent`, `veteran`, `elite` | C6 level (provider hook; `agent` until C6 lands) |
+| `beat` / `storyline` / `var` | `"id"` / `"id"` / `{name, equals}` | a beat has run / a storyline has started / a storyline variable matches |
+| `vanilla_act` | `{act, scene}` or `{at_least: [act, scene]}` | where the Revelation plot is |
+| `plot` | `arc_busted`, `release_failed`, `release_uncontrolled` | a plot outcome |
+| `infected_count` | `{min, max}` | number of machines carrying Revelation |
+
+Text arguments expand `{cast:role}`, `{var:name}`, `{player}`, `{date}`, `{ip:Server Name}`
+and `{money:12000}`. Durations are `+30m`, `+3h`, `+2d` or a number of minutes.
+
+C++: `RiCondParse` once, `RiCondEval` often; `RiCondCheck ( json )` for one-off checks.
+A new key is one line in its own file: `RI_REGISTER_COND ( "my_key", MyFn );`.
+
+## 2. Correspondence
+
+`data/contacts/*.json` (and the same three arrays inside a storyline file):
+
+```json
+{ "contacts": [ {
+    "id": "lattice.wren", "name": "Wren", "address": "wren@lattice.net",
+    "photo": 7, "voice": 2, "phone": "auto",
+    "known": false,
+    "answers_calls": { "flag": "b3.lattice.joined" },
+    "calls": [ { "dialogue": "wren.second", "when": { "flag": "x" } }, "wren.first" ],
+    "default_reply": { "subject": "Not now", "body": "Later, {player}.", "delay": "+30m" },
+    "expects": [ { "id": "log", "once": true,
+                   "when": { "attachment_title": "Export log" },
+                   "do": [ { "set_flag": "got_log" }, { "mail": "wren.thanks" } ] } ] } ],
+  "dialogues": [ { "id": "wren.first", "contact": "lattice.wren", "lines": [
+      { "id": "a", "say": "Do you want in?", "choices": [
+          { "text": "I'm in.", "next": "b", "actions": [ { "set_flag": "joined" } ] },
+          { "text": "No.", "end": true } ] },
+      { "id": "b", "say": "Good.", "end": true } ] } ],
+  "mails": [ { "id": "wren.thanks", "from": "lattice.wren", "subject": "Thanks",
+               "body": [ "Paragraph one.", "Paragraph two." ], "delay": "+1h",
+               "give_link": "Night Owl Exchange",
+               "give_code": { "server": "Night Owl Exchange", "account": "admin" },
+               "attach": { "title": "key", "size": 2, "encrypted": 0 } } ] }
+```
+
+- A contact is an ordinary `Person` created on first use, so older saves gain it. An
+  **exclusive** contact (the default, except for `internal@...` addresses) takes every mail
+  the player sends to it. Mail that matches no `expects` entry gets the default reply. A
+  non-exclusive contact passes unmatched mail on to the original game.
+- `expects.when` matches the player's mail: `subject_contains`, `body_contains`,
+  `attachment_title`, `attachment_prefix`, `allow_encrypted`, and `cond` (a condition).
+  An encrypted attachment that would otherwise match gets a "decrypt it first" reply.
+- Mail with a `delay` waits in a saved queue. `{ "mail": "id" }` or
+  `{ "mail": { "template": "id", "subject": "override" } }` sends one.
+- The **Phone** toolbar button appears once a contact is known. It lists known contacts
+  with Mail and Call. `{ "call": { "dialogue": "id" } }` rings the player; an ignored call
+  can be returned from the list. A contact who is dead or jailed does not answer.
+- Actions: `mail`, `call`, `know_contact`, `hostile`.
+
+## 3. Storylines
+
+`data/story/<id>.json`:
+
+```json
+{ "storyline": {
+    "id": "echoes", "act": 107,
+    "start": { "vanilla_act": { "at_least": [ 6, 3 ] } },
+    "cast": { "mole": "random_agent", "chief": "contact:arunmor.chief" },
+    "on_start": [ { "set_var": { "name": "target", "value": "Some Server" } } ],
+    "missions": [ {
+        "id": "e1", "title": "Trace the residue", "employer": "Arunmor", "contact": "{cast:chief}",
+        "payment": 12000, "difficulty": 6, "min_rating": 0, "bbs": false,
+        "details": "BBS text", "full_details": "Text after acceptance",
+        "complete": { "not": { "file_on": { "server": "{var:target}", "title": "Revelation" } } },
+        "fallback": { "flag": "x" },
+        "reply": { "to": "{cast:chief}", "attachment_title": "Ledger" },
+        "fail_when": { "flag": "blown" }, "deadline": "+2d",
+        "on_accept": [], "on_done": [], "on_fail": [],
+        "links": [ "Some Server" ] } ],
+    "beats": [
+      { "id": "intro", "do": [ { "mail": "e.intro" }, { "mission": "e1" } ] },
+      { "id": "next", "after": { "mission": "e1", "state": "done", "delay": "+3h" },
+        "when": { "flag": "y" }, "do": [ ] } ] } }
+```
+
+- `start`: `"new_game"` (always, also on older saves), a condition, or `"manual"` (only the
+  `start` action or `RiStoryStart`).
+- A **beat** runs once (or every time with `"repeat": true`) when its `after` (a beat id, or
+  a mission state, plus `delay`) has passed and `when` is true. Beats are polled against times
+  kept in the save, so editing a storyline never corrupts a save.
+- A **mission** is a normal entry in the player's mission list (or on the BBS with
+  `"bbs": true`). It completes on a condition (`complete`), or when the player mails the
+  contact something matching `reply`. `fallback` is used in place of `complete` while no
+  C5 puzzle provider is registered. Completion pays, raises the rating and sends the
+  thank-you mail. Story missions never touch `missiongenerator.cpp`, and NPC agents never
+  take them.
+- `cast` roles: `random_person`, `random_agent`, `plot:act1scene3agent`,
+  `plot:act1scene4agent`, `plot:act2scene1agent`, `contact:<id>`, `name:<text>`.
+
+Actions (`"do"` lists; `{ "if": cond, "then": [...], "else": [...] }` branches):
+
+| Action | Effect |
+|---|---|
+| `set_flag`, `clear_flag`, `set_var` | story state |
+| `start`, `run_beat` | start another storyline, run a beat now |
+| `mission`, `complete_mission`, `fail_mission` | give (or post) and settle story missions |
+| `mail`, `call`, `know_contact`, `hostile` | correspondence |
+| `news` | `{headline, body}` on the news server |
+| `server` | create a lazy server from `data/story/servers/` (D2-b format with `"lazy": true`) |
+| `file`, `record` | add or remove a file, set a record field |
+| `person` | `{role / name, do: arrest / kill / release}` |
+| `money`, `rating`, `link` | pay the player, change ratings, add a link |
+| `pick_server`, `pick_person` | choose a server or person and store it in a variable or role |
+| `stat`, `agent_stat` | add to a lifetime or per-agent counter |
+| `heat` | `{faction, amount}`: company heat (B5) or a story faction |
+| `daemon_say` | a line from the Script Daemon, when installed |
+| `puzzle` | place a C5 puzzle (hook; no-op until C5 lands) |
+| `vanilla` | `{act, scene, delay}`: hand control back to the Revelation plot |
+| `ending` | record an ending (`b3.ending.<id>`), for play-on and New Game+ |
+| `game_over` | end the game with a reason |
+
+A new action is one line in its own file: `RI_REGISTER_ACTION ( "my_action", MyFn );`.
+
+## Hooks in original files
+
+| File | Hook |
+|---|---|
+| `world/message.cpp` `Message::Send` | `RiCorrespOnSend`: player mail to a contact |
+| `world/world.cpp` `World::Update` | `RiStoryUpdate` (throttled to every 2 real seconds) |
+| `world/generator/plotgenerator.cpp` `Run_Scene` | `RiStoryRunScene` for acts 100 and up |
+| `plotgenerator.cpp` Act 2 offers | `RiStoryBlocksVanillaOffers`: no ARC / Arunmor offers to a Lattice agent |
+| `plotgenerator.cpp` Act 5 Scene 2 / 7 | `RiStoryTakesOverOutbreak`, `RiStoryContainsOutbreak` |
+| `plotgenerator.cpp` endings | `RiStoryEndingReached ( "arc_revelation" / "arc_busted" / "arunmor" )` |
+
+Plug-in points for later features: `RiStorySetPuzzleHook` (C5), `RiStorySetHeatHook`,
+`RiStorySetDaemonHook`, `RiStorySetEndingHook` (New Game+), `RiCondSetHeatProvider`,
+`RiCondSetDifficultyProvider` (C6), `RiCondRegisterScreenName`.
+
+## Testing
+
+```
+cmake -S tests/reimagined -B build/tests-reimagined -G Ninja
+cmake --build build/tests-reimagined --target ri_cond_tests ri_corresp_tests ri_story_tests
+tools/ci/smoke-linux.sh build/linux/bin build/smoke story
+```
+
+A feature can add its own smoke mode without editing the harness:
+`RI_REGISTER_SMOKE_MODE ( kMode );` (see `smoketest/smoketest.h`, example in
+`story/story_smoke.cpp`).

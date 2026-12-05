@@ -14,6 +14,7 @@
 #include "world/message.h"
 #include "world/computer/databank.h"
 
+#include "reimagined/corresp/corresp_game.h"		// ReImagined (CORRESP)
 #include "mmgr.h"
 
 //////////////////////////////////////////////////////////////////////
@@ -145,6 +146,8 @@ void Message::Send ()
 {
 
 	SetDate ( &(game->GetWorld ()->date) );
+
+	if ( RiCorrespOnSend ( this ) ) return;				// ReImagined (CORRESP): the player's mail to a story contact; the message is consumed
 
 	Person *person = game->GetWorld ()->GetPerson ( to );
 

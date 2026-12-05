@@ -65,7 +65,9 @@
 #define RI_SLOT_C5          24      // One-off puzzle hacks
 #define RI_SLOT_C6          25      // Difficulty and tutorial
 #define RI_SLOT_MODS        26      // Ids handed out to data-driven mods by the D2 loader
-//                          27..63  free, append here
+#define RI_SLOT_CORRESP     27      // F-MAIL: contacts, scripted mail with replies, phone calls
+#define RI_SLOT_HEAT        28      // F-HEAT: per-faction notoriety (reserved by the design spec, built with C1 or B5)
+//                          29..63  free, append here
 
 #define RI_SLOT_COUNT       64
 
