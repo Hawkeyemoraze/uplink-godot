@@ -58,7 +58,7 @@ old 8-bit text and saves still render. Typed non-ASCII characters are stored as 
 caption changes in `UT("<area>.<file>.<slug>", "text")` (keeps CRLF and Latin-1, skips `%` formats and any text
 that also appears elsewhere in the file). `tools/i18n/convert_ut.py extract <dir>` prints every `UT` key with its English
 text as JSON: a ready translation template (`locales/<code>.json` takes the same keys as nested objects).
-Converted so far: `mainmenu/` (area `mainmenu`), then `interface/localinterface/` (`localint`) and
+Converted so far: `interface/remoteinterface/` (`remote`, 277 strings), `mainmenu/` (area `mainmenu`), then `interface/localinterface/` (`localint`) and
 `interface/taskmanager/` (`taskmgr`). Strings with `%s`/`%d` formats still need `UtFormat` by hand.
 
 D1-bulk part 2 (generator text): `tools/i18n/convert_streams.py <area> <files>` wraps the text the
