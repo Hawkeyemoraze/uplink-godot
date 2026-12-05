@@ -1,6 +1,6 @@
-// ReImagined (HW): modern hardware. CPUs, graphics cards and RAM kits. The "spec" objects
+// ReImagined (HW): modern hardware. CPUs, graphics cards, RAM sticks, drives, coolers and power supplies. The "spec" objects
 // drive reimagined/hardware/hwmodel.cpp; see docs/reimagined/HARDWARE.md. CPU "value" is the
-// CPU rating (computed from the spec), GPU "value" the cracking power, RAM "value" the size of one stick in GB, drive "value" ten times its speed factor (hard disk = 10).
+// CPU rating (computed from the spec), GPU "value" the cracking power, RAM "value" the size of one stick in GB, drive "value" ten times its speed factor (hard disk = 10), cooler and power supply "value" watts.
 {
     "format": 1,
     "hardware": [
@@ -1066,6 +1066,232 @@
                 "System drive, 8x hard disk speed. Replaces the installed drive; your memory banks and files are kept.",
                 "",
                 "The fastest drive made, eight times a hard disk. Runs hot and costs a fortune."
+            ]
+        },
+        {
+            "name": "Coreline Tower Air Cooler",
+            "type": "cooling",
+            "value": 350,
+            "cost": 500,
+            "size": 0,
+            "spec": {
+                "upkeep": 2
+            },
+            "description": [
+                "Coreline Tower Air Cooler",
+                "",
+                "Cooling for 350 W of heat (the stock cooler handles 200 W). Upkeep 2c a day. Replaces the installed cooler.",
+                "",
+                "A big heatsink and two fans. Enough for a pair of mainstream processors and a graphics card.",
+                "",
+                "A gateway that draws more than its cooler can handle overheats and slows down."
+            ]
+        },
+        {
+            "name": "Valkyr AIO 360 Liquid Cooler",
+            "type": "cooling",
+            "value": 500,
+            "cost": 2500,
+            "size": 0,
+            "spec": {
+                "upkeep": 6
+            },
+            "description": [
+                "Valkyr AIO 360 Liquid Cooler",
+                "",
+                "Cooling for 500 W of heat (the stock cooler handles 200 W). Upkeep 6c a day. Replaces the installed cooler.",
+                "",
+                "A sealed liquid loop with a triple radiator.",
+                "",
+                "A gateway that draws more than its cooler can handle overheats and slows down."
+            ]
+        },
+        {
+            "name": "Valkyr Custom Water Loop",
+            "type": "cooling",
+            "value": 900,
+            "cost": 9000,
+            "size": 0,
+            "spec": {
+                "upkeep": 20
+            },
+            "description": [
+                "Valkyr Custom Water Loop",
+                "",
+                "Cooling for 900 W of heat (the stock cooler handles 200 W). Upkeep 20c a day. Replaces the installed cooler.",
+                "",
+                "Hand-built loop with blocks on every chip. Needs topping up, which is what the upkeep pays for.",
+                "",
+                "A gateway that draws more than its cooler can handle overheats and slows down."
+            ]
+        },
+        {
+            "name": "Coreline Chilled Rack",
+            "type": "cooling",
+            "value": 2000,
+            "cost": 30000,
+            "size": 0,
+            "spec": {
+                "upkeep": 60
+            },
+            "description": [
+                "Coreline Chilled Rack",
+                "",
+                "Cooling for 2000 W of heat (the stock cooler handles 200 W). Upkeep 60c a day. Replaces the installed cooler.",
+                "",
+                "A refrigerated rack enclosure. Keeps a multi-card cracking rig at full speed.",
+                "",
+                "A gateway that draws more than its cooler can handle overheats and slows down."
+            ]
+        },
+        {
+            "name": "Valkyr Immersion Tank",
+            "type": "cooling",
+            "value": 5000,
+            "cost": 90000,
+            "size": 0,
+            "spec": {
+                "upkeep": 150
+            },
+            "description": [
+                "Valkyr Immersion Tank",
+                "",
+                "Cooling for 5000 W of heat (the stock cooler handles 200 W). Upkeep 150c a day. Replaces the installed cooler.",
+                "",
+                "The whole gateway sits in a bath of dielectric fluid.",
+                "",
+                "A gateway that draws more than its cooler can handle overheats and slows down."
+            ]
+        },
+        {
+            "name": "Valkyr Cryo Plant",
+            "type": "cooling",
+            "value": 10000,
+            "cost": 250000,
+            "size": 0,
+            "spec": {
+                "upkeep": 400
+            },
+            "description": [
+                "Valkyr Cryo Plant",
+                "",
+                "Cooling for 10000 W of heat (the stock cooler handles 200 W). Upkeep 400c a day. Replaces the installed cooler.",
+                "",
+                "An industrial chiller plant. Nothing a gateway can hold will out-heat it.",
+                "",
+                "A gateway that draws more than its cooler can handle overheats and slows down."
+            ]
+        },
+        {
+            "name": "Coreline 650W Power Supply",
+            "type": "power",
+            "value": 650,
+            "cost": 600,
+            "size": 0,
+            "description": [
+                "Coreline 650W Power Supply",
+                "",
+                "Delivers 650 W (the stock supply delivers 450 W). Replaces the installed supply.",
+                "",
+                "Room for a first graphics card and a faster processor.",
+                "",
+                "Processors and graphics cards that would draw more than the supply delivers cannot be fitted."
+            ]
+        },
+        {
+            "name": "Coreline 850W Power Supply",
+            "type": "power",
+            "value": 850,
+            "cost": 1500,
+            "size": 0,
+            "description": [
+                "Coreline 850W Power Supply",
+                "",
+                "Delivers 850 W (the stock supply delivers 450 W). Replaces the installed supply.",
+                "",
+                "Runs a two-processor gateway with a strong graphics card.",
+                "",
+                "Processors and graphics cards that would draw more than the supply delivers cannot be fitted."
+            ]
+        },
+        {
+            "name": "Valkyr 1200W Power Supply",
+            "type": "power",
+            "value": 1200,
+            "cost": 4000,
+            "size": 0,
+            "description": [
+                "Valkyr 1200W Power Supply",
+                "",
+                "Delivers 1200 W (the stock supply delivers 450 W). Replaces the installed supply.",
+                "",
+                "For workstations.",
+                "",
+                "Processors and graphics cards that would draw more than the supply delivers cannot be fitted."
+            ]
+        },
+        {
+            "name": "Valkyr 1600W Power Supply",
+            "type": "power",
+            "value": 1600,
+            "cost": 9000,
+            "size": 0,
+            "description": [
+                "Valkyr 1600W Power Supply",
+                "",
+                "Delivers 1600 W (the stock supply delivers 450 W). Replaces the installed supply.",
+                "",
+                "For two high-end graphics cards.",
+                "",
+                "Processors and graphics cards that would draw more than the supply delivers cannot be fitted."
+            ]
+        },
+        {
+            "name": "Valkyr 2000W Titanium Power Supply",
+            "type": "power",
+            "value": 2000,
+            "cost": 16000,
+            "size": 0,
+            "description": [
+                "Valkyr 2000W Titanium Power Supply",
+                "",
+                "Delivers 2000 W (the stock supply delivers 450 W). Replaces the installed supply.",
+                "",
+                "The biggest supply that plugs into a wall socket.",
+                "",
+                "Processors and graphics cards that would draw more than the supply delivers cannot be fitted."
+            ]
+        },
+        {
+            "name": "Coreline 4kW Rack Power Unit",
+            "type": "power",
+            "value": 4000,
+            "cost": 45000,
+            "size": 0,
+            "description": [
+                "Coreline 4kW Rack Power Unit",
+                "",
+                "Delivers 4000 W (the stock supply delivers 450 W). Replaces the installed supply.",
+                "",
+                "Three-phase rack power for multi-card rigs.",
+                "",
+                "Processors and graphics cards that would draw more than the supply delivers cannot be fitted."
+            ]
+        },
+        {
+            "name": "Coreline 10kW Rack Power Unit",
+            "type": "power",
+            "value": 10000,
+            "cost": 120000,
+            "size": 0,
+            "description": [
+                "Coreline 10kW Rack Power Unit",
+                "",
+                "Delivers 10000 W (the stock supply delivers 450 W). Replaces the installed supply.",
+                "",
+                "Data-centre power distribution. Runs anything.",
+                "",
+                "Processors and graphics cards that would draw more than the supply delivers cannot be fitted."
             ]
         }
     ]

@@ -23,6 +23,9 @@
 #include "game/game.h"
 #include "interface/interface.h"
 #include "interface/localinterface/localinterface.h"
+#include "interface/remoteinterface/remoteinterface.h"
+#include "game/data/data.h"
+#include "world/computer/computer.h"
 #include "interface/taskmanager/taskmanager.h"
 #include "world/world.h"
 #include "world/player.h"
@@ -138,8 +141,22 @@ int Stage ( int stage, std::string &shot, std::string &error )
         shot = "hardware-memory.bmp";
         return 1500;
     }
-    if ( stage > 1 ) {
+    if ( stage == 2 ) {         // the hardware market menu, with Cooling and Power (screenshot)
+        game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
+        Connection *c = game->GetWorld ()->GetPlayer ()->GetConnection ();
+        c->Disconnect (); c->Reset (); c->AddVLocation ( (char *) IP_UPLINKINTERNALSERVICES ); c->Connect ();
+        game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
+        game->GetInterface ()->GetRemoteInterface ()->RunScreen ( 7 );
+        shot = "hardware-market.bmp";
+        return 1500;
+    }
+    if ( stage > 2 ) {
         // ---- an old save: original names, no RAM. The harness now saves and loads for real. ----
+        {
+            Connection *c = game->GetWorld ()->GetPlayer ()->GetConnection ();
+            c->Disconnect (); c->Reset ();
+            game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
+        }
         game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
         SetGateway ( "The ZION" );
         SetHardware ( std::vector<std::string> ( 3, "CPU ( Turbo 200 Ghz )" ) );
@@ -169,6 +186,10 @@ int Stage ( int stage, std::string &shot, std::string &error )
     FAILIF ( !RiHwInstall ( FindSale ( "Coreline 8 GB DDR3-1600" ), 0, ok, failure, sizeof ( failure ) ) || !ok || RiHwPlayerRig ().ramgb != 8 || RiHwPlayerRig ().rammts != 1600,
              "a stick of another speed did not replace the set" );
     int balance = game->GetWorld ()->GetPlayer ()->GetBalance ();
+    FAILIF ( !FindSale ( "Coreline 650W Power Supply" ) || !FindSale ( "Coreline Tower Air Cooler" ), "power supplies and coolers are not on sale" );
+    FAILIF ( RiHwCanBuy ( FindSale ( "Vertex RTR 4090" ), &why ) || why.empty (), "a 450 W graphics card was allowed on the stock power supply" );
+    FAILIF ( !RiHwInstall ( FindSale ( "Coreline 650W Power Supply" ), 0, ok, failure, sizeof ( failure ) ) || !ok || RiHwPlayerRig ().psu != 650, "the power supply was not installed" );
+    FAILIF ( !RiHwCanBuy ( FindSale ( "Vertex RTR 4090" ), &why ), "the graphics card was refused with a power supply that runs it" );
     FAILIF ( !RiHwInstall ( FindSale ( "Valkyr 16 GB DDR4-3200" ), 777, ok, failure, sizeof ( failure ) ) || ok || game->GetWorld ()->GetPlayer ()->GetBalance () != balance + 777,
              "DDR4 arriving at a DDR3 gateway was not refused and refunded" );
 
@@ -236,6 +257,8 @@ int Stage ( int stage, std::string &shot, std::string &error )
             if ( !RiHw ().Fits ( *p, RiHw ().PlatformFor ( G ().curgatewaydef->name ), NULL ) ) { error = std::string ( rung.label ) + ": part does not fit: " + rung.parts [i]; return -1; }
             parts.push_back ( rung.parts [i] );
         }
+        bool fitted = RiHw ().PowerFit ( parts, true, NULL, NULL );       // a rig is built with the supply and cooler it needs
+        if ( r <= 2 ) FAILIF ( fitted, "an early ALPHA rig needs more than the stock power supply and cooler" );
         SetHardware ( parts );
         RiHwOnGatewayChanged ( &G () );
         for ( size_t i = 0; i < parts.size (); ++i )
@@ -253,6 +276,16 @@ int Stage ( int stage, std::string &shot, std::string &error )
 
         RiSmokeLog ( "HWSIM %-11s cpu %5d  one tool %6.0f/s  cracker %7.0f/s  8 tools %6.0f/s  programs %2d  (%d cores, %d GB, gpu %d)",
                      rung.label, (int) ( rig.cputotal + 0.5 ), one, crack, many, programs, rig.cores, rig.ramgb, (int) rig.gputotal );
+        {
+            // Power: full-load draw, and a week's bill idle, at a quarter load and flat out
+            const RiHwModel &m = RiHw ();
+            double full = m.FullDraw ( rig ), idle = m.Draw ( rig, 0, 0 );
+            RiSmokeLog ( "HWSIM %-11s power %5.0f W  supply %5.0f W  cooling %5.0f W  week idle %5dc  quarter load %5dc  flat out %6dc",
+                         rung.label, full, rig.psu, rig.cooling, m.Bill ( rig, idle * 168, 7 ),
+                         m.Bill ( rig, ( idle * 0.75 + full * 0.25 ) * 168, 7 ), m.Bill ( rig, full * 168, 7 ) );
+            FAILIF ( full > rig.psu || full > rig.cooling, "a fitted rig is short of power or cooling" );
+            if ( r == 0 ) FAILIF ( m.Bill ( rig, full * 168, 7 ) != 0, "the starting gateway pays for power" );
+        }
 
         if ( r == 0 ) {
             FAILIF ( one < 57 || one > 63 || crack < 57 || crack > 63 || many < 57 || many > 63, "the starting gateway is not at the original pace (60 ticks a second)" );
@@ -264,11 +297,65 @@ int Stage ( int stage, std::string &shot, std::string &error )
     FAILIF ( lastone < 60 * 8, "the top rig runs one tool less than 8 times faster than the start" );
     FAILIF ( lastcrack < 60 * 100, "the top rig cracks less than 100 times faster than the start" );
 
+    // ---- heat and the power bill, on the top rig (still installed) ------------------------
+    {
+        Player *player = game->GetWorld ()->GetPlayer ();
+        FAILIF ( RiHwThrottle () != 1.0, "the gateway is throttled before anything ran" );
+
+        // Take the cooler out: flat out, the rig overheats after a minute and slows down
+        std::vector<std::string> hot;
+        for ( int i = 0; i < G ().hardware.Size (); ++i ) {
+            const RiHwPart *p = RiHw ().FindPart ( G ().hardware.GetData ( i ) );
+            if ( p && p->kind != RI_HW_COOLING ) hot.push_back ( p->name );
+        }
+        SetHardware ( hot );
+        static long sink = 0;
+        int pid = SvbRegisterTask ( (char *) "Password_Breaker", new CountTask ( &sink ) );
+        RiHwPowerAdvance ( 30 );
+        FAILIF ( RiHwThrottle () != 1.0, "the gateway throttled before the delay" );
+        RiHwPowerAdvance ( 60 );
+        FAILIF ( RiHwThrottle () > 0.41, "a gateway far over its cooling did not throttle to the minimum" );
+        double slow = Rate ( "Password_Breaker", 1 );
+        FAILIF ( slow > lastcrack * 0.45, "an overheating gateway cracks at full speed" );
+        RiSmokeLog ( "HWSIM overheat: %.0f W on stock cooling, speed x%.2f, cracker %.0f/s", RiHwPowerDraw (), RiHwThrottle (), slow );
+
+        // Fit cooling from the shop: back to full speed
+        bool ok = false;
+        char failure [256];
+        FAILIF ( !FindSale ( "Valkyr Cryo Plant" ) || !RiHwCanBuy ( FindSale ( "Valkyr Cryo Plant" ), &why ), "the top cooler is not on sale" );
+        FAILIF ( !RiHwInstall ( FindSale ( "Valkyr Cryo Plant" ), 0, ok, failure, sizeof ( failure ) ) || !ok || Count ( "Valkyr Cryo Plant" ) != 1, "the cooler was not installed" );
+        FAILIF ( RiHwCanBuy ( FindSale ( "Coreline Chilled Rack" ), &why ), "a smaller cooler was offered as an upgrade" );
+        RiHwPowerAdvance ( 200 );
+        FAILIF ( RiHwThrottle () != 1.0, "the gateway is still throttled with enough cooling" );
+
+        // A week flat out: the bill comes off the account
+        int before = player->GetBalance ();
+        RiHwPowerAdvance ( 7 * 86400.0 );
+        int bill = RiHwLastBill ();
+        FAILIF ( bill < 1000, "a week flat out on the top rig cost next to nothing" );
+        FAILIF ( player->GetBalance () != before - bill && RiHwPowerDebt () == 0, "the power bill was not taken from the account" );
+        RiSmokeLog ( "HWSIM top rig, a week flat out: bill %dc, paid %dc, owed %dc", bill, before - player->GetBalance (), RiHwPowerDebt () );
+
+        // An account that cannot pay: the bill becomes a debt, hardware is refused, and it is collected later
+        int have = player->GetBalance ();
+        if ( have > 0 ) player->ChangeBalance ( -have, (char *) "hwsim" );
+        while ( RiHwPowerDebt () == 0 && bill > 0 ) { RiHwPowerAdvance ( 7 * 86400.0 ); bill = RiHwLastBill (); if ( player->GetBalance () > 0 ) break; }
+        FAILIF ( RiHwPowerDebt () <= 0, "an unpaid power bill did not become a debt" );
+        FAILIF ( player->GetBalance () < 0, "the power bill overdrew the account" );
+        FAILIF ( RiHwCanBuy ( FindSale ( "Coreline 4 GB DDR3-1333" ), &why ) || why.empty (), "hardware was sold to an agent with an unpaid power bill" );
+        SvbRemoveTask ( pid );
+        player->ChangeBalance ( have + RiHwPowerDebt (), (char *) "hwsim" );
+        RiHwPowerAdvance ( 2 * 3600.0 );
+        FAILIF ( RiHwPowerDebt () != 0 || player->GetBalance () != have, "the debt was not collected once the account could pay" );
+        player->ChangeBalance ( before - player->GetBalance (), (char *) "hwsim" );
+    }
+
     // ---- the Gateway panel for a mid-game rig (screenshot) ------------------------------
     const Rung &show = LADDER [4];
     SetGateway ( show.gateway );
     std::vector<std::string> parts;
     for ( int i = 0; show.parts [i]; ++i ) parts.push_back ( show.parts [i] );
+    RiHw ().PowerFit ( parts, true, NULL, NULL );
     SetHardware ( parts );
     game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_HW );
     shot = "hardware-panel.bmp";
@@ -283,6 +370,9 @@ bool AfterLoad ( std::string &error )
     if ( RiHwAutoArrange () ) { error = "the auto-arrange switch was not saved (it was off)"; return false; }
     if ( rig.storage != 3.0 ) { error = "the drive did not survive the load"; return false; }
     if ( rig.ramgb <= 0 || rig.ramsticks != 2 ) { error = "the migrated gateway was not fitted with RAM"; return false; }
+    if ( RiHw ().FullDraw ( rig ) > rig.cooling || RiHw ().FullDraw ( rig ) > rig.psu ) { error = "the migrated gateway was not fitted with the power supply and cooling it needs"; return false; }
+    if ( Count ( "Coreline Tower Air Cooler" ) != 1 ) { error = "three K7 2750s did not get the tower cooler"; return false; }
+    if ( RiHwThrottle () != 1.0 || RiHwPowerDebt () != 0 ) { error = "the loaded gateway is throttled or in debt"; return false; }
     if ( FindSale ( "CPU ( Turbo 200 Ghz )" ) || !FindSale ( "Kestrel K9 7970" ) ) { error = "the hardware market was not resynced"; return false; }
     RiSmokeLog ( "HWSIM old save: 3 x Turbo 200 -> 3 x K7 2750, %d GB RAM, cpu %d", rig.ramgb, (int) ( rig.cputotal + 0.5 ) );
     return true;

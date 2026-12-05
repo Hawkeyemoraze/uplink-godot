@@ -13,7 +13,16 @@
         "ram_slots_per_doubling": 2,
         "ram_min_bonus": -2,
         "default_class": "light",
-        "copy_network_share": 0.7       // a download waits on the modem for this share of its time, on the drive for the rest
+        "copy_network_share": 0.7,      // a download waits on the modem for this share of its time, on the drive for the rest
+        // Power and heat. Draw = base + each CPU's and GPU's watts x ( idle_share + ( 1 - idle_share ) x load ).
+        "base_watts": 15,
+        "idle_share": 0.2,
+        "stock_cooling_watts": 200,     // what every gateway cools without a cooler from the shop
+        "stock_psu_watts": 450,         // what every gateway's own power supply delivers
+        "credits_per_kwh": 20,
+        "free_kwh_per_day": 2,          // included in the gateway rental: the starter gateway never pays
+        "throttle_min": 0.4,            // an overheating gateway runs at cooling / draw, never below this
+        "throttle_delay_seconds": 60    // game seconds over the cooler's capacity before it slows down
     },
     "classes": [
         { "name": "light",  "slots": 16 },

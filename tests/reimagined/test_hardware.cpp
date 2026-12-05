@@ -284,6 +284,79 @@ static void TestFix ()
     CHECK ( Count ( r.installed, "Halcyon h7-4770" ) == 1 && Count ( r.installed, "Kestrel K3 1300" ) == 0 );
 }
 
+static void TestPower ()
+{
+    // Every processor and graphics card on sale draws power; coolers and supplies have a size
+    int coolers = 0, psus = 0;
+    double biggestpsu = 0, biggestcooler = 0;
+    for ( size_t i = 0; i < M.parts.size (); ++i ) {
+        const RiHwPart &p = M.parts[i];
+        if ( ( p.kind == RI_HW_CPU && !p.legacy ) || p.kind == RI_HW_GPU ) CHECK ( p.watts > 0 );
+        if ( p.kind == RI_HW_COOLING ) { ++coolers; CHECK ( p.value > M.rules.stockcooling && p.upkeep > 0 ); if ( p.value > biggestcooler ) biggestcooler = p.value; }
+        if ( p.kind == RI_HW_PSU )     { ++psus;    CHECK ( p.value > M.rules.stockpsu ); if ( p.value > biggestpsu ) biggestpsu = p.value; }
+    }
+    CHECK ( coolers >= 5 && psus >= 5 );
+    CHECK ( biggestpsu >= 16 * 350 + 4 * 700 + M.rules.basewatts );       // the hungriest rig any gateway holds can be powered
+    CHECK ( biggestcooler >= biggestpsu );
+
+    // The starter gateway: stock supply and cooler are plenty, and a week flat out is free
+    std::vector<std::string> start = V ( "Kestrel K3 1300" );
+    start.push_back ( "Coreline 4 GB DDR3-1333" ); start.push_back ( "Coreline 4 GB DDR3-1333" );
+    RiHwRig rig = M.Rig ( start );
+    CLOSE ( M.FullDraw ( rig ), 80.0, 0.01 );
+    CLOSE ( M.Draw ( rig, 0, 0 ), 28.0, 0.01 );
+    CLOSE ( rig.cooling, 200.0, 0.01 );
+    CLOSE ( rig.psu, 450.0, 0.01 );
+    CHECK ( M.Throttle ( rig, M.FullDraw ( rig ) ) == 1.0 );
+    CHECK ( M.Bill ( rig, M.FullDraw ( rig ) * 24 * 7, 7 ) == 0 );
+    std::vector<std::string> fit = start;
+    CHECK ( !M.PowerFit ( fit, true, NULL, NULL ) && fit == start );
+
+    // A first graphics card still runs on the stock supply and cooler
+    std::vector<std::string> early = start; early.push_back ( "Kestrel Radiant R7 360" );
+    rig = M.Rig ( early );
+    CHECK ( M.FullDraw ( rig ) <= rig.cooling && M.FullDraw ( rig ) <= rig.psu );
+
+    // Throttling: cooling / draw, never below the minimum
+    CLOSE ( M.Throttle ( rig, 400 ), 0.5, 1e-9 );
+    CLOSE ( M.Throttle ( rig, 5000 ), M.rules.throttlemin, 1e-9 );
+    CHECK ( M.Throttle ( rig, 200 ) == 1.0 );
+
+    // The bill: energy above the allowance plus the cooler's upkeep
+    std::vector<std::string> cooled = early; cooled.push_back ( "Coreline Chilled Rack" );
+    rig = M.Rig ( cooled );
+    CLOSE ( rig.cooling, 2000.0, 0.01 );
+    CHECK ( rig.upkeep == 60 );
+    CHECK ( M.Bill ( rig, 1000.0 * 24 * 7, 7 ) == (int) ( ( 168 - 7 * M.rules.freekwh ) * M.rules.kwhcost + 60 * 7 + 0.5 ) );
+    CHECK ( M.Bill ( rig, 0, 7 ) == 420 );
+
+    // Fitting parts: a graphics card takes a free slot, then replaces the weakest; a supply replaces the supply
+    const RiHwPlatform &alpha = M.PlatformFor ( "Gateway ALPHA" );
+    std::vector<std::string> a = M.AfterInstall ( early, *M.FindPart ( "Vertex GTR 950" ), alpha, 1 );
+    CHECK ( Count ( a, "Vertex GTR 950" ) == 1 && Count ( a, "Kestrel Radiant R7 360" ) == 0 );
+    a = M.AfterInstall ( a, *M.FindPart ( "Coreline 650W Power Supply" ), alpha, 1 );
+    a = M.AfterInstall ( a, *M.FindPart ( "Coreline 850W Power Supply" ), alpha, 1 );
+    CHECK ( Count ( a, "Coreline 650W Power Supply" ) == 0 && Count ( a, "Coreline 850W Power Supply" ) == 1 );
+    CLOSE ( M.Rig ( a ).psu, 850.0, 0.01 );
+    a = M.AfterInstall ( a, *M.FindPart ( "Halcyon h7-4770" ), alpha, 1 );
+    CHECK ( Count ( a, "Halcyon h7-4770" ) == 1 && Count ( a, "Kestrel K3 1300" ) == 0 );
+
+    // The one-time fit for older gateways: the smallest supply and cooler that cover full load
+    std::vector<std::string> big = V ( "Kestrel K9 7970", 2 );
+    big.push_back ( "Halcyon Bastion 8495" ); big.push_back ( "Vertex RTR 4090" ); big.push_back ( "Vertex RTR 4090" );
+    std::vector<std::string> added;
+    CHECK ( M.PowerFit ( big, true, &added, NULL ) && added.size () == 2 );
+    rig = M.Rig ( big );
+    CLOSE ( M.FullDraw ( rig ), 15.0 + 170 + 170 + 350 + 450 + 450, 0.01 );
+    CHECK ( rig.psu >= M.FullDraw ( rig ) && rig.cooling >= M.FullDraw ( rig ) );
+    CHECK ( Count ( big, "Valkyr 2000W Titanium Power Supply" ) == 1 && Count ( big, "Coreline Chilled Rack" ) == 1 );
+    CHECK ( !M.PowerFit ( big, true, NULL, NULL ) );
+
+    // Coolers and supplies survive a gateway change
+    RiHwFixResult r = RiHwFixGateway ( M, big, "The TRINITY-1686a gateway", 8, 500000 );
+    CHECK ( Count ( r.installed, "Coreline Chilled Rack" ) == 1 && Count ( r.installed, "Valkyr 2000W Titanium Power Supply" ) == 1 );
+}
+
 int main ()
 {
     LoadFile ( "data/hardware/base.json", false );
@@ -296,6 +369,7 @@ int main ()
     TestRamSticks ();
     TestStorage ();
     TestFix ();
+    TestPower ();
 
     if ( failures ) { printf ( "%d failure(s)\n", failures ); return 1; }
     printf ( "ri_hw_tests: all passed\n" );
