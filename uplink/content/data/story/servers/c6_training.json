@@ -1,0 +1,49 @@
+// C6-b: the Uplink Training Range. Practice servers for the tutorial chapters (see docs/reimagined/TUTORIAL.md).
+// They never trace anyone, belong to a company that is kept out of missions and heat, and are created
+// ("lazy") only when a chapter that needs them starts. The training password is on the welcome screen.
+{
+    "format": 1,
+    "servers": [
+        {
+            "id": "c6_training_relay_a", "lazy": true,
+            "name": "Training Range Relay Alpha", "company": "Uplink Training Range", "listed": false,
+            "trace_speed": 0, "trace_action": [ "disconnect" ],
+            "screens": [
+                { "id": "welcome", "type": "message", "subtitle": "Practice relay",
+                  "text": [ "UPLINK TRAINING RANGE", "Relay Alpha", "", "Bounce your connection through here to practise routes.", "Nothing on the range is ever traced." ] }
+            ]
+        },
+        {
+            "id": "c6_training_relay_b", "lazy": true,
+            "name": "Training Range Relay Beta", "company": "Uplink Training Range", "listed": false,
+            "trace_speed": 0, "trace_action": [ "disconnect" ],
+            "screens": [
+                { "id": "welcome", "type": "message", "subtitle": "Practice relay",
+                  "text": [ "UPLINK TRAINING RANGE", "Relay Beta", "", "A second hop. Longer routes take longer to trace on a real target." ] }
+            ]
+        },
+        {
+            "id": "c6_training_gate", "lazy": true,
+            "name": "Training Range Gate", "title": "Uplink Training Range", "company": "Uplink Training Range", "listed": false,
+            "trace_speed": 0, "trace_action": [ "disconnect" ],
+            "accounts": [ { "name": "trainee", "password": "training", "security": 1 } ],
+            "screens": [
+                { "id": "welcome", "type": "message", "subtitle": "Practice target",
+                  "text": [ "UPLINK TRAINING RANGE - PRACTICE TARGET", "", "Nothing here is real and nothing is traced.", "Log in as trainee with the password: training", "(Or run Password Breaker on the password box.)" ],
+                  "button": "Log in", "next": "login" },
+                { "id": "login", "type": "userid", "subtitle": "Log in", "difficulty": 20, "next": "menu" },
+                { "id": "menu", "type": "menu", "subtitle": "Practice menu",
+                  "options": [
+                      { "caption": "Files",     "tooltip": "Practice files to copy", "next": "files", "security": 1 },
+                      { "caption": "View Logs", "tooltip": "Access logs",            "next": "logs",  "security": 1 }
+                  ] },
+                { "id": "files", "type": "files", "subtitle": "Practice files", "next": "menu" },
+                { "id": "logs",  "type": "logs",  "subtitle": "Access logs",    "next": "menu" }
+            ],
+            "files": [
+                { "title": "Training note", "size": 1, "type": "data" },
+                { "title": "Training note 2", "size": 1, "type": "data" }
+            ]
+        }
+    ]
+}

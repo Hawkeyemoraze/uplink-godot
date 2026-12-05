@@ -16,10 +16,18 @@
 
 #include "app/app.h"
 #include "game/game.h"
+#include "world/computer/computer.h"
+#include "world/computer/databank.h"
+#include "world/player.h"
+#include "world/world.h"
+
+#include "reimagined/cond/cond_game.h"
+#include "reimagined/heat/heat.h"
 
 #include "reimagined/smoketest/smoketest.h"
 #include "reimagined/stats/lifestats.h"
 #include "reimagined/tutorial/tutorial_game.h"
+#include "reimagined/tutorial/training.h"
 
 namespace {
 
@@ -28,6 +36,28 @@ bool Click ( const char *name )
     Button *b = EclGetButton ( (char *) name );
     if ( !b || !b->HasMouseUpFunction () ) return false;
     b->MouseUp ();
+    return true;
+}
+
+const char *kChapters [] = { "connect", "route", "access", "files", "logs", "help", NULL };
+
+// The chapter's setup must have made its practice servers (company kept out of heat) and the programs it gives.
+bool CheckSetup ( const std::string &chapter, std::string &error )
+{
+    const char *need = chapter == "connect" || chapter == "access" || chapter == "files" || chapter == "logs" ? "Training Range Gate" : chapter == "route" ? "Training Range Relay Beta" : NULL;
+    if ( need ) {
+        Computer *c = RiCondFindComputer ( need );
+        if ( !c ) { error = std::string ( need ) + " was not created for chapter " + chapter; return false; }
+        if ( !RiIsTrainingServer ( c ) ) { error = std::string ( need ) + " is not in the training company"; return false; }
+        if ( !game->GetWorld ()->GetPlayer ()->HasLink ( c->ip ) ) { error = std::string ( need ) + " was not linked"; return false; }
+    }
+    if ( chapter == "access" || chapter == "logs" ) {
+        const char *prog = chapter == "access" ? "Password_Breaker" : "Log_Deleter";
+        DataBank &bank = game->GetWorld ()->GetPlayer ()->gateway.databank;
+        bool found = false;
+        for ( int i = 0; i < bank.GetDataSize (); ++i ) { Data *d = bank.GetDataFile ( i ); if ( d && d->TYPE == DATATYPE_PROGRAM && !strcmp ( d->title, prog ) ) found = true; }
+        if ( !found ) { error = std::string ( prog ) + " was not handed over"; return false; }
+    }
     return true;
 }
 
@@ -50,11 +80,15 @@ int Stage ( int stage, std::string &shot, std::string &error )
     if ( !RiTutRunning () ) {
         const RiTutProgress &p = RiTutGetProgress ();
         if ( !p.done.count ( "gateway" ) ) { error = "the first chapter stopped without finishing"; return -1; }
-        if ( !p.done.count ( "help" ) ) {
-            if ( !RiTutStartChapter ( "help" ) ) { error = "the help chapter would not start"; return -1; }
+        for ( int i = 0; kChapters [i]; ++i ) {
+            if ( p.done.count ( kChapters [i] ) ) continue;
+            if ( !RiTutStartChapter ( kChapters [i] ) ) { error = std::string ( "chapter " ) + kChapters [i] + " would not start"; return -1; }
+            if ( !CheckSetup ( kChapters [i], error ) ) return -1;
             return 400;
         }
-        if ( RiStatGet ( "c6.chapter_gateway" ) < 1 || RiStatGet ( "c6.chapter_help" ) < 1 || RiStatGet ( "c6.tutorial_completed" ) < 1 ) { error = "chapter counters were not written"; return -1; }
+        RiHeatAdd ( "corp:Uplink Training Range", 50, NULL );
+        if ( RiHeatGet ( "corp:Uplink Training Range" ) != 0 ) { error = "the training company can gain heat"; return -1; }
+        if ( RiStatGet ( "c6.chapter_gateway" ) < 1 || RiStatGet ( "c6.chapter_help" ) < 1 || RiStatGet ( "c6.chapter_logs" ) < 1 || RiStatGet ( "c6.tutorial_completed" ) < 1 ) { error = "chapter counters were not written"; return -1; }
         return 0;
     }
 
@@ -74,7 +108,7 @@ int Stage ( int stage, std::string &shot, std::string &error )
 bool AfterLoad ( std::string &error )
 {
     const RiTutProgress &p = RiTutGetProgress ();
-    if ( !p.done.count ( "gateway" ) || !p.done.count ( "help" ) ) { error = "chapter progress was lost across save and load"; return false; }
+    if ( !p.done.count ( "gateway" ) || !p.done.count ( "help" ) || !p.done.count ( "logs" ) ) { error = "chapter progress was lost across save and load"; return false; }
     if ( !p.asked ) { error = "the 'asked' flag was lost"; return false; }
     return true;
 }

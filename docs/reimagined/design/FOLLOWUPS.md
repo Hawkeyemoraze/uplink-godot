@@ -27,10 +27,7 @@ C6 knobs (`c3_suspicion_decay`, `c3_tap_discovery`), `RiTapAddCapture ( tapip, s
 B3's scripted capture (saved in `C3.taps` v2), and the C1 link (a V3 rival capture of a known rival
 calls `RiDefenseLearnRivalIp`, which reveals the gateway and adds it to the links).
 
-Still open:
-
-* **Manual**: `manual` lines for `Device_Tracker`, `Route_Tap`, `Social_Engineer` once C6-b adds
-  the field.
+Done in C6 (PR 66): `manual` lines for `Device_Tracker`, `Route_Tap` and `Social_Engineer`.
 
 ## B7
 

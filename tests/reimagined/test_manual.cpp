@@ -104,7 +104,17 @@ int main ()
         CHECK ( RiReadWholeFile ( ( content + "/data/tutorial/base.json" ).c_str (), text ) && RiJsonParse ( text, root, error ) );
         RiTutMerge ( root, "base.json", td, tw );
     }
-    CHECK ( tw.empty () && td.chapters.size () >= 2 );
+    {
+        std::string text, error;
+        RiJson root;
+        CHECK ( RiReadWholeFile ( ( content + "/data/tutorial/range.json" ).c_str (), text ) && RiJsonParse ( text, root, error ) );
+        RiCondRegister ( "connected_to", Stub ); RiCondRegister ( "route_through", Stub ); RiCondRegister ( "logged_in", Stub );
+        RiTutMerge ( root, "range.json", td, tw );
+        size_t withServers = 0, gives = 0;
+        for ( size_t c = 0; c < td.chapters.size (); ++c ) { withServers += td.chapters [c].servers.empty () ? 0 : 1; gives += td.chapters [c].give.size (); }
+        CHECK ( withServers == 5 && gives == 2 );
+    }
+    CHECK ( tw.empty () && td.chapters.size () >= 7 );
     std::vector<int> order = RiTutOrder ( td );
     for ( size_t i = 1; i < order.size (); ++i ) CHECK ( td.chapters [order [i - 1]].order <= td.chapters [order [i]].order );
     int before = RiCondWarningCount ();
@@ -129,9 +139,12 @@ int main ()
     RiTutProgress back;
     CHECK ( RiTutProgressFromText ( saved, back ) && back.chapter == "help" && back.step == 1 );          // position survives a save
     CHECK ( RiTutAdvance ( td, pr ) == RI_TUT_STEP && RiTutAdvance ( td, pr ) == RI_TUT_CHAPTER_DONE && pr.done.count ( "help" ) && pr.chapter.empty () );
-    CHECK ( RiTutStart ( td, pr, "gateway" ) );
     RiTutEvent last = RI_TUT_NONE;
-    for ( int i = 0; i < 20 && !pr.chapter.empty (); ++i ) last = RiTutAdvance ( td, pr );
+    for ( size_t c = 0; c < td.chapters.size (); ++c ) {
+        if ( pr.done.count ( td.chapters [c].id ) ) continue;
+        CHECK ( RiTutStart ( td, pr, td.chapters [c].id.c_str () ) );
+        for ( int i = 0; i < 20 && !pr.chapter.empty (); ++i ) last = RiTutAdvance ( td, pr );
+    }
     CHECK ( last == RI_TUT_ALL_DONE && RiTutChaptersDone ( td, pr ) == (int) td.chapters.size () );
     pr.dontAsk = true; pr.asked = true;
     CHECK ( RiTutProgressFromText ( RiTutProgressToText ( pr ), back ) && back.dontAsk && back.asked && back.done.size () == pr.done.size () );

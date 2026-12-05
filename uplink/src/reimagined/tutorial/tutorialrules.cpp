@@ -43,6 +43,21 @@ void RiTutMerge ( const RiJson &root, const std::string &source, RiTutData &data
         ch.id = id;
         ch.title = c.GetString ( "title", id.c_str () );
         ch.order = c.GetInt ( "order", 100 );
+        if ( const RiJson *setup = c.Get ( "setup" ) ) {
+            if ( const RiJson *sv = setup->Get ( "servers" ) )
+                for ( size_t k = 0; sv->IsArray () && k < sv->items.size (); ++k ) if ( sv->items [k].IsString () ) ch.servers.push_back ( sv->items [k].string );
+            if ( const RiJson *gv = setup->Get ( "give" ) )
+                for ( size_t k = 0; gv->IsArray () && k < gv->items.size (); ++k ) {
+                    RiTutGive g;
+                    g.name = gv->items [k].GetString ( "name", "" );
+                    g.type = gv->items [k].GetString ( "type", "other" );
+                    const RiJson *ver = gv->items [k].Get ( "version" );
+                    if ( ver && ver->IsNumber () ) g.version = ver->number;
+                    g.size = gv->items [k].GetInt ( "size", 1 );
+                    if ( g.name.empty () || g.size < 1 ) warnings.push_back ( source + ": chapter \"" + id + "\" gives software without a name or size (ignored)" );
+                    else ch.give.push_back ( g );
+                }
+        }
         const RiJson *steps = c.Get ( "steps" );
         bool bad = false;
         if ( !steps || !steps->IsArray () || steps->items.empty () ) { warnings.push_back ( source + ": chapter \"" + id + "\" has no steps (skipped)" ); continue; }

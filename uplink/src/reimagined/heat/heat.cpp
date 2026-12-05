@@ -6,6 +6,7 @@
 #include <map>
 
 #include "reimagined/heat/heat.h"
+#include "reimagined/tutorial/training.h"
 
 static std::map<std::string, double> &Table ()
 {
@@ -41,6 +42,7 @@ void RiHeatSet ( const char *key, double value )
 void RiHeatAdd ( const char *key, double amount, const char *reason )
 {
     if ( !ValidKey ( key ) ) return;
+    if ( !strncmp ( key, "corp:", 5 ) && RiIsTrainingCompany ( key + 5 ) ) return;       // C6: nothing on the range is noticed
     std::map<std::string, double>::const_iterator it = Table ().find ( key );
     double now = it == Table ().end () ? 0.0 : it->second;
     RiHeatSet ( key, now + amount );
@@ -50,6 +52,7 @@ void RiHeatAdd ( const char *key, double amount, const char *reason )
 void RiHeatRaiseTo ( const char *key, double value )
 {
     if ( !ValidKey ( key ) ) return;
+    if ( !strncmp ( key, "corp:", 5 ) && RiIsTrainingCompany ( key + 5 ) ) return;
     std::map<std::string, double>::const_iterator it = Table ().find ( key );
     if ( it == Table ().end () || it->second < value ) RiHeatSet ( key, value );
 }

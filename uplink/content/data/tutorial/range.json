@@ -1,0 +1,55 @@
+// C6-b: the practice chapters. They run against the Uplink Training Range (data/story/servers/c6_training.json),
+// whose servers are created and linked when the chapter starts. {ip:Name} in "highlight" is that server's address.
+{
+    "format": 1,
+    "chapters": [
+        { "id": "connect", "title": "Connecting to a server", "order": 10,
+          "setup": { "servers": [ "c6_training_gate" ] },
+          "steps": [
+            { "id": "connect", "text": "A practice server, the Training Range Gate, is now on your map. Click its dot, then press Connect. Your connection is direct here: on a real target you would bounce it first (next chapter).",
+              "highlight": "worldmap {ip:Training Range Gate}", "until": { "connected_to": "Training Range Gate" } },
+            { "id": "welcome", "text": "You are connected. This is the server's welcome screen. Nothing on the range is ever traced.",
+              "until": { "remote_screen": { "type": "message", "server": "Training Range Gate" } } }
+        ] },
+        { "id": "route", "title": "Bouncing your connection", "order": 20,
+          "setup": { "servers": [ "c6_training_gate", "c6_training_relay_a", "c6_training_relay_b" ] },
+          "steps": [
+            { "id": "alpha", "text": "Two practice relays are on your map. Click Relay Alpha, then press Connect: you will be connected to it, and it is added to your route.",
+              "highlight": "worldmap {ip:Training Range Relay Alpha}", "until": { "route_through": "Training Range Relay Alpha" } },
+            { "id": "beta", "text": "Do the same for Relay Beta. The Analyser (Connection button) shows the route.",
+              "highlight": "worldmap {ip:Training Range Relay Beta}", "until": { "route_through": "Training Range Relay Beta" } },
+            { "id": "gate", "text": "Now connect to the Training Range Gate with both relays still in the route. The trace has to follow every hop.",
+              "highlight": "worldmap {ip:Training Range Gate}", "until": { "all": [ { "connected_to": "Training Range Gate" }, { "route_length": 2 } ] } }
+        ] },
+        { "id": "access", "title": "Getting in", "order": 30,
+          "setup": { "servers": [ "c6_training_gate" ],
+                     "give": [ { "name": "Password_Breaker", "type": "crackers", "version": 1.0, "size": 1 } ] },
+          "steps": [
+            { "id": "connect", "text": "Connect to the Training Range Gate and press Log in.",
+              "highlight": "worldmap {ip:Training Range Gate}", "until": { "remote_screen": { "type": "userid", "server": "Training Range Gate" } } },
+            { "id": "run", "text": "Run Password Breaker from the software list, then click the password box. It tries passwords until one works (the training password is also on the welcome screen).",
+              "until": { "any": [ { "running": "Password_Breaker" }, { "logged_in": "Training Range Gate" } ] } },
+            { "id": "in", "text": "Log in. You are in when the practice menu appears.",
+              "until": { "logged_in": "Training Range Gate" } }
+        ] },
+        { "id": "files", "title": "Copying files", "order": 40,
+          "setup": { "servers": [ "c6_training_gate" ] },
+          "steps": [
+            { "id": "in", "text": "Log in to the Training Range Gate (user trainee, password training) and open the Files menu.",
+              "highlight": "worldmap {ip:Training Range Gate}", "until": { "remote_screen": { "type": "files", "server": "Training Range Gate" } } },
+            { "id": "copy", "text": "Click a file, then use the Copy button at the bottom to copy it into your memory banks.",
+              "until": { "file_on_gateway": { "prefix": "Training note" } } },
+            { "id": "memory", "text": "Open Memory to see your copy. Real files must be copied before the trace catches you.",
+              "highlight": "hud_memory", "until": { "local_screen": "memory" } }
+        ] },
+        { "id": "logs", "title": "Covering your tracks", "order": 50,
+          "setup": { "servers": [ "c6_training_gate" ],
+                     "give": [ { "name": "Log_Deleter", "type": "fileutil", "version": 1.0, "size": 1 } ] },
+          "steps": [
+            { "id": "logs", "text": "Log in to the Training Range Gate and open View Logs. Every connection leaves a log with your address: find yours.",
+              "highlight": "worldmap {ip:Training Range Gate}", "until": { "remote_screen": { "type": "logs", "server": "Training Range Gate" } } },
+            { "id": "delete", "text": "Run Log Deleter, then click the log of yours to delete it. A real hack always ends this way, or with a Log Modifier to frame someone else.",
+              "until": { "any": [ { "running": "Log_Deleter" }, { "not": { "remote_screen": { "type": "logs", "server": "Training Range Gate" } } } ] } }
+        ] }
+    ]
+}

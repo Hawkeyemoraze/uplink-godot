@@ -171,6 +171,7 @@ void RiTutHighlightDraw ()
 {
     const RiTutStep *s = RiTutCurrentStep ();
     if ( !s || s->highlight.empty () ) return;
+    std::string pattern = RiTutExpandHighlight ( s->highlight );
     double pulse = 0.5 + 0.5 * sin ( EclGetAccurateTime () / 180.0 );
     glDisable ( GL_TEXTURE_2D );
     glLineWidth ( 2.0f );
@@ -178,7 +179,7 @@ void RiTutHighlightDraw ()
     int drawn = 0;
     for ( int i = 0; i < EclGetNumButtons () && drawn < 12; ++i ) {
         Button *b = EclGetButtonAtIndex ( i );
-        if ( !b || !RiTutMatch ( s->highlight, b->name ) ) continue;
+        if ( !b || !RiTutMatch ( pattern, b->name ) ) continue;
         int grow = 2 + (int) ( 2.0 * pulse );
         glBegin ( GL_LINE_LOOP );
             glVertex2i ( b->x - grow, b->y - grow );
