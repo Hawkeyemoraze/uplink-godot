@@ -29,6 +29,7 @@
 #include "world/computer/databank.h"
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
+#include "reimagined/difficulty/difficulty.h"	// ReImagined (C6)
 #include "mmgr.h"
 
 
@@ -101,7 +102,7 @@ void Decrypter::SetTarget ( UplinkObject *uo, char *uos, int uoi )
 				Data *data = source->GetData (sourceindex);
 				UplinkAssert (data);
 
-				numticksrequired = data->size * TICKSREQUIRED_DECRYPT;
+				numticksrequired = RiDiffI ( "crack_time", data->size * TICKSREQUIRED_DECRYPT );		// ReImagined (C6)
 				progress = 0;
 
                 remotefile = strstr ( uos, "fileserverscreen" ) ? true : false;

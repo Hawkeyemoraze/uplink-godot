@@ -25,6 +25,7 @@
 
 #include "reimagined/missions/missiontwists.h"	// ReImagined (B6)
 
+#include "reimagined/difficulty/difficulty.h"	// ReImagined (C6)
 #include "mmgr.h"
 
 Player::Player () : Agent ()
@@ -304,7 +305,9 @@ int Player::TimeToTrace ( char *tracerIP, char *routerIP )
         timetonexttrace = (int) ( timetonexttrace * TRACESPEED_MODIFIER_PUBLICBANKSERVERADMIN );
     }
 
-    if ( timetonexttrace < 2 ) timetonexttrace = 2;
+    // ReImagined (C6): difficulty scales the time between hops; Agent leaves it untouched
+    { float k = RiDiff ( "trace_speed" ); if ( k != 1.0f && timetonexttrace > 0 ) timetonexttrace = (int) ( timetonexttrace / k ); }
+    if ( timetonexttrace < RiDiffI ( "trace_min_seconds", 2 ) ) timetonexttrace = RiDiffI ( "trace_min_seconds", 2 );    // ReImagined (C6): vanilla floor is 2
 
     return timetonexttrace;
 

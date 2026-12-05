@@ -2,6 +2,7 @@
 
 #include <map>
 #include <string>
+#include <math.h>
 
 #include "reimagined/difficulty/difficulty.h"
 
@@ -10,6 +11,10 @@ static std::map<std::string, float> &Knobs ()
     static std::map<std::string, float> knobs;
     return knobs;
 }
+
+// ReImagined (C6): which preset the knobs came from, and its rank for the "difficulty" condition.
+static std::string g_preset = "agent";
+static int         g_rank   = 1;
 
 float RiDiff ( const char *knob )
 {
@@ -25,9 +30,28 @@ int RiDiffI ( const char *knob, int vanilla )
     return v;
 }
 
+int RiDiffAdd ( const char *knob )
+{
+    if ( !knob ) return 0;
+    std::map<std::string, float>::const_iterator it = Knobs ().find ( knob );
+    return it == Knobs ().end () ? 0 : (int) floorf ( it->second + 0.5f );
+}
+
 const char *RiDiffPreset ()
 {
-    return Knobs ().empty () ? "agent" : "custom";
+    return g_preset.c_str ();
+}
+
+int RiDiffRankNow ()
+{
+    return g_rank;
+}
+
+void RiDiffSetTable ( const std::map<std::string, float> &table, const char *preset, int rank )
+{
+    Knobs () = table;
+    g_preset = preset && *preset ? preset : "agent";
+    g_rank = rank;
 }
 
 void RiDiffSet ( const char *knob, float value )
@@ -38,4 +62,6 @@ void RiDiffSet ( const char *knob, float value )
 void RiDiffReset ()
 {
     Knobs ().clear ();
+    g_preset = "agent";
+    g_rank = 1;
 }

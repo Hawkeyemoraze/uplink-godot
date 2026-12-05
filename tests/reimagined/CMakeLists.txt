@@ -246,3 +246,19 @@ else()
     target_compile_options(ri_ngplus_tests PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME ri_ngplus_tests COMMAND ri_ngplus_tests)
+
+# C6: difficulty presets, knob limits, latched tables, lowering
+add_executable(ri_c6_tests
+    test_difficulty.cpp
+    ${RI_SRC}/reimagined/difficulty/difficulty.cpp
+    ${RI_SRC}/reimagined/difficulty/difficultyrules.cpp
+    ${RI_SRC}/reimagined/data/rijson.cpp
+)
+target_include_directories(ri_c6_tests PRIVATE ${RI_SRC})
+target_compile_definitions(ri_c6_tests PRIVATE RI_CONTENT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../uplink/content")
+if(MSVC)
+    target_compile_options(ri_c6_tests PRIVATE /W4)
+else()
+    target_compile_options(ri_c6_tests PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME ri_c6_tests COMMAND ri_c6_tests)

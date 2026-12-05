@@ -53,6 +53,7 @@
 #include "reimagined/heat/heat_game.h"
 #include "reimagined/localization/localization.h"
 #include "reimagined/market/market.h"
+#include "reimagined/ngplus/ngplus.h"
 #include "reimagined/market/market_game.h"
 #include "reimagined/market/market_ids.h"
 #include "reimagined/routes/routes.h"
@@ -1253,7 +1254,7 @@ static void RollThreat ( long long now )
     if ( !RiDefMayStartThreat ( cfg, p ) ) return;
 
     int notoriety = RiHeatNotoriety ();
-    double chance = RiDefThreatChance ( cfg, notoriety, RiDiff ( "c1_aggression" ) );
+    double chance = RiDefThreatChance ( cfg, notoriety, RiDiff ( "c1_aggression" ) * RiNgAggressionScale () );     // ReImagined (C6): New Game+ level raises it too
     if ( chance <= 0.0 || Rand ( 100000 ) >= (int) ( chance * 100000.0 ) ) return;
 
     // The attacker is one of the three hottest factions that can act.
