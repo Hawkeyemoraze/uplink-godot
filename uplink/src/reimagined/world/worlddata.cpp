@@ -840,6 +840,17 @@ void ApplyComputerFields ( Computer *comp, const RiJson &j, int deftype, int def
     AddSecurity ( comp, j.Get ( "security" ), source );
 }
 
+// Every COMMERCIAL company needs "internal@<name>.net": the vanilla mission generators use it as
+// the contact of any job they offer for it (Mission::SetContact asserts that the Person exists).
+void EnsureInternalContact ( const std::string &company, Computer *pas )
+{
+    char personname [SIZE_PERSON_NAME];
+    snprintf ( personname, sizeof(personname), "internal@%s.net", company.c_str () );
+    if ( game->GetWorld ()->GetPerson ( personname ) ) return;
+    Person *p = game->GetWorld ()->CreatePerson ( personname, pas ? pas->ip : (char *) IP_UPLINKINTERNALSERVICES );
+    p->SetIsTargetable ( false );
+}
+
 // 'lazy': built on demand for a story (possibly in an old save): a missing company is created bare.
 Computer *BuildServer ( const Entry &e, bool lazy = false )
 {
@@ -859,6 +870,7 @@ Computer *BuildServer ( const Entry &e, bool lazy = false )
         c->SetGrowth ( COMPANYGROWTH_AVERAGE );
         c->SetAlignment ( COMPANYALIGNMENT_AVERAGE );
         game->GetWorld ()->CreateCompany ( c );
+        EnsureInternalContact ( company, NULL );    // mission generators pick it as an employer
     }
     if ( !CheckCompany ( company, j, e.source ) ) return NULL;
 
@@ -940,12 +952,7 @@ void BuildCompany ( const Entry &e )
     // Contact address on the public access server, as the vanilla generator does.
     char *pas = NameGenerator::GeneratePublicAccessServerName ( Ch ( name ) );
     Computer *comp = game->GetWorld ()->GetComputer ( pas );
-    if ( comp ) {
-        char personname [SIZE_PERSON_NAME];
-        snprintf ( personname, sizeof(personname), "internal@%s.net", name.c_str () );
-        Person *p = game->GetWorld ()->CreatePerson ( personname, comp->ip );
-        p->SetIsTargetable ( false );
-    }
+    EnsureInternalContact ( name, comp );
     company->Grow ( 0 );
 }
 
