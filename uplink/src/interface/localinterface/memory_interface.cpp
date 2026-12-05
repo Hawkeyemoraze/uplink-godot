@@ -34,6 +34,7 @@
 #include "world/player.h"
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
+#include "reimagined/hardware/hwgame.h"		// ReImagined (HW): storage speed, auto-arrange
 #include "mmgr.h"
 
 
@@ -285,6 +286,7 @@ void MemoryInterface::Create ()
 		//EclRegisterButtonCallbacks ( "memory_capacity", textbutton_draw, NULL, NULL, NULL );
 		EclRegisterButton ( screenw - panelwidth, (paneltop + 3) + 20, panelwidth - 7, 15, "", "memory_capacity" );
 		EclRegisterButtonCallbacks ( "memory_capacity", text_draw, NULL, NULL, NULL );
+		RiHwCreateArrangeButton ( screenw - panelwidth, (paneltop + 3) + 34, panelwidth - 7, 12 );		// ReImagined (HW): auto-arrange switch
 
 		for ( int i = 0; i < numrows; ++i ) {
 
@@ -313,6 +315,7 @@ void MemoryInterface::Remove ()
 
 		EclRemoveButton ( "memory_title" );
 		EclRemoveButton ( "memory_capacity" );
+		RiHwRemoveArrangeButton ();		// ReImagined (HW)
         ScrollBox::RemoveScrollBox( "memory_scroll" );
 
 		int screenw = app->GetOptions ()->GetOptionValue ("graphics_screenwidth");

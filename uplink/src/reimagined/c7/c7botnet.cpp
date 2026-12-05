@@ -31,6 +31,7 @@
 #if defined(__has_include)
 #if __has_include("reimagined/pentest/pentest.h")
 #include "reimagined/pentest/pentest.h"
+#include "reimagined/hardware/hwgame.h"
 #define RI_C7_PENTEST(company) RiPentestOnPlayerAttack ( company )
 #endif
 #endif
@@ -140,7 +141,9 @@ int RiBotFlood ()
 
     long long now = RiC7MinuteNow ();
     s.floodTarget = comp->ip;
-    s.floodEnd = now + RiBotFloodMinutes ( (int) s.nodes.size () );
+    // HW: a flood is steered over your own line, so a fast modem keeps it up for longer (x0.8 at 1 Gq/s .. x1.25 at 10 Gq/s)
+    int floodMinutes = (int) ( RiBotFloodMinutes ( (int) s.nodes.size () ) * RiHwFloodFactor () + 0.5 );
+    s.floodEnd = now + ( floodMinutes < 1 ? 1 : floodMinutes );
     s.floodCooldownEnd = now + 60LL * RiC7Tune ().botFloodCooldownHours;
     s.floodMonitorMask = 0;
     for ( int i = 0; i < comp->security.NumSystems () && i < 31; ++i ) {

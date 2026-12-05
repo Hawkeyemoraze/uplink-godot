@@ -102,7 +102,7 @@ void HWInterface::CreateHWInterface ()
 		// Memory
 
 		char memory [128];
-		UtFormat ( memory, sizeof ( memory ), UT("localint.hw.memory_capacity_gq", "Memory Capacity: {1} Gq"), UtArg ( (int) ( gateway->memorysize ) ) );		// ReImagined (D1-bulk)
+		UtFormat ( memory, sizeof ( memory ), UT("reimagined.hw.panel_storage", "Storage: {1} Gq"), UtArg ( (int) ( gateway->memorysize ) ) );		// ReImagined (D1-bulk)
 		EclRegisterCaptionChange ( "hw_memory", memory );
 
 		// Hardware devices

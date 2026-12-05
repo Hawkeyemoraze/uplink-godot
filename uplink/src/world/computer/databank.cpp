@@ -278,6 +278,39 @@ int DataBank::IsValidPlacement ( Data *newdata, int memoryindex )
 
 }
 
+// ReImagined (HW): auto-arrange. Moves every file down so that there are no gaps, keeping
+// the order. Only the memory map changes: Data objects and data indexes stay as they are.
+
+int DataBank::Compact ()
+{
+
+	int n = memory.Size ();
+	if ( n <= 0 ) return 0;
+
+	int *order = new int [n];
+	int count = 0;
+
+	for ( int i = 0; i < n; ++i ) {
+		if ( !memory.ValidIndex (i) ) continue;
+		int d = memory.GetData (i);
+		bool seen = !data.ValidIndex (d);
+		for ( int k = 0; k < count && !seen; ++k ) if ( order [k] == d ) seen = true;
+		if ( !seen ) order [count++] = d;
+		memory.RemoveData (i);
+	}
+
+	int pos = 0;
+	for ( int k = 0; k < count; ++k ) {
+		Data *file = data.GetData ( order [k] );
+		for ( int j = 0; file && j < file->size && pos < n; ++j )
+			memory.PutData ( order [k], pos++ );
+	}
+
+	delete [] order;
+	return n - pos;
+
+}
+
 int DataBank::FindValidPlacement ( Data *newdata )
 {
 

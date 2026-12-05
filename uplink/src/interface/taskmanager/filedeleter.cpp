@@ -29,6 +29,7 @@
 #include "world/computer/databank.h"
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
+#include "reimagined/hardware/hwgame.h"		// ReImagined (HW): storage speed, auto-arrange
 #include "mmgr.h"
 
 
@@ -102,7 +103,7 @@ void FileDeleter::SetTarget ( UplinkObject *uo, char *uos, int uoi )
 				Data *data = source->GetData (sourceindex);
 				UplinkAssert (data);
 				
-				numticksrequired = TICKSREQUIRED_DELETE * data->size;
+				numticksrequired = RiHwLocalTicks ( TICKSREQUIRED_DELETE * data->size, source );		// ReImagined (HW): drive speed for local files
 				progress = 0;
 
                 remotefile = strstr ( uos, "fileserverscreen" ) ? true : false;
@@ -314,6 +315,7 @@ void FileDeleter::Tick ( int n )
 
 					// Delete the file			
 					source->RemoveData (sourceindex);
+					RiHwAfterLocalDelete ( source );		// ReImagined (HW): auto-arrange closes the gap
 
 					FileDeleter_ReSetTargetProgram ( pid );
 

@@ -29,6 +29,7 @@
 #include "world/company/companyuplink.h"
 #include "world/company/sale.h"
 #include "world/computer/gateway.h"
+#include "world/computer/databank.h"
 #include "world/computer/gatewaydef.h"
 
 #include "reimagined/hardware/hwgame.h"
@@ -58,7 +59,7 @@ void SetHardware ( const std::vector<std::string> &names )
     std::vector<std::string> keep;
     for ( int i = 0; i < g.hardware.Size (); ++i ) {
         const RiHwPart *p = RiHw ().FindPart ( g.hardware.GetData ( i ) );
-        if ( !p || p->kind == RI_HW_OTHER ) keep.push_back ( g.hardware.GetData ( i ) );
+        if ( !p || p->kind == RI_HW_OTHER || p->kind == RI_HW_STORAGE ) keep.push_back ( g.hardware.GetData ( i ) );
         delete [] g.hardware.GetData ( i );
     }
     g.hardware.Empty ();
@@ -132,7 +133,12 @@ Sale *FindSale ( const char *title )
 
 int Stage ( int stage, std::string &shot, std::string &error )
 {
-    if ( stage > 0 ) {
+    if ( stage == 1 ) {         // the Memory screen with the auto-arrange switch (screenshot)
+        game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_MEMORY );
+        shot = "hardware-memory.bmp";
+        return 1500;
+    }
+    if ( stage > 1 ) {
         // ---- an old save: original names, no RAM. The harness now saves and loads for real. ----
         game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
         SetGateway ( "The ZION" );
@@ -165,6 +171,58 @@ int Stage ( int stage, std::string &shot, std::string &error )
     int balance = game->GetWorld ()->GetPlayer ()->GetBalance ();
     FAILIF ( !RiHwInstall ( FindSale ( "Valkyr 16 GB DDR4-3200" ), 777, ok, failure, sizeof ( failure ) ) || ok || game->GetWorld ()->GetPlayer ()->GetBalance () != balance + 777,
              "DDR4 arriving at a DDR3 gateway was not refused and refunded" );
+
+    // ---- storage: drive speed, the modem's share of a download, auto-arrange -----------------
+    {
+        DataBank &bank = G ().databank;
+        FAILIF ( !RiHwAutoArrange (), "auto-arrange is not on for a new agent" );
+        FAILIF ( RiHwCopyTicks ( 450, true ) != 450 || RiHwCopyTicks ( 450, false ) != 450 || RiHwLocalTicks ( 90, &bank ) != 90, "the starting gateway's file work is not at the original pace" );
+        FAILIF ( !FindSale ( "Coreline SATA SSD" ) || !RiHwCanBuy ( FindSale ( "Valkyr NVMe Gen3 SSD" ), &why ), "drives are not on sale" );
+        FAILIF ( !RiHwInstall ( FindSale ( "Valkyr NVMe Gen3 SSD" ), 0, ok, failure, sizeof ( failure ) ) || !ok || RiHwStorageFactor () != 3.0, "the drive was not installed" );
+        FAILIF ( RiHwCanBuy ( FindSale ( "Coreline SATA SSD" ), &why ), "a slower drive was offered as an upgrade" );
+        FAILIF ( RiHwLocalTicks ( 90, &bank ) != 30 || RiHwCopyTicks ( 1000, true ) != 800 || RiHwCopyTicks ( 900, false ) != 300, "the drive did not speed up file work" );
+        DataBank other;
+        FAILIF ( RiHwLocalTicks ( 90, &other ) != 90, "the player's drive sped up a remote delete" );
+
+        // Fragment the banks: fill the free space with 2 Gq files, delete every other one
+        std::vector<Data *> made;
+        for ( int i = 0; i < 64; ++i ) {
+            Data *d = new Data ();
+            char title [32]; snprintf ( title, sizeof ( title ), "hwsim_frag_%d", i );
+            d->SetTitle ( title );
+            d->SetDetails ( DATATYPE_DATA, 2 );
+            if ( !bank.PutData ( d ) ) { delete d; break; }
+            made.push_back ( d );
+        }
+        FAILIF ( made.size () < 4, "could not fill the memory banks" );
+        int files = bank.NumDataFiles ();
+        int removed = 0;
+        for ( size_t i = 0; i < made.size (); i += 2 ) {
+            char title [32]; snprintf ( title, sizeof ( title ), "hwsim_frag_%d", (int) i );
+            for ( int m = 0; m < bank.GetSize (); ++m ) {
+                Data *d = bank.GetData ( m );
+                if ( d && strcmp ( d->title, title ) == 0 ) { bank.RemoveData ( m ); ++removed; break; }
+            }
+        }
+        Data big; big.SetTitle ( (char *) "hwsim_big" ); big.SetDetails ( DATATYPE_DATA, 4 );
+        FAILIF ( removed < 2 || bank.FindValidPlacement ( &big ) != -1, "the banks did not fragment as planned" );
+        RiHwSetAutoArrange ( false );
+        FAILIF ( RiHwFindPlacement ( &bank, &big ) != -1, "files were arranged with auto-arrange off" );
+        RiHwSetAutoArrange ( true );
+        int at = RiHwFindPlacement ( &bank, &big );
+        FAILIF ( at < 0 || bank.IsValidPlacement ( &big, at ) != 0, "auto-arrange did not make room for a file that fits" );
+        FAILIF ( bank.NumDataFiles () != files - removed, "auto-arrange lost or duplicated files" );
+        FAILIF ( !bank.GetData ( (char *) "File_Copier" ) || !bank.GetData ( (char *) "hwsim_frag_1" ), "auto-arrange lost a file" );
+        for ( int m = 0; m + 1 < bank.GetSize (); ++m )
+            FAILIF ( !bank.GetData ( m ) && bank.GetData ( m + 1 ), "a gap was left after arranging" );
+        RiSmokeLog ( "HWSIM storage: NVMe Gen3 x3, %d files arranged, 4 Gq file placed at %d of %d", bank.NumDataFiles (), at, bank.GetSize () );
+        // tidy up so the rest of the run has its memory back
+        for ( int m = bank.GetSize () - 1; m >= 0; --m ) {
+            Data *d = bank.GetData ( m );
+            if ( d && strncmp ( d->title, "hwsim_frag_", 11 ) == 0 ) bank.RemoveData ( m );
+        }
+        RiHwSetAutoArrange ( false );       // saved below; the load must bring it back as saved
+    }
 
     // ---- the ladder --------------------------------------------------------------------
     double lastone = 0, lastcrack = 0, lastmany = 0;
@@ -222,6 +280,8 @@ bool AfterLoad ( std::string &error )
     if ( Count ( "CPU ( Turbo 200 Ghz )" ) != 0 ) { error = "the old processors survived the load"; return false; }
     if ( Count ( "Kestrel K7 2750" ) != 3 ) { error = "three Turbo 200s did not become three K7 2750s"; return false; }
     RiHwRig rig = RiHwPlayerRig ();
+    if ( RiHwAutoArrange () ) { error = "the auto-arrange switch was not saved (it was off)"; return false; }
+    if ( rig.storage != 3.0 ) { error = "the drive did not survive the load"; return false; }
     if ( rig.ramgb <= 0 || rig.ramsticks != 2 ) { error = "the migrated gateway was not fitted with RAM"; return false; }
     if ( FindSale ( "CPU ( Turbo 200 Ghz )" ) || !FindSale ( "Kestrel K9 7970" ) ) { error = "the hardware market was not resynced"; return false; }
     RiSmokeLog ( "HWSIM old save: 3 x Turbo 200 -> 3 x K7 2750, %d GB RAM, cpu %d", rig.ramgb, (int) ( rig.cputotal + 0.5 ) );

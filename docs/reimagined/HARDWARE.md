@@ -30,6 +30,22 @@ of another speed replaces the whole set (the shop text says so, and a mail lists
 * Speed makes everything a little faster: DDR3-1600 +3%, DDR4-3200 +14%, DDR5-6000 +25%,
   DDR5-8600 +32% over the DDR3-1333 starter.
 
+**Storage.** The memory banks (Gq) hold your files as before; the shop now lists them under
+*Storage* together with drives. A gateway starts on a hard disk. A drive replaces it (files are
+kept) and speeds up local file work: SATA SSD x1.8 (6,000c), NVMe Gen3 x3 (18,000c), NVMe Gen4
+x5 (45,000c), NVMe Gen5 x8 (140,000c). Local copies, local deletes and Defrag take that much
+less time.
+
+**Bandwidth.** A download waits on the modem for 70% of its time and on the drive for the
+rest, so a 10 Gq/s modem on a hard disk downloads 2.7 times faster than the starter, and 7.7
+times faster with an NVMe Gen4 drive as well. A botnet flood (C7) lasts longer on a fast line:
+x0.8 at 1 Gq/s, x1.0 at 5, x1.25 at 10.
+
+**Auto-arrange.** The Memory screen has an *Auto-arrange* switch (on for new agents, off for
+agents from older saves). When on, a file that fits the free space but not any single gap makes
+the banks close up first, and deleting a file closes the gap it leaves, so Defrag is not
+needed. Nothing moves while another file tool (copier, deleter, decrypter, defrag) is working.
+
 **Gateways are platforms.**
 
 | Gateway | CPU sockets | RAM | RAM slots | Graphics slots |
@@ -85,7 +101,12 @@ is 60; the original best gateway was 1600 to 3200 for everything.
 * `lib/vanbakel`: `SvbSetHardwareLimits ( pid, ceiling, bonus )`. The ceiling joins the A7
   ceiling in the solver; the bonus is extra ticks per cycle (graphics cards).
 * Parts are saved as names in `Gateway::hardware`, so the save format is unchanged. Hardware
-  types: `gpu` 9, `ram` 10.
+  types: `gpu` 9, `ram` 10, `storage` 11 (`value` = 10 x speed factor). The auto-arrange switch
+  is the save block `"HW.state"`.
+* Storage hooks: `RiHwCopyTicks` (File Copier), `RiHwLocalTicks` (File Deleter, Defrag),
+  `RiHwFindPlacement` / `RiHwAfterLocalDelete` (auto-arrange, `DataBank::Compact`),
+  `RiHwFloodFactor` (C7 flood length). The network share of a download is
+  `rules.copy_network_share` in `hwmodel/base.json`.
 * A tool added by a mod is `light` and uses no GPU until a `hwmodel` file lists it:
   `{ "tools": [ { "name": "My_Cracker", "class": "heavy", "gpu": true } ] }`.
 * To retune: prices and specs in `modern.json` (keep CPU `value` equal to the computed rating;

@@ -86,11 +86,11 @@ void RiHwModel::AddHardwareFile ( const RiJson &root, const std::string &source,
 
         const RiJson *t = e.Get ( "type" );
         if ( t && t->IsString () ) {
-            p.kind = t->string == "cpu" ? RI_HW_CPU : t->string == "gpu" ? RI_HW_GPU : t->string == "ram" ? RI_HW_RAM : RI_HW_OTHER;
+            p.kind = t->string == "cpu" ? RI_HW_CPU : t->string == "gpu" ? RI_HW_GPU : t->string == "ram" ? RI_HW_RAM : t->string == "storage" ? RI_HW_STORAGE : RI_HW_OTHER;
         }
         else if ( t && t->IsNumber () ) {
             int n = (int) t->number;
-            p.kind = n == RI_HW_TYPE_CPU ? RI_HW_CPU : n == RI_HW_TYPE_GPU ? RI_HW_GPU : n == RI_HW_TYPE_RAM ? RI_HW_RAM : RI_HW_OTHER;
+            p.kind = n == RI_HW_TYPE_CPU ? RI_HW_CPU : n == RI_HW_TYPE_GPU ? RI_HW_GPU : n == RI_HW_TYPE_RAM ? RI_HW_RAM : n == RI_HW_TYPE_STORAGE ? RI_HW_STORAGE : RI_HW_OTHER;
         }
         if ( e.Has ( "value" ) ) p.value = (int) Num ( e, "value", p.value );
         if ( e.Has ( "cost" ) )  p.cost  = (int) Num ( e, "cost", p.cost );
@@ -142,6 +142,9 @@ void RiHwModel::AddModelFile ( const RiJson &root, const std::string &source, st
         if ( rules.corerate <= 0 ) rules.corerate = 4.4118;
         if ( rules.rambasemts <= 0 ) rules.rambasemts = 1333;
         if ( rules.rambasegb <= 0 ) rules.rambasegb = 8;
+        rules.copynet = Num ( *r, "copy_network_share", rules.copynet );
+        if ( rules.copynet < 0 ) rules.copynet = 0;
+        if ( rules.copynet > 1 ) rules.copynet = 1;
     }
 
     const RiJson *c = root.Get ( "classes" );
@@ -272,6 +275,9 @@ RiHwRig RiHwModel::Rig ( const std::vector<std::string> &installed ) const
         else if ( p->kind == RI_HW_GPU ) {
             rig.gputotal += p->value;
         }
+        else if ( p->kind == RI_HW_STORAGE ) {
+            if ( p->value / 10.0 > rig.storage ) rig.storage = p->value / 10.0;
+        }
         else if ( p->kind == RI_HW_RAM ) {
             rig.ramgb += p->value;
             ++rig.ramsticks;
@@ -319,6 +325,23 @@ std::vector<double> RiHwGpuSplit ( const RiHwModel &m, const RiHwRig &rig, const
     if ( k == 0 || rig.gputotal <= 0 ) return out;
     for ( size_t i = 0; i < tools.size (); ++i ) if ( m.ToolUsesGpu ( tools[i] ) ) out[i] = rig.gputotal / k;
     return out;
+}
+
+int RiHwModel::CopyTicks ( int baseticks, int bandwidth, double storage, bool remote ) const
+{
+    if ( bandwidth < 1 ) bandwidth = 1;
+    if ( storage < 0.1 ) storage = 0.1;
+    double t = remote ? baseticks * ( rules.copynet / bandwidth + ( 1.0 - rules.copynet ) / storage )
+                      : baseticks / storage;
+    int ticks = (int) ( t + 0.5 );
+    return ticks < 1 ? 1 : ticks;
+}
+
+int RiHwModel::LocalTicks ( int baseticks, double storage ) const
+{
+    if ( storage < 0.1 ) storage = 0.1;
+    int ticks = (int) ( baseticks / storage + 0.5 );
+    return ticks < 1 ? 1 : ticks;
 }
 
 // ---- compatibility ----------------------------------------------------------------
@@ -452,6 +475,7 @@ RiHwFixResult RiHwFixGateway ( const RiHwModel &m, const std::vector<std::string
         if ( !m.Fits ( *p, plat, &reason ) ) { r.removed.push_back ( p->name ); continue; }
         if ( p->kind == RI_HW_CPU ) cpus.push_back ( p );
         else if ( p->kind == RI_HW_GPU ) gpus.push_back ( p );
+        else if ( p->kind == RI_HW_STORAGE ) others.push_back ( p->name );      // drives fit every gateway
         else rams.push_back ( p );
     }
 

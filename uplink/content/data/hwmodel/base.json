@@ -12,7 +12,8 @@
         "ram_base_gb": 8,               // programs bonus = floor ( per_doubling x log2 ( GB / base ) )
         "ram_slots_per_doubling": 2,
         "ram_min_bonus": -2,
-        "default_class": "light"
+        "default_class": "light",
+        "copy_network_share": 0.7       // a download waits on the modem for this share of its time, on the drive for the rest
     },
     "classes": [
         { "name": "light",  "slots": 16 },

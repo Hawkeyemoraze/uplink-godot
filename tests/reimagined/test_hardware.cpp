@@ -201,6 +201,39 @@ static void TestRamSticks ()
     CHECK ( Count ( r.installed, f8->name.c_str () ) == 2 && Count ( r.installed, s4->name.c_str () ) == 0 );
 }
 
+static void TestStorage ()
+{
+    // With the stock hard disk and the 1 Gq/s modem everything costs what the original did
+    CHECK ( M.CopyTicks ( 450, 1, 1.0, true ) == 450 );
+    CHECK ( M.CopyTicks ( 450, 1, 1.0, false ) == 450 );
+    CHECK ( M.LocalTicks ( 90, 1.0 ) == 90 );
+    // A faster modem alone only shortens the network part; a faster drive alone the rest
+    CHECK ( M.CopyTicks ( 1000, 10, 1.0, true ) == 370 );
+    CHECK ( M.CopyTicks ( 1000, 1, 5.0, true ) == 760 );
+    CHECK ( M.CopyTicks ( 1000, 10, 5.0, true ) == 130 );
+    // Local work ignores the modem
+    CHECK ( M.CopyTicks ( 1000, 10, 1.0, false ) == 1000 );
+    CHECK ( M.CopyTicks ( 1000, 1, 8.0, false ) == 125 );
+    CHECK ( M.LocalTicks ( 1, 8.0 ) == 1 );                // never free
+
+    // The rig's drive speed is the fastest drive installed; none = hard disk
+    CHECK ( M.Rig ( V ( "Kestrel K3 1300" ) ).storage == 1.0 );
+    std::vector<std::string> inst = V ( "Kestrel K3 1300" ); inst.push_back ( "Coreline SATA SSD" ); inst.push_back ( "Valkyr NVMe Gen4 SSD" );
+    CLOSE ( M.Rig ( inst ).storage, 5.0, 1e-9 );
+    int drives = 0, last = 10, lastcost = 0;
+    for ( size_t i = 0; i < M.parts.size (); ++i )
+        if ( M.parts[i].kind == RI_HW_STORAGE ) {
+            ++drives;
+            CHECK ( M.parts[i].value > last && M.parts[i].cost > lastcost );       // listed slowest first, each dearer
+            last = M.parts[i].value; lastcost = M.parts[i].cost;
+        }
+    CHECK ( drives == 4 );
+
+    // A drive survives a gateway change and a refit
+    RiHwFixResult r = RiHwFixGateway ( M, inst, "The TRINITY-1686a gateway", 8, 125000 );
+    CHECK ( Count ( r.installed, "Valkyr NVMe Gen4 SSD" ) == 1 );
+}
+
 static void TestFix ()
 {
     // A new agent / an old ALPHA save
@@ -261,6 +294,7 @@ int main ()
     TestArithmetic ();
     TestCompatibility ();
     TestRamSticks ();
+    TestStorage ();
     TestFix ();
 
     if ( failures ) { printf ( "%d failure(s)\n", failures ); return 1; }

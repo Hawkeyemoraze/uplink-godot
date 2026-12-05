@@ -30,6 +30,7 @@
 #include "world/computer/securitysystem.h"
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
+#include "reimagined/hardware/hwgame.h"		// ReImagined (HW): storage speed, auto-arrange
 #include "mmgr.h"
 
 
@@ -116,7 +117,7 @@ void Defrag::GoClick ( Button *button )
 	thistask->progress = 1;
 
 	int totalmemory = game->GetWorld ()->GetPlayer ()->gateway.databank.GetSize ();
-	thistask->ticksrequired = TICKSREQUIRED_DEFRAG * totalmemory;
+	thistask->ticksrequired = RiHwLocalTicks ( TICKSREQUIRED_DEFRAG * totalmemory, &(game->GetWorld ()->GetPlayer ()->gateway.databank) );		// ReImagined (HW): drive speed
 	thistask->ticksdone = 0;
 	thistask->currentMemorySlot = -1;
 	thistask->firstFreeMemorySlot = -1;

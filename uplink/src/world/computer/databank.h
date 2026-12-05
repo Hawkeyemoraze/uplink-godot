@@ -62,6 +62,7 @@ public:
 	void Format ();												// Wipes everything
 
 	void RandomizeDataPlacement ();								// Change the placement of the files on the server
+	int  Compact ();											// ReImagined (HW): closes every gap (files keep their order); returns the free slots
 
 	// Common functions
 

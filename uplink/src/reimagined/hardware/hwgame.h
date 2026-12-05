@@ -15,6 +15,8 @@
 #include <string>
 
 class Gateway;
+class DataBank;
+class Data;
 class Sale;
 class RiHwModel;
 struct RiHwRig;
@@ -34,6 +36,24 @@ bool RiHwCanBuy ( const Sale *sale, std::string *reason );
 // handled the sale; 'success' and 'failure' are then set like the original code expects
 // (a refused part is refunded 'cost').
 bool RiHwInstall ( const Sale *sale, int cost, bool &success, char *failure, size_t failuresize );
+
+// ---- storage and bandwidth -------------------------------------------------------
+// File Copier: ticks for a copy that the original charged 'baseticks' for at 1 Gq/s.
+int  RiHwCopyTicks  ( int baseticks, bool remote );
+// File Deleter, Defrag: ticks for work on 'bank'. Only the player's own banks use the drive.
+int  RiHwLocalTicks ( int baseticks, DataBank *bank );
+double RiHwStorageFactor ();                      // 1.0 = hard disk
+double RiHwFloodFactor ();                        // C7 botnet flood length by bandwidth: 0.8 (1 Gq/s) .. 1.25 (10 Gq/s)
+
+// Auto-arrange (the "Arrange" switch on the Memory screen). When on, a file that does not
+// fit any gap although there is enough free space makes the banks close up first, and a
+// local delete closes the gap it leaves. Nothing moves while another file tool is working.
+bool RiHwAutoArrange ();
+void RiHwSetAutoArrange ( bool on );
+int  RiHwFindPlacement ( DataBank *bank, Data *file );      // like DataBank::FindValidPlacement, -1 = no room
+void RiHwAfterLocalDelete ( DataBank *bank );
+void RiHwCreateArrangeButton ( int x, int y, int w, int h );   // Memory screen: "Auto-arrange: ON / OFF", click toggles
+void RiHwRemoveArrangeButton ();
 
 void RiHwOnGatewayChanged ( Gateway *gateway );   // after ExchangeGatewayComplete
 void RiHwOnGameLoaded ();
