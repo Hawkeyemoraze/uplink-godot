@@ -162,6 +162,26 @@
             ],
             "files": [ { "title": "Andromeda core", "size": 4, "type": "data" }, { "title": "Vault item {random:100:999}", "size": [ 1, 3 ], "count": [ 2, 4 ] } ],
             "random_logs": [ 2, 5 ]
+        },
+        {
+            // Echoes E2, the slow way: paper cases scanned in years ago, on a line nobody upgraded.
+            "id": "ibi_records_annex", "lazy": true,
+            "name": "IBI Records Annex", "title": "International Bureau of Investigation", "company": "International Bureau of Investigation", "listed": false,
+            "trace_speed": 6, "trace_action": [ "disconnect", "legal" ],
+            "security": [ { "type": "proxy", "level": 4 }, { "type": "firewall", "level": 4 }, { "type": "monitor", "level": 4 } ],
+            "accounts": [ { "name": "admin", "password": "complex", "security": 1 }, { "name": "archivist", "password": "random", "security": 2 } ],
+            "screens": [
+                { "id": "welcome", "type": "message", "subtitle": "Records annex",
+                  "text": [ "INTERNATIONAL BUREAU OF INVESTIGATION", "", "Records annex. Duplicate copies of closed cases.", "All connections are traced and prosecuted." ],
+                  "button": "Log in", "next": "login" },
+                { "id": "login", "type": "userid", "subtitle": "Log in", "difficulty": 300, "next": "menu" },
+                { "id": "menu", "type": "menu", "subtitle": "Records annex",
+                  "options": [ { "caption": "Duplicates", "tooltip": "Duplicate case files", "next": "files", "security": 2 }, { "caption": "View Logs", "tooltip": "Access logs", "next": "logs", "security": 1 } ] },
+                { "id": "files", "type": "files", "subtitle": "Duplicates", "next": "menu" },
+                { "id": "logs",  "type": "logs",  "subtitle": "Access logs", "next": "menu" }
+            ],
+            "files": [ { "title": "Closed case {random:1000:9999}", "size": [ 2, 5 ], "count": [ 5, 8 ] } ],
+            "random_logs": [ 3, 6 ]
         }
     ]
 }

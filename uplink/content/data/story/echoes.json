@@ -24,8 +24,10 @@
             { "id": "e2", "title": "Echoes: find the Andromeda ledger", "employer": "Arunmor", "contact": "arunmor.chief",
               "payment": 18000, "difficulty": 8,
               "details": "Recover the IBI case file on Andromeda's finance director.",
-              "full_details": "Andromeda's money was handled by {cast:arc_cfo}, who vanished the week ARC fell.\n\nThe IBI has a case file on them in the evidence store of the IBI Case Files Database. It is called:\n\nIBI case {cast:arc_cfo}\n\nCopy it and mail it to us as an attachment. If you want to know where they are hiding first, Meridian's call records and a Device Tracker will tell you.",
+              "full_details": "Andromeda's money was handled by {cast:arc_cfo}, who vanished the week ARC fell.\n\nThe IBI has a case file on them in the IBI Case Files Database ({ip:IBI Case Files Database}). Its case archive sits in front of the evidence store: cases are filed by number, the sealed ones need the clerk's seal, and the archive logs anybody who wanders. Find the file and take it. It is called:\n\nIBI case {cast:arc_cfo}\n\nThen mail it to us as an attachment. If you want to know where they are hiding first, Meridian's call records and a Device Tracker will tell you.",
               "reply": { "to": "arunmor.chief", "attachment_title": "IBI case {cast:arc_cfo}" },
+              // Finished the slow way: the archive in front of the evidence store goes (E4 needs that store).
+              "on_done": [ { "puzzle": { "id": "echoes_ledger_maze", "server": "IBI Case Files Database", "remove": true } } ],
               "done_subject": "Ledger received",
               "done_body": "This is what we needed. The accounts in this file paid for servers nobody has found yet.\n\nPayment has been made." },
 
@@ -81,9 +83,17 @@
 
             { "id": "ledger", "after": { "mission": "e1", "delay": "+1d" },
               "do": [ { "file": { "server": "IBI Case Files Database", "title": "IBI case {cast:arc_cfo}", "size": 4 } },
+                      { "puzzle": { "id": "echoes_ledger_maze", "server": "IBI Case Files Database", "vars": { "{cfo}": "{cast:arc_cfo}" } } },
                       { "link": "IBI Case Files Database" },
                       { "mail": "echoes.ledger" },
                       { "mission": "e2" } ] },
+
+            // Three lockouts in the archive: the same file also sits on the records annex, a harder system.
+            { "id": "ledger_fallback", "when": { "all": [ { "flag": "c5.fallback.echoes_ledger_maze" }, { "mission": { "id": "echoes.e2", "state": "accepted" } } ] },
+              "do": [ { "server": { "id": "ibi_records_annex", "var": "annex" } },
+                      { "file": { "server": "{var:annex.ip}", "title": "IBI case {cast:arc_cfo}", "size": 4 } },
+                      { "link": "{var:annex.ip}" },
+                      { "mail": "echoes.ledger_fallback" } ] },
 
             { "id": "leak", "after": { "mission": "e2", "delay": "+1d" },
               "do": [ { "link": "Night Owl Exchange" },
@@ -151,8 +161,12 @@
                     "Arunmor Security" ] },
         { "id": "echoes.ledger", "from": "arunmor.chief", "subject": "Follow the money",
           "body": [ "Andromeda did not pay for itself. Its finance director, {cast:arc_cfo}, disappeared with the books the week ARC fell.",
-                    "The IBI opened a case on them and then lost interest. The file is still in their evidence store. We would like to read it.",
+                    "The IBI opened a case on them and then lost interest. The file is still in their case archive. We would like to read it.",
                     "Details are in your mission list." ] },
+        { "id": "echoes.ledger_fallback", "from": "arunmor.chief", "subject": "The ledger: another way",
+          "body": [ "The archive has seen you three times now. One of our people used to file for the Bureau and remembers this:",
+                    "every closed case was copied to the IBI Records Annex ({var:annex.ip}). No archive index there, only a file server, but it is better guarded and they trace quickly. The file has the same name.",
+                    "It is in your links. The archive is still open to you if you prefer it." ] },
         { "id": "echoes.leak", "from": "arunmor.chief", "subject": "Someone is selling Faith",
           "body": [ "The source of Faith is being offered for sale. Not a copy of the program: the source. With that, the next Revelation is written around it.",
                     "The seller works through a broker on a board called the Night Owl Exchange. We cannot get near it without being recognised. You can.",

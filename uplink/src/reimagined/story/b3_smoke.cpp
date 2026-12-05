@@ -36,6 +36,8 @@
 #include "reimagined/corresp/corresp_ids.h"
 #include "reimagined/corresp/phonecall.h"
 #include "reimagined/puzzles/c5game.h"
+#include "reimagined/puzzles/c5ids.h"
+#include "reimagined/puzzles/c5screen.h"
 #include "reimagined/smoketest/smoketest.h"
 #include "reimagined/stats/lifestats.h"
 #include "reimagined/story/story.h"
@@ -161,6 +163,17 @@ bool Beat ( const char *storyline, const char *beat )
 bool Placed ( const char *storyline, const char *puzzle )
 {
     return RiC5Def ( puzzle ) && !RiC5IsSolved ( puzzle ) && Var ( storyline, ( std::string ( "c5.puzzle." ) + puzzle ).c_str () ) == "1";
+}
+
+// A puzzle stands in front of one of the server's screens.
+bool Gated ( const std::string &server )
+{
+    Computer *c = RiCondFindComputer ( server );
+    if ( !c ) return false;
+    for ( int i = 0; i < c->screens.Size (); ++i )
+        if ( c->screens.ValidIndex ( i ) && c->screens.GetData ( i ) && c->screens.GetData ( i )->GetOBJECTID () == OID_RI_C5_PUZZLESCREEN
+             && ( (PuzzleHackScreen *) c->screens.GetData ( i ) )->gateindex == i ) return true;
+    return false;
 }
 
 // What the puzzle screen reports when the player gets it wrong three times / gets it right.
@@ -316,8 +329,16 @@ bool Echoes ()
     NEED ( Beat ( "echoes", "ledger" ), g_error );
     std::string casefile = "IBI case " + RiStoryCast ( "echoes", "arc_cfo" );
     NEED ( Accepted ( "echoes", "e2" ) && HasFile ( "IBI Case Files Database", casefile.c_str () ), "E2: no case file" );
+    NEED ( Placed ( "echoes", "echoes_ledger_maze" ) && Gated ( "IBI Case Files Database" ), "E2: the case archive maze was not placed" );
+    // The slow way: three lockouts, then the same file on the records annex.
+    NEED ( !RiCondFindComputer ( "IBI Records Annex" ), "E2: the annex exists before the player failed" );
+    FailPuzzle ( "echoes_ledger_maze", "IBI Case Files Database" );
+    NEED ( RiStoryFlag ( "c5.fallback.echoes_ledger_maze" ) && HasMail ( "The ledger: another way" ), "E2: three failures did not offer the annex" );
+    NEED ( RiCondFindComputer ( "IBI Records Annex" ) && HasFile ( Var ( "echoes", "annex.ip" ), casefile.c_str () ), "E2: no case file on the annex" );
+    NEED ( P ()->HasLink ( (char *) Var ( "echoes", "annex.ip" ).c_str () ) && Accepted ( "echoes", "e2" ), "E2: no link to the annex, or done on failures alone" );
     Mail ( "internal@Arunmor.net", "attached", casefile.c_str () );
     NEED ( Done ( "echoes", "e2" ), "E2 did not complete on the mailed case file" );
+    NEED ( !Gated ( "IBI Case Files Database" ) && !RiC5IsSolved ( "echoes_ledger_maze" ), "E2: the unsolved archive still stands in front of the evidence store" );
 
     NEED ( Beat ( "echoes", "leak" ), g_error );
     NEED ( Accepted ( "echoes", "e3" ), "E3 was not given" );
@@ -335,6 +356,7 @@ bool Echoes ()
     NEED ( Accepted ( "echoes", "e4" ), "E4 was not given" );
     std::string mole = RiStoryCast ( "echoes", "mole" );
     NEED ( Placed ( "echoes", "echoes_inquiry" ) && !mole.empty () && !RiStoryCast ( "echoes", "bystander" ).empty (), "E4: the forensics puzzle was not placed" );
+    NEED ( Gated ( "IBI Case Files Database" ), "E4: the timeline does not gate the evidence store" );
     Mail ( "internal@Arunmor.net", ( "The leak was " + mole + "." ).c_str (), NULL );
     NEED ( Accepted ( "echoes", "e4" ) && !RiStoryFlag ( "b3.echoes.named_mole" ), "E4 took a mailed name although the timeline was never tried" );
     RiC5RecordSolved ( "echoes_inquiry", mole.c_str (), true, false );

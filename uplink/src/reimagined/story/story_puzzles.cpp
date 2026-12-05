@@ -5,8 +5,11 @@
 //   { "puzzle": { "id": "echoes_inquiry", "server": "IBI Case Files Database",
 //                 "vars": { "{mole}": "{cast:mole}", "{rival}": "{cast:rival}" } } }
 //
+//   { "puzzle": { "id": "echoes_ledger_maze", "server": "IBI Case Files Database", "remove": true } }
+//
 // Places a C5 puzzle (puzzles/c5game.h) in front of the server's file server. One server per
 // node for a Coordinated Breach. "vars" fills the puzzle's text variables from the story.
+// "remove" takes an unsolved puzzle away again (the mission was finished the slow way).
 //
 // What comes back, as story flags that conditions can test:
 //   c5.solved.<id>      the puzzle was solved
@@ -41,6 +44,11 @@ bool PlacePuzzle ( const RiJson &a, RiActionContext &ctx )
         if ( !v.IsString () ) continue;
         std::string value = RiCondExpand ( v.string, &ctx.cond );
         if ( !value.empty () && value [0] != '{' ) RiC5SetVariable ( id.c_str (), vars->members [i].first.c_str (), value.c_str () );
+    }
+
+    if ( a.IsObject () && a.GetBool ( "remove", false ) ) {
+        if ( a.Has ( "server" ) ) RiC5Unplace ( RiCondExpand ( a.GetString ( "server", "" ), &ctx.cond ).c_str (), id.c_str () );
+        return true;                    // nothing to take away is fine: it was solved
     }
 
     bool ok = false;

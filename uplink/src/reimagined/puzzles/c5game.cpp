@@ -446,15 +446,18 @@ static bool PlayerHasSpecialMission ( int mission )
 	return false;
 }
 
-void RiC5UngateSolved ( Computer *comp )
+// Puts the gated screens back on 'comp': behind every solved puzzle, or behind 'only' whatever its state.
+static bool Ungate ( Computer *comp, const char *only )
 {
-	if ( !comp ) return;
+	bool any = false;
+	if ( !comp ) return false;
 	for ( int i = 0; i < comp->screens.Size (); ++i ) {
 		if ( !comp->screens.ValidIndex ( i ) ) continue;
 		ComputerScreen *cs = comp->screens.GetData ( i );
 		if ( !cs || cs->GetOBJECTID () != OID_RI_C5_PUZZLESCREEN ) continue;
 		PuzzleHackScreen *ps = (PuzzleHackScreen *) cs;
-		if ( ps->gateindex != i || ps->asideindex < 0 || !RiC5IsSolved ( ps->puzzleid ) ) continue;
+		if ( ps->gateindex != i || ps->asideindex < 0 ) continue;
+		if ( only ? strcmp ( ps->puzzleid, only ) != 0 : !RiC5IsSolved ( ps->puzzleid ) ) continue;
 		if ( !comp->screens.ValidIndex ( ps->asideindex ) ) continue;
 		ComputerScreen *original = comp->screens.GetData ( ps->asideindex );
 		int gate = ps->gateindex, aside = ps->asideindex;
@@ -462,8 +465,21 @@ void RiC5UngateSolved ( Computer *comp )
 		comp->screens.ChangeData ( ps, aside );
 		ps->SetGate ( -1, -1 );
 		ps->SetNextPage ( gate );        // a bookmark to the old puzzle index now just passes through
-		printf ( "C5: \"%s\" solved, screen %d of %s restored\n", ps->puzzleid, gate, comp->name );
+		printf ( "C5: \"%s\" %s, screen %d of %s restored\n", ps->puzzleid, only ? "taken away" : "solved", gate, comp->name );
+		any = true;
 	}
+	return any;
+}
+
+void RiC5UngateSolved ( Computer *comp )
+{
+	Ungate ( comp, NULL );
+}
+
+bool RiC5Unplace ( const char *computer, const char *puzzleid )
+{
+	if ( !puzzleid || RiC5IsSolved ( puzzleid ) ) return false;
+	return Ungate ( FindComputer ( computer ), puzzleid );
 }
 
 void RiC5OnPlayerConnect ( Computer *comp )
