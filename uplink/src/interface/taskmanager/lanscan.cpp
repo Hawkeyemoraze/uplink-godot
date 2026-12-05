@@ -29,6 +29,7 @@
 
 #include "interface/taskmanager/lanscan.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 #define min(a,b) (((a) < (b)) ? (a) : (b))
@@ -271,17 +272,17 @@ void LanScan::CreateInterface ()
 		UplinkSnprintf ( sprogress, sizeof ( sprogress ), "lanscan_progress %d", pid );
 		UplinkSnprintf ( sclose, sizeof ( sclose ), "lanscan_close %d", pid );	
 
-		EclRegisterButton ( 265, 422, 20, 15, "", "Scan the Local Area Network for systems", stitle );
+		EclRegisterButton ( 265, 422, 20, 15, "", UT("taskmgr.lanscan.scan_the_local_area_network_tip", "Scan the Local Area Network for systems"), stitle );		// ReImagined (D1-bulk)
 		button_assignbitmap ( stitle, "software/go.tif" );
 		EclRegisterButtonCallback ( stitle, GoClick );
 
 		EclRegisterButton ( 285, 422, 120, 15, "", "", sborder );
 		EclRegisterButtonCallbacks ( sborder, BorderDraw, NULL, NULL, NULL );
 
-		EclRegisterButton ( 285, 423, 0, 13, "LAN Scan", "Shows the progress of the scan", sprogress );
+		EclRegisterButton ( 285, 423, 0, 13, UT("taskmgr.lanscan.lan_scan", "LAN Scan"), UT("taskmgr.lanscan.shows_the_progress_of_the_tip", "Shows the progress of the scan"), sprogress );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( sprogress, ProgressDraw, NULL, NULL, NULL );		
 
-		EclRegisterButton ( 405, 423, 13, 13, "", "Close the LAN Scan", sclose );		
+		EclRegisterButton ( 405, 423, 13, 13, "", UT("taskmgr.lanscan.close_the_lan_scan_tip", "Close the LAN Scan"), sclose );				// ReImagined (D1-bulk)
 		button_assignbitmaps ( sclose, "close.tif", "close_h.tif", "close_c.tif" );
 		EclRegisterButtonCallback ( sclose, CloseClick );
 		

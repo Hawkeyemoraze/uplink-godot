@@ -17,6 +17,8 @@
 
 #include "interface/remoteinterface/remoteinterface.h"
 #include "interface/remoteinterface/voicephonescreen_interface.h"
+#include "reimagined/localization/localization.h"		// ReImagined (B8)
+#include "reimagined/world/phonerules.h"			// ReImagined (B8)
 
 #include "mmgr.h"
 
@@ -85,18 +87,11 @@ void VoicePhoneScreenInterface::Create ( ComputerScreen *newcs )
 
 		// Set up the screen data
 
-		if ( person->GetStatus () != PERSON_STATUS_NONE ) {
-
-			answer = false;
-			numrings = 6 + NumberGenerator::RandomNumber (3);
-
-		}
-		else {
-
-			answer = true;
-			numrings = 2 + NumberGenerator::RandomNumber (3);
-
-		}
+		// ReImagined (B8): dead people (number disconnected) and jailed people never answer
+		RiPhoneOutcome outcome = RiPhoneOutcomeForStatus ( person->GetStatus () );
+		answer = outcome.answers;
+		endnote = outcome.endnote;
+		numrings = outcome.minrings + NumberGenerator::RandomNumber ( outcome.ringspread );
 
 		numwords = 3 + NumberGenerator::RandomNumber (2);
 		STATUS = VOICESTATUS_RINGING;
@@ -181,6 +176,12 @@ void VoicePhoneScreenInterface::Update ()
 					if ( answer ) {
 						AddToText ( "\n\nConnection lost" );
 						AddToText ( "\n(Receiver hung up)" );
+					}
+					else if ( endnote == RI_PHONE_NOTE_NOSERVICE )		// ReImagined (B8)
+						AddToText ( UT ( "reimagined.b8.phone_noservice", "\n\nThis number is not in service" ) );
+					else if ( endnote == RI_PHONE_NOTE_CUSTODY ) {		// ReImagined (B8)
+						AddToText ( UT ( "reimagined.b8.phone_noanswer", "\n\nNo answer" ) );
+						AddToText ( UT ( "reimagined.b8.phone_custody", "\n(Line forwarded to a detention facility)" ) );
 					}
 					else
 						AddToText ( "\n\nNo answer" );

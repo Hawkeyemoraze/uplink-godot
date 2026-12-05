@@ -21,6 +21,7 @@
 #include "mainmenu/genericoptions_interface.h"
 #include "mainmenu/login_interface.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -172,7 +173,7 @@ void GenericOptionsInterface::SetOptionTYPE ( char *newtype )
 
 	char title [64];
 	UplinkSnprintf ( title, sizeof ( title ), "%s options", optionTYPE );
-	EclRegisterButton ( screenw - 210, screenh - 40, 200, 15, title, "Close this options screen", "generic_title" );
+	EclRegisterButton ( screenw - 210, screenh - 40, 200, 15, title, UT("mainmenu.genericoptions.close_this_options_screen_tip", "Close this options screen"), "generic_title" );		// ReImagined (D1-bulk)
 	EclRegisterButtonCallback ( "generic_title", ReturnToMainMenuClick );
 	EclRegisterMovement ( "generic_title", screenw - 210, screenh - 100 - options->Size () * 20, 500 );
 
@@ -201,14 +202,14 @@ void GenericOptionsInterface::SetOptionTYPE ( char *newtype )
         
 		if ( option->yesorno ) {
 
-			EclRegisterButton ( screenw - 60, screenh - 40, 15, 15, value, "click to Enable or Disable this option", name2 );
+			EclRegisterButton ( screenw - 60, screenh - 40, 15, 15, value, UT("mainmenu.genericoptions.click_to_enable_or_disable_tip", "click to Enable or Disable this option"), name2 );		// ReImagined (D1-bulk)
 			button_assignbitmaps ( name2, "mainmenu/optionno.tif", "mainmenu/optionyes.tif", "mainmenu/optionyes.tif" );
 			EclRegisterButtonCallbacks ( name2, ToggleBoxDraw, ToggleBoxClick, button_click, button_highlight );
 
 		}
 		else {
 
-			EclRegisterButton ( screenw - 60, screenh - 40, 50, 15, value, "enter the new value here", name2 );
+			EclRegisterButton ( screenw - 60, screenh - 40, 50, 15, value, UT("mainmenu.genericoptions.enter_the_new_value_here_tip", "enter the new value here"), name2 );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallbacks ( name2, textbutton_draw, NULL, button_click, button_highlight );
             EclMakeButtonEditable ( name2 );
 
@@ -226,7 +227,7 @@ void GenericOptionsInterface::SetOptionTYPE ( char *newtype )
 	// Create "Apply" button
 	//
 
-	EclRegisterButton ( screenw - 210, screenh - 40, 145, 15, "Apply Changes", "Apply all changes", "generic_apply" );
+	EclRegisterButton ( screenw - 210, screenh - 40, 145, 15, UT("mainmenu.genericoptions.apply_changes", "Apply Changes"), UT("mainmenu.genericoptions.apply_all_changes_tip", "Apply all changes"), "generic_apply" );		// ReImagined (D1-bulk)
 	EclRegisterButtonCallback ( "generic_apply", ApplyClick );
 
 }
@@ -243,7 +244,7 @@ void GenericOptionsInterface::Create ()
 
 		// Close button
 
-		EclRegisterButton ( screenw - 60, screenh - 40, 50, 15, "Close", "Return to Options menu", "generic_return" );
+		EclRegisterButton ( screenw - 60, screenh - 40, 50, 15, UT("mainmenu.genericoptions.close", "Close"), UT("mainmenu.genericoptions.return_to_options_menu_tip", "Return to Options menu"), "generic_return" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "generic_return", ReturnToMainMenuClick );
 		
 	}

@@ -1,0 +1,43 @@
+{
+    // ReImagined (A7): Task Manager Scheduler tiers. "value" is the tier. Tier 0 is the
+    // stock Task Manager. See docs/reimagined/TASKMANAGER.md.
+    "format": 1,
+    "hardware": [
+        {
+            "name": "Task Manager Scheduler",
+            "type": "taskmgr",
+            "value": 1,
+            "cost": 4000,
+            "size": 0,
+            "description": [
+                "Task Manager Scheduler (Tier 1)",
+                "",
+                "A scheduling coprocessor for the Task Manager. Unlocks CPU minimums, maximums and holds from the CPU bar, runs 10 programs at once and allows one extra copy of each program."
+            ]
+        },
+        {
+            "name": "Task Manager Realtime Scheduler",
+            "type": "taskmgr",
+            "value": 2,
+            "cost": 12000,
+            "size": 0,
+            "description": [
+                "Task Manager Realtime Scheduler (Tier 2)",
+                "",
+                "Realtime scheduling hardware. Runs 13 programs at once and allows two extra copies of each program, on top of everything the Scheduler does."
+            ]
+        },
+        {
+            "name": "Task Manager Quantum Scheduler",
+            "type": "taskmgr",
+            "value": 3,
+            "cost": 30000,
+            "size": 0,
+            "description": [
+                "Task Manager Quantum Scheduler (Tier 3)",
+                "",
+                "The best scheduler money can buy. Runs 16 programs at once and allows three extra copies of each program."
+            ]
+        }
+    ]
+}

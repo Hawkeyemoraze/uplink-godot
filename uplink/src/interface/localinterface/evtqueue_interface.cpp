@@ -23,6 +23,7 @@
 #include "interface/localinterface/localinterface.h"
 #include "interface/localinterface/evtqueue_interface.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -144,7 +145,7 @@ void EventQueueInterface::EventClick ( Button *button )
 		char *date = e->rundate.GetLongString ();
 		char *longdesc = e->GetLongString ();
 
-		EclRegisterButton ( screenw - panelwidth - 3, paneltop + 20, panelwidth, 15, date, "Click to close", "evtqueue_fulldate" );
+		EclRegisterButton ( screenw - panelwidth - 3, paneltop + 20, panelwidth, 15, date, UT("localint.evtqueue.click_to_close_tip", "Click to close"), "evtqueue_fulldate" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "evtqueue_fulldate", FullDetailsCloseClick );
 		create_stextbox ( screenw - panelwidth - 3, paneltop + 40, panelwidth, 9 * 30, longdesc, "evtqueue_fulldetails" );
 
@@ -193,30 +194,30 @@ void EventQueueInterface::Create ()
 
 		// Title
 
-		EclRegisterButton ( screenw - panelwidth - 3, paneltop, panelwidth, 15, "EVENT QUEUE", "Remove the screen", "evtqueue_title" );
+		EclRegisterButton ( screenw - panelwidth - 3, paneltop, panelwidth, 15, UT("localint.evtqueue.event_queue", "EVENT QUEUE"), UT("localint.evtqueue.remove_the_screen_tip", "Remove the screen"), "evtqueue_title" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "evtqueue_title", TitleClick );
 
 		for ( int i = 0; i < 9; ++i ) {
 
 			char name [32];
 			UplinkSnprintf ( name, sizeof ( name ), "evtqueue_event %d", i );
-			EclRegisterButton (  screenw - panelwidth - 3, paneltop + 20 + i * 30, panelwidth - 20, 28, "", "Click to enlarge this event", name );
+			EclRegisterButton (  screenw - panelwidth - 3, paneltop + 20 + i * 30, panelwidth - 20, 28, "", UT("localint.evtqueue.click_to_enlarge_this_event_tip", "Click to enlarge this event"), name );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallbacks ( name, EventDraw, EventClick, button_click, button_highlight );
 
             char deletename [64];
             UplinkSnprintf ( deletename, sizeof ( deletename ), "evtqueue_deleteevent %d", i );
-            EclRegisterButton (  (screenw - panelwidth - 3) + panelwidth - 35, paneltop + 20 + i * 30, 13, 13, " ", "Click to delete this event", deletename );
+            EclRegisterButton (  (screenw - panelwidth - 3) + panelwidth - 35, paneltop + 20 + i * 30, 13, 13, " ", UT("localint.evtqueue.click_to_delete_this_event_tip", "Click to delete this event"), deletename );		// ReImagined (D1-bulk)
             button_assignbitmaps ( deletename, "close.tif", "close_h.tif", "close_c.tif" );
             EclRegisterButtonCallbacks ( deletename, DeleteEventDraw, DeleteEventClick, button_click, button_highlight );
 
 		}
 
-		EclRegisterButton ( screenw - 20, paneltop + 20, 15, 15, "^", "Scroll upwards", "evtqueue_scrollup" );
+		EclRegisterButton ( screenw - 20, paneltop + 20, 15, 15, "^", UT("localint.evtqueue.scroll_upwards_tip", "Scroll upwards"), "evtqueue_scrollup" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "evtqueue_scrollup", ScrollUpClick );
 
 		EclRegisterButton ( screenw - 20, paneltop + 38, 15, 9 * 30 - 10, "", "evtqueue_scrollbar" );
 		
-		EclRegisterButton ( screenw - 20, paneltop + 50 + 9 * 30 - 17, 15, 15, "v", "Scroll downwards", "evtqueue_scrolldown" );
+		EclRegisterButton ( screenw - 20, paneltop + 50 + 9 * 30 - 17, 15, 15, "v", UT("localint.evtqueue.scroll_downwards_tip", "Scroll downwards"), "evtqueue_scrolldown" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "evtqueue_scrolldown", ScrollDownClick );
 
 	}

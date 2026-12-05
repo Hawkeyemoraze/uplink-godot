@@ -22,6 +22,11 @@ public:
 	double priority;      // fraction of total CPU time allocated to this task
 	double progress;	  // Time accumulated on process
 
+	// ReImagined (A7): Task Manager v2 CPU limits, see cpumodel.h
+	double floor;		  // minimum share, 0 = none
+	double ceiling;		  // maximum share, 1 = none
+	bool   starved;		  // set by SvbApplyLimits: below its floor or nearly no CPU
+
 public:
 
 	TaskWrapper();

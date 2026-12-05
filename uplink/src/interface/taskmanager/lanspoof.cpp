@@ -27,6 +27,7 @@
 #include "interface/taskmanager/lanspoof.h"
 #include "interface/localinterface/lan_interface.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 #define max(a,b) (((a) > (b)) ? (a) : (b))
@@ -219,7 +220,7 @@ void LanSpoof::Tick ( int n )
 
 			if ( comp ) {
 
-				EclRegisterCaptionChange ( sprogress, "Spoofing system...", 0 );
+				EclRegisterCaptionChange ( sprogress, UT("taskmgr.lanspoof.spoofing_system", "Spoofing system..."), 0 );		// ReImagined (D1-bulk)
 				status = LANSPOOF_SPOOFING;
 
 			}
@@ -254,13 +255,13 @@ void LanSpoof::Tick ( int n )
 				if ( version >= system->security ) {
 
 					LanMonitor::SetCurrentSpoof( systemIndex );
-					EclRegisterCaptionChange ( sprogress, "Spoofed", 0 );
+					EclRegisterCaptionChange ( sprogress, UT("taskmgr.lanspoof.spoofed", "Spoofed"), 0 );		// ReImagined (D1-bulk)
 					status = LANSPOOF_SPOOFED;
 
 				}
 				else {
 
-					EclRegisterCaptionChange ( sprogress, "Failed", 0 );
+					EclRegisterCaptionChange ( sprogress, UT("taskmgr.lanspoof.failed", "Failed"), 0 );		// ReImagined (D1-bulk)
 					status = LANSPOOF_FAILED;
 
 				}
@@ -328,10 +329,10 @@ void LanSpoof::CreateInterface ()
 		EclRegisterButton ( 285, 450, 120, 15, "", "", sborder );
 		EclRegisterButtonCallbacks ( sborder, BorderDraw, BorderClick, button_click, button_highlight );
 
-		EclRegisterButton ( 285, 450, 120, 13, "Select target system", "Shows the progress of the LAN Spoof", sprogress );
+		EclRegisterButton ( 285, 450, 120, 13, UT("taskmgr.lanspoof.select_target_system", "Select target system"), UT("taskmgr.lanspoof.shows_the_progress_of_the_tip", "Shows the progress of the LAN Spoof"), sprogress );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( sprogress, ProgressDraw, BorderClick, button_click, button_highlight );		
 
-		EclRegisterButton ( 405, 450, 13, 13, "", "Close the LAN Spoof", sclose );		
+		EclRegisterButton ( 405, 450, 13, 13, "", UT("taskmgr.lanspoof.close_the_lan_spoof_tip", "Close the LAN Spoof"), sclose );				// ReImagined (D1-bulk)
 		button_assignbitmaps ( sclose, "close.tif", "close_h.tif", "close_c.tif" );
 		EclRegisterButtonCallback ( sclose, CloseClick );
 		

@@ -59,6 +59,10 @@ public:
 	void RegisterMouseDownFunction  ( void (*newmousedown) (Button *) );	
 	void RegisterMouseMoveFunction  ( void (*newmousemove) (Button *) );
 
+	// ReImagined (A8): lets the game tell plain buttons from ones that act on a press (scroll bars, sliders)
+	bool HasMouseDownFunction ( void (*function) (Button *) ) { return mousedown == function; }
+	bool HasMouseUpFunction () { return mouseup != NULL; }
+
 	void Dirty ();
 
 	void Draw ( bool highlighted, bool clicked );

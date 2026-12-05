@@ -20,6 +20,9 @@ TaskWrapper::TaskWrapper()
 	name = NULL;
 	priority = 0.0;
 	progress = 0.0;
+	floor = 0.0;			// ReImagined (A7)
+	ceiling = 1.0;
+	starved = false;
 
 }
 

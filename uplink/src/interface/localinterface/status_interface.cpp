@@ -34,6 +34,8 @@
 #include "world/computer/recordbank.h"
 #include "world/generator/recordgenerator.h"
 
+#include "reimagined/localization/localization.h"		// ReImagined (A6)
+
 #include "mmgr.h"
 
 //////////////////////////////////////////////////////////////////////
@@ -69,14 +71,14 @@ void StatusInterface::Create ()
 
 		int cwidth = 95;
 
-		EclRegisterButton ( screenw - panelwidth, paneltop + 3, panelwidth - 7, 15, "STATUS", "Remove the status screen", "status_title" );
+		EclRegisterButton ( screenw - panelwidth, paneltop + 3, panelwidth - 7, 15, UT("localint.status.title", "AGENT STATUS"), UT("localint.status.title_tip", "Your ratings, criminal record and awards. Click to close"), "status_title" );		// ReImagined (A6): was "STATUS"
 		EclRegisterButtonCallback ( "status_title", TitleClick );
 
 		//
 		// Ratings
 		//
 
-		EclRegisterButton ( screenw - panelwidth + 50, paneltop + 40, 80, 20, "Ratings", "", "status_ratingstitle" );
+		EclRegisterButton ( screenw - panelwidth + 50, paneltop + 40, 80, 20, UT("localint.status.ratings", "Ratings"), "", "status_ratingstitle" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( "status_ratingstitle", MiniTitleDraw, NULL, NULL, NULL );
 
 //		EclRegisterButton ( screenw - panelwidth, paneltop + 70, cwidth, 30, "UPLINK", "", "status_tuplinkrating" );		
@@ -105,7 +107,7 @@ void StatusInterface::Create ()
 		// Legal
 		//
 
-		EclRegisterButton ( screenw - panelwidth + 50, paneltop + 190, 80, 20, "Criminal", "", "status_legaltitle" );
+		EclRegisterButton ( screenw - panelwidth + 50, paneltop + 190, 80, 20, UT("localint.status.criminal", "Criminal"), "", "status_legaltitle" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( "status_legaltitle", MiniTitleDraw, NULL, NULL, NULL );
 			
 		Record *rec = RecordGenerator::GetCriminal ( "PLAYER" );

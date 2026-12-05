@@ -13,7 +13,7 @@ BIN_DIR=$(realpath "${1:-build/linux/bin}")
 OUT_DIR=$(realpath -m "${2:-build/smoke}")
 shift 2 2>/dev/null || shift $#
 MODES=("$@")
-[ ${#MODES[@]} -eq 0 ] && MODES=(menu saveload)
+[ ${#MODES[@]} -eq 0 ] && MODES=(menu saveload security features)
 
 TIMEOUT_SEC=${SMOKE_TIMEOUT_SEC:-120}
 mkdir -p "$OUT_DIR"
@@ -39,7 +39,7 @@ for mode in "${MODES[@]}"; do
     rc=$?
     secs=$(( $(date +%s) - start ))
 
-    log="$home/.uplink/debug.log"
+    log="$home/.local/share/uplink-reimagined/debug.log"; [ -f "$log" ] || log="$home/.uplink/debug.log"
     [ -f "$log" ] && cp "$log" "$out/debug.log"
     grep -h '\[smoketest\]' "$out/debug.log" 2>/dev/null || echo "(no [smoketest] lines; see console.log)"
     if [ $rc -ne 0 ]; then

@@ -1,0 +1,8 @@
+// B1: the Global Name Registry runs the DNS root servers.
+{
+    "format": 1,
+    "companies": [
+        { "name": "Global Name Registry", "type": "government", "size": 15, "growth": 0, "alignment": 0,
+          "mission_target": false, "servers": [ "publicaccess" ] }
+    ]
+}

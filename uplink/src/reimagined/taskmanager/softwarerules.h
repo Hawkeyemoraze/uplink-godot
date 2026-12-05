@@ -1,0 +1,35 @@
+// ReImagined (A11): rules for the "weak software" rework. Pure functions, unit tested.
+//
+//   Dictionary Hacker   fast, but LOUD: starting it leaves a suspicious log on the target
+//                       ("repeated failed logins") that the company will notice and
+//                       investigate unless the player deletes it. Newer versions test
+//                       more words per tick. Fails (visibly) on passwords that are not
+//                       in the dictionary. Password Breaker is the quiet, slow, sure one.
+//   Firewall/Proxy      LASTING but LOUD: a successful run disables every system of its
+//   Disable             type on the machine until the next maintenance, so you can
+//                       disconnect and come back without a bypasser running (no task
+//                       slot, no CPU, no Connection Analysis upgrade). It leaves a
+//                       suspicious log. Bypassers leave no log but only last while they
+//                       run, one system each.
+//
+// See docs/reimagined/SOFTWARE.md.
+
+#ifndef _included_reimagined_softwarerules_h
+#define _included_reimagined_softwarerules_h
+
+// How many times faster than V1 a Dictionary Hacker of this version tests words:
+// V1 1.0, V2 1.5, V3 2.0, V4 and above 3.0. Unknown or odd versions fall back to V1.
+float RiDictionaryHackerSpeed ( float version );
+
+// Ticks per word for the Dictionary Hacker, given the base ticks per word of the game.
+float RiDictionaryHackerTicksPerWord ( float basetickssperword, float version );
+
+// The text of the suspicious log the tools leave. buffer is always terminated.
+// kind: 0 = dictionary hacker, 1 = firewall disable, 2 = proxy disable
+void RiSecurityToolLogText ( int kind, char *buffer, int buffersize );
+
+#define RI_LOGKIND_DICTIONARY   0
+#define RI_LOGKIND_FIREWALL     1
+#define RI_LOGKIND_PROXY        2
+
+#endif

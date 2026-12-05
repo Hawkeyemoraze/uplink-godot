@@ -164,3 +164,12 @@ repo **must be private**, and you should not add collaborators.
    (Forks of a private repo stay private, but don't fork it to other accounts.)
 4. So later project threads can work on the code, attach the repo to the Claude
    project in the project settings (Resources section).
+
+## Playing without rebuilding (prebuilt updates)
+
+Every push to `main` that passes CI uploads a ready-to-play Windows build
+(`uplink-windows-x64`: exe, DLLs, game data; no saves) as a private workflow artifact
+kept for 30 days. To fetch the newest one, install the GitHub CLI once
+(`winget install GitHub.cli`, then `gh auth login`), and double-click
+`tools\update\update.bat`. It unpacks into `C:\Documents\Uplink Project\play`
+(override with `-PlayDir`). Saves stay in `%APPDATA%` and are never touched.

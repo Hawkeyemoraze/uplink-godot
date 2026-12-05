@@ -10,6 +10,7 @@
 #include "localinterface.h"
 
 #include "memory_interface.h"
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 
 //////////////////////////////////////////////////////////////////////
 // Construction/Destruction
@@ -27,7 +28,7 @@ void MemoryInterface::Create ()
 
 	if ( !IsVisible () ) {
 
-		EclRegisterButton ( 449, 130, 188, 15, "MEMORY BANKS", "Remove the memory screen", "memory_title" );
+		EclRegisterButton ( 449, 130, 188, 15, UT("localint.template.memory_banks", "MEMORY BANKS"), UT("localint.template.remove_the_memory_screen_tip", "Remove the memory screen"), "memory_title" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( "memory_title", TitleClick );
 
 	}

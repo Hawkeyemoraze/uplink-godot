@@ -55,6 +55,15 @@ void EclRemoveButton ( char *name );
 void EclButtonBringToFront ( char *name );
 void EclButtonSendToBack   ( char *name );
 
+// ReImagined (A8): support for windows made of several buttons
+void EclStartRecording ();							// EclButtonBringToFront and animation calls only record the button names...
+void EclStopRecording ();							// ...until this
+int  EclGetNumRecorded ();
+char *EclGetRecorded ( int index );
+int  EclGetNumButtons ();							// Buttons in drawing order, 0 is in front
+Button *EclGetButtonAtIndex ( int index );
+void EclMoveButtonBy ( char *name, int dx, int dy );	// Shift a button and any animation it is part of
+
 void EclRegisterDefaultButtonCallbacks ( void (*draw) (Button *, bool, bool),
 										 void (*mouseup) (Button *),
 										 void (*mousedown) (Button *),

@@ -93,7 +93,7 @@ const TypeName SOFTWARE_TYPES[] = {
 };
 
 const TypeName HARDWARE_TYPES[] = {        // GATEWAYUPGRADETYPE_* in world/computer/gateway.h
-    { "cpu", 1 }, { "modem", 2 }, { "cooling", 3 }, { "memory", 4 }, { "security", 5 }, { "power", 6 }, { NULL, 0 }
+    { "cpu", 1 }, { "modem", 2 }, { "cooling", 3 }, { "memory", 4 }, { "security", 5 }, { "power", 6 }, { "taskmgr", 7 }, { NULL, 0 }
 };
 
 bool ParseType ( const RiJson *v, bool software, int &out )

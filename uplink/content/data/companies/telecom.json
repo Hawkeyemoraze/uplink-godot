@@ -1,0 +1,8 @@
+// B1: Meridian Telecom, the world's phone company. It has the normal company
+// servers (and can be a mission target) plus two special systems.
+{
+    "format": 1,
+    "companies": [
+        { "name": "Meridian Telecom", "type": "commercial", "size": 35, "growth": 8, "alignment": 0 }
+    ]
+}

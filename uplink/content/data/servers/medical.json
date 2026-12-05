@@ -1,0 +1,73 @@
+// B1: the Central Medical Database. Cut from the original game (its generator
+// was never called); rebuilt here as data, with a medical record for everyone.
+{
+    "format": 1,
+    "servers": [
+        {
+            "id": "central-medical-database",
+            "name": "Central Medical Database",
+            "company": "Government",
+            "ip": "432.543.12.544",
+            "trace_speed": 25,
+            "trace_action": [ "disconnect", "fine" ],
+            "security": [ { "type": "proxy", "level": 1 }, { "type": "monitor", "level": 1 } ],
+            "player_link": true,
+            "accounts": [
+                { "name": "admin",    "password": "complex", "security": 1 },
+                { "name": "clinician","password": "random",  "security": 3 }
+            ],
+            "screens": [
+                { "id": "welcome", "type": "message", "subtitle": "No Unauthorised Access",
+                  "text": [ "Central Medical Database",
+                            "",
+                            "Patient records for every registered citizen. Records are",
+                            "confidential and protected by law.",
+                            "",
+                            "Valid User Accounts",
+                            "====================",
+                            "",
+                            "admin      - Complete read/write/delete access on all records",
+                            "clinician  - Read/write access to patient records" ],
+                  "button": "Log in", "next": "login" },
+                { "id": "login", "type": "userid", "subtitle": "Log in", "difficulty": 120, "next": "menu" },
+                { "id": "menu", "type": "menu", "subtitle": "Main Menu",
+                  "options": [
+                      { "caption": "Patient records", "tooltip": "View and edit patient records", "next": "records", "security": 3 },
+                      { "caption": "View Logs",       "tooltip": "Access logs",                   "next": "logs",    "security": 1 },
+                      { "caption": "Security",        "tooltip": "Security systems",              "next": "security","security": 1 }
+                  ] },
+                { "id": "records",  "type": "records",  "subtitle": "Medical Records", "next": "menu" },
+                { "id": "logs",     "type": "logs",     "subtitle": "Access logs",     "next": "menu" },
+                { "id": "security", "type": "security", "subtitle": "Security",        "next": "menu" }
+            ],
+            "random_logs": [ 2, 6 ],
+            "person_records": {
+                "who": "everyone",
+                "fields": {
+                    "D.O.B": "{dob}",
+                    "Blood type": [ { "text": "O+", "weight": 37 }, { "text": "A+", "weight": 34 }, { "text": "B+", "weight": 9 },
+                                    { "text": "O-", "weight": 7 }, { "text": "A-", "weight": 6 }, { "text": "AB+", "weight": 4 },
+                                    { "text": "B-", "weight": 2 }, { "text": "AB-", "weight": 1 } ],
+                    "Known allergies": { "some_of": [ "Penicillin", "Peanuts", "Latex", "Shellfish", "Aspirin", "Bee stings", "Pollen" ],
+                                         "min": 0, "max": 2, "separator": ", ", "none": "None" },
+                    "History": { "some_of": [ "Appendectomy", "Broken arm", "Asthma", "Type 2 diabetes", "Hypertension",
+                                              "Migraine", "Pneumonia", "Knee reconstruction", "Insomnia", "Concussion" ],
+                                 "min": 0, "max": 3, "separator": "\n", "none": "None" },
+                    "Current prescriptions": { "chance": 30, "value": [ "Salbutamol inhaler", "Metformin", "Beta blockers", "Sleeping pills", "Painkillers" ], "else": "None" },
+                    "Physician": "Dr. {person}",
+                    "Notes": { "player": "Registered Uplink agent. Fit for desk work.",
+                               "other": { "chance": 8, "value": [ "Missed last three appointments", "Referred to a specialist", "Organ donor" ], "else": "None" } }
+                },
+                "player_fields": {
+                    "D.O.B": "24 - 3 - 1989",
+                    "Blood type": "O+",
+                    "Known allergies": "None",
+                    "History": "None",
+                    "Current prescriptions": "None",
+                    "Physician": "Dr. {person}",
+                    "Notes": "Registered Uplink agent. Fit for desk work."
+                }
+            }
+        }
+    ]
+}

@@ -33,6 +33,7 @@
 
 #include <string>
 #include "reimagined/notes/notes.h"   // ReImagined: A5
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -66,7 +67,7 @@ void MissionInterface::AbandonClick ( Button *button )
 	UplinkAssert (button);
 
 	if ( strcmp(button->caption, "Abandon") == 0 ) {
-		button->SetCaption( "! ABANDON !");
+		button->SetCaption( UT("localint.mission.abandon", "! ABANDON !"));		// ReImagined (D1-bulk)
 
 	}
 	else {
@@ -145,7 +146,7 @@ void MissionInterface::ReplyClick ( Button *button )
 	game->GetInterface ()->GetLocalInterface ()->Update ();
 
 	EclRegisterCaptionChange ( "sendmail_to", contact, 1 );						// Should occur instantly
-	EclRegisterCaptionChange ( "sendmail_subject", "Mission completed" );
+	EclRegisterCaptionChange ( "sendmail_subject", UT("localint.mission.mission_completed", "Mission completed") );		// ReImagined (D1-bulk)
 	EclRegisterCaptionChange ( "sendmail_body box", body.str (), 1000 );
 
 	body.rdbuf()->freeze( 0 );

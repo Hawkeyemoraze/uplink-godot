@@ -22,6 +22,32 @@
 #include "options/options.h"
 #include "world/world.h"
 #include "world/player.h"
+#include "app/serialise.h"
+#include "world/connection.h"
+#include "world/computer/computer.h"
+#include "world/computer/computerscreen/highsecurityscreen.h"
+#include "world/computer/computerscreen/menuscreen.h"
+#include "world/generator/worldgenerator.h"
+#include "interface/taskmanager/taskmanager.h"
+
+#include "reimagined/core/toolregistry.h"
+#include "reimagined/security/puzzlescreen.h"
+#include "reimagined/security/puzzlescreen_interface.h"
+#include "reimagined/security/securityv2_ids.h"
+#include <string>
+#include "reimagined/saveslots/profile.h"
+#include "reimagined/taskmanager/taskmodel.h"
+#include "vanbakel.h"
+#include "reimagined/taskmanager/securitylog.h"
+#include "reimagined/taskmanager/softwarerules.h"
+#include "world/computer/logbank.h"
+#include "app/opengl_interface.h"
+#include "reimagined/routes/routes.h"
+#include "reimagined/routes/routes_game.h"
+#include "reimagined/notes/notes.h"
+#include "reimagined/notes/notes_ids.h"
+#include "reimagined/saveslots/slotpanel.h"
+#include "interface/localinterface/localinterface.h"
 
 #include "reimagined/smoketest/smoketest.h"
 
@@ -29,7 +55,7 @@
 
 namespace {
 
-enum Mode { MODE_NONE, MODE_MENU, MODE_SAVELOAD };
+enum Mode { MODE_NONE, MODE_MENU, MODE_SAVELOAD, MODE_SERVERS, MODE_SECURITY, MODE_FEATURES };   // MODE_SERVERS: D2-b/B1
 
 Mode  s_mode       = MODE_NONE;
 char  s_outdir [512] = ".";
@@ -214,6 +240,232 @@ void StepFinalPlainRoundTrip ( int );
 void StepSave ( int );
 void StepLoad ( int );
 void StepRegister ( int );
+void StepSecurityBank ( int );
+void StepFeatures ( int );
+void StepMusicScreen ( int );
+void StepNewGame ( int );
+void StepServers ( int );
+
+// ---- servers mode (D2-b/B1): visit data-defined servers and screenshot them --
+//
+// UPLINK_SMOKE_SERVERS="Computer name:0,2,5|Other computer:0" connects to each
+// computer (straight, no bounce) and shows the listed screen indices, writing
+// server<N>-screen<M>.bmp for each. A missing computer fails the test.
+
+struct ServerShot { std::string computer; int screen; int serial; };
+std::vector<ServerShot> s_shots;
+size_t s_shotIndex = 0;
+
+void ParseServerShots ()
+{
+	const char *spec = getenv ( "UPLINK_SMOKE_SERVERS" );
+	if ( !spec ) return;
+	std::string all = spec;
+	int serial = 0;
+	size_t pos = 0;
+	while ( pos <= all.size () ) {
+		size_t bar = all.find ( '|', pos );
+		std::string item = all.substr ( pos, bar == std::string::npos ? std::string::npos : bar - pos );
+		pos = bar == std::string::npos ? all.size () + 1 : bar + 1;
+		size_t colon = item.rfind ( ':' );
+		if ( item.empty () ) continue;
+		std::string name = colon == std::string::npos ? item : item.substr ( 0, colon );
+		std::string list = colon == std::string::npos ? "0" : item.substr ( colon + 1 );
+		++serial;
+		size_t p = 0;
+		while ( p < list.size () ) {
+			size_t comma = list.find ( ',', p );
+			ServerShot shot;
+			shot.computer = name;
+			shot.screen = atoi ( list.substr ( p, comma == std::string::npos ? std::string::npos : comma - p ).c_str () );
+			shot.serial = serial;
+			s_shots.push_back ( shot );
+			p = comma == std::string::npos ? list.size () : comma + 1;
+		}
+	}
+}
+
+void StepServerCapture ( int );
+
+void StepServers ( int )
+{
+	if ( s_shotIndex >= s_shots.size () ) { Log ( "visited %d server screen(s)", (int) s_shots.size () ); Finish ( 0 ); return; }
+	const ServerShot &shot = s_shots[s_shotIndex];
+	Computer *comp = game->GetWorld ()->GetComputer ( (char *) shot.computer.c_str () );
+	CHECK ( comp, "computer '%s' does not exist in the new world", shot.computer.c_str () );
+	CHECK ( comp->screens.ValidIndex ( shot.screen ), "computer '%s' has no screen %d", shot.computer.c_str (), shot.screen );
+
+	Connection *conn = game->GetWorld ()->GetPlayer ()->GetConnection ();
+	conn->Disconnect ();
+	conn->Reset ();
+	conn->AddVLocation ( comp->ip );
+	conn->Connect ();
+	game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
+	game->GetInterface ()->GetRemoteInterface ()->RunScreen ( shot.screen, comp );
+	Log ( "server %s (%s) screen %d", comp->name, comp->ip, shot.screen );
+	GciTimerFunc ( 1200, StepServerCapture, 0 );
+}
+
+void StepServerCapture ( int )
+{
+	const ServerShot &shot = s_shots[s_shotIndex];
+	char name [64];
+	snprintf ( name, sizeof ( name ), "server%d-screen%d.bmp", shot.serial, shot.screen );
+	CHECK ( CaptureScreen ( name ), "screenshot %s looks blank", name );
+	++s_shotIndex;
+	GciTimerFunc ( 200, StepServers, 0 );
+}
+
+
+// ---- features mode: A4 routes/logins, A5 notes, A3 slot panel, A9 music screen --
+// Seeds data through the real APIs, opens the panels (screenshots must not be
+// blank), then the normal save -> log out -> load round trip runs and
+// CheckFeaturesAfterLoad verifies everything came back via the extension chunk.
+
+void StepFeatures2 ( int );
+
+void StepFeatures ( int )
+{
+	// A4: connecting records the route; named routes and remembered logins.
+	Computer *bank = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_PUBLICBANKSERVER );
+	CHECK ( bank, "no bank in the generated world" );
+	Connection *c = game->GetWorld ()->GetPlayer ()->GetConnection ();
+	c->Disconnect (); c->Reset (); c->AddVLocation ( bank->ip ); c->Connect ();
+	game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
+	CHECK ( RiRouteLast ().size () >= 1 && RiRouteLast ().back () == bank->ip,
+	        "connecting did not record the last route (size %d)", (int) RiRouteLast ().size () );
+	CHECK ( !RiRouteReconnectLast (), "redial while connected should be refused" );
+	size_t hopsBefore = RiRouteLast ().size ();
+	c->Disconnect ();
+	CHECK ( RiRouteReconnectLast (), "one-click reconnect to the last route failed" );
+	CHECK ( (size_t) c->vlocations.Size () == hopsBefore, "redial rebuilt a route of %d hops, recorded %d", c->vlocations.Size (), (int) hopsBefore );
+
+	std::vector<std::string> hops;
+	hops.push_back ( "1.2.3.4" ); hops.push_back ( bank->ip );
+	CHECK ( RiRouteSave ( "SmokeRoute", hops ), "could not save a route" );
+	RiCredRemember ( bank->ip, "smokeuser", "smokepass" );
+	RiCredRemember ( bank->ip, "smokeuser", "smokepass" );     // duplicate must not stack
+	const std::vector<RiCred> *cr = RiCredGet ( bank->ip );
+	CHECK ( cr && cr->size () == 1, "remembered logins: %d entries after a duplicate remember, expected 1", cr ? (int) cr->size () : 0 );
+
+	// A5: general page, a mission page, pasted lines.
+	RiNotePage *gp = RiNotesGetPage ( RI_NOTES_GENERAL_KEY, "General" );
+	CHECK ( gp, "no general notes page" );
+	CHECK ( RiNotesAddItem ( gp, "smoke note one" ) && RiNotesAddItem ( gp, "smoke note two", true ), "could not add notes" );
+	CHECK ( RiNotesAddPasted ( gp, "pasted a\r\npasted b\n\npasted c" ) == 3, "pasting 3 lines (CRLF, LF, blank line between) added a different count" );
+	std::string mk = RiNotesMissionKey ( "Emp", "Con", "Desc" );
+	RiNotePage *mp = RiNotesGetPage ( mk.c_str (), "Emp: Desc" );
+	CHECK ( mp && RiNotesAddItem ( mp, "mission step" ), "could not add a mission note" );
+	CHECK ( RiNotesOpenCount ( gp ) == 4, "open count is %d, expected 4", RiNotesOpenCount ( gp ) );
+
+
+	// A7: the Task Manager refuses programs past the tier's limit (new gateway: tier 0 unless the world hands out a scheduler).
+	TaskManager *tm = game->GetInterface ()->GetTaskManager ();
+	RiTaskTier tier = RiTaskTierInfo ( tm->GetTier () );
+	const char *tools [] = { "Password_Breaker", "Password_Breaker", "Password_Breaker", "Dictionary_Hacker", "Dictionary_Hacker",
+	                         "File_Copier", "File_Copier", "File_Copier", "Log_Deleter", "Log_Deleter", "Log_Deleter", "Defrag", "Decrypter", "Decrypter", "Decrypter", "File_Deleter" };
+	int first = SvbNumTasks ();
+	for ( size_t i = 0; i < sizeof ( tools ) / sizeof ( tools[0] ); ++i ) {
+		tm->RunSoftware ( (char *) tools[i], 1.0f );
+		if ( isvisible_msgbox () ) remove_msgbox ();
+		CHECK ( SvbNumTasks () <= tier.maxtasks, "Task Manager allowed %d programs, limit is %d", SvbNumTasks (), tier.maxtasks );
+	}
+	CHECK ( SvbNumTasks () - first >= 1 && SvbNumTasks () == tier.maxtasks, "after 16 start attempts %d programs run (limit %d, %d before)", SvbNumTasks (), tier.maxtasks, first );
+	CHECK ( SvbGetTask ( (char *) "Password_Breaker" ) != NULL, "Password_Breaker is not running" );
+	CHECK ( tm->CheckCanRun ( (char *) "Password_Breaker" ) != 0, "full Task Manager still says a program can start" );
+	Log ( "A7 Task Manager limit held at %d programs (tier %d)", tier.maxtasks, tm->GetTier () );
+	while ( SvbNumTasks () > first ) SvbRemoveTask ( SvbGetTaskWrapperAtIndex ( SvbNumTasks () - 1 )->pid );
+
+	// A2: text editing through the real key handlers (typing, UTF-8 backspace, select all, copy, cut, paste).
+	EclRegisterButton ( 10, 10, 200, 40, "", "", "smoke_edit" );
+	EclRegisterButtonCallbacks ( "smoke_edit", text_draw, NULL, NULL, NULL );
+	EclMakeButtonEditable ( (char *) "smoke_edit" );
+	Button *eb = EclGetButton ( (char *) "smoke_edit" );
+	CHECK ( eb, "could not create the edit field" );
+	const char *typed = "abc\xC3\xA9";                    // abc + e-acute (2 bytes)
+	for ( const char *k = typed; *k; ++k ) textbutton_keypress ( eb, *k );
+	CHECK ( strcmp ( eb->caption, "abc\xC3\xA9" ) == 0, "typing gave '%s'", eb->caption );
+	textbutton_keypress ( eb, 8 );
+	CHECK ( strcmp ( eb->caption, "abc" ) == 0, "backspace over a UTF-8 character left '%s'", eb->caption );
+	CHECK ( textbutton_specialkey ( eb, GCI_KEY_SELECTALL ), "select all not handled" );
+	CHECK ( textbutton_specialkey ( eb, GCI_KEY_CUT ), "cut not handled" );
+	CHECK ( strcmp ( eb->caption, "" ) == 0, "cut left '%s'", eb->caption );
+	char *clip = GciGetClipboardText ();
+	CHECK ( clip && strcmp ( clip, "abc" ) == 0, "clipboard after cut is '%s'", clip ? clip : "(null)" );
+	delete [] clip;
+	textbutton_specialkey ( eb, GCI_KEY_PASTE );
+	textbutton_specialkey ( eb, GCI_KEY_PASTE );
+	CHECK ( strcmp ( eb->caption, "abcabc" ) == 0, "two pastes gave '%s'", eb->caption );
+	textbutton_specialkey ( eb, GCI_KEY_SELECTALL );
+	textbutton_specialkey ( eb, GCI_KEY_COPY );
+	textbutton_keypress ( eb, 'Z' );                      // typing replaces the selection
+	CHECK ( strcmp ( eb->caption, "Z" ) == 0, "typing over a selection gave '%s'", eb->caption );
+	clip = GciGetClipboardText ();
+	CHECK ( clip && strcmp ( clip, "abcabc" ) == 0, "clipboard after copy is '%s'", clip ? clip : "(null)" );
+	delete [] clip;
+	EclRemoveButton ( (char *) "smoke_edit" );
+	Log ( "A2 text editing and clipboard OK" );
+
+	// A11: loud tools leave a suspicious log on the target (Dictionary Hacker, Firewall/Proxy Disable).
+	for ( int kind = RI_LOGKIND_DICTIONARY; kind <= RI_LOGKIND_PROXY; ++kind ) {
+		int suspicious = 0;
+		for ( int i = 0; i < bank->logbank.logs.Size (); ++i )
+			if ( bank->logbank.logs.ValidIndex ( i ) && bank->logbank.logs.GetData ( i )->SUSPICIOUS == LOG_SUSPICIOUS ) ++suspicious;
+		RiLeaveSuspiciousLog ( bank, kind );
+		int after = 0;
+		for ( int i = 0; i < bank->logbank.logs.Size (); ++i )
+			if ( bank->logbank.logs.ValidIndex ( i ) && bank->logbank.logs.GetData ( i )->SUSPICIOUS == LOG_SUSPICIOUS ) ++after;
+		CHECK ( after == suspicious + 1, "tool kind %d did not leave exactly one suspicious log (%d -> %d)", kind, suspicious, after );
+	}
+	Log ( "A11 suspicious logs left for all three loud tools" );
+
+	// A3: Hardcore flag lives in the profile and must survive the real save/load.
+	app->GetOptions ()->SetOptionValue ( (char *) "game_hardcore", 1 );      // the login-screen option, latched at the first save
+
+	// A5 screen + A4 routes panel + A3 slot panel must draw.
+	game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_RI_NOTEPAD );
+	GciTimerFunc ( 800, StepFeatures2, 0 );
+}
+
+int s_featStage = 0;
+
+void StepFeatures2 ( int )
+{
+	if ( s_featStage == 0 ) {
+		CHECK ( CaptureScreen ( "feat-notes.bmp" ), "notes screen looks blank" );
+		RiRoutesPanelOpen ();
+	} else if ( s_featStage == 1 ) {
+		CHECK ( CaptureScreen ( "feat-routes.bmp" ), "routes panel looks blank" );
+		RiRoutesPanelClose ();
+		RiSlotPanelOpen ( true, game->GetWorld ()->GetPlayer ()->handle, NULL );
+		CHECK ( RiSlotPanelIsOpen (), "slot panel did not open" );
+	} else {
+		CHECK ( CaptureScreen ( "feat-slots.bmp" ), "slot panel looks blank" );
+		RiSlotPanelClose ();
+		CHECK ( !RiSlotPanelIsOpen (), "slot panel did not close" );
+		GciTimerFunc ( 300, StepSave, 0 );
+		return;
+	}
+	++s_featStage;
+	GciTimerFunc ( 800, StepFeatures2, 0 );
+}
+
+// Called after the real load; returns false (after logging) on a mismatch.
+bool CheckFeaturesAfterLoad ()
+{
+	const RiRoute *r = RiRouteFind ( "smokeroute" );
+	if ( !r || r->ips.size () != 2 || r->ips[0] != "1.2.3.4" ) { Log ( "named route lost or changed across save/load" ); return false; }
+	if ( RiRouteLast ().empty () ) { Log ( "last route lost across save/load" ); return false; }
+	const std::vector<RiCred> *cr = RiCredGet ( r->ips[1].c_str () );
+	if ( !cr || cr->size () != 1 || (*cr)[0].user != "smokeuser" || (*cr)[0].pass != "smokepass" ) { Log ( "remembered login lost across save/load" ); return false; }
+	RiNotePage *gp = RiNotesFind ( RI_NOTES_GENERAL_KEY );
+	if ( !gp || gp->items.size () != 5 || !gp->items[1].done || gp->items[0].done ) { Log ( "general notes lost or ticks changed (%d items)", gp ? (int) gp->items.size () : -1 ); return false; }
+	RiNotePage *mp = RiNotesFind ( RiNotesMissionKey ( "Emp", "Con", "Desc" ).c_str () );
+	if ( !mp || mp->items.size () != 1 || mp->items[0].text != "mission step" ) { Log ( "mission notes page lost across save/load" ); return false; }
+	if ( !RiProfileIsHardcore () ) { Log ( "A3 hardcore flag lost across save/load" ); return false; }
+	Log ( "A4 routes/logins, A5 notes and the A3 hardcore flag survived save/load" );
+	return true;
+}
 
 void StepMenu ( int )
 {
@@ -227,6 +479,24 @@ void StepMenu ( int )
 
 	if ( s_mode == MODE_MENU ) { Finish ( 0 ); return; }
 
+	if ( s_mode == MODE_FEATURES ) {      // A9/D4 music & sound screen, then on to the game
+		app->GetMainMenu ()->RunScreen ( MAINMENU_MUSICOPTIONS );
+		GciTimerFunc ( 1000, StepMusicScreen, 0 );
+		return;
+	}
+	StepNewGame ( 0 );
+}
+
+void StepMusicScreen ( int )
+{
+	CHECK ( app->GetMainMenu ()->InScreen () == MAINMENU_MUSICOPTIONS, "music screen did not open" );
+	CHECK ( CaptureScreen ( "feat-music.bmp" ), "music screen looks blank" );
+	app->GetMainMenu ()->RunScreen ( MAINMENU_LOGIN );
+	GciTimerFunc ( 1000, StepNewGame, 0 );
+}
+
+void StepNewGame ( int )
+{
 	// New game exactly as the login screen does it in TESTGAME builds (script 90),
 	// skipping the long intro animation.
 	Log ( "starting a new game (world generation)" );
@@ -258,11 +528,148 @@ void StepRegister ( int )
 	        "player handle is '%s' after registration", game->GetWorld ()->GetPlayer ()->handle );
 	Log ( "registered agent %s", AGENT_NAME );
 
-	GciTimerFunc ( 1500, StepSave, 0 );
+	if ( s_mode == MODE_SERVERS ) { GciTimerFunc ( 1000, StepServers, 0 ); return; }
+	GciTimerFunc ( 1500, s_mode == MODE_SECURITY ? StepSecurityBank : s_mode == MODE_FEATURES ? StepFeatures : StepSave, 0 );
 }
 
 WorldFacts s_beforeSave;
 char       s_handle [64];
+
+// ---- security: B2 Security v2 puzzles (then the saveload round trip) -------
+//
+// Connects to a bank (which places the VDPIN lattice on its admin
+// high-security screen), screenshots and solves it, checks the
+// high-security screen counts it as bypassed, then runs a progression lock
+// as an after-login gate and cracks it with the real Sequence_Analyser task.
+// Ends with the full save/load round trip, so the new screens are saved too.
+
+Computer *s_bank = NULL;
+int       s_vdpinIndex = -1, s_hsIndex = -1, s_patternIndex = -1;
+
+void StepSecurityVdpin ( int );
+void StepSecurityAfterVdpin ( int );
+void StepSecurityPattern ( int );
+void StepSecurityAfterPattern ( int );
+
+void StepSecurityBank ( int )
+{
+	CHECK ( RiFindTool ( "VDPIN_Breaker" ) && RiFindTool ( "Sequence_Analyser" ), "Security v2 tools are not registered" );
+
+	s_bank = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_PUBLICBANKSERVER );
+	CHECK ( s_bank, "no bank in the generated world" );
+
+	Connection *c = game->GetWorld ()->GetPlayer ()->GetConnection ();
+	c->Disconnect ();
+	c->Reset ();
+	c->AddVLocation ( s_bank->ip );
+	c->Connect ();
+	game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
+	Log ( "connected to bank %s (%s)", s_bank->name, s_bank->ip );
+
+	for ( int i = 0; i < s_bank->screens.Size (); ++i ) {
+		if ( !s_bank->screens.ValidIndex ( i ) ) continue;
+		ComputerScreen *cs = s_bank->screens.GetData ( i );
+		if ( cs && cs->GetOBJECTID () == OID_RI_SECURITYPUZZLESCREEN && strcmp ( ((SecurityPuzzleScreen *) cs)->systemid, "vdpin" ) == 0 ) {
+			s_vdpinIndex = i;
+			s_hsIndex = ((SecurityPuzzleScreen *) cs)->nextpage;
+		}
+	}
+	CHECK ( s_vdpinIndex >= 0, "connecting did not place the VDPIN lattice on the bank" );
+	ComputerScreen *hscs = s_bank->GetComputerScreen ( s_hsIndex );
+	CHECK ( hscs && hscs->GetOBJECTID () == OID_HIGHSECURITYSCREEN, "VDPIN does not lead back to a high-security screen" );
+	HighSecurityScreen *hs = (HighSecurityScreen *) hscs;
+	CHECK ( hs->systems.Size () == 4, "bank admin high-security screen has %d systems, expected 4", hs->systems.Size () );
+	CHECK ( hs->systems.GetData ( 3 )->nextpage == s_vdpinIndex, "high-security entry does not open the lattice" );
+
+	// Connecting again must not place it twice.
+	c->Disconnect (); c->Reset (); c->AddVLocation ( s_bank->ip ); c->Connect ();
+	game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
+	CHECK ( hs->systems.Size () == 4, "second visit placed the lattice again" );
+
+	game->GetInterface ()->GetRemoteInterface ()->RunScreen ( s_hsIndex, s_bank );
+	CaptureScreen ( "security-highsecurity-before.bmp" );
+	game->GetInterface ()->GetRemoteInterface ()->RunScreen ( s_vdpinIndex, s_bank );
+	SecurityPuzzleScreenInterface *si = SecurityPuzzleScreenInterface::Current ();
+	CHECK ( si && si->IsPlaying (), "VDPIN screen did not open as a playable puzzle" );
+	GciTimerFunc ( 800, StepSecurityVdpin, 0 );
+}
+
+void StepSecurityVdpin ( int )
+{
+	SecurityPuzzleScreenInterface *si = SecurityPuzzleScreenInterface::Current ();
+	CHECK ( si && si->IsPlaying (), "VDPIN screen went away" );
+	CHECK ( CaptureScreen ( "security-vdpin.bmp" ), "VDPIN screenshot looks blank" );
+
+	// A lockout starts a trace (the bank traces). Stop it again at once so the
+	// smoke agent isn't arrested.
+	Connection *c = game->GetWorld ()->GetPlayer ()->GetConnection ();
+	si->Lockout ();
+	CHECK ( c->TraceInProgress (), "a lockout on a bank did not start a trace" );
+	c->EndTrace ();
+	c->traceprogress = 0;
+	s_bank->SetTraceSpeed ( -1 );       // the high-security screen starts a trace too
+
+	RiPuzzle *p = si->GetPuzzle ();
+	int steps = p->ToolStepsLeft ();
+	CHECK ( steps > 0, "lattice is already solved" );
+	for ( int i = 0; i < 64 && !p->Solved (); ++i ) p->ToolStep ();
+	CHECK ( p->Solved (), "cracker steps did not solve the lattice (%d steps)", steps );
+	Log ( "VDPIN lattice solved in %d presses", steps );
+	GciTimerFunc ( 1500, StepSecurityAfterVdpin, 0 );
+}
+
+void StepSecurityAfterVdpin ( int )
+{
+	RemoteInterface *ri = game->GetInterface ()->GetRemoteInterface ();
+	CHECK ( ri->currentscreenindex == s_hsIndex, "after the lattice the screen is %d, expected high security %d", ri->currentscreenindex, s_hsIndex );
+	HighSecurityScreen *hs = (HighSecurityScreen *) s_bank->GetComputerScreen ( s_hsIndex );
+	CHECK ( hs->systems.GetData ( 3 )->security < 10, "high-security screen did not mark the lattice as bypassed" );
+	CaptureScreen ( "security-highsecurity-after.bmp" );
+
+	// Progression lock as an after-login gate in front of the main menu.
+	SecurityPuzzleScreen *ps = new SecurityPuzzleScreen ();
+	ps->SetMainTitle ( s_bank->companyname );
+	ps->SetSubTitle ( (char *) "Progression lock" );
+	ps->SetSystem ( "patternlock" );
+	ps->SetMode ( 1 );
+	ps->SetDifficulty ( 1 );
+	ps->SetNextPage ( 0 );
+	s_patternIndex = s_bank->AddComputerScreen ( ps );
+	ri->SetSecurity ( (char *) "Smoke", 5 );
+	ri->RunScreen ( s_patternIndex, s_bank );
+	CHECK ( SecurityPuzzleScreenInterface::Current () && SecurityPuzzleScreenInterface::Current ()->IsPlaying (),
+	        "progression lock did not open" );
+	GciTimerFunc ( 800, StepSecurityPattern, 0 );
+}
+
+void StepSecurityPattern ( int )
+{
+	CHECK ( CaptureScreen ( "security-pattern.bmp" ), "progression lock screenshot looks blank" );
+
+	// Crack it with the real program, as the player would.
+	TaskManager *tm = game->GetInterface ()->GetTaskManager ();
+	tm->RunSoftware ( (char *) "Sequence_Analyser", 3.0f );
+	CHECK ( tm->GetTargetProgram (), "Sequence_Analyser did not start" );
+	tm->SetProgramTarget ( s_bank->GetComputerScreen ( s_patternIndex ), (char *) "ri_b2_pg_row 0", -1 );
+	GciTimerFunc ( 1000, StepSecurityAfterPattern, 0 );
+}
+
+int s_patternWaits = 0;
+
+void StepSecurityAfterPattern ( int )
+{
+	RemoteInterface *ri = game->GetInterface ()->GetRemoteInterface ();
+	if ( ri->currentscreenindex == s_patternIndex && s_patternWaits++ < 40 ) {
+		if ( s_patternWaits == 2 ) CaptureScreen ( "security-pattern-cracking.bmp" );
+		GciTimerFunc ( 500, StepSecurityAfterPattern, 0 );
+		return;
+	}
+	CHECK ( ri->currentscreenindex == 0, "Sequence_Analyser did not open the lock (screen %d)", ri->currentscreenindex );
+	CHECK ( ri->security_level == 5, "the after-login gate changed the login's security level to %d", ri->security_level );
+	Log ( "progression lock cracked by Sequence_Analyser after %d checks", s_patternWaits );
+
+	GciTimerFunc ( 500, StepSave, 0 );      // and the normal save/load round trip
+}
 
 void StepSave ( int )
 {
@@ -322,6 +729,7 @@ void StepLoad ( int )
 	CHECK ( before.missions  == after.missions,  "mission count changed: %d -> %d", before.missions, after.missions );
 	CHECK ( before.messages  == after.messages,  "message count changed: %d -> %d", before.messages, after.messages );
 	CHECK ( before.links     == after.links,     "link count changed: %d -> %d", before.links, after.links );
+	if ( s_mode == MODE_FEATURES ) CHECK ( CheckFeaturesAfterLoad (), "feature data did not survive the real save/load" );
 	Log ( "real save -> log out -> load round trip OK" );
 
 	// Let the loaded game run for a couple of seconds (catches crashes in the
@@ -400,7 +808,10 @@ bool ReSmokeTest_Init ( int argc, char **argv )
 			const char *m = arg + 12;
 			if      ( strcmp ( m, "menu" ) == 0 )     s_mode = MODE_MENU;
 			else if ( strcmp ( m, "saveload" ) == 0 ) s_mode = MODE_SAVELOAD;
-			else { Log ( "unknown mode '%s' (use menu or saveload)", m ); exit ( 1 ); }
+			else if ( strcmp ( m, "servers" ) == 0 )  { s_mode = MODE_SERVERS; ParseServerShots (); }
+			else if ( strcmp ( m, "security" ) == 0 ) s_mode = MODE_SECURITY;
+			else if ( strcmp ( m, "features" ) == 0 ) s_mode = MODE_FEATURES;
+			else { Log ( "unknown mode '%s' (use menu, saveload, servers or security)", m ); exit ( 1 ); }
 		}
 		else if ( strncmp ( arg, "--smoketest-out=", 16 ) == 0 ) {
 			snprintf ( s_outdir, sizeof ( s_outdir ), "%s", arg + 16 );
@@ -413,7 +824,7 @@ bool ReSmokeTest_Init ( int argc, char **argv )
 	if ( s_mode == MODE_NONE ) return false;
 
 	Log ( "mode=%s out=%s timeout=%ds userpath=%s",
-	      s_mode == MODE_MENU ? "menu" : "saveload", s_outdir, s_timeoutSec, app->userpath );
+	      s_mode == MODE_MENU ? "menu" : s_mode == MODE_SERVERS ? "servers" : s_mode == MODE_SECURITY ? "security" : s_mode == MODE_FEATURES ? "features" : "saveload", s_outdir, s_timeoutSec, app->userpath );
 
 	// Always start at the login menu: skip the first-run intro and the
 	// "new patch installed" screen, both of which depend on the options file.

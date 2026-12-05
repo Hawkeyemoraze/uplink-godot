@@ -30,6 +30,7 @@
 #include "world/player.h"
 #include "world/computer/logbank.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 static int numlogtypes = 9 - 1;					// (-1 to 7)
@@ -154,18 +155,18 @@ void LogModifier::ChangeLogType ( int pid )
 		case LOG_TYPE_CONNECTIONOPENED:
 		case LOG_TYPE_CONNECTIONCLOSED:
 
-			EclGetButton ( data1 )->SetCaption ( "NA" );
+			EclGetButton ( data1 )->SetCaption ( UT("taskmgr.logmodifier.na", "NA") );		// ReImagined (D1-bulk)
 			break;
 
 		case LOG_TYPE_BOUNCEBEGIN:
 		case LOG_TYPE_BOUNCE:
 
-			EclGetButton ( data1 )->SetCaption ( "To" );
+			EclGetButton ( data1 )->SetCaption ( UT("taskmgr.logmodifier.to", "To") );		// ReImagined (D1-bulk)
 			break;
 
 		default:
 
-			EclGetButton ( data1 )->SetCaption ( "NA" );
+			EclGetButton ( data1 )->SetCaption ( UT("taskmgr.logmodifier.na", "NA") );		// ReImagined (D1-bulk)
 
 	};
 	
@@ -512,7 +513,7 @@ void LogModifier::Tick ( int n )
 	/*
 			char sprogress [64];
 			UplinkSnprintf ( sprogress, sizeof ( sprogress ), "logmodifier_progress %d", pid );
-			EclRegisterCaptionChange ( sprogress, "Select target log" );
+			EclRegisterCaptionChange ( sprogress, UT("taskmgr.logmodifier.select_target_log", "Select target log") );		// ReImagined (D1-bulk)
 
 			source = NULL;
 			sourceindex = -1;
@@ -554,10 +555,10 @@ void LogModifier::CreateInterface ()
 		EclRegisterButton ( 285, 450, 120, 15, "", "", sborder );
 		EclRegisterButtonCallbacks ( sborder, BorderDraw, BorderClick, button_click, button_highlight );
 
-		EclRegisterButton ( 285, 450, 120, 13, "Select target log", "", sprogress );
+		EclRegisterButton ( 285, 450, 120, 13, UT("taskmgr.logmodifier.select_target_log", "Select target log"), "", sprogress );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( sprogress, ProgressDraw, BorderClick, button_click, button_highlight );		
 
-		EclRegisterButton ( 405, 450, 13, 13, "", "Close the LogModifier", sclose );		
+		EclRegisterButton ( 405, 450, 13, 13, "", UT("taskmgr.logmodifier.close_the_logmodifier_tip", "Close the LogModifier"), sclose );				// ReImagined (D1-bulk)
 		button_assignbitmaps ( sclose, "close.tif", "close_h.tif", "close_c.tif" );
 		EclRegisterButtonCallback ( sclose, CloseClick );
 
@@ -717,12 +718,12 @@ void LogModifier::CreateExpandedInterface ()
 			EclRegisterButton ( btitle->x + 155, btitle->y, 180, 110, "", "", background );
 			EclRegisterButtonCallbacks ( background, BackgroundDraw, NULL, NULL, NULL );
 
-			EclRegisterButton ( btitle->x + 165, btitle->y + 10, 50, 15, "Type", "", t_ltype );
-			EclRegisterButton ( btitle->x + 215, btitle->y + 10, 100, 15, "", "Enter new type here", ltype );
-			EclRegisterButton ( btitle->x + 165, btitle->y + 35, 50, 15, "From", "", t_fromip );
-			EclRegisterButton ( btitle->x + 215, btitle->y + 35, 100, 15, "", "Enter new data here", fromip );
+			EclRegisterButton ( btitle->x + 165, btitle->y + 10, 50, 15, UT("taskmgr.logmodifier.type", "Type"), "", t_ltype );		// ReImagined (D1-bulk)
+			EclRegisterButton ( btitle->x + 215, btitle->y + 10, 100, 15, "", UT("taskmgr.logmodifier.enter_new_type_here_tip", "Enter new type here"), ltype );		// ReImagined (D1-bulk)
+			EclRegisterButton ( btitle->x + 165, btitle->y + 35, 50, 15, UT("taskmgr.logmodifier.from", "From"), "", t_fromip );		// ReImagined (D1-bulk)
+			EclRegisterButton ( btitle->x + 215, btitle->y + 35, 100, 15, "", UT("taskmgr.logmodifier.enter_new_data_here_tip", "Enter new data here"), fromip );		// ReImagined (D1-bulk)
 			EclRegisterButton ( btitle->x + 165, btitle->y + 60, 50, 15, "", "", t_data1 );
-			EclRegisterButton ( btitle->x + 215, btitle->y + 60, 100, 15, "", "Enter new data here", data1 );
+			EclRegisterButton ( btitle->x + 215, btitle->y + 60, 100, 15, "", UT("taskmgr.logmodifier.enter_new_data_here_tip", "Enter new data here"), data1 );		// ReImagined (D1-bulk)
 
 			EclRegisterButtonCallbacks ( t_ltype, textbutton_draw, NULL, NULL, NULL );
 			EclRegisterButtonCallbacks ( ltype, textbutton_draw, NULL, NULL, NULL );
@@ -731,13 +732,13 @@ void LogModifier::CreateExpandedInterface ()
 			EclRegisterButtonCallbacks ( t_data1, textbutton_draw, NULL, NULL, NULL );
 			EclRegisterButtonCallbacks ( data1, textbutton_draw, NULL, button_click, button_highlight );
 
-			EclRegisterButton ( btitle->x + 215 + 100, btitle->y + 10, 15, 15, ">", "Change the type of this log", nexttype );
+			EclRegisterButton ( btitle->x + 215 + 100, btitle->y + 10, 15, 15, ">", UT("taskmgr.logmodifier.change_the_type_of_this_tip", "Change the type of this log"), nexttype );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallback ( nexttype, NextTypeClick );
 
-			EclRegisterButton ( btitle->x + 165, btitle->y + 85, 50, 15, "Commit", "Click here to commit your changes", commit );
+			EclRegisterButton ( btitle->x + 165, btitle->y + 85, 50, 15, UT("taskmgr.logmodifier.commit", "Commit"), UT("taskmgr.logmodifier.click_here_to_commit_your_tip", "Click here to commit your changes"), commit );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallback ( commit, CommitClick );
 
-			EclRegisterButton ( btitle->x + 220, btitle->y + 85, 50, 15, "Close", "Close the log modifier", close );
+			EclRegisterButton ( btitle->x + 220, btitle->y + 85, 50, 15, UT("taskmgr.logmodifier.close", "Close"), UT("taskmgr.logmodifier.close_the_log_modifier_tip", "Close the log modifier"), close );		// ReImagined (D1-bulk)
 			EclRegisterButtonCallback ( close, CloseClick );
 
 			EclMakeButtonEditable ( ltype );

@@ -12,6 +12,7 @@
 
 #include "interface/localinterface/keyboardinterface.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 #define min(a,b) (((a) < (b)) ? (a) : (b))
@@ -134,7 +135,7 @@ void KeyboardInterface::Create ( int x, int y )
 					char name [64];
 					UplinkSnprintf ( name, sizeof ( name ), "keyboard %s", letter );
 
-					EclRegisterButton ( x + dx * 20, y + dy * 20, 18, 18, letter, "Press this key", name );
+					EclRegisterButton ( x + dx * 20, y + dy * 20, 18, 18, letter, UT("localint.keyboard.press_this_key_tip", "Press this key"), name );		// ReImagined (D1-bulk)
 					EclRegisterButtonCallback ( name, Keypress );
 
 				}
@@ -142,10 +143,10 @@ void KeyboardInterface::Create ( int x, int y )
 			}
 		}
 
-		EclRegisterButton ( x, y + 60, 38, 18, "Back", "Delete the last character", "keyboard back" );
-		EclRegisterButton ( x + 40, y + 60, 38, 18, "Clear", "Clear the text box", "keyboard clear" );
-		EclRegisterButton ( x + 80, y + 60, 38, 18, "Space", "Add a space", "keyboard space" );
-		EclRegisterButton ( x + 120, y + 60, 38, 18, "Close", "Close the keyboard", "keyboard close" );
+		EclRegisterButton ( x, y + 60, 38, 18, UT("localint.keyboard.back", "Back"), UT("localint.keyboard.delete_the_last_character_tip", "Delete the last character"), "keyboard back" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( x + 40, y + 60, 38, 18, UT("localint.keyboard.clear", "Clear"), UT("localint.keyboard.clear_the_text_box_tip", "Clear the text box"), "keyboard clear" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( x + 80, y + 60, 38, 18, UT("localint.keyboard.space", "Space"), UT("localint.keyboard.add_a_space_tip", "Add a space"), "keyboard space" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( x + 120, y + 60, 38, 18, UT("localint.keyboard.close", "Close"), UT("localint.keyboard.close_the_keyboard_tip", "Close the keyboard"), "keyboard close" );		// ReImagined (D1-bulk)
 
 		EclRegisterButtonCallback ( "keyboard back", Keypress );
 		EclRegisterButtonCallback ( "keyboard clear", Keypress );

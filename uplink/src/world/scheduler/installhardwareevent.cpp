@@ -88,6 +88,25 @@ void InstallHardwareEvent::Run ()
 	}
 
 
+	//
+	// ReImagined (A7): TASKMGR - a Task Manager Scheduler tier. A tier that is not
+	// better than the installed one is refunded.
+	//
+
+	if ( hwsale->swhwTYPE == GATEWAYUPGRADETYPE_TASKMGR ) {
+
+		Gateway *gateway = &(game->GetWorld ()->GetPlayer ()->gateway);
+
+		if ( gateway->GetTaskManagerTier () >= sv->data ) {
+			success = false;
+			UplinkStrncpy ( failure, "Your gateway already has an equal or better Task Manager Scheduler.", sizeof ( failure ) );
+			game->GetWorld ()->GetPlayer ()->ChangeBalance ( sv->cost, "Refund from Uplink Corporation" );
+		}
+		else
+			gateway->GiveHardware ( hwsale->title );
+
+	}
+
     //
     // SECURITY - check the player has room for the device before installing it
     //

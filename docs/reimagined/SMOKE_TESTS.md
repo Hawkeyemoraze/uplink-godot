@@ -8,6 +8,10 @@ A fast "did I break it" signal for every branch. Two checks run the **real game*
 | `menu` | Boots to the login menu, draws a frame, saves `menu.bmp`. | Menu isn't the login screen, the "new user" button is missing, or the frame is blank. |
 | `saveload` | `menu`, then: new game (script 90) → registration page of the public access server → register `SmokeTestAgent` through the real registration script (33) → **save** (encrypted `.usr`, `App::SaveGame`) → **log out** to the menu → **load** like the Proceed button (script 91) → compare handle, date, balance, rating and world/computer/people/company/location/mission/message/link counts → let the loaded game run 2 s → plain save A → load → save B → load → save C, require **B == C byte for byte**. | Any step asserts/crashes, any compared value changes, or B ≠ C. |
 
+| `features` | Music & Sound screen (A9/D4) draws; then new game, registration, connect to a bank (A4 records the last route, redial refused while connected, rebuilt on disconnect), save a named route, remember a login (duplicates don't stack), A5 notes (general page, mission page, CRLF/LF paste), A7 Task Manager refuses programs past the tier limit (16 start attempts, 8 run at tier 0), the A3 `game_hardcore` option is latched into the profile, A2 key handlers (typing, UTF-8 backspace, select all, copy, cut, paste), A11 loud tools leave suspicious logs, open Notes, Routes and Save-slot panels (screenshots not blank), then the real save → log out → load round trip, which must restore routes, logins, notes and the hardcore flag. | Any step fails or data is lost across save/load. |
+
+| `servers` | Like `saveload` up to registration, then connects straight to each computer named in `UPLINK_SMOKE_SERVERS` and shows the listed screens, e.g. `UPLINK_SMOKE_SERVERS="Halcyon Archives Vault:0,2,5\|Other server:0"`. Writes `server<N>-screen<M>.bmp`. For checking data-defined servers (D2-b/B1); not run in CI by default. | A named computer or screen does not exist, or a frame is blank. |
+
 Screenshots: `menu.bmp`, `registration.bmp`, `loaded.bmp` (CI converts them to PNG on Linux).
 Every line the harness prints starts with `[smoketest]` and goes to `debug.log`
 (the game redirects stdout/stderr there). Exit code: 0 pass, 1 failed check,
@@ -46,7 +50,7 @@ script only removes `debug.log` and the `SmokeTestAgent` save there. Or by hand:
 |---|---|---|---|
 | Linux build + smoke tests | ubuntu-24.04 | yes | apt packages, ccache cached; both smoke modes under Xvfb (Mesa llvmpipe). |
 | Windows build | windows-2022 | yes | MSVC x64 via the `windows-x64` preset, the runner's vcpkg, vcpkg binaries cached with `actions/cache` (files provider). |
-| Windows smoke tests | same job | **no** (`continue-on-error`) | Hosted runners only have GDI OpenGL 1.1. Make it blocking once it has been green for a while. |
+| Windows smoke tests | same job | yes | Hosted runners only have GDI OpenGL 1.1; green on every recent run, so it is blocking. |
 
 Minute budget (private repo; Windows minutes count double): runs on pushes to
 `main`, on PRs and by hand only; a new push cancels the older run; doc-only

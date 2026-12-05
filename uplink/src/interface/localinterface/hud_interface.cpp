@@ -43,6 +43,7 @@
 #include "reimagined/core/hudbuttons.h"             // ReImagined: F0-3 HUD button registry
 #include "reimagined/core/screenregistry.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -523,29 +524,29 @@ void HUDInterface::Create ()
 
 		// Software button
 		
-		EclRegisterButton ( 3, screenh - 70, 53, 53, "", "Run a software application", "hud_software" );
+		EclRegisterButton ( 3, screenh - 70, 53, 53, "", UT("localint.hud.run_a_software_application_tip", "Run a software application"), "hud_software" );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( "hud_software", "hud/software.tif", "hud/software_h.tif", "hud/software_c.tif" );
 		EclRegisterButtonCallback ( "hud_software", SoftwareClick );
 		
 		// Button bar
 
-		EclRegisterButton ( 60, screenh - 42, 24, 24, "Hardware", "Show the hardware installed in your gateway", "hud_hardware" );
+		EclRegisterButton ( 60, screenh - 42, 24, 24, UT("localint.hud.hardware", "Hardware"), UT("localint.hud.show_the_hardware_installed_in_tip", "Show the hardware installed in your gateway"), "hud_hardware" );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( "hud_hardware", "hud/hardware.tif", "hud/hardware_h.tif", "hud/hardware_c.tif" );
 		EclRegisterButtonCallbacks ( "hud_hardware", ToolbarButtonDraw, HardwareClick, button_click, button_highlight );
 
-		EclRegisterButton ( 60, screenh - 42, 24, 24, "Memory", "Show your memory banks", "hud_memory" );
+		EclRegisterButton ( 60, screenh - 42, 24, 24, UT("localint.hud.memory", "Memory"), UT("localint.hud.show_your_memory_banks_tip", "Show your memory banks"), "hud_memory" );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( "hud_memory", "hud/memory.tif", "hud/memory_h.tif", "hud/memory_c.tif" );
 		EclRegisterButtonCallbacks ( "hud_memory", ToolbarButtonDraw, MemoryClick, button_click, button_highlight );
 
-		EclRegisterButton ( 60, screenh - 42, 24, 24, "Status", "Show your status in the World", "hud_status" );
+		EclRegisterButton ( 60, screenh - 42, 24, 24, UT("localint.hud.status", "Status"), UT("localint.hud.show_your_status_in_the_tip", "Show your status in the World"), "hud_status" );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( "hud_status", "hud/status.tif", "hud/status_h.tif", "hud/status_c.tif" );
 		EclRegisterButtonCallbacks ( "hud_status", ToolbarButtonDraw, StatusClick, button_click, button_highlight );
 
-		EclRegisterButton ( 60, screenh - 42, 24, 24, "Finances", "Show your financial situation", "hud_finance" );
+		EclRegisterButton ( 60, screenh - 42, 24, 24, UT("localint.hud.finances", "Finances"), UT("localint.hud.show_your_financial_situation_tip", "Show your financial situation"), "hud_finance" );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( "hud_finance", "hud/finance.tif", "hud/finance_h.tif", "hud/finance_c.tif" );
 		EclRegisterButtonCallbacks ( "hud_finance", ToolbarButtonDraw, FinanceClick, button_click, button_highlight );
 
-		EclRegisterButton ( 60, screenh - 42, 24, 24, "New Mail", "Send an email", "hud_sendmail" );
+		EclRegisterButton ( 60, screenh - 42, 24, 24, UT("localint.hud.new_mail", "New Mail"), UT("localint.hud.send_an_email_tip", "Send an email"), "hud_sendmail" );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( "hud_sendmail", "hud/newmail.tif", "hud/newmail_h.tif", "hud/newmail_c.tif" );
 		EclRegisterButtonCallbacks ( "hud_sendmail", ToolbarButtonDraw, SendMailClick, button_click, button_highlight );
 
@@ -557,39 +558,39 @@ void HUDInterface::Create ()
 		
 		// Status bar 
 		
-		EclRegisterButton ( 3, 4, 13, 13, "", "Close any connections and log off", "hud_mainmenu" );
+		EclRegisterButton ( 3, 4, 13, 13, "", UT("localint.hud.close_any_connections_and_log_tip", "Close any connections and log off"), "hud_mainmenu" );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( "hud_mainmenu","close.tif", "close_h.tif", "close_c.tif" );
 		EclRegisterButtonCallback ( "hud_mainmenu", MainMenuClick );
 		
-		EclRegisterButton ( 0, 0, 3, 3, "", "Close any connections and log off", "hud_topleftclick" );
+		EclRegisterButton ( 0, 0, 3, 3, "", UT("localint.hud.close_any_connections_and_log_tip", "Close any connections and log off"), "hud_topleftclick" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( "hud_topleftclick", NULL, MainMenuClick, button_click, button_highlight );
 
-		EclRegisterButton ( 20, 3, 147, 15, "", "Shows the current Date and Time", "hud_date" );
-		EclRegisterButton ( 170, 3, 90, 15, "", "Shows your current Uplink location", "hud_location" );
+		EclRegisterButton ( 20, 3, 147, 15, "", UT("localint.hud.shows_the_current_date_and_tip", "Shows the current Date and Time"), "hud_date" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 170, 3, 90, 15, "", UT("localint.hud.shows_your_current_uplink_locati_tip", "Shows your current Uplink location"), "hud_location" );		// ReImagined (D1-bulk)
 
 		EclRegisterButtonCallbacks ( "hud_date", button_draw, NULL, NULL, NULL );
 		EclRegisterButtonCallbacks ( "hud_location", button_draw, NULL, NULL, NULL );
 
 		// Speed buttons
 
-		EclRegisterButton ( 263, 3, 15, 15, "", "Run at PAUSED speed", "hud_speed 0" );
+		EclRegisterButton ( 263, 3, 15, 15, "", UT("localint.hud.run_at_paused_speed_tip", "Run at PAUSED speed"), "hud_speed 0" );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( "hud_speed 0", "hud/speed0.tif", "hud/speed0_h.tif", "hud/speed0_c.tif" );
 		EclRegisterButtonCallbacks ( "hud_speed 0", SpeedButtonDraw, PauseButtonClick, button_click, button_highlight ); 
         
-		EclRegisterButton ( 280, 3, 15, 15, "", "Run at NORMAL speed", "hud_speed 1" );
+		EclRegisterButton ( 280, 3, 15, 15, "", UT("localint.hud.run_at_normal_speed_tip", "Run at NORMAL speed"), "hud_speed 1" );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( "hud_speed 1", "hud/speed1.tif", "hud/speed1_h.tif", "hud/speed1_c.tif" );
 		EclRegisterButtonCallbacks ( "hud_speed 1", SpeedButtonDraw, SpeedButtonClick, button_click, button_highlight ); 
 
-		EclRegisterButton ( 297, 3, 15, 15, "", "Run at FAST speed", "hud_speed 2" );
+		EclRegisterButton ( 297, 3, 15, 15, "", UT("localint.hud.run_at_fast_speed_tip", "Run at FAST speed"), "hud_speed 2" );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( "hud_speed 2", "hud/speed2.tif", "hud/speed2_h.tif", "hud/speed2_c.tif" );
 		EclRegisterButtonCallbacks ( "hud_speed 2", SpeedButtonDraw, SpeedButtonClick, button_click, button_highlight );
 		
-		EclRegisterButton ( 314, 3, 15, 15, "", "Run at VERYFAST speed", "hud_speed 3" );
+		EclRegisterButton ( 314, 3, 15, 15, "", UT("localint.hud.run_at_veryfast_speed_tip", "Run at VERYFAST speed"), "hud_speed 3" );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( "hud_speed 3", "hud/speed3.tif", "hud/speed3_h.tif", "hud/speed3_c.tif" );
 		EclRegisterButtonCallbacks ( "hud_speed 3", SpeedButtonDraw, SpeedButtonClick, button_click, button_highlight );
 		
 #ifdef CHEATMODES_ENABLED
-		EclRegisterButton ( 331, 3, 15, 15, "", "Run at OH-MY-GOD speed (DEBUG ONLY)", "hud_speed 4" );
+		EclRegisterButton ( 331, 3, 15, 15, "", UT("localint.hud.run_at_oh_my_god_tip", "Run at OH-MY-GOD speed (DEBUG ONLY)"), "hud_speed 4" );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( "hud_speed 4", "hud/speed3.tif", "hud/speed3_h.tif", "hud/speed3_c.tif" );
 		EclRegisterButtonCallbacks ( "hud_speed 4", SpeedButtonDraw, SpeedButtonClick, button_click, button_highlight );
 #endif
@@ -705,7 +706,7 @@ void HUDInterface::Update ()
 			char bname [128];
 			UplinkSnprintf ( bname, sizeof ( bname ), "hud_message %d", mi );
 			if ( !EclGetButton ( bname ) ) {
-				EclRegisterButton ( 222, screenh - 41, 24, 24, "", "Read this message", bname );
+				EclRegisterButton ( 222, screenh - 41, 24, 24, "", UT("localint.hud.read_this_message_tip", "Read this message"), bname );		// ReImagined (D1-bulk)
 				button_assignbitmaps ( bname, "hud/email.tif", "hud/email_h.tif", "hud/email_c.tif" );
 				EclRegisterButtonCallbacks ( bname, imagebutton_draw, EmailClick, button_click, EmailHighlight );
 				EclRegisterMovement ( bname, screenw - 30 * (mi+1), screenh - 41, 1000 );
@@ -738,7 +739,7 @@ void HUDInterface::Update ()
 			UplinkSnprintf ( bname, sizeof ( bname ), "hud_mission %d", msi );
 
 			if ( !EclGetButton ( bname ) ) {
-				EclRegisterButton ( 222, screenh - 41, 24, 24, "", "View this mission", bname );
+				EclRegisterButton ( 222, screenh - 41, 24, 24, "", UT("localint.hud.view_this_mission_tip", "View this mission"), bname );		// ReImagined (D1-bulk)
 				button_assignbitmaps ( bname, "hud/mission.tif", "hud/mission_h.tif", "hud/mission_c.tif" );
 				EclRegisterButtonCallbacks ( bname, imagebutton_draw, MissionClick, button_click, MissionHighlight );
 				EclRegisterMovement ( bname, baseX - 30 * msi, screenh - 41, 1000 );

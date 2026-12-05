@@ -42,6 +42,7 @@ protected:
 	int numwords;
 	int timesync;
 	bool answer;
+	int endnote;		// ReImagined (B8): RI_PHONE_NOTE_*
 
 public:
 

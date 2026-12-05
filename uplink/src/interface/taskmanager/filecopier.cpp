@@ -29,6 +29,7 @@
 #include "world/message.h"
 #include "world/computer/databank.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -359,7 +360,7 @@ void FileCopier::Tick ( int n )
 
 					// Finished downloading now
 					downloading = FILECOPIER_WAITINGFORTARGET;
-					EclRegisterCaptionChange ( sprogress, "Select memory slot" );
+					EclRegisterCaptionChange ( sprogress, UT("taskmgr.filecopier.select_memory_slot", "Select memory slot") );		// ReImagined (D1-bulk)
 
 					FileCopier_ReSetTargetProgram ( pid );
 
@@ -400,7 +401,7 @@ void FileCopier::Tick ( int n )
 
 			UplinkAssert ( EclGetButton ( sprogress ) );
 			EclGetButton ( sprogress )->width = 120;
-			EclRegisterCaptionChange ( sprogress, "Select source" );
+			EclRegisterCaptionChange ( sprogress, UT("taskmgr.filecopier.select_source", "Select source") );		// ReImagined (D1-bulk)
 			EclDirtyButton ( sprogress );
 
 			FileCopier_ReSetTargetProgram ( pid );
@@ -428,16 +429,16 @@ void FileCopier::CreateInterface ()
 		UplinkSnprintf ( sprogress, sizeof ( sprogress ), "filecopier_progress %d", pid );
 		UplinkSnprintf ( sclose, sizeof ( sclose ), "filecopier_close %d", pid );	
 
-		EclRegisterButton ( 265, 432, 20, 15, "", "File Copier", stitle );
+		EclRegisterButton ( 265, 432, 20, 15, "", UT("taskmgr.filecopier.file_copier_tip", "File Copier"), stitle );		// ReImagined (D1-bulk)
 		button_assignbitmap ( stitle, "software/cpy.tif" );
 
 		EclRegisterButton ( 285, 432, 120, 15, "", "", sborder );
 		EclRegisterButtonCallbacks ( sborder, BorderDraw, BorderClick, button_click, button_highlight );
 
-		EclRegisterButton ( 285, 433, 120, 13, "Select source", "Shows the fraction of the download already completed", sprogress );
+		EclRegisterButton ( 285, 433, 120, 13, UT("taskmgr.filecopier.select_source", "Select source"), UT("taskmgr.filecopier.shows_the_fraction_of_the_tip", "Shows the fraction of the download already completed"), sprogress );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( sprogress, ProgressDraw, BorderClick, button_click, button_highlight );		
 
-		EclRegisterButton ( 405, 433, 13, 13, "", "Close the FileCopier (and stop downloading)", sclose );		
+		EclRegisterButton ( 405, 433, 13, 13, "", UT("taskmgr.filecopier.close_the_filecopier_and_stop_tip", "Close the FileCopier (and stop downloading)"), sclose );				// ReImagined (D1-bulk)
 		button_assignbitmaps ( sclose, "close.tif", "close_h.tif", "close_c.tif" );
 		EclRegisterButtonCallback ( sclose, CloseClick );
 				

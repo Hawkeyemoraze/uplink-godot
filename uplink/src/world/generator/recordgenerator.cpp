@@ -20,6 +20,8 @@
 #include "world/generator/namegenerator.h"
 #include "world/generator/numbergenerator.h"
 
+#include "reimagined/world/worlddata.h"         // ReImagined (D2-b)
+
 #include "mmgr.h"
 
 
@@ -40,6 +42,8 @@ void RecordGenerator::GenerateRecords ( char *personname )
 //	GenerateRecord_Medical		  ( personname, age );
 	GenerateRecord_Academic		  ( personname, age );
 	GenerateRecord_Financial	  ( personname, age );
+
+	RiWorldGenerateRecordsForPerson ( personname, false );	// ReImagined (D2-b): records defined in data/servers
 
 }
 
@@ -87,6 +91,8 @@ void RecordGenerator::GenerateRecords_Player ( char *playername )
 	Computer *acdb = game->GetWorld ()->GetComputer ( "International Academic Database" );
 	UplinkAssert ( acdb );
 	acdb->recordbank.AddRecordSorted ( ac );
+
+	RiWorldGenerateRecordsForPerson ( playername, true );	// ReImagined (D2-b): records defined in data/servers
 
 }
 

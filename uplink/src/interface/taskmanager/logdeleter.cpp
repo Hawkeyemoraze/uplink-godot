@@ -33,6 +33,7 @@
 #include "world/computer/computerscreen/computerscreen.h"
 #include "world/generator/worldgenerator.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -299,7 +300,7 @@ void LogDeleter::Tick ( int n )
 						// A new source file has been specified - start downloading it
 						status = LOGDELETER_INPROGRESS;
 
-						EclRegisterCaptionChange ( sprogress, "Removing log...", 0 );
+						EclRegisterCaptionChange ( sprogress, UT("taskmgr.logdeleter.removing_log", "Removing log..."), 0 );		// ReImagined (D1-bulk)
 
 					} else {
 
@@ -370,7 +371,7 @@ void LogDeleter::Tick ( int n )
 
 						// Finished deleting now
 						status = LOGDELETER_FINISHED;
-						EclRegisterCaptionChange ( sprogress, "Finished" );
+						EclRegisterCaptionChange ( sprogress, UT("taskmgr.logdeleter.finished", "Finished") );		// ReImagined (D1-bulk)
 
 						LogDeleter_ReSetTargetProgram ( pid );
 
@@ -393,7 +394,7 @@ void LogDeleter::Tick ( int n )
 
 						// Finished deleting now
 						status = LOGDELETER_FINISHED;
-						EclRegisterCaptionChange ( sprogress, "Finished" );
+						EclRegisterCaptionChange ( sprogress, UT("taskmgr.logdeleter.finished", "Finished") );		// ReImagined (D1-bulk)
 
 						LogDeleter_ReSetTargetProgram ( pid );
 
@@ -558,7 +559,7 @@ void LogDeleter::Tick ( int n )
 				sourceindex = -1;
 				numticksrequired = 0;
 				progress = 0;
-				EclRegisterCaptionChange ( sprogress, "Finished" );
+				EclRegisterCaptionChange ( sprogress, UT("taskmgr.logdeleter.finished", "Finished") );		// ReImagined (D1-bulk)
 				status = LOGDELETER_OFF;		
 
 				LogDeleter_ReSetTargetProgram ( pid );
@@ -596,10 +597,10 @@ void LogDeleter::CreateInterface ()
 		EclRegisterButton ( 285, 450, 120, 15, "", "", sborder );
 		EclRegisterButtonCallbacks ( sborder, BorderDraw, BorderClick, button_click, button_highlight );
 
-		EclRegisterButton ( 285, 450, 120, 13, "Select target log", "Shows the progress of the log delete", sprogress );
+		EclRegisterButton ( 285, 450, 120, 13, UT("taskmgr.logdeleter.select_target_log", "Select target log"), UT("taskmgr.logdeleter.shows_the_progress_of_the_tip", "Shows the progress of the log delete"), sprogress );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( sprogress, ProgressDraw, BorderClick, button_click, button_highlight );		
 
-		EclRegisterButton ( 405, 450, 13, 13, "", "Close the LogDeleter (and stop deleting)", sclose );		
+		EclRegisterButton ( 405, 450, 13, 13, "", UT("taskmgr.logdeleter.close_the_logdeleter_and_stop_tip", "Close the LogDeleter (and stop deleting)"), sclose );				// ReImagined (D1-bulk)
 		button_assignbitmaps ( sclose, "close.tif", "close_h.tif", "close_c.tif" );
 		EclRegisterButtonCallback ( sclose, CloseClick );
 		

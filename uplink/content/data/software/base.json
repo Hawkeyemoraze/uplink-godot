@@ -424,6 +424,140 @@
             ]
         },
         {
+            "name": "DNS_Lookup",
+            "type": "other",
+            "versions": [
+                {
+                    "version": 1,
+                    "cost": 1500,
+                    "size": 1,
+                    "description": [
+                        "DNS LOOKUP V1.0",
+                        "TYPE: software.Other",
+                        "",
+                        "Resolves a host name through DNS Root Server A and adds the system to your links. Public systems only"
+                    ]
+                },
+                {
+                    "version": 2,
+                    "cost": 4000,
+                    "size": 1,
+                    "description": [
+                        "DNS LOOKUP V2.0",
+                        "TYPE: software.Other",
+                        "",
+                        "Resolves a host name through both DNS root servers, so it also finds unlisted systems such as LANs"
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Device_Tracker",
+            "type": "other",
+            "versions": [
+                {
+                    "version": 1,
+                    "cost": 6000,
+                    "size": 2,
+                    "description": [
+                        "DEVICE TRACKER V1.0",
+                        "TYPE: software.Other",
+                        "",
+                        "While connected to Meridian Telecom Call Records, shows the cell a person's phone last used. Dead or jailed people show as offline"
+                    ]
+                },
+                {
+                    "version": 2,
+                    "cost": 12000,
+                    "size": 2,
+                    "description": [
+                        "DEVICE TRACKER V2.0",
+                        "TYPE: software.Other",
+                        "",
+                        "As V1, and also shows when the phone was last seen"
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Route_Tap",
+            "type": "other",
+            "versions": [
+                {
+                    "version": 1,
+                    "cost": 8000,
+                    "size": 3,
+                    "description": [
+                        "ROUTE TAP V1.0",
+                        "TYPE: software.Other",
+                        "",
+                        "Mirrors the traffic of one bounce server in your route and mails you the emails it catches. Leaves a log, and the owner may find it"
+                    ]
+                },
+                {
+                    "version": 2,
+                    "cost": 16000,
+                    "size": 3,
+                    "description": [
+                        "ROUTE TAP V2.0",
+                        "TYPE: software.Other",
+                        "",
+                        "Two taps at once, harder to find. Also captures logins passing through"
+                    ]
+                },
+                {
+                    "version": 3,
+                    "cost": 30000,
+                    "size": 3,
+                    "description": [
+                        "ROUTE TAP V3.0",
+                        "TYPE: software.Other",
+                        "",
+                        "Three taps at once, hardest to find. Also captures file transfers and rival agent traffic"
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Social_Engineer",
+            "type": "other",
+            "versions": [
+                {
+                    "version": 1,
+                    "cost": 5000,
+                    "size": 2,
+                    "description": [
+                        "SOCIAL ENGINEER V1.0",
+                        "TYPE: software.Other",
+                        "",
+                        "Phishing emails and pretext calls against a company's staff, from cover story templates. A win mails you a low-level login. Failed tries make the company suspicious"
+                    ]
+                },
+                {
+                    "version": 2,
+                    "cost": 12000,
+                    "size": 2,
+                    "description": [
+                        "SOCIAL ENGINEER V2.0",
+                        "TYPE: software.Other",
+                        "",
+                        "Better scripts and voice coaching. Wins can yield mid-level logins"
+                    ]
+                },
+                {
+                    "version": 3,
+                    "cost": 25000,
+                    "size": 2,
+                    "description": [
+                        "SOCIAL ENGINEER V3.0",
+                        "TYPE: software.Other",
+                        "",
+                        "Full playbook with deep research on the target. Wins can yield administrator logins"
+                    ]
+                }
+            ]
+        },
+        {
             "name": "IP_Probe",
             "type": "other",
             "versions": [
