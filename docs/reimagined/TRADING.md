@@ -24,6 +24,24 @@ Unit tests: `ri_trading_tests`. Smoke: `features` (self test) and `pacing` (bala
 
 The most a player can lose on an option is the premium paid.
 
+## The Stock screen
+
+Trading lives in the market monitor (`market_monitor.cpp`, toolbar button **Stock**):
+
+* **Overview**: a *Your portfolio* row with the value of everything held. Click to open the portfolio.
+* **Company page**: a *Trade* row under the price. Click to open the trade page.
+* **Trade page**: balance, shares held, *Buy 10 / Buy 100 / Buy all you can*, *Sell 10 / Sell all*,
+  then the option ticket. Click *Type*, *Strike*, *Expires in* and *Shares covered* to cycle them;
+  the page shows the cost, the share price at which the option has paid for itself, and how much
+  of the exposure limit is left. *Buy this option* places the order. A refused order says why.
+* **Portfolio**: balance, value, profit taken so far, the regulator's view (findings on file, fines,
+  trades under review, suspension), shares (click to trade) and options (click for details).
+* **Position page**: strike, shares covered, time left, premium paid, what it would pay at today's
+  price, and *Sell it back now*.
+
+The in-game manual has two topics: *Trading shares and options* and *The trading regulator*
+(`data/manual/trading.json`).
+
 ## Prices
 
 An option costs what it is expected to pay, plus the desk's margin:
@@ -116,4 +134,4 @@ marked lines).
 ## Delivery
 
 1. PR 1: rules, tests, game side, save block, pacing run, this document.
-2. PR 2: trading on the Stock screen (shares, option ticket, portfolio).
+2. PR 2: trading on the Stock screen (shares, option ticket, portfolio), manual topics.

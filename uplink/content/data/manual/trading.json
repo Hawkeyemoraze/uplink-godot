@@ -1,0 +1,16 @@
+// Manual topics for player trading (docs/reimagined/TRADING.md).
+{
+    "format": 1,
+    "topics": [
+        { "id": "sys.trading", "category": "system", "title": "Trading shares and options", "lines": [
+            "The Stock button opens the market monitor. Click a company, then Trade, to buy and sell its shares or to buy an option on it.",
+            "A call pays when the share price ends above the strike price. A put pays when it ends below. Each pays the difference for every share it covers, and the most you can lose is what you paid for it.",
+            "Pick the type, strike, expiry and number of shares by clicking each line. Options settle in cash on the expiry day. Your portfolio page lists them and lets you sell one back early.",
+            "How much your options on one company may cover grows with your Uplink rating.",
+            "Profit from ordinary trading is clean money." ] },
+        { "id": "sys.regulator", "category": "system", "title": "The trading regulator", "lines": [
+            "The Financial Conduct Commission compares your trades with what happens to the companies you trade. A put bought shortly before you attack that company stands out, and so does a bet on the rival who gains from it.",
+            "The closer the trade is to the attack and the bigger the profit, the likelier a finding. Trades opened weeks earlier draw far less attention, and small gains are ignored.",
+            "A finding means a fine, and the rest of that profit becomes dirty money that raises federal heat until it is laundered. Repeat findings cost more, and the third suspends your trading account for two weeks." ] }
+    ]
+}
