@@ -238,6 +238,11 @@ void Options::CreateDefaultOptions ()
 
 	if ( !GetOption ( "sound_musicenabled" ) )			SetOptionValue ( "sound_musicenabled", 1, "Enables or disables music", true, true );
 
+	// ReImagined: A9 - edited on the Music & Sound screen, hidden from the generic list
+	if ( !GetOption ( "sound_musicvolume" ) )			SetOptionValue ( "sound_musicvolume", 100, "Music volume, 0-100", false, false );
+	if ( !GetOption ( "sound_effectsvolume" ) )			SetOptionValue ( "sound_effectsvolume", 100, "Effects volume, 0-100", false, false );
+	if ( !GetOption ( "sound_shuffle" ) )				SetOptionValue ( "sound_shuffle", 0, "Shuffle the soundtrack", true, false );
+
 	// Network
 
     // Theme

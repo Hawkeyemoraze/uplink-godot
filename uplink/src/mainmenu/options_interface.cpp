@@ -50,9 +50,9 @@ void OptionsInterface::GraphicsOptionsClick	( Button *button )
 void OptionsInterface::SoundOptionsClick ( Button *button )
 {
 
-	app->GetMainMenu ()->RunScreen ( MAINMENU_GENERICOPTIONS );
-	UplinkAssert ( app->GetMainMenu ()->GetMenuScreen ()->ScreenID () == MAINMENU_GENERICOPTIONS );
-	((GenericOptionsInterface *) app->GetMainMenu ()->GetMenuScreen ())->SetOptionTYPE ( "sound" );
+	// ReImagined: A9 - the sound button opens the Music & Sound screen (sliders, playlist,
+	// custom tracks) instead of the generic option list.
+	app->GetMainMenu ()->RunScreen ( MAINMENU_MUSICOPTIONS );
 
 }
 

@@ -30,6 +30,7 @@
 #include "mainmenu/warezgameover_interface.h"
 #include "mainmenu/theme_interface.h"
 #include "mainmenu/graphicoptions_interface.h"
+#include "reimagined/audio/musicoptions_interface.h"   // ReImagined: A9
 
 // ============================================================================
 
@@ -111,6 +112,7 @@ void MainMenu::RunScreen ( int SCREENCODE )
 		case MAINMENU_NETWORKOPTIONS:	screen = new NetworkOptionsInterface ();		break;
         case MAINMENU_THEME:            screen = new ThemeInterface ();                 break;
 		case MAINMENU_GRAPHICOPTIONS:	screen = new GraphicOptionsInterface ();		break;
+		case MAINMENU_MUSICOPTIONS:		screen = new MusicOptionsInterface ();			break;	// ReImagined: A9
 
 		case MAINMENU_UNKNOWN:
 			UplinkAbort ( "Tried to create a local screen with MAINMENU_UNKNOWN SCREENCODE" );
