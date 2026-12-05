@@ -25,6 +25,7 @@
 #include "reimagined/market/market_game.h"
 #include "reimagined/market/market_selftest.h"
 #include "reimagined/market/contracts.h"
+#include "reimagined/events/worldevents.h"
 
 #define FAIL(...) do { char b [256]; snprintf ( b, sizeof ( b ), __VA_ARGS__ ); report = b; ok = false; } while (0)
 
@@ -101,6 +102,12 @@ bool RiMarketSelfTest ( std::string &report )
             if ( !employer || !RiMarketCanTrade ( employer->name ) ) FAIL ( "a company that cannot trade was picked as employer" );
             if ( type < MISSION_STEALFILE || type > MISSION_REMOVEUSER ) FAIL ( "shaped mission type %d is out of range", type );
         }
+    }
+
+    // B4: world events, encounters and mysteries on the same soaked world.
+    if ( ok ) {
+        std::string eventsReport;
+        if ( !RiWorldEventsSelfTest ( eventsReport ) ) FAIL ( "world events: %s", eventsReport.c_str () );
     }
 
     // RI_MARKET_DUMP=1 prints the stories the soak produced (for tuning the news flow).

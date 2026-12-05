@@ -14,6 +14,8 @@
 #ifndef _included_reimagined_market_game_h
 #define _included_reimagined_market_game_h
 
+#include <string>
+
 class Computer;
 class AccessLog;
 class Person;
@@ -47,6 +49,13 @@ void RiMarketOnAllFilesDeleted   ( Computer *comp );
 void RiMarketOnArrested          ( Person *person );
 void RiMarketOnCaughtHacking     ( Person *person, Computer *comp );            // publicly tied to the hack
 void RiMarketOnMissionCompleted  ( Mission *mission, Person *person );
+
+
+// --- News -----------------------------------------------------------------------
+
+// Posts a story on the Uplink news server. newstype is one of RI_NEWS_* (market_ids.h);
+// company may be NULL. The headline is cut to fit.
+void RiMarketPostNews ( int newstype, const char *company, const std::string &headline, const std::string &body );
 
 
 // --- Time ---------------------------------------------------------------------

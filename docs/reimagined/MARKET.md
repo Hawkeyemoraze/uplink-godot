@@ -178,6 +178,13 @@ Framework in `reimagined/events/`, driven by a daily roll scaled by game progres
   account still trading for a dead man), *Numbers Station* (a server broadcasting digits
   that predict sector moves).
 
+As built (`reimagined/events/worldevents.cpp`): ten world events, six encounters
+(tipster, misdirected login, headhunter, insider, blackmail, admirer) and the three
+mysteries above. One daily notification (`RI_NOTIFY_B4_DAILYEVENTS`) rolls for them; at
+most one world event and one encounter per day. Progress is saved in the `B4.events`
+block. `RiWorldEventsForce (id)` fires an event for tests, and the features smoke test
+runs every event, every encounter and the Phantom Trader chain end to end.
+
 All text goes through `UT()`; generated stories and emails keep the language they were
 created in (same as vanilla saves).
 
@@ -214,7 +221,10 @@ int   RiWorldNotoriety ();                         // 0..100
 void  RiWorldAddNotoriety ( int amount, const char *reason );
 int   RiWorldCompanyStanding ( const char *company );      // -100..100
 int   RiWorldCompanyHeat     ( const char *company );      // 0..100
-int   RiWorldGrudges ( const char **names, int max );      // companies most likely to retaliate
+void  RiWorldGrudges ( std::vector<std::string> &out, int max ); // most likely to retaliate
+void  RiWorldAdjustStanding ( const char *company, int delta );
+void  RiWorldAdjustHeat     ( const char *company, int delta );
+bool  RiWorldCompanyIsDefunct ( const char *company );
 bool  RiWorldCompanyIsTrading ( const char *company );
 int   RiWorldMarketMood ();                        // -100 (panic) .. 100 (euphoria)
 void  RiWorldSubscribe ( RiWorldEventFn fn );      // hack reported, crash, bankruptcy, ...
