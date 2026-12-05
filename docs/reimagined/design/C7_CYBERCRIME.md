@@ -53,7 +53,7 @@ company. A **ransom case** opens.
 **Payout.** `demand = clamp ( demand_base x size_factor x tier_mult, demand_min, demand_max )`,
 then the C6 `payment` knob and NG+. `size_factor = clamp ( size / 20, 0.5, 2.0 )`. Defaults: base 12,000; tier x1.0/1.3/1.6; clamp 3,000 to
 45,000. Simulated (20,000 cases per tier, security 1 to 5, sizes 5 to 40,
-`ri_c7_tests`): V1 pays 30 % of cases, V2 44 %, V3 74 %, after 7 to 20 game hours. See section 10.
+`ri_c7_tests`): V1 pays 30 % of cases, V2 44 %, V3 74 %, after 7 to 20 game hours. See section 11.
 One active case at V1, 2 at V2, 3 at V3.
 
 **Consequences.**
@@ -144,16 +144,38 @@ Stats: `c7.ransom_paid`, `c7.ransom_restored`, `c7.ransom_credits`, `c7.botnet_r
 Achievements: *Pay up* (first ransom paid), *Herder* (50 nodes at once), *Trusted update*
 (an implant ships to 10 or more customers).
 
-## 9. Build order (small PRs)
+## 9. Using the tools (as built)
 
-1. This spec, slot 29, `data/c7/base.json`, pure rules + unit tests, the `c7_discovery` knob.
-2. Ransomware tool + cases.
-3. Botnet tool (recruit, rent, flood) + trace hook.
-4. Update_Implant.
-5. Pacing check: a `c7pacing` smoke mode that runs each tool's rules over simulated months and
-   prints expected income next to contract income; numbers tuned from it.
+Each tool is one status bar under the top toolbar, below the C1 tools (rows 3 to 5).
 
-## 10. Pacing results (`ri_c7_tests`, Agent difficulty)
+* **Ransomware**: connected with admin, the bar says "click to arm against X". Click once to
+  arm, again within 6 seconds to lock. Not connected, it shows the open cases and the best
+  restore progress. The locked system is shut down (vanilla `isrunning`) until the case closes,
+  so it refuses connections like any downed system.
+* **Botnet_Controller**: the bar recruits the connected system ("click: recruit"); **Rent**
+  toggles renting; **Flood** floods the connected system (no access needed); **x** closes. A
+  flood halves the trace speed of the flooded system (`Player::TimeToTrace`, one hook marked
+  `ReImagined (C7)`), switches off its enabled monitors and switches them back on when it ends.
+* **Update_Implant**: connected with admin to a Technology company's internal services machine,
+  click twice to plant. Not connected and with a shipped list, click twice to sell it. A backdoor
+  is a real account (security 1) in the customer system's record bank, with the login saved in
+  the player's codes; a found backdoor is that account removed. Selling lets buyers in, which
+  closes one backdoor at once.
+
+Smoke mode `c7` (`tools/ci/smoke-linux.sh build/linux/bin build/smoke c7`) drives all three through
+the real engine in a new world and checks the three save blocks survive save and load.
+
+## 10. Build order
+
+1. This spec, slot 29, `data/c7/base.json`, pure rules + unit tests with the pacing check, the
+   `c7_discovery` knob.
+2. The three tools, their engine files (`c7game.cpp`, `c7botnet.cpp`, `c7implant.cpp`), shop rows,
+   achievements, stats labels and smoke mode `c7`. One PR, because the three share the tick,
+   the helpers and the tool bar.
+3. Follow-ups: calls into the pentest feature (`RiPentestOnPlayerAttack`) and C8's valuation
+   factor for ransom size once those land.
+
+## 11. Pacing results (`ri_c7_tests`, Agent difficulty)
 
 | Tool | Result | Yardstick |
 |---|---|---|
