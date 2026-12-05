@@ -19,6 +19,7 @@
 
 #include "options/options.h"
 #include "reimagined/ui/themefonts.h"    // ReImagined (GW-2): theme fonts
+#include "reimagined/ui/themestyle.h"    // ReImagined (GW-3): theme style switches
 
 #include "mmgr.h"
 
@@ -283,6 +284,7 @@ void Options::SetThemeName ( char *newThemeName )
 {
     UplinkStrncpy ( themeName, newThemeName, sizeof ( themeName ) );
     RiThemeFontsReset ();                                   // ReImagined (GW-2)
+    RiThemeStyleReset ();                                   // ReImagined (GW-3)
 
     //
     // Parse the theme.txt file
@@ -315,6 +317,7 @@ void Options::SetThemeName ( char *newThemeName )
             if ( strlen(lineBuffer) < 2 )     continue;
 		    if ( lineBuffer[0] == ';' )       continue;
             if ( RiThemeFontsParseLine ( lineBuffer ) ) continue;   // ReImagined (GW-2): "Font <slot> <file> [size]"
+            if ( RiThemeStyleParseLine ( lineBuffer ) ) continue;   // ReImagined (GW-3): "Style <key> <value>"
 
             char colourName[64];
             float r, g, b;
@@ -371,6 +374,12 @@ ColourOption *Options::GetColour ( char *colourName )
 
     }
 
+}
+
+// ReImagined (GW-3)
+bool Options::HasColour ( char *colourName )
+{
+    return colourName && colours.GetData ( colourName ) != NULL;
 }
 
 char *Options::ThemeFilename ( char *filename )

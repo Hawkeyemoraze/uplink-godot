@@ -64,6 +64,7 @@ public:
     ColourOption *GetColour     ( char *colourName );                                   // Always safe - returns BLACK if not found
 
     char *ThemeFilename ( char *filename );
+    bool HasColour ( char *colourName );                // ReImagined (GW-3): like GetColour, without the warning
 
     void RequestShutdownChange ( char *optionName, int newValue );
     void ApplyShutdownChanges ();

@@ -338,3 +338,16 @@ else()
     target_compile_options(ri_gw2_tests PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME ri_gw2_tests COMMAND ri_gw2_tests)
+
+# GW-3: theme style switches (theme.txt "Style" lines)
+add_executable(ri_gw3_tests
+    test_themestyle.cpp
+    ${RI_SRC}/reimagined/ui/themestyle.cpp
+)
+target_include_directories(ri_gw3_tests PRIVATE ${RI_SRC})
+if(MSVC)
+    target_compile_options(ri_gw3_tests PRIVATE /W4)
+else()
+    target_compile_options(ri_gw3_tests PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME ri_gw3_tests COMMAND ri_gw3_tests)
