@@ -13,7 +13,7 @@ BIN_DIR=$(realpath "${1:-build/linux/bin}")
 OUT_DIR=$(realpath -m "${2:-build/smoke}")
 shift 2 2>/dev/null || shift $#
 MODES=("$@")
-[ ${#MODES[@]} -eq 0 ] && MODES=(menu saveload security)
+[ ${#MODES[@]} -eq 0 ] && MODES=(menu saveload security features)
 
 TIMEOUT_SEC=${SMOKE_TIMEOUT_SEC:-120}
 mkdir -p "$OUT_DIR"
