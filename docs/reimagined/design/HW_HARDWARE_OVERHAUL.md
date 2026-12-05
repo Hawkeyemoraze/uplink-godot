@@ -212,22 +212,29 @@ change:
 
 New agents start with Kestrel K3 1300, 2 x Coreline 4 GB DDR3-1333, HDD, no GPU.
 
-## 8. Running costs and heat (approved follow-up)
+## 8. Running costs and heat (built)
 
-* Every part has `watts` in its spec (CPU 35 to 350, GPU 30 to 700). **Power draw** = idle 20%
-  of the sum plus load share x the rest.
-* **Power and cooling bill**: once per game day, `kWh x 0.6c` plus cooling upkeep, charged as
-  "Gateway power and cooling (Uplink Corporation)". Starter rig about 15c/day; a 4090 + Forge
-  Pro rig about 900c/day. Bills never take the balance below zero; unpaid days add to a debt
-  that blocks hardware purchases until paid (shown on the Finance screen).
-* **Heat**: the existing `cooling` (3) and `power` (6) hardware types become real. Cooling has a
-  capacity in watts (`Stock air 150W`, `Tower air 250W`, `AIO 360mm 450W`, `Custom loop 900W`,
-  `Chilled rack 2000W`); a power supply caps total draw (`450W` start ... `2000W Titanium`).
-  If draw under load exceeds cooling for more than 60 game seconds the rig **throttles**: CPU
-  and GPU rates scale by `cooling / draw` (minimum 0.4) and the HUD CPU bar shows "THROTTLED".
-  Buying a part whose full-load draw exceeds the PSU is refused in the shop.
-* Starter rig (K3 1300 65W, no GPU) fits stock air and the 450W PSU with room to spare, so the
-  early game never sees any of this.
+* Every CPU and GPU has `watts` in its spec (CPU 35 to 350, GPU 20 to 700). **Power draw** =
+  15 W base + each part's watts x (0.2 idle + 0.8 x load). CPU load is the share of the
+  processors the running tools can use; GPU load is 1 while a GPU tool runs.
+* **Power supply** (`power`, type 6, value = watts): stock 450 W, then 650 W / 850 W / 1200 W /
+  1600 W / 2000 W Titanium / 4 kW and 10 kW rack units. The shop refuses a CPU or GPU that
+  would take full-load draw past the supply.
+* **Cooling** (`cooling`, type 3, value = watts, `spec.upkeep` credits a day): stock 200 W,
+  tower air 350 W, liquid 500 W, custom loop 900 W, chilled rack 2 kW, immersion tank 5 kW,
+  cryo plant 10 kW. If draw exceeds cooling for 60 game seconds the rig **throttles**: CPU and
+  GPU rates scale by `cooling / draw` (minimum 0.4) until the draw has been back under for as
+  long. The Gateway panel shows it and a mail warns (at most once a game day).
+* **Bill**: weekly (daily would flood the bank statement), from the current account, as
+  "Gateway power and cooling": 20c per kWh above 2 kWh a day, plus upkeep, x the C6 knob
+  `hw_power_cost` (story 0.5, veteran 1.25, elite 1.5). Never overdraws: the shortfall is a
+  debt, collected hourly once there is money; no hardware is fitted while a debt stands.
+* The starter rig (80 W flat out) never pays and never overheats, and neither does an ALPHA
+  with its first graphics card. Measured numbers are in `HARDWARE.md`.
+* Saves from before this pass get the supply and cooler they need once, free (`PowerFit`).
+* Changed from the first draft: weekly instead of daily billing, a free allowance instead of
+  a small starter bill, stock cooling 200 W so a first GPU needs no cooler, bigger top-end
+  supplies and coolers because sixteen-processor gateways exist. `hw.price_mult` is not built.
 
 ## 9. CPU presets (approved follow-up)
 
@@ -252,7 +259,7 @@ New agents start with Kestrel K3 1300, 2 x Coreline 4 GB DDR3-1333, HDD, no GPU.
   late-game gateways 80-125k; the flagship GPU (160k), Forge Pro (750k), Titanus (900k) and
   a set of DDR5-8600 sticks (150-320k each) are each worth more than a late gateway.
 * C6 difficulty: `hw.price_mult` knob (Easy 0.8, Normal 1.0, Hard 1.25) on all hardware
-  prices; `hw.power_mult` on the bill.
+  prices; `hw_power_cost` on the power bill (built; `hw.price_mult` is not).
 * NG+ keeps nothing hardware-related (same as now).
 
 ## 11. PR plan
@@ -263,7 +270,7 @@ New agents start with Kestrel K3 1300, 2 x Coreline 4 GB DDR3-1333, HDD, no GPU.
    install event, gateway exchange, HW screen text, old-save migration and shop resync.
 3. **Verification**: `hardware` smoke mode, rebalance pass, numbers recorded in `HARDWARE.md`.
 4. **Storage and bandwidth**: storage tiers, auto-arrange, modem names, C7 flood/exfil scaling.
-5. **Running costs and heat**: watts, cooling, PSU, daily bill, throttling.
+5. **Running costs and heat**: watts, cooling, PSU, weekly bill, throttling.
 6. **CPU presets**: data, Task Manager button, Daemon verb.
 
 Follow-ups (not in this series): GPU-driven crypto mining income for C7/C8, GPU memory limits on

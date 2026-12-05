@@ -7,6 +7,7 @@
 //   HWSalesScreenInterface       RiHwCanBuy            dims and refuses parts that do not fit
 //   Gateway::ExchangeGateway...  RiHwOnGatewayChanged  parts that do not fit the new gateway
 //   Game::Load / Game::NewGame   RiHwOnGameLoaded / RiHwOnNewGame  migration, shop resync
+//   (tick, core/hooks.h)         power use, heat, the weekly bill
 
 #ifndef _included_reimagined_hwgame_h
 #define _included_reimagined_hwgame_h
@@ -54,6 +55,15 @@ int  RiHwFindPlacement ( DataBank *bank, Data *file );      // like DataBank::Fi
 void RiHwAfterLocalDelete ( DataBank *bank );
 void RiHwCreateArrangeButton ( int x, int y, int w, int h );   // Memory screen: "Auto-arrange: ON / OFF", click toggles
 void RiHwRemoveArrangeButton ();
+
+// ---- power and heat ----------------------------------------------------------------
+// A tick (core/hooks.h) follows the game clock: the gateway's draw is metered and billed
+// weekly, and a gateway that draws more than its cooler handles for a minute slows down.
+double RiHwThrottle ();                           // 1.0, or the speed factor while overheating
+double RiHwPowerDraw ();                          // watts at the last tick
+int    RiHwPowerDebt ();                          // unpaid bills; hardware is not sold while this is above 0
+int    RiHwLastBill ();
+void   RiHwPowerAdvance ( double gameseconds );   // what the tick does, for the smoke test
 
 void RiHwOnGatewayChanged ( Gateway *gateway );   // after ExchangeGatewayComplete
 void RiHwOnGameLoaded ();

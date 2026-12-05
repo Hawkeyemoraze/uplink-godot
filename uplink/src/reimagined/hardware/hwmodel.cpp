@@ -86,11 +86,13 @@ void RiHwModel::AddHardwareFile ( const RiJson &root, const std::string &source,
 
         const RiJson *t = e.Get ( "type" );
         if ( t && t->IsString () ) {
-            p.kind = t->string == "cpu" ? RI_HW_CPU : t->string == "gpu" ? RI_HW_GPU : t->string == "ram" ? RI_HW_RAM : t->string == "storage" ? RI_HW_STORAGE : RI_HW_OTHER;
+            p.kind = t->string == "cpu" ? RI_HW_CPU : t->string == "gpu" ? RI_HW_GPU : t->string == "ram" ? RI_HW_RAM : t->string == "storage" ? RI_HW_STORAGE
+                   : t->string == "cooling" ? RI_HW_COOLING : t->string == "power" ? RI_HW_PSU : RI_HW_OTHER;
         }
         else if ( t && t->IsNumber () ) {
             int n = (int) t->number;
-            p.kind = n == RI_HW_TYPE_CPU ? RI_HW_CPU : n == RI_HW_TYPE_GPU ? RI_HW_GPU : n == RI_HW_TYPE_RAM ? RI_HW_RAM : n == RI_HW_TYPE_STORAGE ? RI_HW_STORAGE : RI_HW_OTHER;
+            p.kind = n == RI_HW_TYPE_CPU ? RI_HW_CPU : n == RI_HW_TYPE_GPU ? RI_HW_GPU : n == RI_HW_TYPE_RAM ? RI_HW_RAM : n == RI_HW_TYPE_STORAGE ? RI_HW_STORAGE
+                   : n == RI_HW_TYPE_COOLING ? RI_HW_COOLING : n == RI_HW_TYPE_PSU ? RI_HW_PSU : RI_HW_OTHER;
         }
         if ( e.Has ( "value" ) ) p.value = (int) Num ( e, "value", p.value );
         if ( e.Has ( "cost" ) )  p.cost  = (int) Num ( e, "cost", p.cost );
@@ -107,6 +109,7 @@ void RiHwModel::AddHardwareFile ( const RiJson &root, const std::string &source,
             p.gen     = (int) Num ( *s, "gen", p.gen );
             p.mts     = (int) Num ( *s, "mts", p.mts );
             p.watts   = (int) Num ( *s, "watts", p.watts );
+            p.upkeep  = (int) Num ( *s, "upkeep", p.upkeep );
         }
 
         // A CPU row without a spec (an older mod) is a generic chip: its value is its rating,
@@ -145,6 +148,18 @@ void RiHwModel::AddModelFile ( const RiJson &root, const std::string &source, st
         rules.copynet = Num ( *r, "copy_network_share", rules.copynet );
         if ( rules.copynet < 0 ) rules.copynet = 0;
         if ( rules.copynet > 1 ) rules.copynet = 1;
+        rules.basewatts     = Num ( *r, "base_watts", rules.basewatts );
+        rules.idleshare     = Num ( *r, "idle_share", rules.idleshare );
+        rules.stockcooling  = Num ( *r, "stock_cooling_watts", rules.stockcooling );
+        rules.stockpsu      = Num ( *r, "stock_psu_watts", rules.stockpsu );
+        rules.kwhcost       = Num ( *r, "credits_per_kwh", rules.kwhcost );
+        rules.freekwh       = Num ( *r, "free_kwh_per_day", rules.freekwh );
+        rules.throttlemin   = Num ( *r, "throttle_min", rules.throttlemin );
+        rules.throttledelay = Num ( *r, "throttle_delay_seconds", rules.throttledelay );
+        if ( rules.idleshare < 0 ) rules.idleshare = 0;
+        if ( rules.idleshare > 1 ) rules.idleshare = 1;
+        if ( rules.throttlemin < 0.05 ) rules.throttlemin = 0.05;
+        if ( rules.throttlemin > 1 ) rules.throttlemin = 1;
     }
 
     const RiJson *c = root.Get ( "classes" );
@@ -271,9 +286,17 @@ RiHwRig RiHwModel::Rig ( const std::vector<std::string> &installed ) const
             raw += CpuTotal ( *p );
             rig.cores += cores;
             rig.threads += threads;
+            rig.cpuwatts += p->watts;
         }
         else if ( p->kind == RI_HW_GPU ) {
             rig.gputotal += p->value;
+            rig.gpuwatts += p->watts;
+        }
+        else if ( p->kind == RI_HW_COOLING ) {
+            if ( p->value > rig.cooling ) { rig.cooling = p->value; rig.upkeep = p->upkeep; }
+        }
+        else if ( p->kind == RI_HW_PSU ) {
+            if ( p->value > rig.psu ) rig.psu = p->value;
         }
         else if ( p->kind == RI_HW_STORAGE ) {
             if ( p->value / 10.0 > rig.storage ) rig.storage = p->value / 10.0;
@@ -285,6 +308,8 @@ RiHwRig RiHwModel::Rig ( const std::vector<std::string> &installed ) const
         }
     }
 
+    if ( rig.cooling < rules.stockcooling ) { rig.cooling = rules.stockcooling; rig.upkeep = 0; }
+    if ( rig.psu < rules.stockpsu ) rig.psu = rules.stockpsu;
     rig.ramfactor = RamFactor ( rig.rammts );
     rig.rambonus = RamBonus ( rig.ramgb );
     rig.cputotal = raw * rig.ramfactor;
@@ -342,6 +367,90 @@ int RiHwModel::LocalTicks ( int baseticks, double storage ) const
     if ( storage < 0.1 ) storage = 0.1;
     int ticks = (int) ( baseticks / storage + 0.5 );
     return ticks < 1 ? 1 : ticks;
+}
+
+// ---- power and heat ------------------------------------------------------------------
+
+double RiHwModel::Draw ( const RiHwRig &rig, double cpuload, double gpuload ) const
+{
+    if ( cpuload < 0 ) cpuload = 0;
+    if ( cpuload > 1 ) cpuload = 1;
+    if ( gpuload < 0 ) gpuload = 0;
+    if ( gpuload > 1 ) gpuload = 1;
+    double busy = 1.0 - rules.idleshare;
+    return rules.basewatts + rig.cpuwatts * ( rules.idleshare + busy * cpuload )
+                           + rig.gpuwatts * ( rules.idleshare + busy * gpuload );
+}
+
+double RiHwModel::Throttle ( const RiHwRig &rig, double draw ) const
+{
+    if ( draw <= rig.cooling || draw <= 0 ) return 1.0;
+    double f = rig.cooling / draw;
+    return f < rules.throttlemin ? rules.throttlemin : f;
+}
+
+int RiHwModel::Bill ( const RiHwRig &rig, double wh, double days ) const
+{
+    if ( days < 0 ) days = 0;
+    double kwh = wh / 1000.0 - rules.freekwh * days;
+    if ( kwh < 0 ) kwh = 0;
+    double c = kwh * rules.kwhcost + rig.upkeep * days;
+    return c < 0 ? 0 : (int) ( c + 0.5 );
+}
+
+std::vector<std::string> RiHwModel::AfterInstall ( const std::vector<std::string> &installed, const RiHwPart &part,
+                                                   const RiHwPlatform &p, int maxcpus ) const
+{
+    std::vector<std::string> out = installed;
+    if ( part.kind == RI_HW_CPU || part.kind == RI_HW_GPU ) {
+        int slots = part.kind == RI_HW_CPU ? ( maxcpus < 1 ? 1 : maxcpus ) : GpuSlots ( p, maxcpus );
+        int used = 0, weakest = -1, weakestval = 0;
+        for ( size_t i = 0; i < out.size (); ++i ) {
+            const RiHwPart *q = FindPart ( out[i] );
+            if ( !q || q->kind != part.kind ) continue;
+            ++used;
+            if ( weakest < 0 || q->value < weakestval ) { weakest = (int) i; weakestval = q->value; }
+        }
+        if ( used >= slots && weakest >= 0 ) out.erase ( out.begin () + weakest );
+    }
+    else if ( part.kind == RI_HW_STORAGE || part.kind == RI_HW_COOLING || part.kind == RI_HW_PSU ) {
+        for ( size_t i = out.size (); i-- > 0; ) {
+            const RiHwPart *q = FindPart ( out[i] );
+            if ( q && q->kind == part.kind ) out.erase ( out.begin () + i );
+        }
+    }
+    out.push_back ( part.name );
+    return out;
+}
+
+bool RiHwModel::PowerFit ( std::vector<std::string> &installed, bool cooling,
+                           std::vector<std::string> *added, std::vector<std::string> *removed ) const
+{
+    bool changed = false;
+    for ( int pass = 0; pass < ( cooling ? 2 : 1 ); ++pass ) {
+        RiHwPartKind kind = pass == 0 ? RI_HW_PSU : RI_HW_COOLING;
+        RiHwRig rig = Rig ( installed );
+        double need = FullDraw ( rig );
+        if ( need <= ( pass == 0 ? rig.psu : rig.cooling ) ) continue;
+        // the smallest that covers the draw, or failing that the biggest there is
+        const RiHwPart *best = NULL;
+        for ( size_t i = 0; i < parts.size (); ++i ) {
+            const RiHwPart &c = parts[i];
+            if ( c.kind != kind || c.legacy ) continue;
+            if ( !best ) { best = &c; continue; }
+            bool bestok = best->value >= need, cok = c.value >= need;
+            if ( ( cok && ( !bestok || c.value < best->value ) ) || ( !cok && !bestok && c.value > best->value ) ) best = &c;
+        }
+        if ( !best || best->value <= ( pass == 0 ? rig.psu : rig.cooling ) ) continue;
+        for ( size_t i = installed.size (); i-- > 0; ) {
+            const RiHwPart *q = FindPart ( installed[i] );
+            if ( q && q->kind == kind ) { if ( removed ) removed->push_back ( installed[i] ); installed.erase ( installed.begin () + i ); }
+        }
+        installed.push_back ( best->name );
+        if ( added ) added->push_back ( best->name );
+        changed = true;
+    }
+    return changed;
 }
 
 // ---- compatibility ----------------------------------------------------------------
@@ -475,8 +584,8 @@ RiHwFixResult RiHwFixGateway ( const RiHwModel &m, const std::vector<std::string
         if ( !m.Fits ( *p, plat, &reason ) ) { r.removed.push_back ( p->name ); continue; }
         if ( p->kind == RI_HW_CPU ) cpus.push_back ( p );
         else if ( p->kind == RI_HW_GPU ) gpus.push_back ( p );
-        else if ( p->kind == RI_HW_STORAGE ) others.push_back ( p->name );      // drives fit every gateway
-        else rams.push_back ( p );
+        else if ( p->kind == RI_HW_RAM ) rams.push_back ( p );
+        else others.push_back ( p->name );      // drives, coolers and power supplies fit every gateway
     }
 
     // Legacy CPUs: the closest modern chip, as many as keep the old total (at least one).

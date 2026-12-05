@@ -27,12 +27,15 @@
 #include "world/computer/gateway.h"
 #include "world/computer/databank.h"
 #include "world/computer/gatewaydef.h"
+#include "world/computer/bankaccount.h"
 
 #include "interface/interface.h"
 #include "interface/localinterface/localinterface.h"
 #include "interface/localinterface/memory_interface.h"
 
 #include "reimagined/core/saveext.h"
+#include "reimagined/core/hooks.h"
+#include "reimagined/difficulty/difficulty.h"
 #include "reimagined/data/gamedata.h"
 #include "reimagined/data/rijson.h"
 #include "reimagined/hardware/hwgame.h"
@@ -46,23 +49,62 @@ bool      g_loaded = false;
 double    g_carry = 0.0;             // fractional CPU ticks carried to the next cycle
 bool      g_arrange = false;         // auto-arrange files; saved in "HW.state" (on for new agents)
 
-void State_Reset () { g_arrange = false; }
+// Power and heat. Saved ("HW.state" v2):
+bool      g_powerfitted = false;     // false in saves from before power mattered: they get a supply and cooler once, free
+int       g_debt = 0;                // unpaid power bills
+int       g_lastbill = 0;            // the last weekly bill
+double    g_billsecs = 0.0;          // game seconds into the current billing week
+double    g_wh = 0.0;                // watt-hours used in it
+// Not saved:
+double    g_lastt = -1.0;            // game clock at the last tick
+double    g_hot = 0.0;               // game seconds spent over the cooler's capacity (capped)
+double    g_throttle = 1.0;          // speed factor: 1.0, or less while overheating
+double    g_draw = 0.0;              // watts now
+double    g_warnwait = 0.0;          // game seconds until the next overheating mail may be sent
+double    g_collectwait = 0.0;       // game seconds until the next try at collecting a debt
+
+const double BILL_PERIOD = 7 * 86400.0;
+
+void Power_ResetTransient ()
+{
+    g_lastt = -1.0; g_hot = 0.0; g_throttle = 1.0; g_draw = 0.0; g_warnwait = 0.0; g_collectwait = 0.0;
+}
+
+void State_Reset ()
+{
+    g_arrange = false;
+    g_powerfitted = false; g_debt = 0; g_lastbill = 0; g_billsecs = 0.0; g_wh = 0.0;
+    Power_ResetTransient ();
+}
 
 void State_Save ( FILE *file )
 {
-    int v = g_arrange ? 1 : 0;
-    fwrite ( &v, sizeof ( v ), 1, file );
+    int v[4] = { g_arrange ? 1 : 0, g_powerfitted ? 1 : 0, g_debt, g_lastbill };
+    double d[2] = { g_billsecs, g_wh };
+    fwrite ( v, sizeof ( int ), 4, file );
+    fwrite ( d, sizeof ( double ), 2, file );
 }
 
-bool State_Load ( FILE *file, int /*version*/ )
+bool State_Load ( FILE *file, int version )
 {
-    int v = 0;
-    if ( fread ( &v, sizeof ( v ), 1, file ) != 1 ) return false;
-    g_arrange = ( v != 0 );
+    int v[4] = { 0, 0, 0, 0 };
+    double d[2] = { 0.0, 0.0 };
+    if ( fread ( v, sizeof ( int ), 1, file ) != 1 ) return false;
+    if ( version >= 2 ) {
+        if ( fread ( v + 1, sizeof ( int ), 3, file ) != 3 ) return false;
+        if ( fread ( d, sizeof ( double ), 2, file ) != 2 ) return false;
+    }
+    g_arrange = ( v[0] != 0 );
+    g_powerfitted = ( v[1] != 0 );
+    g_debt = v[2] > 0 ? v[2] : 0;
+    g_lastbill = v[3] > 0 ? v[3] : 0;
+    g_billsecs = ( d[0] >= 0 && d[0] < BILL_PERIOD * 2 ) ? d[0] : 0.0;
+    g_wh = d[1] >= 0 ? d[1] : 0.0;
+    Power_ResetTransient ();
     return true;
 }
 
-RI_REGISTER_SAVE_EXTENSION ( "HW.state", 1, State_Save, State_Load, State_Reset );
+RI_REGISTER_SAVE_EXTENSION ( "HW.state", 2, State_Save, State_Load, State_Reset );
 
 void HardwareFileFn ( const RiJson &root, const std::string &source, int /*layer*/, void *context )
 {
@@ -136,8 +178,6 @@ void FixPlayerGateway ( FixWhy why )
     Gateway &g = TheGateway ();
     if ( !g.curgatewaydef ) return;
     RiHwFixResult r = RiHwFixGateway ( RiHw (), Installed ( g ), GatewayName ( g ), g.curgatewaydef->maxcpus, g.curgatewaydef->cost );
-    if ( !r.changed ) return;
-    SetInstalled ( g, r.installed );
 
     bool legacy = false;
     for ( size_t i = 0; i < r.removed.size (); ++i ) {
@@ -145,8 +185,28 @@ void FixPlayerGateway ( FixWhy why )
         if ( p && p->legacy ) legacy = true;
     }
 
-    if ( why == FIX_SILENT && !legacy ) return;
-    if ( why == FIX_SILENT || why == FIX_MIGRATION ) {
+    // A gateway from before power mattered (or one whose old processors were just replaced)
+    // gets the power supply and cooler its parts need, once, free.
+    bool powered = false;
+    if ( why != FIX_EXCHANGE && ( !g_powerfitted || legacy ) )
+        powered = RiHw ().PowerFit ( r.installed, true, &r.added, &r.removed );
+
+    if ( !r.changed && !powered ) return;
+    SetInstalled ( g, r.installed );
+
+    if ( why == FIX_SILENT && !legacy && !powered ) return;
+    if ( !r.changed ) {         // only the power fit
+        std::string body = UT ( "reimagined.hw.mail_power_body",
+            "Gateways are now billed for the power they use, and hardware that draws more than its cooler can handle "
+            "overheats and slows down. So that your gateway carries on as before, Uplink Corporation has fitted it, free of charge, with "
+            "a power supply and cooling that suit its hardware.\n\n" );
+        body += std::string ( UT ( "reimagined.hw.mail_fitted", "Fitted:\n" ) ) + List ( r.added ) + "\n";
+        body += UT ( "reimagined.hw.mail_power_tail",
+            "Power is billed weekly; a starter gateway uses less than the allowance in your rental and pays nothing. "
+            "Bigger power supplies and coolers are on sale at the Uplink hardware market." );
+        SendMail ( UT ( "reimagined.hw.mail_power_subject", "Gateway power and cooling" ), body );
+    }
+    else if ( why == FIX_SILENT || why == FIX_MIGRATION ) {
         std::string body = UT ( "reimagined.hw.mail_migrated_body",
             "Uplink Corporation has refitted your gateway with current hardware. "
             "Your old processors have been replaced with modern equivalents of similar total power, "
@@ -223,6 +283,128 @@ void Refund ( int cost )
     if ( cost > 0 ) game->GetWorld ()->GetPlayer ()->ChangeBalance ( cost, (char *) "Refund from Uplink Corporation" );
 }
 
+// ---- power and heat ------------------------------------------------------------
+
+// The share of the processors in use and whether the graphics cards are working.
+void CurrentLoad ( const RiHwModel &m, const RiHwRig &rig, double *cpuload, double *gpuload )
+{
+    double cpu = 0.0, gpu = 0.0;
+    int n = SvbNumTasks ();
+    for ( int i = 0; i < n; ++i ) {
+        TaskWrapper *tw = SvbGetTaskWrapperAtIndex ( i );
+        if ( !tw || !tw->name ) continue;
+        if ( rig.cputotal > 0 ) cpu += m.ToolCap ( rig, tw->name ) / rig.cputotal;
+        if ( rig.gputotal > 0 && m.ToolUsesGpu ( tw->name ) ) gpu = 1.0;
+    }
+    *cpuload = cpu > 1.0 ? 1.0 : cpu;
+    *gpuload = gpu;
+}
+
+// Money in the account bills are paid from (Person::ChangeBalance uses the current account;
+// taking more than it holds would be an unauthorised overdraft).
+int CurrentAccountBalance ()
+{
+    Player *player = game->GetWorld ()->GetPlayer ();
+    if ( player->accounts.Size () <= 0 || !player->accounts.ValidIndex ( player->currentaccount ) ) return 0;
+    char ip [SIZE_VLOCATION_IP];
+    char accno [16];
+    if ( sscanf ( player->accounts.GetData ( player->currentaccount ), "%s %s", ip, accno ) != 2 ) return 0;
+    BankAccount *ba = BankAccount::GetAccount ( ip, accno );
+    return ba ? ba->balance : 0;
+}
+
+void CollectDebt ()
+{
+    if ( g_debt <= 0 ) return;
+    int have = CurrentAccountBalance ();
+    int pay = have < g_debt ? have : g_debt;
+    if ( pay <= 0 ) return;
+    game->GetWorld ()->GetPlayer ()->ChangeBalance ( -pay, UT ( "reimagined.hw.bill_statement", "Gateway power and cooling" ) );
+    g_debt -= pay;
+}
+
+void ChargeBill ( const RiHwRig &rig )
+{
+    double days = g_billsecs / 86400.0;
+    int cost = (int) ( RiHw ().Bill ( rig, g_wh, days ) * RiDiff ( "hw_power_cost" ) + 0.5 );
+    g_billsecs = 0.0;
+    g_wh = 0.0;
+    g_lastbill = cost;
+    if ( cost <= 0 ) return;
+    bool owed = g_debt > 0;
+    g_debt += cost;
+    CollectDebt ();
+    if ( g_debt > 0 && !owed ) {
+        char buf[512];
+        UtFormat ( buf, sizeof ( buf ), UT ( "reimagined.hw.mail_debt_body",
+            "Your gateway's power and cooling bill for the week was {1}c and your account could not cover it. "
+            "You owe {2}c.\n\nThe balance will be taken as soon as your account can pay. Until then Uplink Corporation "
+            "will not fit new hardware to your gateway." ), UtArg ( cost ), UtArg ( g_debt ) );
+        SendMail ( UT ( "reimagined.hw.mail_debt_subject", "Power bill unpaid" ), buf );
+    }
+}
+
+// Advances power use, heat and billing by 'dt' game seconds.
+void PowerStep ( double dt )
+{
+    if ( dt <= 0 || !GameReady () ) return;
+    const RiHwModel &m = RiHw ();
+    RiHwRig rig = m.Rig ( Installed ( TheGateway () ) );
+    double cpuload, gpuload;
+    CurrentLoad ( m, rig, &cpuload, &gpuload );
+    g_draw = m.Draw ( rig, cpuload, gpuload );
+
+    // Heat: the gateway slows down once it has been over the cooler's capacity for the
+    // delay, and recovers after as long under it.
+    double delay = m.rules.throttledelay > 0 ? m.rules.throttledelay : 0;
+    if ( g_draw > rig.cooling ) g_hot += dt; else g_hot -= dt;
+    if ( g_hot > delay * 2 ) g_hot = delay * 2;
+    if ( g_hot < 0 ) g_hot = 0;
+    bool was = g_throttle < 1.0;
+    g_throttle = ( g_draw > rig.cooling && g_hot >= delay ) ? m.Throttle ( rig, g_draw )
+               : ( was && g_hot >= delay ) ? g_throttle : 1.0;
+    if ( g_warnwait > 0 ) g_warnwait -= dt;
+    if ( g_throttle < 1.0 && !was && g_warnwait <= 0 ) {
+        g_warnwait = 86400.0;
+        char buf[512];
+        UtFormat ( buf, sizeof ( buf ), UT ( "reimagined.hw.mail_hot_body",
+            "Your gateway is overheating. Under load it draws {1} W and its cooling handles {2} W, so it has slowed "
+            "itself down to {3}% of its speed.\n\nRun fewer programs at once, or fit better cooling from the Uplink hardware market." ),
+            UtArg ( (int) ( g_draw + 0.5 ) ), UtArg ( (int) rig.cooling ), UtArg ( (int) ( g_throttle * 100 + 0.5 ) ) );
+        SendMail ( UT ( "reimagined.hw.mail_hot_subject", "Gateway overheating" ), buf );
+    }
+
+    // Energy and the weekly bill
+    g_wh += g_draw * dt / 3600.0;
+    g_billsecs += dt;
+    if ( g_billsecs >= BILL_PERIOD ) ChargeBill ( rig );
+
+    if ( g_debt > 0 ) {
+        g_collectwait -= dt;
+        if ( g_collectwait <= 0 ) { g_collectwait = 3600.0; CollectDebt (); }
+    }
+}
+
+double GameClock ()
+{
+    Date &d = game->GetWorld ()->date;      // 12 months of 30 days (Date::AdvanceDay)
+    return ( ( ( d.GetYear () * 12.0 + ( d.GetMonth () - 1 ) ) * 30.0 + ( d.GetDay () - 1 ) ) * 24.0 + d.GetHour () ) * 3600.0
+           + d.GetMinute () * 60.0 + d.GetSecond ();
+}
+
+void Hw_Tick ()
+{
+    if ( !GameReady () ) return;
+    double t = GameClock ();
+    if ( g_lastt < 0 || t < g_lastt ) g_lastt = t;
+    double dt = t - g_lastt;
+    g_lastt = t;
+    if ( dt > BILL_PERIOD ) dt = BILL_PERIOD;
+    PowerStep ( dt );
+}
+
+RI_REGISTER_TICK ( Hw_Tick );
+
 }   // namespace
 
 // ---- public ---------------------------------------------------------------------
@@ -268,11 +450,11 @@ int RiHwTaskCycle ( int cyclespersecond )
     bool changed = false;
     for ( size_t i = 0; i < pids.size (); ++i ) {
         double ceiling = rig.cputotal > 0 ? m.ToolCap ( rig, names[i] ) / rig.cputotal : 1.0;
-        if ( SvbSetHardwareLimits ( pids[i], ceiling, gpu[i] / cyclespersecond ) ) changed = true;
+        if ( SvbSetHardwareLimits ( pids[i], ceiling, gpu[i] * g_throttle / cyclespersecond ) ) changed = true;
     }
     if ( changed ) SvbApplyLimits ();
 
-    double ticks = rig.cputotal / cyclespersecond + g_carry;
+    double ticks = rig.cputotal * g_throttle / cyclespersecond + g_carry;       // g_throttle: 1.0 unless overheating
     int whole = (int) floor ( ticks );
     g_carry = ticks - whole;
     return whole;
@@ -286,6 +468,14 @@ int RiHwProgramBonus ()
 bool RiHwCanBuy ( const Sale *sale, std::string *reason )
 {
     if ( !sale || !GameReady () ) return true;
+    if ( g_debt > 0 ) {
+        if ( reason ) {
+            char buf[256];
+            UtFormat ( buf, sizeof ( buf ), UT ( "reimagined.hw.buy_debt", "You owe {1}c for gateway power. No hardware will be fitted until the bill is paid." ), UtArg ( g_debt ) );
+            *reason = buf;
+        }
+        return false;
+    }
     const RiHwPart *p = RiHw ().FindPart ( sale->title );
     if ( !p || p->kind == RI_HW_OTHER ) return true;
 
@@ -331,6 +521,28 @@ bool RiHwCanBuy ( const Sale *sale, std::string *reason )
             return false;
         }
     }
+    if ( p->kind == RI_HW_COOLING || p->kind == RI_HW_PSU ) {
+        RiHwRig rig = RiHwPlayerRig ();
+        if ( p->value <= ( p->kind == RI_HW_COOLING ? rig.cooling : rig.psu ) ) {
+            if ( reason ) *reason = p->kind == RI_HW_COOLING ? UT ( "reimagined.hw.buy_cooling_smaller", "Your gateway's cooling is already this good or better." )
+                                                             : UT ( "reimagined.hw.buy_psu_smaller", "Your gateway's power supply is already this big or bigger." );
+            return false;
+        }
+    }
+    if ( p->kind == RI_HW_CPU || p->kind == RI_HW_GPU ) {       // the power supply must run the gateway at full load
+        Gateway &g = TheGateway ();
+        RiHwRig after = RiHw ().Rig ( RiHw ().AfterInstall ( Installed ( g ), *p, PlayerPlatform (), g.curgatewaydef ? g.curgatewaydef->maxcpus : 1 ) );
+        double need = RiHw ().FullDraw ( after );
+        if ( need > after.psu && need > RiHw ().FullDraw ( RiHwPlayerRig () ) ) {
+            if ( reason ) {
+                char buf[256];
+                UtFormat ( buf, sizeof ( buf ), UT ( "reimagined.hw.buy_psu_short", "Your power supply delivers {1} W. With this part the gateway needs {2} W: fit a bigger power supply first." ),
+                           UtArg ( (int) after.psu ), UtArg ( (int) ( need + 0.5 ) ) );
+                *reason = buf;
+            }
+            return false;
+        }
+    }
     return true;
 }
 
@@ -353,16 +565,7 @@ bool RiHwInstall ( const Sale *csale, int cost, bool &success, char *failure, si
     Gateway &g = TheGateway ();
     std::vector<std::string> inst = Installed ( g );
 
-    if ( p->kind == RI_HW_STORAGE ) {       // one drive: the new one replaces the old (files are kept)
-        std::vector<std::string> keep;
-        for ( size_t i = 0; i < inst.size (); ++i ) {
-            const RiHwPart *q = RiHw ().FindPart ( inst[i] );
-            if ( !q || q->kind != RI_HW_STORAGE ) keep.push_back ( inst[i] );
-        }
-        keep.push_back ( p->name );
-        SetInstalled ( g, keep );
-    }
-    else if ( p->kind == RI_HW_RAM ) {
+    if ( p->kind == RI_HW_RAM ) {
         std::vector<std::string> removed;
         RiHw ().AddRam ( inst, *p, PlayerPlatform (), &removed, NULL );      // checked by RiHwCanBuy above
         SetInstalled ( g, inst );
@@ -370,19 +573,10 @@ bool RiHwInstall ( const Sale *csale, int cost, bool &success, char *failure, si
             SendMail ( UT ( "reimagined.hw.mail_ram_subject", "RAM sticks removed" ),
                        std::string ( UT ( "reimagined.hw.mail_ram_body", "To fit your new RAM, the engineer removed these sticks from your gateway:\n\n" ) ) + List ( removed ) );
     }
-    else {      // GPU: take a free slot, or replace the weakest card
-        int slots = RiHw ().GpuSlots ( PlayerPlatform (), g.curgatewaydef ? g.curgatewaydef->maxcpus : 1 );
-        int used = 0, weakest = -1, weakestval = 0;
-        for ( size_t i = 0; i < inst.size (); ++i ) {
-            const RiHwPart *q = RiHw ().FindPart ( inst[i] );
-            if ( q && q->kind == RI_HW_GPU ) {
-                ++used;
-                if ( weakest < 0 || q->value < weakestval ) { weakest = (int) i; weakestval = q->value; }
-            }
-        }
-        if ( used >= slots && weakest >= 0 ) inst.erase ( inst.begin () + weakest );
-        inst.push_back ( p->name );
-        SetInstalled ( g, inst );
+    else {
+        // A graphics card takes a free slot or replaces the weakest card; a drive, cooler or
+        // power supply replaces the one installed (files are kept).
+        SetInstalled ( g, RiHw ().AfterInstall ( inst, *p, PlayerPlatform (), g.curgatewaydef ? g.curgatewaydef->maxcpus : 1 ) );
     }
 
     success = true;
@@ -489,13 +683,21 @@ void RiHwOnGameLoaded ()
 {
     g_carry = 0.0;
     FixPlayerGateway ( FIX_MIGRATION );
+    g_powerfitted = true;
     ResyncShop ();
 }
+
+double RiHwThrottle ()   { return g_throttle; }
+int    RiHwPowerDebt ()  { return g_debt; }
+int    RiHwLastBill ()   { return g_lastbill; }
+double RiHwPowerDraw ()  { return g_draw; }
+void   RiHwPowerAdvance ( double gameseconds ) { PowerStep ( gameseconds ); }
 
 void RiHwOnNewGame ()
 {
     g_carry = 0.0;
     g_arrange = true;                      // new agents arrange files automatically (old saves keep it off)
+    g_powerfitted = true;                  // the starter gateway runs on the stock supply and cooler
     FixPlayerGateway ( FIX_SILENT );       // the starting CPU is modern: this only fits the starter RAM
     ResyncShop ();
 }
@@ -556,7 +758,25 @@ std::string RiHwPartsText ()
         const RiHwPart *p = RiHw ().FindPart ( inst[i] );
         if ( p && p->kind == RI_HW_STORAGE && p->value / 10.0 >= rig.storage ) drive = inst[i];
     }
-    s += drive + "\n\n";
+    s += drive + "\n";
+
+    // Power: what the rig draws flat out against the supply and the cooler, then one status line
+    UtFormat ( buf, sizeof ( buf ), UT ( "reimagined.hw.parts_power", "Power: {1} W max, supply {2} W, cooling {3} W" ),
+               UtArg ( (int) ( RiHw ().FullDraw ( rig ) + 0.5 ) ), UtArg ( (int) rig.psu ), UtArg ( (int) rig.cooling ) );
+    s += std::string ( buf ) + "\n";
+    if ( g_throttle < 1.0 ) {
+        UtFormat ( buf, sizeof ( buf ), UT ( "reimagined.hw.parts_hot", "OVERHEATING: running at {1}% speed" ), UtArg ( (int) ( g_throttle * 100 + 0.5 ) ) );
+        s += std::string ( buf ) + "\n";
+    }
+    else if ( g_debt > 0 ) {
+        UtFormat ( buf, sizeof ( buf ), UT ( "reimagined.hw.parts_debt", "Power bill unpaid: {1}c" ), UtArg ( g_debt ) );
+        s += std::string ( buf ) + "\n";
+    }
+    else if ( g_lastbill > 0 ) {
+        UtFormat ( buf, sizeof ( buf ), UT ( "reimagined.hw.parts_bill", "Last weekly power bill: {1}c" ), UtArg ( g_lastbill ) );
+        s += std::string ( buf ) + "\n";
+    }
+    s += "\n";
     return s;
 }
 

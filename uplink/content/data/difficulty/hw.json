@@ -1,0 +1,12 @@
+// ReImagined (HW): the running-cost knob (docs/reimagined/HARDWARE.md, "Power and heat").
+// Merged into the presets of base.json value by value.
+{
+    "knobs": {
+        "hw_power_cost": { "min": 0.25, "max": 3.0, "label": "Gateway power bills", "key": "reimagined.hw.knob_power_cost", "harder": "up" }
+    },
+    "presets": [
+        { "id": "story",   "values": { "hw_power_cost": 0.5 } },
+        { "id": "veteran", "values": { "hw_power_cost": 1.25 } },
+        { "id": "elite",   "values": { "hw_power_cost": 1.5 } }
+    ]
+}

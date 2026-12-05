@@ -131,8 +131,8 @@ directly. That is one version.
 | Field | Meaning |
 |---|---|
 | `type` | `cpu`, `gpu`, `ram`, `modem`, `memory`, `security`, `cooling`, `power`, `taskmgr` (or the number). `taskmgr` rows are Task Manager Scheduler tiers, `value` = tier (see TASKMANAGER.md). |
-| `value` | CPU rating, GPU cracking power, GB of one RAM stick, modem speed (Gq/s), memory size (Gq). |
-| `spec` | CPUs: `socket`, `cores`, `threads`, `ghz`, `ipc`. RAM: `gen` (3, 4, 5) and `mts`. GPUs: `vram`. All may add `watts`. A CPU without a `spec` fits every gateway and counts as four cores. Rules, tool classes and gateway platforms are in `data/hwmodel/*.json`. See HARDWARE.md. |
+| `value` | CPU rating, GPU cracking power, GB of one RAM stick, modem speed (Gq/s), memory size (Gq), watts a `cooling` row removes or a `power` row delivers. |
+| `spec` | CPUs: `socket`, `cores`, `threads`, `ghz`, `ipc`. RAM: `gen` (3, 4, 5) and `mts`. GPUs: `vram`. CPUs and GPUs: `watts` (draw at full load). Cooling: `upkeep` (credits a day). A CPU without a `spec` fits every gateway and counts as four cores. Rules, tool classes and gateway platforms are in `data/hwmodel/*.json`. See HARDWARE.md. |
 | `legacy` | `true` hides the row from the shop; an installed one is replaced with the closest modern CPU. Used for the original `CPU ( n Ghz )` rows so old saves load. |
 
 Hardware may also use `versions` like software. In that case `value` plays the part of `version`.
