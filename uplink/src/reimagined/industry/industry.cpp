@@ -247,6 +247,9 @@ bool RiIndustryRandomNews ( const char *companyname, std::string &headline, std:
     return true;
 }
 
+extern int ( *g_riIndustrySectorHook ) ( const char *name );
+static struct IndustrySectorHookInstaller { IndustrySectorHookInstaller () { g_riIndustrySectorHook = RiIndustrySectorOf; } } s_sectorHook;
+
 // ---- contracts: who posts what ---------------------------------------------------
 
 // An oil company posts more clean-up (and cover-up) jobs, a chipmaker more design theft, ...
