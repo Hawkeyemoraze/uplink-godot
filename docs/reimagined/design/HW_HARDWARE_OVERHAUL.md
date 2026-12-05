@@ -1,0 +1,271 @@
+# HW: Hardware overhaul (modern CPUs, GPUs, RAM, storage, running costs)
+
+Owner request: hardware should reflect the leaps of the mid and late 2010s. CPUs range from
+budget quad-cores to many-core workstation chips, graphics cards become the dominant cracking
+tool, and RAM goes from DDR3 (16 GB was luxury) to DDR5-8600 (near unobtainable). The owner
+also approved the resource-management follow-ups: storage tiers and auto-arranged files,
+bandwidth that matters, running costs and heat, and saved CPU presets.
+
+Slot: `RI_SLOT_HW` (32, appended to `reimagined/core/ids.h`). Save block: `"HW.state"`.
+Code: `uplink/src/reimagined/hardware/`. Data: `uplink/content/data/hardware/*.json` (parts) and
+`uplink/content/data/hwmodel/*.json` (rules, gateway platforms). All brand and product names
+are fictional.
+
+## 1. Goals and limits
+
+* **Early game keeps the original pace.** A new agent's gateway runs every tool exactly as fast
+  as the original 60 GHz start. All new mechanics only change things once the player buys parts.
+* **Two axes of CPU power.** Cores decide how many tools run at full speed at once; per-core
+  speed (clock x IPC) decides how fast one tool runs. A 16-core desktop chip beats a 64-core
+  workstation chip on a single log deletion; the workstation wins when ten tools run at once.
+* **GPUs own cracking.** Password Breaker, Dictionary Hacker, Decrypter and Decypher get the
+  GPU's throughput on top of the CPU. A mid-range card more than doubles cracking speed; a
+  flagship card is ten times any CPU.
+* **RAM decides how many tools can be loaded**, and its speed adds a few percent to everything.
+* **The top parts feel near unobtainable**: priced at or above a whole late-game gateway.
+* **No save format change.** Parts are stored as hardware names in the existing
+  `Gateway::hardware` list. Old saves are migrated on load (section 7).
+* **Gateway pictures and layouts stay.** Gateways become *platforms* (socket, RAM generation,
+  GPU slots); the original `gatewaydefs.txt` and images are untouched.
+* No UI renderer files (`lib/gucci`, `lib/eclipse`, `app/opengl*`) are changed.
+
+## 2. CPUs
+
+A CPU row carries a `spec` object:
+
+```json
+{ "name": "Kestrel K7 2750", "type": "cpu", "value": 218, "cost": 11000, "size": 0,
+  "spec": { "socket": "KS4", "cores": 8, "threads": 16, "ghz": 4.3, "ipc": 1.15 },
+  "description": [ ... ] }
+```
+
+Arithmetic (`hwmodel.cpp`, pure, unit tested):
+
+* `core rate = ghz x ipc x 4.4` (4.4 makes the starter quad-core exactly 60).
+* `total = core rate x ( cores + 0.25 x ( threads - cores ) )`. An SMT thread is worth a quarter
+  of a core. `value` in the row is this total (rounded), so `Gateway::GetCPUSpeed` and the
+  "replace the slowest CPU" logic keep working.
+* Every installed CPU adds `cores` full slots and `threads - cores` quarter slots to one pool.
+* **Per-tool cap**: a tool can use at most N slots (its *thread class*), taking the best
+  slots first. Classes (data, `hwmodel/base.json`):
+  `light` 16 slots (file, log, utility tools), `medium` 32 (bypassers, disablers, LAN tools),
+  `heavy` 128 (crackers). Anything unknown (mods) is `light`.
+* The game feeds the cap into the A7 solver as an automatic **ceiling** per task
+  (`cap / total`), so CPU that a capped task cannot use flows to the others, and when every task is
+  capped the rest idles (shown in the CPU bar as idle). A task held at its hardware cap is not
+  "starved".
+* RAM speed multiplies every CPU rate (section 4).
+
+| CPU | Socket | C/T | GHz | Total | Light cap | Cost |
+|---|---|---|---|---|---|---|
+| Halcyon Celer G1830 | H11 | 2/2 | 2.8 | 22 | 22 | 250 |
+| **Kestrel K3 1300** (start) | KS1 | 4/4 | 3.4 | 60 | 60 | 1,000 |
+| Halcyon h5-4670 | H11 | 4/4 | 3.9 | 76 | 76 | 2,200 |
+| Kestrel FX-8370 Octo | KS1 | 8/8 | 4.2 | 96 | 96 | 3,500 |
+| Halcyon h7-4770 | H11 | 4/8 | 4.4 | 106 | 106 | 5,000 |
+| Kestrel K5 2650 | KS4 | 6/12 | 3.9 | 148 | 148 | 7,000 |
+| Kestrel K7 2750 | KS4 | 8/16 | 4.3 | 218 | 218 | 11,000 |
+| Halcyon h9-9950 | H14 | 8/16 | 5.0 | 264 | 264 | 16,000 |
+| Kestrel K5 7650 | KS5 | 6/12 | 5.3 | 262 | 262 | 22,000 |
+| Kestrel K9 3970 | KS4 | 16/32 | 4.7 | 538 | 430 | 30,000 |
+| Kestrel K7 7850 Cache | KS5 | 8/16 | 5.0 | 363 | 363 | 38,000 |
+| Halcyon h9-13950 | H17 | 24/32 | 5.8 | 863 | 531 | 55,000 |
+| Kestrel K9 7970 | KS5 | 16/32 | 5.7 | 803 | 642 | 70,000 |
+| Kestrel Forge 2970 | KX4 | 32/64 | 4.2 | 850 | 340 | 90,000 |
+| Halcyon Bastion 8290 | HS3 | 28/56 | 4.0 | 708 | 324 | 110,000 |
+| Kestrel Forge 3980 | KX4 | 64/128 | 4.3 | 1,968 | 394 | 220,000 |
+| Halcyon Bastion 8495 | HS3 | 60/120 | 3.5 | 1,675 | 357 | 400,000 |
+| Kestrel Forge Pro 7980 | KX5 | 96/192 | 5.1 | 4,308 | 574 | 750,000 |
+
+For comparison the original top single chip was 200 GHz for 12,000c, and the K7 2750 keeps that
+place in the curve. Sockets: `KS1`/`H11` DDR3-era desktop, `KS4`/`H14` DDR4 desktop,
+`KS5`/`H17` DDR5 desktop, `KX4`/`KX5` Forge workstation, `HS3` Bastion server.
+
+## 3. GPUs
+
+Type `gpu` (hardware type 9). `value` = cracking throughput (ticks per second at full load).
+GPU throughput is split evenly between the running GPU tools and **added** to their CPU ticks
+(`SvbAddProgress`, a new vanbakel call; the CPU share is unchanged). With no GPU tool running
+the card idles. GPU slots per platform; buying one when the slots are full replaces the weakest.
+
+| GPU | Cracking | VRAM | Cost |
+|---|---|---|---|
+| Vertex GT 720 | 40 | 1 GB | 1,200 |
+| Kestrel Radiant R7 360 | 90 | 2 GB | 2,500 |
+| Vertex GTR 950 | 150 | 2 GB | 4,000 |
+| Kestrel Radiant RX 580 | 320 | 8 GB | 7,000 |
+| Vertex GTR 1070 | 420 | 8 GB | 10,000 |
+| Vertex GTR 1080 Ultra | 650 | 11 GB | 16,000 |
+| Vertex RTR 2080 | 900 | 8 GB | 24,000 |
+| Kestrel Radiant RX 6900 | 1,500 | 16 GB | 40,000 |
+| Vertex RTR 3090 | 2,400 | 24 GB | 70,000 |
+| Vertex RTR 4090 | 5,200 | 24 GB | 160,000 |
+| Vertex Titanus H100 (datacenter) | 12,000 | 80 GB | 900,000 |
+
+GPU tools: `Password_Breaker`, `Dictionary_Hacker`, `Decrypter`, `Decypher` (data list, mods may
+add). C7 botnet/crypto income is not GPU-driven in this pass (follow-up note in section 11).
+
+## 4. RAM
+
+Type `ram` (hardware type 10). One kit per gateway; buying a kit replaces the installed one.
+`value` = capacity in GB; `spec`: `{ "gen": 4, "mts": 3200 }`.
+
+* **Programs loaded at once** = Task Manager tier limit (A7: 8/10/13/16) **+ RAM bonus**:
+  `floor ( 2 x log2 ( GB / 8 ) )`, never below -2. 8 GB +0, 16 GB +2, 32 GB +4, 64 GB +6,
+  128 GB +8, 512 GB +12. Starting over the limit shows the A7 "too many programs" message with
+  "(add RAM)".
+* **Speed factor** on every CPU rate: `( MT/s / 1333 ) ^ 0.15`, so the starter kit is exactly 1.0. DDR3-1600 1.03,
+  DDR4-3200 1.14, DDR5-6000 1.25, DDR5-8600 1.32.
+* Platforms accept some generations (section 5) and a maximum capacity.
+
+| Kit | GB | Gen | MT/s | Cost |
+|---|---|---|---|---|
+| Coreline 8 GB DDR3-1333 (start) | 8 | 3 | 1333 | 400 |
+| Coreline 16 GB DDR3-1600 | 16 | 3 | 1600 | 2,500 |
+| Valkyr 32 GB DDR3-1866 | 32 | 3 | 1866 | 7,000 |
+| Coreline 16 GB DDR4-2400 | 16 | 4 | 2400 | 3,500 |
+| Valkyr 32 GB DDR4-3200 | 32 | 4 | 3200 | 8,000 |
+| Valkyr 64 GB DDR4-3600 | 64 | 4 | 3600 | 17,000 |
+| Coreline 128 GB DDR4-3200 ECC | 128 | 4 | 3200 | 32,000 |
+| Coreline 256 GB DDR4-3200 ECC | 256 | 4 | 3200 | 65,000 |
+| Coreline 32 GB DDR5-4800 | 32 | 5 | 4800 | 14,000 |
+| Valkyr 64 GB DDR5-6000 | 64 | 5 | 6000 | 30,000 |
+| Valkyr 128 GB DDR5-6400 | 128 | 5 | 6400 | 60,000 |
+| Coreline 512 GB DDR5-5600 ECC | 512 | 5 | 5600 | 260,000 |
+| Valkyr Apex 96 GB DDR5-8600 | 96 | 5 | 8600 | 600,000 |
+
+## 5. Gateway platforms
+
+`hwmodel/base.json` maps each gateway (by its `gatewaydefs.txt` name) to a platform. Unknown
+gateways (mods) get a permissive default: every socket, DDR4/DDR5, 128 GB, 1 GPU slot per two
+CPU slots (minimum 1).
+
+| Gateway | Sockets | RAM gens | Max RAM | GPU slots |
+|---|---|---|---|---|
+| ALPHA, ALPHA /CPU, ALPHA /MEMORY | KS1 H11 | 3 | 32 | 1 |
+| VIRTUANET R-Access | KS1 H11 KS4 H14 | 3, 4 | 64 | 1 |
+| KRONOS 80-860 | KS4 H14 | 4 | 64 | 2 |
+| ZION-780 | KS4 H14 KS5 H17 | 4, 5 | 128 | 2 |
+| UNITY High-Security | KS5 H17 KX4 | 4, 5 | 128 | 2 |
+| AM-CORE File Server | KX4 HS3 | 4 | 512 | 1 |
+| OMEGA Parallel Supercomputer | HS3 KX4 | 4, 5 | 512 | 4 |
+| TRINITY-1686a | KS5 H17 KX5 HS3 | 5 | 512 | 4 |
+
+* The shop dims parts that do not fit the current gateway and refuses them with the reason
+  ("needs socket KS5", "this gateway takes DDR4 or DDR5").
+* `InstallHardwareEvent` checks again on install (the gateway may have changed) and refunds.
+* **Changing gateway** (`Gateway::ExchangeGatewayComplete`): parts that do not fit are removed
+  and listed in the existing "Removed hardware items" mail. If no CPU or no RAM would remain,
+  Uplink fits the cheapest compatible one free of charge and says so. GPUs over the slot
+  count are removed weakest first.
+* The gateway purchase screen's stats add a line: sockets, RAM generations, GPU slots.
+
+## 6. Storage, files and bandwidth (approved follow-ups)
+
+**Storage tiers.** The original "memory" (Gq banks for files) is relabelled **storage** in the
+HUD and shop. A new single-item type `storage` (11) selects the drive technology: `HDD`
+(start, x1.0), `SATA SSD` (x1.8, 6,000c), `NVMe Gen3` (x3, 18,000c), `NVMe Gen4` (x5, 45,000c),
+`NVMe Gen5` (x8, 140,000c). The factor divides the ticks of local file work: File Copier's
+write step, File Deleter on local files, Defrag, and Log/Decrypt only when the file is local.
+Remote work is still bound by CPU and bandwidth.
+
+**Auto-arrange.** The Memory screen gains an "Arrange" toggle (default on for new agents, off
+for old saves, stored in `"HW.state"`). With it on, a copied file goes into the first free
+contiguous gap that fits instead of failing on fragmentation, and deleting a file compacts the
+banks after it (no Defrag needed). Defrag still exists for players who turn it off.
+
+**Bandwidth matters.**
+* File copies already scale with bandwidth; File Copier now shows MB-style progress and the
+  estimated time from bandwidth, so the modem upgrade is visible.
+* C7 botnet floods: the flood strength scales with the botnet size **and** the player's uplink
+  bandwidth (`flood multiplier x min ( 1.5, 0.7 + bandwidth / 10 )`), so a 1 Gq/s modem floods
+  weakly.
+* C7 ransom exfiltration (stealing the data before encrypting) takes time proportional to the
+  stolen size over bandwidth; a slow modem lengthens the window in which the trace runs.
+* Modems get modern names on the same values (DSL 1 Gq/s ... 10 Gq/s fibre); same save rule.
+
+## 7. Old saves and the shop
+
+On load (`RiHwOnGameLoaded`, one call at the end of `Game::Load`) and after any hardware
+change:
+
+1. **Legacy CPUs** (`CPU ( 20 Ghz )` ... `CPU ( Turbo 200 Ghz )`) stay in the data as hidden
+   rows (`"legacy": true`, never sold) so nothing asserts. Each gateway's legacy CPUs are
+   replaced: pick the compatible new CPU whose total is closest to the legacy chip's GHz, then
+   install `max ( 1, round ( old total / new total ) )` copies, never more than there were
+   legacy chips. So `CPU ( 60 Ghz )` becomes a Kestrel K3 1300, `CPU ( Turbo 200 Ghz )` in a
+   ZION becomes a K7 2750, and an OMEGA with 16 x 200 GHz becomes 5 Bastion 8290 (similar total,
+   far more parallel, less per tool).
+2. **No RAM installed**: fit the largest compatible kit costing at most 10% of the gateway's
+   price (at least the cheapest compatible kit). ALPHA gets the 8 GB DDR3 starter.
+3. **No storage item**: HDD.
+4. **Shop resync**: Uplink's hardware sale list is rebuilt from the data whenever it differs
+   (legacy rows dropped, new rows added). Pending install events own a copy of their sale, so
+   rebuilding is safe. This also gives old agents the A7 Scheduler items they never saw.
+5. A one-time mail "Your gateway has been upgraded to modern equivalents" lists what changed
+   (flag in `"HW.state"`).
+
+New agents start with Kestrel K3 1300, Coreline 8 GB DDR3-1333, HDD, no GPU.
+
+## 8. Running costs and heat (approved follow-up)
+
+* Every part has `watts` in its spec (CPU 35 to 350, GPU 30 to 700). **Power draw** = idle 20%
+  of the sum plus load share x the rest.
+* **Power and cooling bill**: once per game day, `kWh x 0.6c` plus cooling upkeep, charged as
+  "Gateway power and cooling (Uplink Corporation)". Starter rig about 15c/day; a 4090 + Forge
+  Pro rig about 900c/day. Bills never take the balance below zero; unpaid days add to a debt
+  that blocks hardware purchases until paid (shown on the Finance screen).
+* **Heat**: the existing `cooling` (3) and `power` (6) hardware types become real. Cooling has a
+  capacity in watts (`Stock air 150W`, `Tower air 250W`, `AIO 360mm 450W`, `Custom loop 900W`,
+  `Chilled rack 2000W`); a power supply caps total draw (`450W` start ... `2000W Titanium`).
+  If draw under load exceeds cooling for more than 60 game seconds the rig **throttles**: CPU
+  and GPU rates scale by `cooling / draw` (minimum 0.4) and the HUD CPU bar shows "THROTTLED".
+  Buying a part whose full-load draw exceeds the PSU is refused in the shop.
+* Starter rig (K3 1300 65W, no GPU) fits stock air and the 450W PSU with room to spare, so the
+  early game never sees any of this.
+
+## 9. CPU presets (approved follow-up)
+
+* Up to 6 named presets of the CPU split: for each tool name, a weight and an optional
+  floor/ceiling (the A7 pins). Stored in `"HW.state"`.
+* Task Manager adds a small `P` button on the CPU bar: Save current split as..., then one-click
+  apply. Applying matches running tasks by tool name; tools not in the preset keep "auto".
+* Script Daemon can apply a preset by name (`"cpu preset cracking"`), tier 1 vocabulary.
+* Presets need the Task Manager Scheduler tier 1 (same gate as pins).
+
+## 10. Rebalance and verification
+
+* A new smoke mode `hardware` drives the real engine headless: for a ladder of rigs (start,
+  early GPU, mid DDR4, late DDR5 desktop, workstation, top) it times a fixed workload (crack a
+  difficulty-5 password, delete 10 logs, bypass a proxy, decrypt a 6 Gq file, run 8 tools at
+  once) and writes `HWSIM` lines to `debug.log`. Fails if the start rig differs from the
+  original timings by more than 5%, or if any rung is slower than the one below it.
+* Targets: start = original pace; first GPU (about 1 hour of early missions' pay) about 2x
+  cracking; mid game (ZION, K7, 1070, 32 GB DDR4) about 4x single tool, 10x cracking; late
+  game (TRINITY, K9 7970, 4090, 128 GB DDR5) about 10x single tool, 80x cracking, 26 programs.
+* Price check against payments: early missions 1-3k, so first upgrades cost a few missions;
+  late-game gateways 80-125k; the flagship GPU (160k), Forge Pro (750k), Titanus (900k) and
+  DDR5-8600 kit (600k) are each worth more than a late gateway.
+* C6 difficulty: `hw.price_mult` knob (Easy 0.8, Normal 1.0, Hard 1.25) on all hardware
+  prices; `hw.power_mult` on the bill.
+* NG+ keeps nothing hardware-related (same as now).
+
+## 11. PR plan
+
+1. This spec.
+2. **Core**: data (CPUs, GPUs, RAM, platforms), `hwmodel` (pure, `ri_hw_tests`), task manager
+   wiring (per-tool caps, GPU progress, RAM program slots), shop types and compatibility,
+   install event, gateway exchange, HW screen text, old-save migration and shop resync.
+3. **Verification**: `hardware` smoke mode, rebalance pass, numbers recorded in `HARDWARE.md`.
+4. **Storage and bandwidth**: storage tiers, auto-arrange, modem names, C7 flood/exfil scaling.
+5. **Running costs and heat**: watts, cooling, PSU, daily bill, throttling.
+6. **CPU presets**: data, Task Manager button, Daemon verb.
+
+Follow-ups (not in this series): GPU-driven crypto mining income for C7/C8, GPU memory limits on
+hash tables, second-hand market for parts.
+
+## 12. Strings
+
+`UT("reimagined.hw.<area>_<item>", ...)`: shop compatibility reasons, HW screen lines (cores,
+threads, GPU, RAM, storage, power, heat), mails (migration, removed parts, bill), CPU preset UI.
+Part names and descriptions are data (English, optional `"key"`).
