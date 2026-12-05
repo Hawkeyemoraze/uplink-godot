@@ -35,7 +35,7 @@ const char *g_tool = "";
 
 struct Pos { std::string name; int x, y; };
 
-bool Fail ( std::string &error, const char *fmt, const char *a = "", int b = 0 )
+bool Fail ( std::string &error, const char *fmt, const char *a = "", const char *b = "" )
 {
     char buf [256];
     snprintf ( buf, sizeof ( buf ), fmt, a, b );
