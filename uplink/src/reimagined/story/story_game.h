@@ -16,6 +16,7 @@ struct RiActionContext;
 
 void RiStoryInit ();                    // load data/contacts and data/story; after the D2 world data
 void RiStoryUpdate ();                  // poll storylines and queued mail (throttled to every 2 real seconds)
+void RiStoryPuzzlesUpdate ();           // story_puzzles.cpp: puzzles that reset some time after a failure
 void RiStoryUpdateNow ();               // the same without the throttle (smoke tests, after loading)
 bool RiStoryRunScene ( int act, int scene );            // scheduler entry; true if the act is ours (>= 100)
 

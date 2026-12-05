@@ -183,7 +183,7 @@ How each mission completes today:
 | E2 Ledger | C5 *Filesystem Maze* (`echoes_ledger_maze`) in front of the IBI evidence store: Take copies `IBI case <name>` to the gateway; mail it to Arunmor. After three lockouts the same file is also on the IBI Records Annex (a harder server, no maze). If E2 ends with the maze unsolved, the maze is removed so E4 can use the evidence store. |
 | E3 Leak | Route Tap on the Night Owl Exchange, then mail `FAITH-SRC buyer list` to Arunmor (loyal) or to the buyer (35,000c, Arunmor heat +40, the Arunmor job fails) |
 | E4 Inquiry | C5 *Log Forensics* (`echoes_inquiry`) in front of the IBI Case Files: the person the player names is charged. Right name: the mole. Wrong name: that person is arrested (framed). After three failed timelines Arunmor also accepts a name by mail. |
-| E5 Last Cell | C5 *Coordinated Breach* (`echoes_lastcell`) across the three cell servers, then delete `Andromeda core` on each. No slower path. |
+| E5 Last Cell | C5 *Coordinated Breach* (`echoes_lastcell`) across the three cell servers, then delete `Andromeda core` on each. No slower path; failures and progress are forgotten one game hour after the first failure (`"reset_after": 3600` on the `puzzle` action). |
 | S1 Dial Tone | mail `Intercept export log` (Subscriber Database file server) to Wren |
 | S2 Wrong Number | edit the Address of `cdr-export.meridian-li.net` in DNS Root Server B to the sinkhole IP |
 | S3 Switchboard | C5 *Switchboard* (`sinkhole_switch`) in front of the Switching Centre's trunk files. After three bad commits Wren offers the slow way: copy `Trunk routing backup` from the Subscriber Database. The panel stays until solved, so the "burn" ending of S6 still needs it. |

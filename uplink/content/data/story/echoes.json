@@ -137,7 +137,7 @@
                       { "if": { "ngplus_ending": "arc_revelation" },
                         "then": [ { "server": { "id": "andromeda_cell_4", "var": "c4", "link": true } },
                                   { "mail": { "template": "echoes.fourth_node", "delay": "+10m" } } ] },
-                      { "puzzle": { "id": "echoes_lastcell", "servers": [ "{var:c1.ip}", "{var:c2.ip}", "{var:c3.ip}" ] } },
+                      { "puzzle": { "id": "echoes_lastcell", "servers": [ "{var:c1.ip}", "{var:c2.ip}", "{var:c3.ip}" ], "reset_after": 3600 } },
                       { "mail": "echoes.last_cell" },
                       { "mission": "e5" } ] },
 
