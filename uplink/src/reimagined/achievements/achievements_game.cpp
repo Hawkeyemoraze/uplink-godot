@@ -73,8 +73,11 @@ void RiAchievementsCheck ( bool force )
         const RiAchDef *d = RiAchAt ( newly [i] );
         if ( !d ) continue;
         char subject [128], body [384];
-        UtFormat ( subject, sizeof ( subject ), UT ( "reimagined.a10.unlock_subject", "Achievement unlocked: {1}" ), d->title.c_str () );
-        UtFormat ( body, sizeof ( body ), UT ( "reimagined.a10.unlock_body", "{1}\n\n{2}" ), d->title.c_str (), d->description.c_str () );
+        // ReImagined (A10): translatable per achievement id
+        std::string title = UT ( ( "reimagined.a10.ach." + d->id + ".title" ).c_str (), d->title.c_str () );
+        std::string desc = UT ( ( "reimagined.a10.ach." + d->id + ".desc" ).c_str (), d->description.c_str () );
+        UtFormat ( subject, sizeof ( subject ), UT ( "reimagined.a10.unlock_subject", "Achievement unlocked: {1}" ), title.c_str () );
+        UtFormat ( body, sizeof ( body ), UT ( "reimagined.a10.unlock_body", "{1}\n\n{2}" ), title.c_str (), desc.c_str () );
         Message *msg = new Message ();
         msg->SetTo ( (char *) "PLAYER" );
         msg->SetFrom ( (char *) "Uplink Corporation" );

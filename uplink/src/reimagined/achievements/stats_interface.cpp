@@ -113,8 +113,9 @@ static void Rebuild ()
         for ( int i = 0; i < g_rows && g_top + i < n; ++i ) {
             const RiAchDef *d = RiAchAt ( g_top + i );
             bool got = RiAchUnlocked ( d->id.c_str () );
-            std::string label = std::string ( got ? "[x] " : "[ ] " ) + d->title;
-            Row ( i, label.c_str (), d->description.c_str (), got ? UT ( "reimagined.a10.unlocked", "unlocked" ) : UT ( "reimagined.a10.locked", "locked" ) );
+            // ReImagined (A10): titles and descriptions are translatable per achievement id
+            std::string label = std::string ( got ? "[x] " : "[ ] " ) + UT ( ( "reimagined.a10.ach." + d->id + ".title" ).c_str (), d->title.c_str () );
+            Row ( i, label.c_str (), UT ( ( "reimagined.a10.ach." + d->id + ".desc" ).c_str (), d->description.c_str () ), got ? UT ( "reimagined.a10.unlocked", "unlocked" ) : UT ( "reimagined.a10.locked", "locked" ) );
         }
         UtFormat ( status, sizeof ( status ), UT ( "reimagined.a10.ach_count", "{1} of {2} unlocked" ), UtArg ( RiAchUnlockedCount () ), UtArg ( n ) );
     }
