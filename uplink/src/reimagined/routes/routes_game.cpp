@@ -31,6 +31,7 @@
 #include "reimagined/localization/localization.h"
 #include "reimagined/routes/routes.h"
 #include "reimagined/routes/routes_game.h"
+#include "reimagined/bounce/bounce_game.h"
 #include "reimagined/achievements/achievements_game.h"
 #include "reimagined/stats/lifestats.h"
 
@@ -138,6 +139,7 @@ static bool ApplyRoute ( const std::vector<std::string> &ips, std::string &err )
             return false;
         }
     }
+    if ( !RiBounceCheckRoute ( ips, err ) ) return false;      // bounce knowledge and outages (design/BOUNCE_ROUTING.md)
     Connection *c = player->GetConnection ();
     c->Reset ();                                     // starts with localhost
     for ( size_t i = 0; i < ips.size (); ++i ) {

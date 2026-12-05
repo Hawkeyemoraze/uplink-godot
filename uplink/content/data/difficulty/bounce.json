@@ -1,0 +1,9 @@
+// ReImagined bounce routing (design/BOUNCE_ROUTING.md). Merged into base.json's knobs.
+// bounce_knowledge: 1 = a server is only usable as a bounce if you know enough about it, 0 = off.
+// bounce_outages: how often servers go offline or get patched.
+{
+    "knobs": {
+        "bounce_knowledge": { "min": 0, "max": 1, "step": 1, "default": 1, "label": "Bounces need knowledge", "key": "reimagined.c6.knob_bounce_knowledge", "harder": "up" },
+        "bounce_outages":   { "min": 0, "max": 2.0, "label": "Bounce outages", "key": "reimagined.c6.knob_bounce_outages", "harder": "up" }
+    }
+}

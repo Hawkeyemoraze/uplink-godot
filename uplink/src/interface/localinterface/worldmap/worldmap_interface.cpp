@@ -41,6 +41,7 @@
 
 #include "reimagined/routes/routes_game.h"   // ReImagined: A4
 #include "reimagined/routes/routes.h"        // ReImagined: A12 route overlay
+#include "reimagined/bounce/bounce_game.h"   // ReImagined: bounce knowledge check
 #include "reimagined/worldmap/worldmap_hd.h"  // ReImagined: D3 hi-res map
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
@@ -156,6 +157,16 @@ void WorldMapInterface::ConnectClick ( Button *button )
     else {
 
         if ( IsVisibleWorldMapInterface () == WORLDMAP_LARGE ) {
+
+            // ReImagined (bounce): every bounce must be known well enough, and online
+            {
+                std::string bounceerr;
+                if ( !RiBounceCheckPlayerRoute ( bounceerr ) ) {
+                    EclRegisterCaptionChange ( "worldmap_texthelp", (char *) bounceerr.c_str () );
+                    create_msgbox ( (char *) UT("reimagined.bounce.title", "Bounce route"), (char *) bounceerr.c_str () );
+                    return;
+                }
+            }
 
             // Connect
 
