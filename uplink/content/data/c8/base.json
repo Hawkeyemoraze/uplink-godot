@@ -1,0 +1,21 @@
+// ReImagined C8: underground tuning (docs/reimagined/design/C8_UNDERGROUND.md).
+// Mods may add their own files in data/c8/; later files win field by field.
+{
+    "format": 1,
+    "dirty": {
+        // Feds heat: +1 per receipt_per credits received (min 1, max receipt_max per payment),
+        // then +1 a day per daily_per unlaundered credits (max daily_max). Times C6 knob c8_dirty_heat.
+        "receipt_per": 4000, "receipt_max": 8,
+        "daily_per": 25000,  "daily_max": 6,
+        // Share of a contract payment that counts as dirty, by mission type. Others are clean.
+        "missions": { "changeaccount": 1.0, "frameuser": 0.5, "removeuser": 0.5, "removecomputer": 0.5, "removecompany": 0.5 }
+    },
+    "tumbler": {
+        "lead_heat": 5,
+        "versions": [
+            { "fee": 0.12, "daily_cap": 25000,  "settle_hours": 12, "lead_chance": 0.08,  "auto": false },
+            { "fee": 0.08, "daily_cap": 80000,  "settle_hours": 6,  "lead_chance": 0.04,  "auto": true  },
+            { "fee": 0.05, "daily_cap": 250000, "settle_hours": 2,  "lead_chance": 0.015, "auto": true  }
+        ]
+    }
+}
