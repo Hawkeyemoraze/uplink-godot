@@ -199,7 +199,7 @@ void CompanyInfoScreenInterface::Create ( ComputerScreen *newcs )
         if ( RiIndustryNameOf ( companyname ) [0] ) {
             char industryline [128];
             UtFormat ( industryline, sizeof ( industryline ), UT("remote.companyinfoscreen.industry", "INDUSTRY: {1}"), RiIndustryNameOf ( companyname ) );
-            EclRegisterButton ( 50, 235, 330, 15, industryline, RiIndustryAboutOf ( companyname ), "companyscreen_industry" );
+            EclRegisterButton ( 50, 235, 330, 15, industryline, (char *) RiIndustryAboutOf ( companyname ), "companyscreen_industry" );
             EclRegisterButtonCallbacks ( "companyscreen_industry", textbutton_draw, NULL, NULL, NULL );
         }
 
