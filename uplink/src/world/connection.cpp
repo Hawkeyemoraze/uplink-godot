@@ -24,6 +24,7 @@
 #include "reimagined/security/securityv2.h"   // ReImagined: B2 Security v2
 #include "reimagined/puzzles/c5game.h"         // ReImagined: C5 puzzle hacks
 #include "reimagined/c8/stuffing.h"            // ReImagined: C8 user DBs on company file servers
+#include "reimagined/bounce/bounce_game.h"         // ReImagined: bounce routing
 #include "mmgr.h"
 
 //////////////////////////////////////////////////////////////////////
@@ -219,6 +220,7 @@ void Connection::Connect ()
 		RiSecurityV2OnPlayerConnect ( comp );	// ReImagined: B2 place Security v2 systems on first visit
 		RiC5OnPlayerConnect ( comp );			// ReImagined: C5 place/restore one-off puzzle hacks
 		RiC8OnPlayerConnect ( comp );			// ReImagined: C8 place user DBs on first visit
+		RiBounceOnPlayerConnect ( this );		// ReImagined: bounce routing, anonymizer for this connection
 
 		SecurityMonitor::BeginAttack ();
         LanMonitor::BeginAttack ();
@@ -241,12 +243,17 @@ void Connection::Connect ()
 		Computer *bouncecomp = vl->GetComputer ();
 
 		if ( bouncecomp ) {
+			// ReImagined (bounce): owned nodes keep no log of the player; the first hop names the anonymizer
+			char bouncefrom [SIZE_VLOCATION_IP];
+			UplinkStrncpy ( bouncefrom, i > 0 ? vlocations.GetData (i-1) : "LOCAL", sizeof ( bouncefrom ) );
+			if ( strcmp ( owner, "PLAYER" ) == 0 && !RiBounceLogHop ( this, i, bouncefrom, sizeof ( bouncefrom ) ) ) continue;
+
 
 			if ( i == vlocations.Size () - 1 ) {
 
 				// Previous -> This (ie connection opened)
 				AccessLog *log = new AccessLog ();
-				log->SetProperties ( &(game->GetWorld ()->date), vlocations.GetData (i-1), owner, 
+				log->SetProperties ( &(game->GetWorld ()->date), bouncefrom, owner, 
 										LOG_NOTSUSPICIOUS, LOG_TYPE_CONNECTIONOPENED );
 				bouncecomp->logbank.AddLog ( log );
 
@@ -257,7 +264,7 @@ void Connection::Connect ()
 				AccessLog *log = new AccessLog ();
 			
 				int logtype = ( i == 0 ) ? LOG_TYPE_BOUNCEBEGIN : LOG_TYPE_BOUNCE;
-				char *fromip = ( i == 0 ) ? (char *) "LOCAL" : vlocations.GetData (i-1);
+				char *fromip = bouncefrom;		// ReImagined (bounce): was ( i == 0 ) ? "LOCAL" : vlocations.GetData (i-1)
 
 				log->SetProperties ( &(game->GetWorld ()->date), fromip, owner,
 									  LOG_NOTSUSPICIOUS, logtype );

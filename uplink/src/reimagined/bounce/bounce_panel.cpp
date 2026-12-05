@@ -306,7 +306,14 @@ static void Replan ()
     Computer *tc = target ? CompAt ( target ) : NULL;
     Caption ( "ri_a4_bnc_target", std::string ( UT ( "reimagined.bounce.target", "Target:" ) ) + " " + ( tc ? tc->name : UT ( "reimagined.bounce.no_target", "(none yet)" ) ) );
     if ( game->GetWorld ()->GetPlayer ()->IsConnected () ) { Caption ( "ri_a4_bnc_status", UT ( "reimagined.a4.err_connected", "You cannot modify an existing connection. Disconnect first." ) ); return; }
-    if ( !RiBouncePlanRoute ( target, g_mode, g_hops, g_plan, r, err ) ) { Caption ( "ri_a4_bnc_status", err ); return; }
+    // estimates as the route would really go: Cheapest leaves the anonymizer out
+    bool skipBefore = RiBounceSkippingAnonymizer ();
+    RiBounceSkipAnonymizerOnce ( g_mode == RI_BOUNCE_PLAN_CHEAP );
+    const RiAnonymizer *anon = RiBounceConf ().FindAnonymizer ( RiBounceGetState ().anonymizer );
+    bool planned = RiBouncePlanRoute ( target, g_mode, g_hops, g_plan, r, err );
+    RiBounceRouteInfo info = RiBounceRouteInfoFor ( g_plan );
+    RiBounceSkipAnonymizerOnce ( skipBefore );
+    if ( !planned ) { Caption ( "ri_a4_bnc_status", err ); return; }
 
     const int x = PX (), y = PY ();
     for ( int i = 0; i < (int) r.hops.size () && i < PROWS; ++i ) {
@@ -322,7 +329,6 @@ static void Replan ()
         char more [64]; UtFormat ( more, sizeof ( more ), UT ( "reimagined.bounce.more", "... and {1} more" ), UtArg ( (int) r.hops.size () - PROWS + 1 ) );
         Caption ( n, more );
     }
-    RiBounceRouteInfo info = RiBounceRouteInfoFor ( g_plan );
     char buf [256];
     if ( r.hops.empty () )
         UtFormat ( buf, sizeof ( buf ), UT ( "reimagined.bounce.plan_none", "No usable bounces: this would be a direct connection (trace about {1})." ), RiBounceFormatSeconds ( info.traceSeconds ).c_str () );
@@ -331,7 +337,14 @@ static void Replan ()
                    UtArg ( info.hops ), RiBounceFormatSeconds ( info.traceSeconds ).c_str (), UtArg ( (int) ( info.latencyMs + 0.5 ) ),
                    UtArg ( (int) ( info.bandwidth * 100 + 0.5 ) ),
                    info.logsBack == 0 ? UT ( "reimagined.bounce.trail_ends", "log trail ends before you" ) : UT ( "reimagined.bounce.trail_reaches", "every log leads back to you" ) );
-    Caption ( "ri_a4_bnc_status", buf );
+    std::string status = buf;
+    if ( anon ) {
+        char ab [160];
+        if ( g_mode == RI_BOUNCE_PLAN_CHEAP ) UtFormat ( ab, sizeof ( ab ), UT ( "reimagined.bounce.plan_anon_off", "This route goes out without your {1}." ), anon->name.c_str () );
+        else UtFormat ( ab, sizeof ( ab ), UT ( "reimagined.bounce.plan_anon_on", "Through your {1} ({2} hidden hops)." ), anon->name.c_str (), UtArg ( anon->hops ) );
+        status += "\n" + std::string ( ab );
+    }
+    Caption ( "ri_a4_bnc_status", status );
 }
 
 static void ModeClick ( Button *button )
@@ -357,6 +370,7 @@ static void UseClick ( Button * )
     Connection *c = player->GetConnection ();
     c->Reset ();
     for ( size_t i = 1; i < g_plan.size (); ++i ) c->AddVLocation ( (char *) g_plan [i].c_str () );
+    RiBounceSkipAnonymizerOnce ( g_mode == RI_BOUNCE_PLAN_CHEAP );
     RiBouncePlannerClose ();
     EclRegisterCaptionChange ( "worldmap_texthelp", UT ( "reimagined.bounce.plan_used", "Planned route loaded. Press Connect to dial it." ) );
 }

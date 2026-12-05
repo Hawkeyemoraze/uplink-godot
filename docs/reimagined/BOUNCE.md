@@ -39,6 +39,31 @@ Offline servers are refused the same way. Difficulty knob **Bounces need knowled
 
 Set the number of hops with - and +, then **Use this route** and Connect.
 
+## Your own nodes
+
+Botnet nodes (Botnet_Controller), backdoors (pentest findings you withheld or sold, while they
+stay open) and Update_Implant backdoors are your own nodes:
+
+* they always count as known well enough, whatever the server;
+* they slow a trace like admin access x1.25 (botnet) or x1.5 (backdoor);
+* they keep **no log** of your connection, so a later log trace stops there.
+
+## Anonymizers (black market)
+
+The Underground Exchange rents **Anonymizers** by the day (charged at the start of each game day;
+if your account can't cover it, the rental ends and you get a mail):
+
+| Service | Hidden hops | Latency | Per day | Rating |
+|---|---|---|---|---|
+| Shade VPN | 1 | +30 ms | 400c | 3 |
+| Onion proxy chain | 3 (each 0.9 of an admin bounce) | +110 ms | 1,500c | 5 |
+| Ghost relay mesh | 5 (each 0.9) | +200 ms | 4,000c | 7 |
+
+When a trace reaches your gateway it must first get through the hidden hops, each as slow as a
+bounce you hold admin on. The first bounce's log names the service instead of your gateway, so a
+log trace ends there. A rental applies from your next connection. The planner's **Cheapest** mode
+dials without it.
+
 ## For code
 
 `RiBounceCheckRoute ( ips, err )` checks a route (gateway first, target last).

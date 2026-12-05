@@ -198,7 +198,7 @@ void RiBounceConfig::Apply ( const RiJson &root, const std::string &source, std:
             if ( old ) a = *old;
             a.name = row.GetString ( "name", a.name.empty () ? a.id.c_str () : a.name.c_str () );
             m.Int ( "hops", a.hops, 1, 20 );
-            m.Dbl ( "trace_mult", a.traceMult, 1, 20 );
+            m.Dbl ( "hop_trace", a.hopTrace, 0, 10 );
             m.Dbl ( "latency_ms", a.latencyMs, 0, 5000 );
             m.Int ( "daily_cost", a.dailyCost, 0, 10000000 );
             m.Int ( "rating", a.rating, 0, 20 );

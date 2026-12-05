@@ -56,8 +56,8 @@
     },
 
     "anonymizers": [
-        { "id": "vpn",   "name": "Shade VPN",         "hops": 1, "trace_mult": 1.4, "latency_ms": 30,  "daily_cost": 400,  "rating": 3 },
-        { "id": "onion", "name": "Onion proxy chain", "hops": 3, "trace_mult": 2.2, "latency_ms": 110, "daily_cost": 1500, "rating": 5 },
-        { "id": "ghost", "name": "Ghost relay mesh",  "hops": 5, "trace_mult": 3.0, "latency_ms": 200, "daily_cost": 4000, "rating": 7 }
+        { "id": "vpn",   "name": "Shade VPN",         "hops": 1, "hop_trace": 1.0, "latency_ms": 30,  "daily_cost": 400,  "rating": 3 },
+        { "id": "onion", "name": "Onion proxy chain", "hops": 3, "hop_trace": 0.9, "latency_ms": 110, "daily_cost": 1500, "rating": 5 },
+        { "id": "ghost", "name": "Ghost relay mesh",  "hops": 5, "hop_trace": 0.9, "latency_ms": 200, "daily_cost": 4000, "rating": 7 }
     ]
 }

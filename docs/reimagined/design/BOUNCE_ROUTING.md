@@ -83,14 +83,16 @@ A new service on the Underground Exchange (`RiBlackMarketAddService`, screen
 charged at midnight; if you cannot pay it lapses (mail). Changing service takes effect on the next
 connection.
 
-| Service | Virtual hops | Trace on the last step | Latency | Per day | Needs rating |
+| Service | Hidden hops | Each hop (x an admin bounce) | Latency | Per day | Needs rating |
 |---|---|---|---|---|---|
-| Shade VPN | 1 | x1.4 | +30 ms | 400c | 3 |
-| Onion proxy chain | 3 | x2.2 | +110 ms | 1,500c | 5 |
-| Ghost relay mesh | 5 | x3.0 | +200 ms | 4,000c | 7 |
+| Shade VPN | 1 | 1.0 | +30 ms | 400c | 3 |
+| Onion proxy chain | 3 | 0.9 | +110 ms | 1,500c | 5 |
+| Ghost relay mesh | 5 | 0.9 | +200 ms | 4,000c | 7 |
 
-* "Trace on the last step": when the trace reaches your gateway it must first get through the
-  service, so that step's time is multiplied (applied in `TimeToTrace` when the hop is the gateway).
+* When the trace reaches your gateway it must first get through the service's hidden hops, each
+  costing the trace as long as a bounce you hold admin on (x `hop_trace`). Applied in
+  `TimeToTrace` on the step through the gateway. (A multiplier on that step alone would do little:
+  vanilla traces your own gateway at x0.1.)
 * The first bounce's log names the service, not your gateway, so a log trace ends there.
 * Services have outages too (section 5); during one, dialling with it on is refused until you turn it
   off or it comes back.
