@@ -20,7 +20,8 @@ if (-not $authOk) { Write-Host "Run  gh auth login  once, then try again." -Fore
 $json = gh api "repos/$Repo/actions/artifacts?name=uplink-windows-x64&per_page=30"
 if ($LASTEXITCODE -ne 0) { Write-Host "Could not list builds (check your network and that gh is signed in with access to $Repo)." -ForegroundColor Red; exit 1 }
 $arts = ($json -join "`n") | ConvertFrom-Json
-$art = $arts.artifacts | Where-Object { -not $_.expired -and $_.workflow_run.head_branch -eq "main" } | Select-Object -First 1
+# The list is not reliably newest first, so sort it: otherwise an older build can be picked.
+$art = $arts.artifacts | Where-Object { -not $_.expired -and $_.workflow_run.head_branch -eq "main" } | Sort-Object { [datetime] $_.created_at } -Descending | Select-Object -First 1
 if (-not $art) {
     Write-Host "No playable build is available yet. The first one is still being built (about 10 minutes after a change lands on main). Try again shortly." -ForegroundColor Yellow
     exit 1
