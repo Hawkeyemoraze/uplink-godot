@@ -31,6 +31,7 @@
 #include "reimagined/core/notifyschedule.h"
 
 #include "mmgr.h"
+#include "reimagined/localization/localization.h"		// ReImagined (D1-bulk part 2): generated text through UT()
 
 
 NotificationEvent::NotificationEvent ()
@@ -410,18 +411,18 @@ void NotificationEvent::AddInterestOnLoans ()
 			    UplinkAssert (comp);
 
 			    std::ostrstream body;
-			    body << "You have been charged interest on the following account:\n"
-				     << "IP : " << ip << "\n"
-				     << "BANK : " << comp->name << "\n"
-				     << "ACCNO : " << account->accountnumber << "\n\n"
-				     << "You have been charged " << amountpaid << "c extra on your loan."
-				     << "Your new loan is " << account->loan << "c."
+			    body << UT ( "world.events.you_have_been_charged_interest_on", "You have been charged interest on the following account:\n" )
+				     << UT ( "world.events.ip", "IP : " ) << ip << "\n"
+				     << UT ( "world.events.bank", "BANK : " ) << comp->name << "\n"
+				     << UT ( "world.events.accno", "ACCNO : " ) << account->accountnumber << "\n\n"
+				     << UT ( "world.events.you_have_been_charged", "You have been charged " ) << amountpaid << UT ( "world.events.c_extra_on_your_loan", "c extra on your loan." )
+				     << UT ( "world.events.your_new_loan_is", "Your new loan is " ) << account->loan << UT ( "world.events.c", "c." )
 				     << '\x0';
 
 			    Message *msg = new Message ();
 			    msg->SetFrom ( comp->name );
 			    msg->SetTo ( "PLAYER" );
-			    msg->SetSubject ( "Interest charged" );
+			    msg->SetSubject ( UT ( "world.events.interest_charged", "Interest charged" ) );
 			    msg->SetBody ( body.str () );
 			    msg->Send ();
 
@@ -673,18 +674,18 @@ void NotificationEvent::PayUplinkMonthlyFee ()
 				person->ChangeBalance ( COST_UPLINK_PERMONTH * -1, "Uplink Corporation : Monthly fee" );
 
 				std::ostrstream body;
-				body << "Uplink Corporation has deducted the standard monthly "
-						"membership fee of " << COST_UPLINK_PERMONTH << " credits from "
+				body << UT ( "world.events.uplink_corporation_has_deducted_the_standard", "Uplink Corporation has deducted the standard monthly "
+						"membership fee of " ) << COST_UPLINK_PERMONTH << UT ( "world.events.credits_from_you_current_account_we", " credits from "
 						"you current account.\n\n"
 						"We are confident you will agree that this represents "
 						"incredible value for money and wish you another successful "
 						"and prosperous month with our organisation.\n"
-						"Thank you." << '\x0';
+						"Thank you." ) << '\x0';
 
 				Message *m = new Message ();
 				m->SetTo ( person->name );
 				m->SetFrom ( "Uplink Corporation" );
-				m->SetSubject ( "Uplink monthly fee deducted" );
+				m->SetSubject ( UT ( "world.events.uplink_monthly_fee_deducted", "Uplink monthly fee deducted" ) );
 				m->SetBody ( body.str () );
 				m->Send ();
 

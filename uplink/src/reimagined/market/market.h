@@ -206,6 +206,21 @@ struct RiPayOffer
 };
 
 
+// === Tuning ===================================================================
+// Values a data file may change (data/market/*.json, read by market_game.cpp).
+
+struct RiMarketTuning
+{
+    // Days a company keeps a behaviour before it may drift to another one by
+    // itself (Stable <-> Expanding <-> Ruthless). Bad news (a scandal, a breach,
+    // distress) still changes behaviour at once. 60 gives roughly one change
+    // per company every two to three months in a quiet world.
+    int lifestyleMinDays;
+
+    RiMarketTuning () : lifestyleMinDays ( 60 ) {}
+};
+
+
 // === The market =============================================================
 
 class RiMarket
@@ -214,6 +229,8 @@ class RiMarket
 public:
 
     RiMarket ();
+
+    RiMarketTuning tuning;              // not saved; survives Reset
 
     void Reset ();
     void Seed ( uint64_t seed );

@@ -33,6 +33,8 @@
 #include "reimagined/market/market.h"
 #include "reimagined/market/market_game.h"
 #include "reimagined/daemon/daemon_api.h"
+#include "reimagined/data/gamedata.h"
+#include "reimagined/data/rijson.h"
 #include "reimagined/market/market_ids.h"
 #include "reimagined/market/contracts.h"
 
@@ -788,10 +790,30 @@ static void WriteMonthlyHistory ()
     }
 }
 
+// data/market/*.json: { "lifestyle_min_days": 60 }. Later files (mods) win.
+static void TuningFileFn ( const RiJson &root, const std::string &source, int, void * )
+{
+    if ( !root.IsObject () ) { printf ( "market tuning: %s is not an object, ignored\n", source.c_str () ); return; }
+    RiMarketTuning &t = RiMarketGet ().tuning;
+    bool ok = true;
+    int days = root.GetInt ( "lifestyle_min_days", t.lifestyleMinDays, &ok );
+    if ( !ok || days < 1 || days > 720 ) printf ( "market tuning: %s: lifestyle_min_days must be 1 to 720, ignored\n", source.c_str () );
+    else t.lifestyleMinDays = days;
+}
+
+static void LoadTuningOnce ()
+{
+    static bool loaded = false;
+    if ( loaded ) return;
+    loaded = true;
+    RiForEachDataFile ( "data/market/", TuningFileFn, NULL );
+}
+
 void RiMarketTick ()
 {
     if ( !GameReady () ) return;
 
+    LoadTuningOnce ();
     RiMarket &market = RiMarketGet ();
     SyncCompanies ();
     FeedPanic ();

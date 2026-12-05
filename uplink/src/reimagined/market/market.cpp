@@ -268,6 +268,8 @@ RiMktCompany *RiMarket::AddCompany ( const char *name, int sector, double startP
     if ( c.isBank ) c.beta = Clamp ( c.beta + 0.2, 0.5, 1.8 );
 
     c.nextEarningsDay = lastHour / 24 + 2 + RandInt ( 30 );
+    // Staggered, so a new world does not hold still and then change all at once.
+    c.daysInLife = tuning.lifestyleMinDays > 1 ? (int) RandInt ( tuning.lifestyleMinDays ) : 0;
 
     c.hourly.push_back ( (float) c.price );
     c.daily.push_back ( (float) c.price );
@@ -495,9 +497,10 @@ void RiMarket::EvaluateLifestyle ( RiMktCompany &c )
 
     if ( want == c.life ) return;
 
-    // Hysteresis: bad news changes behaviour at once, everything else needs a few
-    // days in the current state, and leaving distress needs a real recovery.
-    if ( !forced && c.daysInLife < 14 ) return;
+    // Hysteresis: bad news changes behaviour at once, everything else needs a good
+    // while in the current state (tuning.lifestyleMinDays), and leaving distress
+    // needs a real recovery.
+    if ( !forced && c.daysInLife < tuning.lifestyleMinDays ) return;
     if ( c.life == RI_LIFE_DISTRESSED && ( ret30 < -18.0 || c.runway < 7.0 ) && want != RI_LIFE_INVESTIGATED ) return;
     if ( c.life == RI_LIFE_EXPANDING && want == RI_LIFE_STABLE && ret30 > 5.0 ) return;
     if ( c.life == RI_LIFE_RUTHLESS && want == RI_LIFE_STABLE && ret30 < -4.0 ) return;
