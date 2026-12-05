@@ -29,4 +29,9 @@ RiRGB RiThemeColour ( const char *name, RiRGB fallback );
 void RiDrawGlassButtonGlow ( int x, int y, int w, int h, bool highlighted, bool clicked );
 void RiDrawGlassButton ( int x, int y, int w, int h, bool highlighted, bool clicked );
 
+// ReImagined (GW-6): glass panel (message boxes, scrolling text boxes) in the
+// theme's PanelBackground colours, with the GlassBorder edge and a soft glow.
+// The glow is outside the rectangle, so draw before setting a scissor box.
+void RiDrawGlassPanel ( int x, int y, int w, int h, bool glow );
+
 #endif

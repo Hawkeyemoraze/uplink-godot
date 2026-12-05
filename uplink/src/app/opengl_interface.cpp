@@ -1201,6 +1201,11 @@ void textbox_draw ( Button *button, bool highlighted, bool clicked )
 void buttonborder_draw ( Button *button, bool highlighted, bool clicked )
 {
 
+	if ( RiThemeGlassButtons () ) {                         // ReImagined (GW-6): glass panel
+		RiDrawGlassPanel ( button->x, button->y, button->width, button->height, false );
+		return;
+	}
+
 	glBegin ( GL_QUADS );
 
 		glColor4f ( 0.2f, 0.2f, 0.4f, ALPHA );			glVertex2i ( button->x, button->y );
@@ -1692,6 +1697,10 @@ void draw_stextbox ( Button *button, bool highlighted, bool clicked )
 
 	// Draw the button
 
+	bool glassBox = RiThemeGlassButtons ();                 // ReImagined (GW-6): glass text box
+	if ( glassBox ) RiDrawGlassButton ( button->x, button->y, button->width, button->height, highlighted, clicked );
+	else {
+
 	glBegin ( GL_QUADS );
 
 		if		( clicked )		SetColour ( "ButtonClickedA" );
@@ -1716,9 +1725,11 @@ void draw_stextbox ( Button *button, bool highlighted, bool clicked )
 
 	glEnd ();
 
+	}                                                       // ReImagined (GW-6)
+
 	// Draw a border if highlighted
 
-	if ( highlighted || clicked )
+	if ( ( highlighted || clicked ) && !glassBox )          // ReImagined (GW-6): glass draws its own edge
 		border_draw ( button );
 
 	// Draw the text
@@ -1756,6 +1767,11 @@ void draw_stextbox ( Button *button, bool highlighted, bool clicked )
 
 void draw_scrollbox  ( Button *button, bool highlighted, bool clicked )
 {
+
+	if ( RiThemeGlassButtons () ) {                         // ReImagined (GW-6): glass scroll box
+		RiDrawGlassButton ( button->x, button->y, button->width, button->height, highlighted, clicked );
+		return;
+	}
 
 	glBegin ( GL_QUADS );
 
@@ -1814,6 +1830,11 @@ void draw_msgboxbackground ( Button *button, bool highlighted, bool clicked )
 
 void draw_msgboxbox ( Button *button, bool highlighted, bool clicked )
 {
+
+	if ( RiThemeGlassButtons () ) {                         // ReImagined (GW-6): glass message box
+		RiDrawGlassPanel ( button->x, button->y, button->width, button->height, true );
+		return;
+	}
 
 	glBegin ( GL_QUADS );
 		SetColour ( "PanelBackgroundA" );		glVertex2i ( button->x, button->y + button->height );
