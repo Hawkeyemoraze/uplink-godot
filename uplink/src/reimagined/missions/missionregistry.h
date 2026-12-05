@@ -99,6 +99,9 @@ int RiMissionDataLoad ();
 // the vanilla tables.
 Mission *RiMissionGenerateRandom ( bool &handled );
 
+// The merged data tables (after RiMissionDataLoad).
+const struct RiMissionTables &RiMissionGetTables ();
+
 // Generates a contract from one data entry (by id) for an employer.
 // Twists are not rolled. For tests, cheats and other features.
 Mission *RiMissionGenerateEntry ( const char *entryid, Company *employer );

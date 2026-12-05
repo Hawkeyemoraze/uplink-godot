@@ -25,6 +25,7 @@
 #include "world/computer/computer.h"
 #include "world/computer/logbank.h"
 #include "world/computer/bankcomputer.h"
+#include "app/serialise.h"
 #include "world/company/company.h"
 #include "world/company/mission.h"
 #include "world/generator/missiongenerator.h"

@@ -27,7 +27,9 @@
 //        static RiMissionHookRegistrar s_market ( "B5.market", MarketWeight, MarketPay, NULL );
 //
 //    Return values are multipliers: 1 = no change, 0 = never (weight hook),
-//    negative values count as 0. The payment hook runs once the contract
+//    negative values count as 0. For a chain the payment hook gets mission ==
+//    NULL (its result scales every stage). Otherwise
+//    the payment hook runs once the contract
 //    exists; the final payment is rounded to whole hundreds and the contract
 //    text is updated to match.
 //

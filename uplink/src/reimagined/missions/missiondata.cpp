@@ -184,7 +184,7 @@ static void ApplyEntry ( RiMissionTables &t, const RiJson &row, const std::strin
     if ( const RiJson *v = row.Get ( "params" ) ) {
         if ( v->IsObject () ) MergeParams ( e.params, *v ); else { Warn ( t, source, v->line, "'params' must be an object" ); ok = false; }
     }
-    if ( e.kind.empty () ) { Warn ( t, source, row.line, "mission '" + e.id + "' needs a \"kind\"" ); ok = false; }
+    if ( e.kind.empty () && !row.Has ( "kind" ) ) { Warn ( t, source, row.line, "mission '" + e.id + "' needs a \"kind\"" ); ok = false; }
 
     if ( ok ) t.entries [index] = e;
     else if ( isnew ) t.entries.erase ( t.entries.begin () + index );
@@ -217,7 +217,7 @@ static void ApplyTwist ( RiMissionTables &t, const RiJson &row, const std::strin
     if ( const RiJson *v = row.Get ( "enabled" ) ) {
         if ( v->IsBool () ) w.enabled = v->boolean; else { Warn ( t, source, v->line, "'enabled' must be true or false" ); ok = false; }
     }
-    if ( w.kind.empty () ) { Warn ( t, source, row.line, "twist '" + w.id + "' needs \"kind\": \"timed\"" ); ok = false; }
+    if ( w.kind.empty () && !row.Has ( "kind" ) ) { Warn ( t, source, row.line, "twist '" + w.id + "' needs \"kind\": \"timed\"" ); ok = false; }
 
     if ( ok ) t.twists [index] = w;
     else if ( isnew ) t.twists.erase ( t.twists.begin () + index );
