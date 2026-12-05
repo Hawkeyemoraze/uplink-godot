@@ -45,3 +45,10 @@ defence and raids (c1), cybercrime (c7), underground market (c8), white hat audi
 difficulty levels, tutorial/manual (c6), contacts, route length and play time. Every counter the
 features write now has a friendly label on the stats page. Titles and descriptions are looked up as
 `reimagined.a10.ach.<id>.title` / `.desc` (English from the JSON is the fallback).
+
+## Place counters
+
+A data file may also carry a `"counters"` array. Each row bumps a lifetime stat when the player
+connects to an address (`"on": "connect"`, the last hop) or logs in there (`"on": "login"`, optional
+`"user"`). `b7.json` uses it for the hidden servers, so mods can count visits to their own secret
+servers and key achievements off them.

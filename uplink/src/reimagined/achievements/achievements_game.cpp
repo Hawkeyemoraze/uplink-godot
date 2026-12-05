@@ -23,10 +23,25 @@
 
 static bool g_loaded = false;
 
+// ReImagined (A10): data-driven counters for places (hidden servers): an optional "counters" array
+//   { "ip": "17.88.141.7", "on": "connect" | "login", "user": "operator", "stat": "b7.halcyon_entered" }
+struct VisitRule { std::string ip, on, user, stat; };
+static std::vector<VisitRule> g_visits;
+
 static void AchFileFn ( const RiJson &root, const std::string &source, int, void * )
 {
     const RiJson *list = root.Get ( "achievements" );
     if ( !list || !list->IsArray () ) { printf ( "DATA : %s: no \"achievements\" array\n", source.c_str () ); return; }
+    const RiJson *counters = root.Get ( "counters" );
+    if ( counters && counters->IsArray () )
+        for ( size_t i = 0; i < counters->items.size (); ++i ) {
+            const RiJson &c = counters->items [i];
+            VisitRule v;
+            v.ip = c.GetString ( "ip", "" ); v.on = c.GetString ( "on", "connect" );
+            v.user = c.GetString ( "user", "" ); v.stat = c.GetString ( "stat", "" );
+            if ( v.ip.empty () || v.stat.empty () ) { printf ( "DATA : %s line %d: a counter needs \"ip\" and \"stat\" (skipped)\n", source.c_str (), c.line ); continue; }
+            g_visits.push_back ( v );
+        }
     for ( size_t i = 0; i < list->items.size (); ++i ) {
         std::string error;
         if ( !RiAchAddFromJson ( list->items [i], error ) )
@@ -39,9 +54,25 @@ void RiAchievementsLoad ()
     if ( g_loaded ) return;
     g_loaded = true;
     RiAchClear ();
+    g_visits.clear ();
     RiForEachDataFile ( "data/achievements/", AchFileFn, NULL );
     printf ( "DATA : %d achievements\n", RiAchCount () );
 }
+
+static void BumpVisit ( const char *on, const char *ip, const char *user )
+{
+    if ( !ip ) return;
+    RiAchievementsLoad ();
+    for ( size_t i = 0; i < g_visits.size (); ++i ) {
+        const VisitRule &v = g_visits [i];
+        if ( v.on != on || v.ip != ip ) continue;
+        if ( !v.user.empty () && ( !user || v.user != user ) ) continue;
+        RiStatAdd ( v.stat.c_str (), 1 );
+    }
+}
+
+void RiAchievementsOnConnect ( const char *ip ) { BumpVisit ( "connect", ip, 0 ); }
+void RiAchievementsOnLogin ( const char *ip, const char *user ) { BumpVisit ( "login", ip, user ); }
 
 void RiAchievementsCheck ( bool force )
 {

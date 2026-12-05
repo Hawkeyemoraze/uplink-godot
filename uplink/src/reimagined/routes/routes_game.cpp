@@ -31,6 +31,7 @@
 #include "reimagined/localization/localization.h"
 #include "reimagined/routes/routes.h"
 #include "reimagined/routes/routes_game.h"
+#include "reimagined/achievements/achievements_game.h"
 #include "reimagined/stats/lifestats.h"
 
 // ---- hooks -------------------------------------------------------------------
@@ -49,6 +50,7 @@ void RiRoutesOnPlayerConnect ( Connection *connection )
     for ( int i = 0; i < connection->vlocations.Size (); ++i )
         if ( connection->vlocations.ValidIndex ( i ) ) ips.push_back ( connection->vlocations.GetData ( i ) );
     if ( ips.size () < 2 ) return;
+    RiAchievementsOnConnect ( ips.back ().c_str () );       // ReImagined (A10): place counters
     RiRouteNoteConnected ( ips );
     RiStatAdd ( "a4.connections", 1 );
     RiStatMax ( "a4.longest_route", (long long) ips.size () - 1 );
@@ -62,6 +64,7 @@ void RiCredsOnLoginSuccess ( const char *ip, const char *user, const char *pass 
         for ( size_t i = 0; i < known->size (); ++i )
             if ( (*known) [i].user == ( user ? user : "" ) && (*known) [i].pass == pass ) isnew = false;
     RiCredRemember ( ip, user, pass );
+    RiAchievementsOnLogin ( ip, user );                      // ReImagined (A10): place counters
     if ( isnew ) RiStatAdd ( "a4.credentials_remembered", 1 );
 }
 

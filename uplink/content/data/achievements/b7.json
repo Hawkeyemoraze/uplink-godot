@@ -1,0 +1,24 @@
+// B7: hidden servers and easter eggs. "counters" bump a lifetime stat when the player connects to an
+// address or logs in there (see docs/reimagined/ACHIEVEMENTS.md).
+{
+    "format": 1,
+    "counters": [
+        { "ip": "214.171.9.4",  "on": "connect", "stat": "b7.nightowl_visited" },
+        { "ip": "17.88.141.7",  "on": "connect", "stat": "b7.halcyon_found" },
+        { "ip": "17.88.141.7",  "on": "login",   "user": "operator", "stat": "b7.halcyon_entered" },
+        { "ip": "93.5.220.18",  "on": "login",   "stat": "b7.perihelion_opened" },
+        { "ip": "206.58.3.19",  "on": "connect", "stat": "b7.cafe_visited" },
+        { "ip": "203.77.12.6",  "on": "connect", "stat": "b7.mabel_chats" },
+        { "ip": "190.12.88.5",  "on": "connect", "stat": "b7.pixelpalace_found" },
+        { "ip": "190.12.88.5",  "on": "login",   "user": "manager", "stat": "b7.pixelpalace_manager" }
+    ],
+    "achievements": [
+        { "id": "b7.nightowl",   "stat": "b7.nightowl_visited",    "min": 1, "title": "Night owl",           "description": "Find the Night Owl Exchange, a board that is in no directory." },
+        { "id": "b7.halcyon",    "stat": "b7.halcyon_entered",     "min": 1, "title": "Lantern light",       "description": "Log in to the HALCYON-7 Simulation Cluster." },
+        { "id": "b7.perihelion", "stat": "b7.perihelion_opened",   "min": 1, "title": "Cold storage",        "description": "Get into the Perihelion Cold Store." },
+        { "id": "b7.cafe",       "stat": "b7.cafe_visited",        "min": 1, "title": "Two credits an hour", "description": "Visit the Kettle and Cable Terminal Room." },
+        { "id": "b7.mabel",      "stat": "b7.mabel_chats",         "min": 1, "title": "Polite company",      "description": "Have a chat with Mabel, the polite program." },
+        { "id": "b7.pixelpalace","stat": "b7.pixelpalace_manager", "min": 1, "title": "Up up down down",     "description": "Use the manager code at the Pixel Palace back office." },
+        { "id": "b7.regular",    "stat": "b7.mabel_chats",         "min": 10,"title": "Mabel's regular",     "description": "Chat with Mabel 10 times." }
+    ]
+}

@@ -111,6 +111,14 @@ static const Known KNOWN [] = {
     { "corresp.replies",              "Contact replies" },
     { "corresp.calls_made",           "Calls made" },
     { "corresp.calls_received",       "Calls received" },
+    { "b7.nightowl_visited", "Night Owl Exchange visits" },
+    { "b7.halcyon_found", "HALCYON-7 visits" },
+    { "b7.halcyon_entered", "HALCYON-7 logins" },
+    { "b7.perihelion_opened", "Perihelion Cold Store logins" },
+    { "b7.cafe_visited", "Terminal room visits" },
+    { "b7.mabel_chats", "Chats with Mabel" },
+    { "b7.pixelpalace_found", "Pixel Palace visits" },
+    { "b7.pixelpalace_manager", "Pixel Palace manager logins" },
     { 0, 0 }
 };
 
