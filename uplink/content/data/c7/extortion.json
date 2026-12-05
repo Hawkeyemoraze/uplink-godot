@@ -1,0 +1,86 @@
+// ReImagined C7 extortion: the five-stage ransom case (recon, exfiltration, encryption,
+// negotiation, leaks) for new profiles. Rules: uplink/src/reimagined/c7/extortion.*,
+// design: docs/reimagined/design/C7_EXTORTION.md. A mod can patch any key by shipping its own
+// file in data/c7/: later files replace the keys they name. Arrays per tool version (V1..V3)
+// unless named otherwise. Chances are 0..1.
+{
+    "format": 1,
+
+    "extortion": {
+        "reserve_base": 15000,              // credits: size-20 company, valuation 1.0, V1, full lock pressure 1.0
+        "tier_mult": [1.0, 2.0, 2.9],
+        "lock_weight": 1.0,                 // reserve pressure from the locked machine (falls as backups restore)
+        "leak_weight": 0.3,                 // reserve pressure from stolen data: x leverage x sensitivity
+        "sensitivity": [1.2, 1.0, 0.9, 1.1, 1.0],  // customers, trade secrets, financials, executive mail, research
+        "insurance_mult": [1.0, 1.3, 1.6],  // none, capped, generous
+        "machine_mult": [1.0, 1.3, 0.8],    // file server, mainframe, internal services
+        "machine_heat": [1.0, 1.5, 1.0],
+        "demand_min": 3000,
+        "demand_cap": 45000,
+        "demand_cap_high": [45000, 60000, 80000],  // by tool version, only when leverage is at least high_leverage
+        "high_leverage": 0.8,
+        "restore_rate": 3.0,                // % per game hour, x (1 + 0.15 x security level), x 1.25 for large companies
+        "tier_resist": [1.0, 1.2, 1.4],     // divides the restore rate
+        "backup_restore": [0.0, 0.5, 1.0, 1.5],    // none, stale, nightly, offsite
+        "wiped_backups": [1.0, 0.9, 0.5],   // restore multiplier after the backup wipe: better versions find more copies
+        "partial_lock": 2.0,                // the player disconnected before encryption finished
+        "ir_restore": 1.5,
+        "ir_chance_small": 0.3,
+        "ir_chance_large": 0.6,             // company size 30 or more
+        "ir_hours_min": 6,
+        "ir_hours_max": 12,
+        "feds_chance": 0.2,
+        "feds_chance_leaked": 0.4,
+        "feds_reserve": 0.7,
+        "marked_chance": 0.3,
+        "refuse_base": [0.45, 0.37, 0.15],  // chance the company refuses to talk at all, by tool version
+        "refuse_leverage_cut": 0.3,         // x (1 - this x leverage)
+        "refuse_expanding_add": 0.2,
+        "threat_reengage": 0.25,            // a company that refused answers a public threat this often
+        "refuse_at_progress": 70,
+        "refuse_leverage": 0.3,
+        "round_hours": 4,
+        "deadline_choices": [24, 48, 72],
+        "open_min": 0.3,
+        "open_max": 0.5,
+        "concede": 0.15,
+        "concede_deadline": 1.0,
+        "meet_at": 0.9,                     // the company pays the demand once its offer reaches this share of it
+        "concede_after_lower": 0.67,
+        "lower_step": 0.2,
+        "raise_step": 0.15,
+        "raise_min_leverage": 0.5,
+        "raise_walk_bonus": 0.10,
+        "walk_over_reserve": 2.0,
+        "walk_chance": 0.15,
+        "proof_reserve": 1.1,
+        "threat_reserve": 1.25,
+        "threat_hours": 12,
+        "pay_delay_min": 2,
+        "pay_delay_max": 6,
+        "pay_delay_insurer": 8,
+        "suggest_over": 1.3,
+        "sale_exchange": 0.1,
+        "sale_rival": 0.14,
+        "leak_shock_min": 0.5,
+        "leak_shock_max": 0.9,
+        "cred_start": 50,
+        "cred_paid": 5,
+        "cred_betray": 20,
+        "cred_per_10": 0.05,
+        "transfer_alarm_per_gq": 2.0,       // % per Gq copied from a monitored system at security 3
+        "encrypt_seconds_min": 30,
+        "encrypt_seconds_max": 90,
+        "encrypt_tier_speed": [1.0, 1.25, 1.5],
+        "encrypt_min_seconds": 15,
+        "wipe_seconds": 30,
+        "heat_lock": 20,
+        "heat_exfil": 5,
+        "heat_leak_corp": 10,
+        "heat_leak_feds": 3,
+        "heat_wipe": 5,
+        "heat_feds": 8,
+        "heat_sale_exchange": 6,
+        "heat_sale_rival": 8
+    }
+}

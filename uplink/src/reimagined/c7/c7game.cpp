@@ -50,6 +50,7 @@
 #include "reimagined/c8/c8_game.h"
 #include "reimagined/c7/c7_ids.h"
 #include "reimagined/c7/c7rules.h"
+#include "reimagined/c7/extortion.h"
 #include "reimagined/c7/c7game.h"
 
 // Pentest feature: an attack on a company the player recently audited raises its suspicion.
@@ -203,6 +204,7 @@ static void DataFileFn ( const RiJson &root, const std::string &source, int, voi
 {
     std::vector<std::string> warnings;
     RiC7TuneMerge ( root, source, warnings );
+    RiExtTuneMerge ( root, source, warnings );             // the "extortion" section (extortion.h)
     for ( size_t i = 0; i < warnings.size (); ++i ) printf ( "DATA : %s\n", warnings [i].c_str () );
 }
 
@@ -212,6 +214,7 @@ void RiC7LoadTuning ()
     if ( loaded ) return;
     loaded = true;
     RiC7TuneReset ();
+    RiExtTuneReset ();
     RiForEachDataFile ( "data/c7/", DataFileFn, NULL );
 }
 
