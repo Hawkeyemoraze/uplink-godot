@@ -452,3 +452,25 @@ hooks are one line each in `WorldGenerator::GenerateSpecifics`, `GenerateAll`,
 (+ `_Player`). New server types (B1) should be data in `uplink/content/data/servers/`
 wherever the screens above are enough; a server that needs a new screen
 registers it with the F0-3 screen registry and uses it as `"type": "generic"`.
+
+## Hi-res world map (D3)
+
+The game never ships a hi-res map (the UplinkHD map has no redistribution terms).
+To use one, put your own TIFF files in a mod's `graphics/` folder:
+
+    mods/hd-map/mod.json
+    mods/hd-map/graphics/worldmaplarge_hd.tif     large map (what zooming samples)
+    mods/hd-map/graphics/worldmapsmall_hd.tif     optional, small HUD map
+    (DEFCON-style maps: worldmaplarge_defcon_hd.tif, worldmapsmall_defcon_hd.tif)
+
+Any pixel size works: server positions are logical map coordinates, so old saves
+stay valid. A missing `_hd` file falls back to the original map. Replacing
+`worldmaplarge.tif` itself in a mod also still works. Generator masks only matter
+for new profiles.
+
+## World map controls (A12)
+
+Mouse wheel zooms towards the cursor (up to 8x), dragging the bare map with the
+left or middle button pans, and the old edge scrolling and +/- buttons still work.
+The "Overlay" button toggles faint coloured lines for every saved route (A4) and an
+amber line for the last route, drawn under the live white route.

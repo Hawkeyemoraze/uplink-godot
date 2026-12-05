@@ -155,6 +155,8 @@ void GciTimerFunc(unsigned int millis, GciCallbackT *callback, int value);
 #define GCI_MOD_ALT   0x4
 
 int   GciGetKeyModifiers ();                        // GCI_MOD_* held right now
+int   GciTakeMouseWheel ();                         // ReImagined (A12): wheel notches since last call (+ = away from user)
+bool  GciMouseButtonHeld ( int button );            // ReImagined (A12): GCI_*_BUTTON currently down
 char *GciGetClipboardText ();                       // UTF-8, NULL if empty; caller delete[]s
 void  GciSetClipboardText ( const char *text );     // UTF-8
 

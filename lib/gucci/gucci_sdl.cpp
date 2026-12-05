@@ -410,6 +410,10 @@ static int sdlKeyToGucci(int key)
   }
 }
 
+// ReImagined (A12): wheel and held-button state, see GciTakeMouseWheel
+static int gciWheelAccum = 0;
+static int gciButtonsHeld = 0;
+
 static int sdlButtonToGucci(int button)
 {
   switch (button) {
@@ -774,8 +778,19 @@ void GciMainLoop()
 	}
       }
 	break;
+      case SDL_MOUSEWHEEL:
+	// ReImagined (A12)
+	gciWheelAccum += event.wheel.y;
+	break;
       case SDL_MOUSEBUTTONDOWN:
       case SDL_MOUSEBUTTONUP:
+	{ // ReImagined (A12): remember held buttons
+	  int gb = sdlButtonToGucci(event.button.button);
+	  if (gb >= 1 && gb <= 3) {
+	    if (event.button.type == SDL_MOUSEBUTTONDOWN) gciButtonsHeld |= (1 << gb);
+	    else gciButtonsHeld &= ~(1 << gb);
+	  }
+	}
 	if (gciMouseHandlerP) {
 	  // ReImagined (A1): window position -> logical pixels
 	  int mx = event.button.x, my = event.button.y;
@@ -934,6 +949,10 @@ static unsigned _GciGetAccurateTime ()
 
 }
 
+
+// ReImagined (A12): mouse wheel notches and held buttons, polled by the world map.
+int GciTakeMouseWheel () { int w = gciWheelAccum; gciWheelAccum = 0; return w; }
+bool GciMouseButtonHeld ( int button ) { return button >= 1 && button <= 3 && ( gciButtonsHeld & ( 1 << button ) ) != 0; }
 
 // ReImagined (A2): modifier keys held right now, and the system clipboard (UTF-8).
 int GciGetKeyModifiers ()
