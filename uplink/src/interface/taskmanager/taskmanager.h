@@ -44,6 +44,11 @@ public:
 	~TaskManager ();
 
 	void RunSoftware ( char *name, float version );
+
+	// ReImagined (A7): Task Manager v2. The CPU share API itself is in vanbakel.h
+	// (SvbHoldShare, SvbSetFloor, SvbIsStarved, ...).
+	int  GetTier ();									// Task Manager Scheduler tier of the player's gateway, 0..3
+	int  CheckCanRun ( char *name );					// 0 = ok, 1 = too many programs, 2 = too many copies of this app
 												
 	void SetProgramTarget ( UplinkObject *newprogramtarget, char *targetstring, int targetint );
 	void SetTargetProgram ( int newtargetprogram );

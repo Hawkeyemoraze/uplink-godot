@@ -1,0 +1,81 @@
+// ReImagined B2: cracking software for the Security v2 systems (data/security/).
+// The programs themselves are registered in code (reimagined/security/securityv2_tools.cpp).
+{
+    "format": 1,
+    "software": [
+        {
+            "name": "Sequence_Analyser",
+            "type": "cracker",
+            "after": "Proxy_Disable",
+            "versions": [
+                {
+                    "version": 1, "cost": 1800, "size": 2,
+                    "description": [
+                        "SEQUENCE ANALYSER V1.0",
+                        "TYPE: software.Cracker",
+                        "",
+                        "Unlocks progression (pattern) locks",
+                        "Fits curves to each register of the lock and enters the next value. Running it is noisy: monitored systems will start a trace."
+                    ]
+                },
+                {
+                    "version": 2, "cost": 3400, "size": 2,
+                    "description": [
+                        "SEQUENCE ANALYSER V2.0",
+                        "TYPE: software.Cracker",
+                        "",
+                        "Unlocks progression (pattern) locks",
+                        "Twice as fast as version 1.0"
+                    ]
+                },
+                {
+                    "version": 3, "cost": 6000, "size": 2,
+                    "description": [
+                        "SEQUENCE ANALYSER V3.0",
+                        "TYPE: software.Cracker",
+                        "",
+                        "Unlocks progression (pattern) locks",
+                        "The fastest version of this item of software"
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "VDPIN_Breaker",
+            "type": "cracker",
+            "after": "Trace_Tracker",
+            "versions": [
+                {
+                    "version": 1, "cost": 2500, "size": 2,
+                    "description": [
+                        "VDPIN BREAKER V1.0",
+                        "TYPE: software.Cracker",
+                        "",
+                        "Opens Vault Door PIN lattices used by banks",
+                        "Solves the lattice by linear algebra over GF(2) and toggles the nodes in the shortest order. Running it is noisy: monitored systems will start a trace."
+                    ]
+                },
+                {
+                    "version": 2, "cost": 4500, "size": 2,
+                    "description": [
+                        "VDPIN BREAKER V2.0",
+                        "TYPE: software.Cracker",
+                        "",
+                        "Opens Vault Door PIN lattices used by banks",
+                        "Twice as fast as version 1.0"
+                    ]
+                },
+                {
+                    "version": 3, "cost": 7500, "size": 2,
+                    "description": [
+                        "VDPIN BREAKER V3.0",
+                        "TYPE: software.Cracker",
+                        "",
+                        "Opens Vault Door PIN lattices used by banks",
+                        "The fastest version of this item of software"
+                    ]
+                }
+            ]
+        }
+    ]
+}

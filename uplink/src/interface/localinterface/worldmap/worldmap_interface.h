@@ -96,9 +96,23 @@ protected:
     static float scrollY;
     static float zoom;
 
+    // ReImagined (A12): route overlay + mouse input
+    static bool showroutes;
+    static bool dragging;
+    static int  dragX, dragY;
+    static void OverlayClick ( Button *button );
+    static void DrawRouteOverlay ( Button *button );
+    void UpdateMapInput ();
+
+public:
+    static int ScaledX ( int x ) { return GetScaledX ( x, WORLDMAP_LARGE ); }
+    static int ScaledY ( int y ) { return GetScaledY ( y, WORLDMAP_LARGE ); }
+
+protected:
+
     void ScrollX ( float x );
     void ScrollY ( float y );
-    void SetZoom ( float z );
+    void SetZoom ( float z, float anchorX = 0.5f, float anchorY = 0.5f );		// ReImagined (A12): anchor
     void ChangeZoom ( float z );
 
 public:

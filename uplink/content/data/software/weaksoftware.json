@@ -1,0 +1,197 @@
+// ReImagined (A11): niches for Dictionary Hacker, Password Breaker, Firewall Disable and Proxy Disable.
+// Patch file: only descriptions change, plus Dictionary Hacker V2-V4. See docs/reimagined/SOFTWARE.md.
+{
+    "format": 1,
+    "software": [
+        {
+            "name": "Dictionary_Hacker",
+            "versions": [
+                {
+                    "version": 1,
+                    "description": [
+                        "DICTIONARY HACKER V1.0",
+                        "TYPE: software.Cracker",
+                        "",
+                        "Fast, loud password cracking by wordlist (speed 1x)",
+                        "Tries every word in a ten-thousand word dictionary. Time depends only on where the word is in the list, never on password length or security. Fails on passwords that are not dictionary words.",
+                        "LOUD: leaves a suspicious log on the target. Delete it before the company notices. Use a Password Breaker when you need to stay quiet."
+                    ]
+                },
+                {
+                    "version": 2,
+                    "description": [
+                        "DICTIONARY HACKER V2.0",
+                        "TYPE: software.Cracker",
+                        "",
+                        "Fast, loud password cracking by wordlist (speed 1.5x)",
+                        "Tries every word in a ten-thousand word dictionary. Time depends only on where the word is in the list, never on password length or security. Fails on passwords that are not dictionary words.",
+                        "LOUD: leaves a suspicious log on the target. Delete it before the company notices. Use a Password Breaker when you need to stay quiet."
+                    ],
+                    "cost": 2500,
+                    "size": 4
+                },
+                {
+                    "version": 3,
+                    "description": [
+                        "DICTIONARY HACKER V3.0",
+                        "TYPE: software.Cracker",
+                        "",
+                        "Fast, loud password cracking by wordlist (speed 2x)",
+                        "Tries every word in a ten-thousand word dictionary. Time depends only on where the word is in the list, never on password length or security. Fails on passwords that are not dictionary words.",
+                        "LOUD: leaves a suspicious log on the target. Delete it before the company notices. Use a Password Breaker when you need to stay quiet."
+                    ],
+                    "cost": 4500,
+                    "size": 4
+                },
+                {
+                    "version": 4,
+                    "description": [
+                        "DICTIONARY HACKER V4.0",
+                        "TYPE: software.Cracker",
+                        "",
+                        "Fast, loud password cracking by wordlist (speed 3x)",
+                        "Tries every word in a ten-thousand word dictionary. Time depends only on where the word is in the list, never on password length or security. Fails on passwords that are not dictionary words.",
+                        "LOUD: leaves a suspicious log on the target. Delete it before the company notices. Use a Password Breaker when you need to stay quiet."
+                    ],
+                    "cost": 7500,
+                    "size": 5
+                }
+            ]
+        },
+        {
+            "name": "Password_Breaker",
+            "versions": [
+                {
+                    "version": 1,
+                    "description": [
+                        "PASSWORD BREAKER V1.0",
+                        "TYPE: software.Cracker",
+                        "",
+                        "Quiet, slow, guaranteed password cracking",
+                        "Works out the password one character at a time, so it takes longer on long passwords and tougher systems but always gets there. Leaves no log of its own. Use a Dictionary Hacker when speed matters more than silence."
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Firewall_Disable",
+            "versions": [
+                {
+                    "version": 1,
+                    "description": [
+                        "FIREWALL DISABLE V1.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Disables every firewall on a machine with a security level of 1",
+                        "LASTING: stays down until the machine's next maintenance, even if you disconnect and come back. No bypasser to keep running, no Connection Analysis upgrade needed.",
+                        "LOUD: leaves a suspicious log on the target. Bypassers leave no log but only last while they run."
+                    ]
+                },
+                {
+                    "version": 2,
+                    "description": [
+                        "FIREWALL DISABLE V2.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Disables every firewall on a machine with a security level of 2 or below",
+                        "LASTING: stays down until the machine's next maintenance, even if you disconnect and come back. No bypasser to keep running, no Connection Analysis upgrade needed.",
+                        "LOUD: leaves a suspicious log on the target. Bypassers leave no log but only last while they run."
+                    ]
+                },
+                {
+                    "version": 3,
+                    "description": [
+                        "FIREWALL DISABLE V3.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Disables every firewall on a machine with a security level of 3 or below",
+                        "LASTING: stays down until the machine's next maintenance, even if you disconnect and come back. No bypasser to keep running, no Connection Analysis upgrade needed.",
+                        "LOUD: leaves a suspicious log on the target. Bypassers leave no log but only last while they run."
+                    ]
+                },
+                {
+                    "version": 4,
+                    "description": [
+                        "FIREWALL DISABLE V4.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Disables every firewall on a machine with a security level of 4 or below",
+                        "LASTING: stays down until the machine's next maintenance, even if you disconnect and come back. No bypasser to keep running, no Connection Analysis upgrade needed.",
+                        "LOUD: leaves a suspicious log on the target. Bypassers leave no log but only last while they run."
+                    ]
+                },
+                {
+                    "version": 5,
+                    "description": [
+                        "FIREWALL DISABLE V5.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Disables every firewall on a machine with a security level of 5 or below",
+                        "LASTING: stays down until the machine's next maintenance, even if you disconnect and come back. No bypasser to keep running, no Connection Analysis upgrade needed.",
+                        "LOUD: leaves a suspicious log on the target. Bypassers leave no log but only last while they run."
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Proxy_Disable",
+            "versions": [
+                {
+                    "version": 1,
+                    "description": [
+                        "PROXY DISABLE V1.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Disables every proxy on a machine with a security level of 1",
+                        "LASTING: stays down until the machine's next maintenance, even if you disconnect and come back. No bypasser to keep running, no Connection Analysis upgrade needed.",
+                        "LOUD: leaves a suspicious log on the target. Bypassers leave no log but only last while they run."
+                    ]
+                },
+                {
+                    "version": 2,
+                    "description": [
+                        "PROXY DISABLE V2.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Disables every proxy on a machine with a security level of 2 or below",
+                        "LASTING: stays down until the machine's next maintenance, even if you disconnect and come back. No bypasser to keep running, no Connection Analysis upgrade needed.",
+                        "LOUD: leaves a suspicious log on the target. Bypassers leave no log but only last while they run."
+                    ]
+                },
+                {
+                    "version": 3,
+                    "description": [
+                        "PROXY DISABLE V3.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Disables every proxy on a machine with a security level of 3 or below",
+                        "LASTING: stays down until the machine's next maintenance, even if you disconnect and come back. No bypasser to keep running, no Connection Analysis upgrade needed.",
+                        "LOUD: leaves a suspicious log on the target. Bypassers leave no log but only last while they run."
+                    ]
+                },
+                {
+                    "version": 4,
+                    "description": [
+                        "PROXY DISABLE V4.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Disables every proxy on a machine with a security level of 4 or below",
+                        "LASTING: stays down until the machine's next maintenance, even if you disconnect and come back. No bypasser to keep running, no Connection Analysis upgrade needed.",
+                        "LOUD: leaves a suspicious log on the target. Bypassers leave no log but only last while they run."
+                    ]
+                },
+                {
+                    "version": 5,
+                    "description": [
+                        "PROXY DISABLE V5.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Disables every proxy on a machine with a security level of 5 or below",
+                        "LASTING: stays down until the machine's next maintenance, even if you disconnect and come back. No bypasser to keep running, no Connection Analysis upgrade needed.",
+                        "LOUD: leaves a suspicious log on the target. Bypassers leave no log but only last while they run."
+                    ]
+                }
+            ]
+        }
+    ]
+}

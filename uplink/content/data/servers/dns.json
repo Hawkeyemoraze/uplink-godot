@@ -1,0 +1,79 @@
+// B1: DNS infrastructure. Each root server holds a host record for computers in
+// the world (host name, address, owner). Root A lists public systems only;
+// Root B is harder to get into but also knows unlisted systems such as LANs.
+// B8 builds the DNS lookup tool and missions on these records.
+{
+    "format": 1,
+    "servers": [
+        {
+            "id": "dns-root-a",
+            "name": "DNS Root Server A",
+            "company": "Global Name Registry",
+            "trace_speed": 20,
+            "trace_action": [ "disconnect", "warningmail" ],
+            "security": [ { "type": "proxy", "level": 1 }, { "type": "monitor", "level": 2 } ],
+            "accounts": [
+                { "name": "admin",    "password": "complex", "security": 1 },
+                { "name": "operator", "password": "random",  "security": 2 }
+            ],
+            "screens": [
+                { "id": "welcome", "type": "message", "subtitle": "Root name service",
+                  "text": [ "GLOBAL NAME REGISTRY - ROOT SERVER A",
+                            "",
+                            "Authoritative host records for public systems.",
+                            "Zone maintenance is restricted to registry operators." ],
+                  "button": "Log in", "next": "login" },
+                { "id": "login", "type": "password", "subtitle": "Operator password", "password": "@operator", "difficulty": 90, "next": "menu" },
+                { "id": "menu", "type": "menu", "subtitle": "Zone maintenance",
+                  "options": [
+                      { "caption": "Host records", "tooltip": "Host names and addresses", "next": "zone",     "security": 2 },
+                      { "caption": "View Logs",    "tooltip": "Access logs",              "next": "logs",     "security": 1 },
+                      { "caption": "Security",     "tooltip": "Security systems",         "next": "security", "security": 1 }
+                  ] },
+                { "id": "zone",     "type": "records",  "subtitle": "Host records", "next": "menu" },
+                { "id": "logs",     "type": "logs",     "subtitle": "Access logs",  "next": "menu" },
+                { "id": "security", "type": "security", "subtitle": "Security",     "next": "menu" }
+            ],
+            "random_logs": [ 3, 8 ],
+            "computer_records": {
+                "listed_only": true,
+                "fields": { "Address": "{computerip}", "System": "{computer}", "Owner": "{owner}", "TTL": "86400" }
+            }
+        },
+        {
+            "id": "dns-root-b",
+            "name": "DNS Root Server B",
+            "company": "Global Name Registry",
+            "trace_speed": 12,
+            "trace_action": [ "disconnect", "fine" ],
+            "security": [ { "type": "proxy", "level": 3 }, { "type": "firewall", "level": 2 }, { "type": "monitor", "level": 3 } ],
+            "accounts": [
+                { "name": "admin", "password": "complex", "security": 1 }
+            ],
+            "screens": [
+                { "id": "welcome", "type": "message", "subtitle": "Root name service",
+                  "text": [ "GLOBAL NAME REGISTRY - ROOT SERVER B",
+                            "",
+                            "Master zone: authoritative records for all registered systems,",
+                            "including unlisted and private networks.",
+                            "",
+                            "Registry staff only." ],
+                  "button": "Log in", "next": "login" },
+                { "id": "login", "type": "userid", "subtitle": "Log in", "difficulty": 200, "next": "menu" },
+                { "id": "menu", "type": "menu", "subtitle": "Master zone",
+                  "options": [
+                      { "caption": "Host records", "tooltip": "All host names and addresses", "next": "zone",     "security": 1 },
+                      { "caption": "View Logs",    "tooltip": "Access logs",                  "next": "logs",     "security": 1 },
+                      { "caption": "Security",     "tooltip": "Security systems",             "next": "security", "security": 1 }
+                  ] },
+                { "id": "zone",     "type": "records",  "subtitle": "Master zone",  "next": "menu" },
+                { "id": "logs",     "type": "logs",     "subtitle": "Access logs",  "next": "menu" },
+                { "id": "security", "type": "security", "subtitle": "Security",     "next": "menu" }
+            ],
+            "random_logs": [ 2, 5 ],
+            "computer_records": {
+                "fields": { "Address": "{computerip}", "System": "{computer}", "Owner": "{owner}", "TTL": "86400" }
+            }
+        }
+    ]
+}

@@ -29,6 +29,7 @@
 #include "interface/taskmanager/lanprobe.h"
 #include "interface/localinterface/lan_interface.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 #define min(a,b) (((a) < (b)) ? (a) : (b))
@@ -218,7 +219,7 @@ void LanProbe::Tick ( int n )
 
 			if ( comp ) {
 
-				EclRegisterCaptionChange ( sprogress, "Scanning system...", 0 );
+				EclRegisterCaptionChange ( sprogress, UT("taskmgr.lanprobe.scanning_system", "Scanning system..."), 0 );		// ReImagined (D1-bulk)
 				status = LANPROBE_SCANNINGSYSTEM;
 
 			}
@@ -252,7 +253,7 @@ void LanProbe::Tick ( int n )
 
 				system->IncreaseVisibility( LANSYSTEMVISIBLE_TYPE );
 
-				EclRegisterCaptionChange ( sprogress, "Scanning links...", 0 );
+				EclRegisterCaptionChange ( sprogress, UT("taskmgr.lanprobe.scanning_links", "Scanning links..."), 0 );		// ReImagined (D1-bulk)
 				status = LANPROBE_SCANNINGLINKS;
 				progress = 0;
 				numticksrequired = TICKSREQUIRED_SCANLANLINKS;
@@ -344,7 +345,7 @@ void LanProbe::Tick ( int n )
 			}
 
 			if ( progress >= TICKSREQUIRED_SCANLANLINKS ) {
-				EclRegisterCaptionChange ( sprogress, "Finished", 0 );
+				EclRegisterCaptionChange ( sprogress, UT("taskmgr.lanprobe.finished", "Finished"), 0 );		// ReImagined (D1-bulk)
 				status = LANPROBE_FINISHED;
 			}
 
@@ -387,10 +388,10 @@ void LanProbe::CreateInterface ()
 		EclRegisterButton ( 285, 450, 120, 15, "", "", sborder );
 		EclRegisterButtonCallbacks ( sborder, BorderDraw, BorderClick, button_click, button_highlight );
 
-		EclRegisterButton ( 285, 450, 120, 13, "Select target system", "Shows the progress of the LAN Probe", sprogress );
+		EclRegisterButton ( 285, 450, 120, 13, UT("taskmgr.lanprobe.select_target_system", "Select target system"), UT("taskmgr.lanprobe.shows_the_progress_of_the_tip", "Shows the progress of the LAN Probe"), sprogress );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( sprogress, ProgressDraw, BorderClick, button_click, button_highlight );		
 
-		EclRegisterButton ( 405, 450, 13, 13, "", "Close the LAN Probe", sclose );		
+		EclRegisterButton ( 405, 450, 13, 13, "", UT("taskmgr.lanprobe.close_the_lan_probe_tip", "Close the LAN Probe"), sclose );				// ReImagined (D1-bulk)
 		button_assignbitmaps ( sclose, "close.tif", "close_h.tif", "close_c.tif" );
 		EclRegisterButtonCallback ( sclose, CloseClick );
 		

@@ -13,6 +13,7 @@
 
 #include "options/options.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -73,7 +74,7 @@ void ConnectionLostInterface::Update ()
 
 			if ( strcmp ( EclGetButton ( "connectionlost" )->caption, " " ) == 0 ) {
 				
-				EclRegisterCaptionChange ( "connectionlost", "Connection to GATEWAY lost" );
+				EclRegisterCaptionChange ( "connectionlost", UT("mainmenu.connectionlost.connection_to_gateway_lost", "Connection to GATEWAY lost") );		// ReImagined (D1-bulk)
 				starttime = time(NULL);				
                 
 			}
@@ -84,7 +85,7 @@ void ConnectionLostInterface::Update ()
 				int screenw = app->GetOptions ()->GetOptionValue ("graphics_screenwidth");
 				int screenh = app->GetOptions ()->GetOptionValue ("graphics_screenheight");
 
-				EclRegisterButton ( screenw - 40, screenh - 40, 32, 32, "", "Return to Main Menu", "connectionlost_mainmenu" );
+				EclRegisterButton ( screenw - 40, screenh - 40, 32, 32, "", UT("mainmenu.connectionlost.return_to_main_menu_tip", "Return to Main Menu"), "connectionlost_mainmenu" );		// ReImagined (D1-bulk)
 				EclRegisterButtonCallback ( "connectionlost_mainmenu", ReturnToMainMenuClick );
 				button_assignbitmaps ( "connectionlost_mainmenu", "mainmenu/exitgame.tif", "mainmenu/exitgame_h.tif", "mainmenu/exitgame_c.tif" );
 

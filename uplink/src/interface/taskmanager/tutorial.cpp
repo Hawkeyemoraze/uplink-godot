@@ -35,6 +35,7 @@
 #include "interface/taskmanager/tutorial.h"
 #include "interface/taskmanager/filecopier.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -284,20 +285,20 @@ void Tutorial::CreateInterface ()
 		UplinkSnprintf ( text, sizeof ( text ), "tutorial_text %d", pid );
 		UplinkSnprintf ( next, sizeof ( next ), "tutorial_next %d", pid );
 
-		EclRegisterButton ( 200, 400, 235, 13, "Tutorial Daemon", "The tutorial software", title );
+		EclRegisterButton ( 200, 400, 235, 13, UT("taskmgr.tutorial.tutorial_daemon", "Tutorial Daemon"), UT("taskmgr.tutorial.the_tutorial_software_tip", "The tutorial software"), title );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( title, TitleClick );
 		
-		EclRegisterButton ( 435, 400, 40, 13, "Skip", "Skip this section of the tutorial", skip );
+		EclRegisterButton ( 435, 400, 40, 13, UT("taskmgr.tutorial.skip", "Skip"), UT("taskmgr.tutorial.skip_this_section_of_the_tip", "Skip this section of the tutorial"), skip );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( skip, SkipClick );
 
-		EclRegisterButton ( 475, 400, 13, 13, "Close", "Close the tutorial software", close );
+		EclRegisterButton ( 475, 400, 13, 13, UT("taskmgr.tutorial.close", "Close"), UT("taskmgr.tutorial.close_the_tutorial_software_tip", "Close the tutorial software"), close );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( close, "close.tif", "close_h.tif", "close_c.tif" );
 		EclRegisterButtonCallback ( close, CloseClick );
 		
 		EclRegisterButton ( 200, 413, 288, 50, "Starting...", "", text );
 		EclRegisterButtonCallbacks ( text, MainTextDraw, NULL, NULL, NULL );
 
-		EclRegisterButton ( 447, 447, 40, 15, "Next", "Click to go on to the next stage", next );
+		EclRegisterButton ( 447, 447, 40, 15, UT("taskmgr.tutorial.next", "Next"), UT("taskmgr.tutorial.click_to_go_on_to_tip", "Click to go on to the next stage"), next );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( next, NextDraw, NextClick, NextMouseDown, NextMouseMove );
 				
 		// Run tutorial 1, part 1
@@ -460,17 +461,17 @@ void Tutorial::CreateMenuInterface ()
 		UplinkSnprintf ( part2button, sizeof ( part2button ), "tutorial_part2button 2 %d", pid );
 		UplinkSnprintf ( part3button, sizeof ( part3button ), "tutorial_part3button 3 %d", pid );
 
-		EclRegisterButton ( titlebutton->x + 10, titlebutton->y + 15 + 0, 80, 14, "Tutorial One", "Run the first tutorial", part1button );
-		EclRegisterButton ( titlebutton->x + 10, titlebutton->y + 15 + 16, 80, 14, "Tutorial Two", "Run the second tutorial", part2button );
-		EclRegisterButton ( titlebutton->x + 10, titlebutton->y + 15 + 32, 80, 14, "Tutorial Three", "Run the third tutorial", part3button );
+		EclRegisterButton ( titlebutton->x + 10, titlebutton->y + 15 + 0, 80, 14, UT("taskmgr.tutorial.tutorial_one", "Tutorial One"), UT("taskmgr.tutorial.run_the_first_tutorial_tip", "Run the first tutorial"), part1button );		// ReImagined (D1-bulk)
+		EclRegisterButton ( titlebutton->x + 10, titlebutton->y + 15 + 16, 80, 14, UT("taskmgr.tutorial.tutorial_two", "Tutorial Two"), UT("taskmgr.tutorial.run_the_second_tutorial_tip", "Run the second tutorial"), part2button );		// ReImagined (D1-bulk)
+		EclRegisterButton ( titlebutton->x + 10, titlebutton->y + 15 + 32, 80, 14, UT("taskmgr.tutorial.tutorial_three", "Tutorial Three"), UT("taskmgr.tutorial.run_the_third_tutorial_tip", "Run the third tutorial"), part3button );		// ReImagined (D1-bulk)
 
 		EclRegisterButtonCallback ( part1button, MenuButtonClick );
 		EclRegisterButtonCallback ( part2button, MenuButtonClick );
 		EclRegisterButtonCallback ( part3button, MenuButtonClick );
 
-		EclRegisterButton ( titlebutton->x + 90, titlebutton->y + 15 + 0, 190, 14, "The basics of your screen", "Run the first tutorial", part1 );
-		EclRegisterButton ( titlebutton->x + 90, titlebutton->y + 15 + 16, 190, 14, "Completing the first mission", "Run the second tutorial", part2 );
-		EclRegisterButton ( titlebutton->x + 90, titlebutton->y + 15 + 32, 150, 14, "Working as an Agent", "Run the third tutorial", part3 );
+		EclRegisterButton ( titlebutton->x + 90, titlebutton->y + 15 + 0, 190, 14, UT("taskmgr.tutorial.the_basics_of_your_screen", "The basics of your screen"), UT("taskmgr.tutorial.run_the_first_tutorial_tip", "Run the first tutorial"), part1 );		// ReImagined (D1-bulk)
+		EclRegisterButton ( titlebutton->x + 90, titlebutton->y + 15 + 16, 190, 14, UT("taskmgr.tutorial.completing_the_first_mission", "Completing the first mission"), UT("taskmgr.tutorial.run_the_second_tutorial_tip", "Run the second tutorial"), part2 );		// ReImagined (D1-bulk)
+		EclRegisterButton ( titlebutton->x + 90, titlebutton->y + 15 + 32, 150, 14, UT("taskmgr.tutorial.working_as_an_agent", "Working as an Agent"), UT("taskmgr.tutorial.run_the_third_tutorial_tip", "Run the third tutorial"), part3 );		// ReImagined (D1-bulk)
 
 		EclRegisterButtonCallbacks ( part1, text_draw, MenuButtonClick, button_click, button_highlight );
 		EclRegisterButtonCallbacks ( part2, text_draw, MenuButtonClick, button_click, button_highlight );
@@ -597,7 +598,7 @@ void Tutorial::RunTutorial ( int tutorial, int part )
         char text [64];
         UplinkSnprintf ( text, sizeof ( text ), "tutorial_text %d", pid );
 
-        EclRegisterCaptionChange ( text, "[To be completed]" );
+        EclRegisterCaptionChange ( text, UT("taskmgr.tutorial.to_be_completed", "[To be completed]") );		// ReImagined (D1-bulk)
 		printf ( "Tutorial::RunTutorial, unrecognised tutorial number %d\n", tutorial );
 
 	}
@@ -676,7 +677,7 @@ void Tutorial::RunTutorial1 ( int part )
 	}
 	else if ( part == 7 ) {					// Tut 1 Part 7
 
-		EclRegisterCaptionChange ( text, "Click on the flashing MEMORY BANKS button.", time_ms/3 );
+		EclRegisterCaptionChange ( text, UT("taskmgr.tutorial.click_on_the_flashing_memory", "Click on the flashing MEMORY BANKS button."), time_ms/3 );		// ReImagined (D1-bulk)
 		
 		EclSuperUnHighlight ( text );
 		EclSuperHighlight ( "hud_memory" );
@@ -696,7 +697,7 @@ void Tutorial::RunTutorial1 ( int part )
 	}		
 	else if ( part == 9 ) {					// Tut 1 Part 9
 
-		EclRegisterCaptionChange ( text, "Click on the flashing PERSONAL STATUS button.", time_ms/3 );
+		EclRegisterCaptionChange ( text, UT("taskmgr.tutorial.click_on_the_flashing_personal", "Click on the flashing PERSONAL STATUS button."), time_ms/3 );		// ReImagined (D1-bulk)
 
 		EclSuperHighlight ( "hud_status" );
 		nextvisible = false;
@@ -724,7 +725,7 @@ void Tutorial::RunTutorial1 ( int part )
 	}
 	else if ( part == 12 ) {				// Tut 1 Part 12
 
-		EclRegisterCaptionChange ( text, "Click on the flashing FINANCE button.", time_ms/3 );
+		EclRegisterCaptionChange ( text, UT("taskmgr.tutorial.click_on_the_flashing_finance", "Click on the flashing FINANCE button."), time_ms/3 );		// ReImagined (D1-bulk)
 
 		EclSuperHighlight ( "hud_finance" );
 		nextvisible = false;
@@ -1010,7 +1011,7 @@ void Tutorial::RunTutorial2 ( int part )
 
         if ( game->GetWorld ()->GetPlayer ()->IsConnected () ) {
 
-            EclRegisterCaptionChange ( text, "Disconnect from your current site.", time_ms / 3 );
+            EclRegisterCaptionChange ( text, UT("taskmgr.tutorial.disconnect_from_your_current_sit", "Disconnect from your current site."), time_ms / 3 );		// ReImagined (D1-bulk)
 
             EclSuperHighlight ( "worldmap_connect" );
             nextvisible = false;
@@ -1240,7 +1241,7 @@ void Tutorial::RunTutorial2 ( int part )
     }
     else if ( part == 24 ) {
 
-        EclRegisterCaptionChange ( text, "Click on the software Run button.", time_ms/3 );
+        EclRegisterCaptionChange ( text, UT("taskmgr.tutorial.click_on_the_software_run", "Click on the software Run button."), time_ms/3 );		// ReImagined (D1-bulk)
 
    		EclSuperHighlight ( "hud_software" );
 
@@ -1407,7 +1408,7 @@ void Tutorial::RunTutorial2 ( int part )
     }
     else if ( part == 41 ) {
 
-        EclRegisterCaptionChange ( text, "First, disconnect from this system.", time_ms / 3 );
+        EclRegisterCaptionChange ( text, UT("taskmgr.tutorial.first_disconnect_from_this_syste", "First, disconnect from this system."), time_ms / 3 );		// ReImagined (D1-bulk)
 
         nextvisible = false;
         
@@ -1416,7 +1417,7 @@ void Tutorial::RunTutorial2 ( int part )
     }
     else if ( part == 42 ) {
 
-        EclRegisterCaptionChange ( text, "Bring up the Global Communications map.", time_ms / 3 );
+        EclRegisterCaptionChange ( text, UT("taskmgr.tutorial.bring_up_the_global_communicatio", "Bring up the Global Communications map."), time_ms / 3 );		// ReImagined (D1-bulk)
 
         nextvisible = false;
 
@@ -1511,12 +1512,12 @@ void Tutorial::RunTutorial2 ( int part )
     }
     else if ( part == 50 ) {
 
-        EclRegisterCaptionChange ( text, "Bypass the opening screen.", time_ms / 3 );
+        EclRegisterCaptionChange ( text, UT("taskmgr.tutorial.bypass_the_opening_screen", "Bypass the opening screen."), time_ms / 3 );		// ReImagined (D1-bulk)
           
     }
     else if ( part == 51 ) {
 
-        EclRegisterCaptionChange ( text, "Start the password breaker now.", time_ms / 3 );
+        EclRegisterCaptionChange ( text, UT("taskmgr.tutorial.start_the_password_breaker_now", "Start the password breaker now."), time_ms / 3 );		// ReImagined (D1-bulk)
         
         nextvisible = false;
 
@@ -1593,7 +1594,7 @@ void Tutorial::RunTutorial2 ( int part )
     }
     else if ( part == 60 ) {
     
-        EclRegisterCaptionChange ( text, "Pick up the File Copier by clicking on it", time_ms / 3 );
+        EclRegisterCaptionChange ( text, UT("taskmgr.tutorial.pick_up_the_file_copier", "Pick up the File Copier by clicking on it"), time_ms / 3 );		// ReImagined (D1-bulk)
                 
         EclSuperUnHighlight ( "hud_memory" );
 
@@ -1673,7 +1674,7 @@ void Tutorial::RunTutorial2 ( int part )
     }
     else if ( part == 67 ) {
 
-        EclRegisterCaptionChange ( text, "Click on 'reply'.", time_ms / 3 );
+        EclRegisterCaptionChange ( text, UT("taskmgr.tutorial.click_on_reply", "Click on 'reply'."), time_ms / 3 );		// ReImagined (D1-bulk)
 
         EclSuperUnHighlight ( "hud_mission 0" );
         EclSuperHighlight ( "mission_reply" );
@@ -1691,7 +1692,7 @@ void Tutorial::RunTutorial2 ( int part )
     }
     else if ( part == 69 ) {
 
-        EclRegisterCaptionChange ( text, "Now click on send.", time_ms / 3 );
+        EclRegisterCaptionChange ( text, UT("taskmgr.tutorial.now_click_on_send", "Now click on send."), time_ms / 3 );		// ReImagined (D1-bulk)
         
         EclSuperUnHighlight ( "sendmail_file" );
         EclSuperHighlight ( "sendmail_send" );
@@ -1780,7 +1781,7 @@ void Tutorial::RunTutorial3 ( int part )
     }
     else if ( part == 3 ) {
 
-        EclRegisterCaptionChange ( text, "Log in with your username and password.\n", time_ms / 3 );
+        EclRegisterCaptionChange ( text, UT("taskmgr.tutorial.log_in_with_your_username", "Log in with your username and password.\n"), time_ms / 3 );		// ReImagined (D1-bulk)
                                          
     }
     else if ( part == 4 ) {
@@ -1856,7 +1857,7 @@ void Tutorial::RunTutorial3 ( int part )
     }
     else if ( part == 11 ) {
 
-        EclRegisterCaptionChange ( text, "Exit out from the Mission screen.", time_ms / 3 );
+        EclRegisterCaptionChange ( text, UT("taskmgr.tutorial.exit_out_from_the_mission", "Exit out from the Mission screen."), time_ms / 3 );		// ReImagined (D1-bulk)
 
         nextvisible = false;
 
@@ -1873,7 +1874,7 @@ void Tutorial::RunTutorial3 ( int part )
     }
     else if ( part == 13 ) {
 
-        EclRegisterCaptionChange ( text, "Select 'Help' from the menu.", time_ms / 3 );
+        EclRegisterCaptionChange ( text, UT("taskmgr.tutorial.select_help_from_the_menu", "Select 'Help' from the menu."), time_ms / 3 );		// ReImagined (D1-bulk)
         
         nextvisible = false;
 
@@ -1907,7 +1908,7 @@ void Tutorial::RunTutorial3 ( int part )
     }
     else if ( part == 17 ) {
 
-        EclRegisterCaptionChange ( text, "Exit out from the Help screen.", time_ms / 3 );
+        EclRegisterCaptionChange ( text, UT("taskmgr.tutorial.exit_out_from_the_help", "Exit out from the Help screen."), time_ms / 3 );		// ReImagined (D1-bulk)
 
         nextvisible = false;
 
@@ -1933,7 +1934,7 @@ void Tutorial::RunTutorial3 ( int part )
     }
     else if ( part == 20 ) {
 
-        EclRegisterCaptionChange ( text, "Select 'Gateway Upgrades' from the menu.", time_ms / 3 );
+        EclRegisterCaptionChange ( text, UT("taskmgr.tutorial.select_gateway_upgrades_from_the", "Select 'Gateway Upgrades' from the menu."), time_ms / 3 );		// ReImagined (D1-bulk)
         
         nextvisible = false;
 

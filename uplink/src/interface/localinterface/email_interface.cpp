@@ -26,6 +26,7 @@
 #include "world/message.h"
 #include "world/computer/computer.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -79,7 +80,7 @@ void EmailInterface::EmailReply ( Button *button )
 	game->GetInterface ()->GetLocalInterface ()->Update ();
 
 	EclRegisterCaptionChange ( "sendmail_to", contact, 1 );						// Should occur instantly
-	EclRegisterCaptionChange ( "sendmail_subject", "RE your email" );
+	EclRegisterCaptionChange ( "sendmail_subject", UT("localint.email.re_your_email", "RE your email") );		// ReImagined (D1-bulk)
 	EclRegisterCaptionChange ( "sendmail_body box", body.str (), 1000 );
 
 	body.rdbuf()->freeze( 0 );
@@ -286,9 +287,9 @@ void EmailInterface::Create ()
 		int x2 = x1 + w + ( (x3 - (x1 + w)) - w ) / 2;
         int y = (paneltop + 3) + 110 + boxheight + 5;
 
-		EclRegisterButton ( x1, y, w, 15, "Close", "Close and store this email", "email_close" );
-        EclRegisterButton ( x2, y, w, 15, "Reply", "Reply to this email", "email_reply" );
-		EclRegisterButton ( x3, y, w, 15, "Delete", "Close and delete this email", "email_delete" );
+		EclRegisterButton ( x1, y, w, 15, UT("localint.email.close", "Close"), UT("localint.email.close_and_store_this_email_tip", "Close and store this email"), "email_close" );		// ReImagined (D1-bulk)
+        EclRegisterButton ( x2, y, w, 15, UT("localint.email.reply", "Reply"), UT("localint.email.reply_to_this_email_tip", "Reply to this email"), "email_reply" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( x3, y, w, 15, UT("localint.email.delete", "Delete"), UT("localint.email.close_and_delete_this_email_tip", "Close and delete this email"), "email_delete" );		// ReImagined (D1-bulk)
 
 		EclRegisterButtonCallback ( "email_close", EmailClose );
         EclRegisterButtonCallback ( "email_reply", EmailReply );

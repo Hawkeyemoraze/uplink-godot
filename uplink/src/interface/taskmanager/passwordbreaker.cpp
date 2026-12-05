@@ -35,6 +35,7 @@
 #include "world/computer/computerscreen/useridscreen.h"
 #include "world/generator/numbergenerator.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -128,7 +129,7 @@ void PasswordBreaker::SetTarget ( UplinkObject *uo, char *uos, int uoi )
 		// If the player has not entered a UserID then do this for admin
 		UplinkAssert ( EclGetButton ( "useridscreen_name" ) );
 		if ( strcmp ( EclGetButton ( "useridscreen_name" )->caption, "" ) == 0 ) 
-			EclGetButton ( "useridscreen_name" )->SetCaption ( "admin" );
+			EclGetButton ( "useridscreen_name" )->SetCaption ( UT("taskmgr.passwordbreaker.admin", "admin") );		// ReImagined (D1-bulk)
 				
 		if ( username )
 			delete [] username;
@@ -423,17 +424,17 @@ void PasswordBreaker::CreateInterface ()
 
         char buttonname [64];
 		UplinkSnprintf ( buttonname, sizeof ( buttonname ), "passwordbreaker %d", pid );
-		EclRegisterButton ( 245, 375, 130, 30, caption, "Password Breaker", buttonname );
+		EclRegisterButton ( 245, 375, 130, 30, caption, UT("taskmgr.passwordbreaker.password_breaker_tip", "Password Breaker"), buttonname );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( buttonname, PasswordDraw, PasswordClick, button_click, button_highlight );
 
         char fillname [64];
         UplinkSnprintf ( fillname, sizeof ( fillname ), "passwordbreaker_fill %d", pid );
-        EclRegisterButton ( 245, 360, 116, 15, "Password Breaker", "", fillname );
+        EclRegisterButton ( 245, 360, 116, 15, UT("taskmgr.passwordbreaker.password_breaker_tip", "Password Breaker"), "", fillname );		// ReImagined (D1-bulk)
         EclRegisterButtonCallbacks ( fillname, button_draw, NULL, NULL, NULL );
 
 		char closename [64];
 		UplinkSnprintf ( closename, sizeof ( closename ), "passwordbreaker_close %d", pid );
-    	EclRegisterButton ( 362, 361, 13, 13, "X", "Close the password breaker", closename );
+    	EclRegisterButton ( 362, 361, 13, 13, "X", UT("taskmgr.passwordbreaker.close_the_password_breaker_tip", "Close the password breaker"), closename );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( closename, "close.tif", "close_h.tif", "close_c.tif" );
 		EclRegisterButtonCallback ( closename, CloseClick );
 

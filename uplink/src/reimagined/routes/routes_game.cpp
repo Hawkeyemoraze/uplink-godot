@@ -202,14 +202,14 @@ static void Refresh ();
 
 static void PanelDraw ( Button *button, bool, bool )
 {
-    SetColour ( "PasswordBoxBackground" );
+    // ReImagined: same dark panel gradient as message boxes (the cyan login-box colour made the white text hard to read)
     glBegin ( GL_QUADS );
-        glVertex2i ( button->x, button->y );
-        glVertex2i ( button->x + button->width, button->y );
-        glVertex2i ( button->x + button->width, button->y + button->height );
-        glVertex2i ( button->x, button->y + button->height );
+        SetColour ( "PanelBackgroundA" );  glVertex2i ( button->x, button->y + button->height );
+        SetColour ( "PanelBackgroundB" );  glVertex2i ( button->x, button->y );
+        SetColour ( "PanelBackgroundA" );  glVertex2i ( button->x + button->width, button->y );
+        SetColour ( "PanelBackgroundB" );  glVertex2i ( button->x + button->width, button->y + button->height );
     glEnd ();
-    SetColour ( "DefaultText" );
+    SetColour ( "PanelBorder" );
     border_draw ( button );
 }
 

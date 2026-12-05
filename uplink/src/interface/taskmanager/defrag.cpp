@@ -29,6 +29,7 @@
 #include "world/computer/computer.h"
 #include "world/computer/securitysystem.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -307,7 +308,7 @@ void Defrag::Tick ( int n )
 				if ( ticksdone >= ticksrequired ) {
 
 					progress = 4;
-					EclRegisterCaptionChange ( sprogress, "Finished" );
+					EclRegisterCaptionChange ( sprogress, UT("taskmgr.defrag.finished", "Finished") );		// ReImagined (D1-bulk)
 					timersync = time(NULL) + 2;
 
 				}
@@ -321,7 +322,7 @@ void Defrag::Tick ( int n )
 				EclDirtyButton ( sprogress );
 
 				progress = 4;
-				EclRegisterCaptionChange ( sprogress, "Interrupted" );
+				EclRegisterCaptionChange ( sprogress, UT("taskmgr.defrag.interrupted", "Interrupted") );		// ReImagined (D1-bulk)
 				timersync = time(NULL) + 2;
 
 			}
@@ -359,17 +360,17 @@ void Defrag::CreateInterface ()
 		UplinkSnprintf ( sprogress, sizeof ( sprogress ), "defrag_progress %d", pid );
 		UplinkSnprintf ( sclose, sizeof ( sclose ), "defrag_close %d", pid );	
 
-		EclRegisterButton ( 265, 422, 20, 15, "", "Defrag the files on your computer", stitle );
+		EclRegisterButton ( 265, 422, 20, 15, "", UT("taskmgr.defrag.defrag_the_files_on_your_tip", "Defrag the files on your computer"), stitle );		// ReImagined (D1-bulk)
 		button_assignbitmap ( stitle, "software/go.tif" );
 		EclRegisterButtonCallback ( stitle, GoClick );
 
 		EclRegisterButton ( 285, 422, 120, 15, "", "", sborder );
 		EclRegisterButtonCallbacks ( sborder, BorderDraw, NULL, NULL, NULL );
 
-		EclRegisterButton ( 285, 423, 0, 13, "Defrag", "Shows the progress of the defrag", sprogress );
+		EclRegisterButton ( 285, 423, 0, 13, UT("taskmgr.defrag.defrag", "Defrag"), UT("taskmgr.defrag.shows_the_progress_of_the_tip", "Shows the progress of the defrag"), sprogress );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( sprogress, ProgressDraw, NULL, NULL, NULL );		
 
-		EclRegisterButton ( 405, 423, 13, 13, "", "Close the Defragger", sclose );		
+		EclRegisterButton ( 405, 423, 13, 13, "", UT("taskmgr.defrag.close_the_defragger_tip", "Close the Defragger"), sclose );				// ReImagined (D1-bulk)
 		button_assignbitmaps ( sclose, "close.tif", "close_h.tif", "close_c.tif" );
 		EclRegisterButtonCallback ( sclose, CloseClick );
 		

@@ -30,6 +30,7 @@ bool SendMailInterface::changed = false;	        // Has m changed?
 // These have to be initialised above to stop them from being reset
 // everytime a sendmailinterface is created
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -160,7 +161,7 @@ void SendMailInterface::ToggleFileList ( int x, int y )
 		}
 		else {
 
-			EclRegisterButton ( x, y, 120, 15, "No files", "", "sendmail_file 0" );
+			EclRegisterButton ( x, y, 120, 15, UT("localint.sendmail.no_files", "No files"), "", "sendmail_file 0" );		// ReImagined (D1-bulk)
 
 		}
 
@@ -216,7 +217,7 @@ void SendMailInterface::ToggleAddressBook ( int x, int y )
 
 				char *contact = game->GetWorld ()->GetPlayer ()->missions.GetData (i)->contact;
 
-				EclRegisterButton ( x, y, 140, 15, contact, "Send to this recipient", name );
+				EclRegisterButton ( x, y, 140, 15, contact, UT("localint.sendmail.send_to_this_recipient_tip", "Send to this recipient"), name );		// ReImagined (D1-bulk)
 				EclRegisterButtonCallbacks ( name, button_draw, AddressClick, button_click, button_highlight );
 				EclRegisterMovement ( name, x, y + i * 20, i * timesplit );
 
@@ -225,7 +226,7 @@ void SendMailInterface::ToggleAddressBook ( int x, int y )
 		}
 		else {
 
-			EclRegisterButton ( x, y, 140, 15, "No contacts", "", "sendmail_addressbook 0" );
+			EclRegisterButton ( x, y, 140, 15, UT("localint.sendmail.no_contacts", "No contacts"), "", "sendmail_addressbook 0" );		// ReImagined (D1-bulk)
 	
 		}
 
@@ -355,9 +356,9 @@ void SendMailInterface::Create ()
 		int x2 = x1 + width + ( (x3 - (x1 + width)) - width ) / 2;
         int y = (paneltop + 3) + 85 + boxheight + 25;
 
-		EclRegisterButton ( x1, y, width, 15, "Close", "Close the sendmail screen", "sendmail_close" );
-		EclRegisterButton ( x2, y, width, 15, "Clear", "Clear this screen", "sendmail_clear" );
-		EclRegisterButton ( x3, y, width, 15, "Send", "Send this email", "sendmail_send" );
+		EclRegisterButton ( x1, y, width, 15, UT("localint.sendmail.close", "Close"), UT("localint.sendmail.close_the_sendmail_screen_tip", "Close the sendmail screen"), "sendmail_close" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( x2, y, width, 15, UT("localint.sendmail.clear", "Clear"), UT("localint.sendmail.clear_this_screen_tip", "Clear this screen"), "sendmail_clear" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( x3, y, width, 15, UT("localint.sendmail.send", "Send"), UT("localint.sendmail.send_this_email_tip", "Send this email"), "sendmail_send" );		// ReImagined (D1-bulk)
 
 		EclRegisterButtonCallback ( "sendmail_close", TitleClick );
         EclRegisterButtonCallback ( "sendmail_send", SendClick );

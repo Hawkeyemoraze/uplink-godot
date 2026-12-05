@@ -21,6 +21,7 @@
 #include "world/computer/computerscreen/disconnectedscreen.h"
 
 #include "reimagined/routes/routes_game.h"   // ReImagined: A4
+#include "reimagined/security/securityv2.h"   // ReImagined: B2 Security v2
 #include "mmgr.h"
 
 //////////////////////////////////////////////////////////////////////
@@ -213,6 +214,7 @@ void Connection::Connect ()
 	if ( strcmp ( owner, "PLAYER" ) == 0 ) {
 
 		RiRoutesOnPlayerConnect ( this );		// ReImagined: A4 remember the last route
+		RiSecurityV2OnPlayerConnect ( comp );	// ReImagined: B2 place Security v2 systems on first visit
 
 		SecurityMonitor::BeginAttack ();
         LanMonitor::BeginAttack ();

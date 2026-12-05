@@ -159,6 +159,19 @@ void GciDrawText ( int x, int y, char *text, int STYLE )
 		// ReImagined: FTGL reads char* as UTF-8; normalise 8-bit Dev CD text first.
 		static std::string utf8;
 		font->Render(GciNormaliseText(text, utf8));
+
+		// ReImagined (A6): Mesa drivers (Linux, and the software renderer CI uses) batch
+		// glBitmap glyphs and draw the batch with whatever scissor box is current when it
+		// is finally flushed. Text drawn inside one scissor box followed directly by text
+		// in another (a panel title, then the first line under it) lost the first text.
+		// Flushing after clipped text keeps each run with its own box. Other drivers
+		// draw glBitmap immediately and skip this.
+		static int mesaDriver = -1;
+		if ( mesaDriver == -1 ) {
+			const char *version = (const char *) glGetString ( GL_VERSION );
+			mesaDriver = ( version && strstr ( version, "Mesa" ) ) ? 1 : 0;
+		}
+		if ( mesaDriver == 1 && glIsEnabled ( GL_SCISSOR_TEST ) ) glFlush ();
 #endif // USE_FTGL
 
         }

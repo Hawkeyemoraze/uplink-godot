@@ -25,6 +25,10 @@
 #include "world/computer/computer.h"
 #include "world/computer/securitysystem.h"
 
+#include "reimagined/taskmanager/softwarerules.h"		// ReImagined (A11)
+#include "reimagined/taskmanager/securitylog.h"
+
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -248,13 +252,14 @@ void FirewallDisable::Tick ( int n )
 				UplinkAssert (comp);
 
 				bool failed = false;
+				bool disabledany = false;						// ReImagined (A11)
 
 				for ( int i = 0; i < comp->security.NumSystems (); ++i ) {
 
 					SecuritySystem *ss = comp->security.GetSystem (i);
 					if ( ss && ss->TYPE == SECURITY_TYPE_FIREWALL && ss->enabled && !ss->bypassed ) {
 						if ( version >= ss->level ) {
-							ss->Disable ();
+							{ ss->Disable (); disabledany = true; }
 							if ( comp->security.IsRunning_Monitor () ) 	
 								game->GetWorld ()->GetPlayer ()->connection.BeginTrace ();
 						}
@@ -265,13 +270,17 @@ void FirewallDisable::Tick ( int n )
 
 				}
 
+				// ReImagined (A11): disabling is lasting but loud, see reimagined/taskmanager/softwarerules.h
+				if ( disabledany )
+					RiLeaveSuspiciousLog ( comp, RI_LOGKIND_FIREWALL );
+
 				if ( failed ) {
 					progress = 3;
-					EclRegisterCaptionChange ( sprogress, "Failed" );
+					EclRegisterCaptionChange ( sprogress, UT("taskmgr.firewalldisable.failed", "Failed") );		// ReImagined (D1-bulk)
 				}
 				else {
 					progress = 4;
-					EclRegisterCaptionChange ( sprogress, "Success" );
+					EclRegisterCaptionChange ( sprogress, UT("taskmgr.firewalldisable.success", "Success") );		// ReImagined (D1-bulk)
 				}
 
 				timersync = time(NULL) + 2;
@@ -320,17 +329,17 @@ void FirewallDisable::CreateInterface ()
 		UplinkSnprintf ( sprogress, sizeof ( sprogress ), "firewalldisable_progress %d", pid );
 		UplinkSnprintf ( sclose, sizeof ( sclose ), "firewalldisable_close %d", pid );	
 
-		EclRegisterButton ( 265, 442, 20, 15, "", "Disable any firewalls running on this machine", stitle );
+		EclRegisterButton ( 265, 442, 20, 15, "", UT("taskmgr.firewalldisable.disable_any_firewalls_running_on_tip", "Disable any firewalls running on this machine"), stitle );		// ReImagined (D1-bulk)
 		button_assignbitmap ( stitle, "software/go.tif" );
 		EclRegisterButtonCallback ( stitle, GoClick );
 
 		EclRegisterButton ( 285, 442, 120, 15, "", "", sborder );
 		EclRegisterButtonCallbacks ( sborder, BorderDraw, NULL, NULL, NULL );
 
-		EclRegisterButton ( 285, 443, 0, 13, "Firewall Disable", "Shows the progress of the disable", sprogress );
+		EclRegisterButton ( 285, 443, 0, 13, UT("taskmgr.firewalldisable.firewall_disable", "Firewall Disable"), UT("taskmgr.firewalldisable.shows_the_progress_of_the_tip", "Shows the progress of the disable"), sprogress );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( sprogress, ProgressDraw, NULL, NULL, NULL );		
 
-		EclRegisterButton ( 405, 443, 13, 13, "", "Close the Firewall disabler", sclose );		
+		EclRegisterButton ( 405, 443, 13, 13, "", UT("taskmgr.firewalldisable.close_the_firewall_disabler_tip", "Close the Firewall disabler"), sclose );				// ReImagined (D1-bulk)
 		button_assignbitmaps ( sclose, "close.tif", "close_h.tif", "close_c.tif" );
 		EclRegisterButtonCallback ( sclose, CloseClick );
 		

@@ -94,7 +94,7 @@ void DisavowedInterface::Update ()
 				int screenw = app->GetOptions ()->GetOptionValue ("graphics_screenwidth");
 				int screenh = app->GetOptions ()->GetOptionValue ("graphics_screenheight");
 
-				EclRegisterButton ( screenw - 40, screenh - 40, 32, 32, "", "Return to Main Menu", "disavowed_mainmenu" );
+				EclRegisterButton ( screenw - 40, screenh - 40, 32, 32, "", UT("mainmenu.disavowed.return_to_main_menu_tip", "Return to Main Menu"), "disavowed_mainmenu" );		// ReImagined (D1-bulk)
 				EclRegisterButtonCallback ( "disavowed_mainmenu", ReturnToMainMenuClick );
 				button_assignbitmaps ( "disavowed_mainmenu", "mainmenu/exitgame.tif", "mainmenu/exitgame_h.tif", "mainmenu/exitgame_c.tif" );
 

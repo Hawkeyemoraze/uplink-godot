@@ -29,6 +29,7 @@
 #include "interface/taskmanager/taskmanager.h"
 #include "interface/taskmanager/revelationtracker.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 RevelationTracker::RevelationTracker ()
@@ -79,7 +80,7 @@ void RevelationTracker::Tick ( int n )
 
 			if ( numinfected == 0 ) {
 
-				button->SetCaption ( "No infected systems" );
+				button->SetCaption ( UT("taskmgr.revelationtracker.no_infected_systems", "No infected systems") );		// ReImagined (D1-bulk)
 
 			}
 			else {
@@ -182,8 +183,8 @@ void RevelationTracker::CreateInterface ()
         UplinkSnprintf ( boxname, sizeof ( boxname ), "revelationtracker_box %d", pid );
         UplinkSnprintf ( closename, sizeof ( closename ), "revaltiontracker_close %d", pid );
 
-        EclRegisterButton ( 0, 50, 130, 15, "Revelation Tracker", "Shows all currently infected computers", titlename );
-        EclRegisterButton ( 130, 51, 13, 13, "X", "Close the Revelation Tracker", closename );
+        EclRegisterButton ( 0, 50, 130, 15, UT("taskmgr.revelationtracker.revelation_tracker", "Revelation Tracker"), UT("taskmgr.revelationtracker.shows_all_currently_infected_com_tip", "Shows all currently infected computers"), titlename );		// ReImagined (D1-bulk)
+        EclRegisterButton ( 130, 51, 13, 13, "X", UT("taskmgr.revelationtracker.close_the_revelation_tracker_tip", "Close the Revelation Tracker"), closename );		// ReImagined (D1-bulk)
         EclRegisterButton ( 0, 65, 143, 30, "Listening...", " ", boxname );
 
         button_assignbitmaps ( closename, "close.tif", "close_h.tif", "close_c.tif" );

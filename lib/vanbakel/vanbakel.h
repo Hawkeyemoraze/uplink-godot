@@ -22,6 +22,7 @@
 
 #include "task.h"
 #include "taskwrapper.h"
+#include "cpumodel.h"			// ReImagined (A7)
 
 //#ifdef _DEBUG
 //#include "slasher.h"
@@ -63,6 +64,33 @@ void SvbCompensatePriorities ();        // Compensates for accumulated errors
 
 // Locked - no other priorities will be changed
 void SvbChangePriority ( int index, double amount, bool locked = false );
+
+// ReImagined (A7): Task Manager v2 - CPU floor / ceiling / hold =============
+//
+// Shares are fractions of the whole CPU (0.0 - 1.0). All of these are safe to
+// call from the game, the Script Daemon or C3 tools; unknown PIDs return false.
+// A task's floor and ceiling only last as long as the task does (not saved).
+
+bool   SvbSetFloor     ( int pid, double floor );         // minimum share, 0 clears
+bool   SvbSetCeiling   ( int pid, double ceiling );       // maximum share, 1 clears
+bool   SvbHoldShare    ( int pid, double share );         // floor = ceiling = share
+bool   SvbClearLimits  ( int pid );
+bool   SvbSetShare     ( int pid, double share );         // requests a share; limits still apply
+double SvbGetShare     ( int pid );                       // actual share, -1 if no such task
+double SvbGetFloor     ( int pid );
+double SvbGetCeiling   ( int pid );
+bool   SvbIsStarved    ( int pid );                       // red in the CPU bar
+int    SvbNumStarved   ();
+int    SvbCountTasks   ( const char *name );              // running instances of one app
+
+void   SvbApplyLimits  ();                                // re-solves every share; called for you
+
+// Whether the player's Task Manager hardware lets them set floors and ceilings
+// from the CPU bar. The API above is not gated: it is for code, not the player.
+void   SvbSetLimitControls ( bool enabled );
+bool   SvbGetLimitControls ();
+void   SvbSetLimitDeniedCallback ( void (*callback) () );    // player pressed a locked pin
+void   SvbSetLimitLabels ( const char *pin_tip, const char *locked_tip, const char *starved_tip );
 
 // Visualisation of VanBakel tasks (uses Eclipse library) =====================
 

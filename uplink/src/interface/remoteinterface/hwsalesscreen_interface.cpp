@@ -298,6 +298,17 @@ void HWSalesScreenInterface::AcceptClick ( Button *button )
         //
         // If this is a security device, check he has the space
 
+		// ReImagined (A7): no point buying a Task Manager Scheduler that is not an upgrade
+
+		if ( sale->swhwTYPE == GATEWAYUPGRADETYPE_TASKMGR ) {
+
+			if ( game->GetWorld ()->GetPlayer ()->gateway.GetTaskManagerTier () >= sv->data ) {
+				EclRegisterCaptionChange ( "hwsales_details", "Your Task Manager Scheduler is already this good or better." );
+				return;
+			}
+
+		}
+
         if ( sale->swhwTYPE == GATEWAYUPGRADETYPE_SECURITY ) {
 
 			Gateway *gateway = &(game->GetWorld ()->GetPlayer ()->gateway);
@@ -458,6 +469,12 @@ void HWSalesScreenInterface::CreateMenu ( ComputerScreen *newcs )
 		button_assignbitmaps ( "hwsales_showmenu 2", "upgrades/modem.tif", "upgrades/modem_h.tif", "upgrades/modem_c.tif" );
 		EclRegisterButton ( 115, 230, 100, 15, "Modems", " ", "hwsales_caption 2" );
 
+		// ReImagined (A7): Task Manager Scheduler tiers (hardware type 7), in the old Cooling slot
+
+		EclRegisterButton ( 80, 280, 32, 32, " ", "Show Task Manager upgrades", "hwsales_showmenu 7" );
+		button_assignbitmaps ( "hwsales_showmenu 7", "upgrades/cpu.tif", "upgrades/cpu_h.tif", "upgrades/cpu_c.tif" );
+		EclRegisterButton ( 115, 280, 100, 15, "Task Manager", " ", "hwsales_caption 7" );
+
 		// Cooling
 /*
 		EclRegisterButton ( 80, 280, 32, 32, " ", "Show Cooling equipment", "hwsales_showmenu 3" );
@@ -495,6 +512,7 @@ void HWSalesScreenInterface::CreateMenu ( ComputerScreen *newcs )
 		EclRegisterButtonCallback ( "hwsales_showmenu 3", ShowSalesMenuClick );
 		EclRegisterButtonCallback ( "hwsales_showmenu 4", ShowSalesMenuClick );
 		EclRegisterButtonCallback ( "hwsales_showmenu 5", ShowSalesMenuClick );
+		EclRegisterButtonCallback ( "hwsales_showmenu 7", ShowSalesMenuClick );		// ReImagined (A7)
 //		EclRegisterButtonCallback ( "hwsales_showmenu 6", ShowSalesMenuClick );
 				
 		EclRegisterButtonCallbacks ( "hwsales_caption 1", DrawMainTitle, NULL, NULL, NULL );
@@ -502,6 +520,7 @@ void HWSalesScreenInterface::CreateMenu ( ComputerScreen *newcs )
 		EclRegisterButtonCallbacks ( "hwsales_caption 3", DrawMainTitle, NULL, NULL, NULL );
 		EclRegisterButtonCallbacks ( "hwsales_caption 4", DrawMainTitle, NULL, NULL, NULL );
 		EclRegisterButtonCallbacks ( "hwsales_caption 5", DrawMainTitle, NULL, NULL, NULL );
+		EclRegisterButtonCallbacks ( "hwsales_caption 7", DrawMainTitle, NULL, NULL, NULL );	// ReImagined (A7)
 //		EclRegisterButtonCallbacks ( "hwsales_caption 6", DrawMainTitle, NULL, NULL, NULL );
 
 	}
@@ -589,6 +608,7 @@ void HWSalesScreenInterface::RemoveMenu ()
 	EclRemoveButton ( "hwsales_showmenu 3" );
 	EclRemoveButton ( "hwsales_showmenu 4" );
 	EclRemoveButton ( "hwsales_showmenu 5" );
+	EclRemoveButton ( "hwsales_showmenu 7" );		// ReImagined (A7)
 //	EclRemoveButton ( "hwsales_showmenu 6" );
 
 	EclRemoveButton ( "hwsales_caption 1" );
@@ -596,6 +616,7 @@ void HWSalesScreenInterface::RemoveMenu ()
 	EclRemoveButton ( "hwsales_caption 3" );
 	EclRemoveButton ( "hwsales_caption 4" );
 	EclRemoveButton ( "hwsales_caption 5" );
+	EclRemoveButton ( "hwsales_caption 7" );		// ReImagined (A7)
 //	EclRemoveButton ( "hwsales_caption 6" );
 
     EclRemoveButton ( "hwsales_exit" );

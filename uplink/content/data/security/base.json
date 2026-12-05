@@ -1,0 +1,54 @@
+// ReImagined B2: Security v2 systems. Format: docs/reimagined/SECURITY_V2.md
+// Mods patch these by "id" (change fields, "remove": true, "replace": true)
+// or add new systems of an existing kind.
+{
+    "format": 1,
+    "systems": [
+        {
+            "id": "vdpin",
+            "kind": "lightsout",
+            "name": "Vault Door PIN lattice",
+            "title": "Vault Door PIN lattice",
+            "help": [
+                "Every lit node must be dark before the vault controller accepts the PIN.",
+                "Toggling a node also toggles its four neighbours. Exceed the move limit and the lattice re-arms."
+            ],
+            "software": [ "VDPIN_Breaker" ],
+            "grant_level": 1,
+            "params": {
+                "size":        [ 4, 5, 5, 6, 6 ],
+                "scramble":    [ 4, 6, 8, 10, 12 ],
+                "move_factor": [ 4, 3, 3, 2, 2 ],
+                "move_bonus":  [ 6, 4, 3, 3, 2 ]
+            },
+            "trace": { "on_open": false, "on_tool": true, "lockout_seconds": 20, "tool_ticks": 70 },
+            "placements": [
+                { "computer_types": [ "bank" ], "mode": "high_security", "chance": 100, "difficulty": [ 2, 4 ] }
+            ]
+        },
+        {
+            "id": "patternlock",
+            "kind": "progression",
+            "name": "Progression lock",
+            "title": "Progression lock",
+            "help": [
+                "Each register follows a hidden rule. Select a register, then enter the value that comes next.",
+                "Wrong values reseed the register. Too many errors trip the alarm."
+            ],
+            "software": [ "Sequence_Analyser" ],
+            "grant_level": 1,
+            "params": {
+                "registers": [ 2, 3, 3, 4, 5 ],
+                "strikes":   [ 3, 3, 2, 2, 2 ],
+                "rules": [ "arithmetic", "geometric", "fibonacci", "alternating",
+                           "squares", "increasing_step", "primes", "double_plus" ]
+            },
+            "trace": { "on_open": false, "on_tool": true, "lockout_seconds": 25, "tool_ticks": 160 },
+            "placements": [
+                { "computer_types": [ "mainframe" ], "mode": "high_security", "chance": 100, "difficulty": [ 3, 5 ] },
+                { "computer_types": [ "internal_services" ], "mode": "after_login", "chance": 20, "difficulty": [ 1, 3 ],
+                  "exclude_companies": [ "Uplink", "Government" ] }
+            ]
+        }
+    ]
+}

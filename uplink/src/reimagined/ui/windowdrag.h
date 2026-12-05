@@ -1,0 +1,33 @@
+// ReImagined (A8): window behaviour for the tool windows of the task manager.
+//
+// A tool window (Password Breaker, Log Deleter, Trace Tracker ...) is a handful of
+// Eclipse buttons that belong together. In the Dev CD it only came to the front,
+// and could only be moved, by picking it up with a click on its border, which
+// glues it to the mouse pointer. Now:
+//
+//   - a click anywhere inside a tool window brings the whole window to the front;
+//   - holding the mouse button and moving drags the window from any part of it
+//     that is not a text field, scroll bar or other press-driven control;
+//   - a plain click still does what it always did (close, pick up as the
+//     program to use on a target, and so on).
+//
+// app/opengl.cpp calls these from its mouse handlers.
+
+#ifndef _included_reimagined_windowdrag_h
+#define _included_reimagined_windowdrag_h
+
+// Left button went down on this button. Brings its window to the front and
+// gets ready for a drag.
+void WindowDragMouseDown ( char *buttonname, int x, int y );
+
+// The mouse moved (button held or not).
+void WindowDragMouseMove ( int x, int y );
+
+// Left button released. Returns true if the window was dragged, in which case
+// the release must not be treated as a click on the button under the mouse.
+bool WindowDragMouseUp ();
+
+// True while a window is being dragged
+bool WindowDragInProgress ();
+
+#endif

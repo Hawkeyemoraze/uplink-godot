@@ -73,6 +73,19 @@ void GciDeleteAllTrueTypeFonts ();
 // ReImagined: size of the desktop on the primary display. Needs GciInitGraphicsLibrary first.
 bool GciGetDesktopSize ( int *width, int *height );
 
+// ReImagined (A1): resolution-independent UI scaling. The size given to GciInitGraphics
+// is the *logical* screen the game draws on; the real window can be larger and the
+// picture is scaled into it when it is presented. Mouse callbacks always receive
+// logical coordinates. Call the setters before GciInitGraphics.
+void  GciSetWindowSize ( int width, int height );       // real window size in pixels (0, 0 = same as the logical size)
+void  GciSetIntegerScaling ( bool integerOnly );        // only enlarge by whole multiples (pixel-crisp); default on
+void  GciSetScalingEnabled ( bool enabled );            // off = draw straight to the window like the original game
+bool  GciIsScalingActive ();                            // false if disabled or the driver has no framebuffer objects
+void  GciGetRenderSize ( int *width, int *height );     // size the game must lay out for (after GciInitGraphics)
+float GciGetPresentationScale ();                       // current enlargement, 1.0 = unscaled
+float GciGetDisplayScale ();                            // OS display scale of the game's display (1.0 = 96 dpi)
+bool  GciGetUsableDesktopSize ( int *width, int *height ); // desktop minus taskbar/docks
+
 char *GciInitGraphicsLibrary ( int graphics_flags );
 char *GciInitGraphics( const char *caption,
 		      int graphics_flags, 
@@ -124,6 +137,28 @@ void GciTimerFunc(unsigned int millis, GciCallbackT *callback, int value);
 #define GCI_KEY_F10 10
 #define GCI_KEY_F11 11
 #define GCI_KEY_F12 12
+
+// ReImagined (A2): editing keys, sent to the special-key handler
+#define GCI_KEY_LEFT      20
+#define GCI_KEY_RIGHT     21
+#define GCI_KEY_UP        22
+#define GCI_KEY_DOWN      23
+#define GCI_KEY_HOME      24
+#define GCI_KEY_END       25
+#define GCI_KEY_SELECTALL 30     // Ctrl+A
+#define GCI_KEY_COPY      31     // Ctrl+C, Ctrl+Insert
+#define GCI_KEY_CUT       32     // Ctrl+X, Shift+Delete
+#define GCI_KEY_PASTE     33     // Ctrl+V, Shift+Insert
+
+#define GCI_MOD_SHIFT 0x1
+#define GCI_MOD_CTRL  0x2
+#define GCI_MOD_ALT   0x4
+
+int   GciGetKeyModifiers ();                        // GCI_MOD_* held right now
+int   GciTakeMouseWheel ();                         // ReImagined (A12): wheel notches since last call (+ = away from user)
+bool  GciMouseButtonHeld ( int button );            // ReImagined (A12): GCI_*_BUTTON currently down
+char *GciGetClipboardText ();                       // UTF-8, NULL if empty; caller delete[]s
+void  GciSetClipboardText ( const char *text );     // UTF-8
 
 /* Mouse states */
 

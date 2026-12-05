@@ -27,6 +27,11 @@ void imagebutton_draw_blend ( Button *button, bool highlighted, bool clicked );
 void border_draw ( Button *button );
 void textbutton_draw  ( Button *button, bool highlighted, bool clicked );
 void textbutton_keypress ( Button *button, char key );
+// ReImagined (A2): caret movement, selection, clipboard (GCI_KEY_LEFT ... GCI_KEY_PASTE) and mouse caret placement
+bool textbutton_specialkey ( Button *button, int key );			// false if the key is not an editing key
+void textbutton_mousedown ( Button *button, int x, int y );
+void textbutton_mousedrag ( int x, int y );
+void textbutton_mouseup ();
 
 LList <char *> *wordwraptext ( const char *string, int linesize );
 

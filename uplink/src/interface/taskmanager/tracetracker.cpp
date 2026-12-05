@@ -32,6 +32,7 @@
 #include "world/vlocation.h"
 #include "world/computer/computer.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -264,7 +265,7 @@ void TraceTracker::Tick ( int n )
 
 		if ( connection->Traced () ) {
 
-			button->SetCaption ( "Traced" );
+			button->SetCaption ( UT("taskmgr.tracetracker.traced", "Traced") );		// ReImagined (D1-bulk)
 
 		}
 		else if ( connection->TraceInProgress () &&
@@ -277,10 +278,10 @@ void TraceTracker::Tick ( int n )
 				if ( version == 1.0 ) {
 
 					if ( connection->traceprogress >= connection->GetSize () - 2 ) 
-						button->SetCaption ( "Trace Imminent" );
+						button->SetCaption ( UT("taskmgr.tracetracker.trace_imminent", "Trace Imminent") );
 					
 					else
-						button->SetCaption ( "In progress" );
+						button->SetCaption ( UT("taskmgr.tracetracker.in_progress", "In progress") );
 
 				}
 				else if ( version == 2.0 ) {
@@ -326,12 +327,12 @@ void TraceTracker::Tick ( int n )
 		else if ( connection->TraceInProgress () &&
 				  connection->traceprogress == 0 ) {
 
-			button->SetCaption ( "Trace begun" );			
+			button->SetCaption ( UT("taskmgr.tracetracker.trace_begun", "Trace begun") );			
 
 		}
 		else {
 
-			button->SetCaption ( "No Traces" );
+			button->SetCaption ( UT("taskmgr.tracetracker.no_traces", "No Traces") );
 
 		}
 
@@ -354,14 +355,14 @@ void TraceTracker::CreateInterface ()
 		UplinkSnprintf ( closename, sizeof ( closename ), "tracetracker_close %d", pid );
         UplinkSnprintf ( audioname, sizeof ( audioname ), "tracetracker_audio %d", pid );
 
-		EclRegisterButton ( 25, 300, 100, 13, "Trace Tracker", "Trace Tracker", displayname );
+		EclRegisterButton ( 25, 300, 100, 13, UT("taskmgr.tracetracker.trace_tracker", "Trace Tracker"), UT("taskmgr.tracetracker.trace_tracker", "Trace Tracker"), displayname );
 		EclRegisterButtonCallbacks ( displayname, TraceDraw, NULL, NULL, NULL );
 
-		EclRegisterButton ( 125, 300, 13, 13, "", "Close the TraceTracker", closename );		
+		EclRegisterButton ( 125, 300, 13, 13, "", UT("taskmgr.tracetracker.close_the_tracetracker_tip", "Close the TraceTracker"), closename );		
 		button_assignbitmaps ( closename, "close.tif", "close_h.tif", "close_c.tif" );
 		EclRegisterButtonCallback ( closename, CloseClick );
 		
-        EclRegisterButton ( 5, 300, 20, 13, "", "Toggle audio beeps", audioname );
+        EclRegisterButton ( 5, 300, 20, 13, "", UT("taskmgr.tracetracker.toggle_audio_beeps_tip", "Toggle audio beeps"), audioname );		// ReImagined (D1-bulk)
         button_assignbitmaps ( audioname, "software/audioon.tif", "software/audioon_h.tif", "software/audioon_c.tif" );
         EclRegisterButtonCallbacks ( audioname, AudioDraw, AudioClick, button_click, button_highlight );
         
