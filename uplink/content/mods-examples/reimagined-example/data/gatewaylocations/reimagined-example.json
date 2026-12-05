@@ -1,0 +1,8 @@
+// Adds a city to the list offered when you pick where your gateway is.
+// defcon_x / defcon_y are the coordinates on the alternative (DEFCON-style) map.
+{
+    "format": 1,
+    "locations": [
+        { "city": "Berlin", "country": "Germany", "x": 302, "y": 66, "defcon_x": 318, "defcon_y": 70 }
+    ]
+}

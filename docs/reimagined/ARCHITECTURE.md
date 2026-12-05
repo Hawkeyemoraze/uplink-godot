@@ -49,8 +49,8 @@ uplink (exe)
 | `gucci` | **Platform layer + text + images.** `gucci_sdl.cpp` is the *only* file that touches SDL (window, GL context, event loop, timers, screen modes, screenshot). `gucci.cpp` = text via FTGL bitmap fonts (`glBitmap`). `image.cpp` = TIFF loading, scaling, `glDrawPixels`. | A1 starts here. A2 (clipboard, text input) starts in the event loop here. |
 | `soundgarden` | Sound effects (WAV cache) and music (`SgPlayMod`), playlists (`sgplaylist.cpp`). | Only `soundgarden_sdlmixer.cpp` is live. `.uni` music goes through libmikmod. A9/D4 live here. |
 | `vanbakel` | The in-game **task manager** core: registered tasks, CPU share per task, PIDs. | A7 lives here + `interface/taskmanager/`. |
-| `redshirt` | Encryption/decryption of save games and of some `.dat` archives; SHA1 hashing (via `contrib/unrar/sha1.cpp`). | Saves = `RsEncryptFile`. Data archives = `RsLoadArchive`/`RsArchiveFileOpen`. |
-| `bungle` | Reads ZIP archives (the `.dat` files). | D2's mod loader can mount extra archives/folders through here. |
+| `redshirt` | Encryption/decryption of save games and of some `.dat` archives; SHA1 hashing (via `contrib/unrar/sha1.cpp`). Since D2-a also **overlays** (`RsMountOverlay`): mod folders/zips that shadow game files. | Saves = `RsEncryptFile`. Data archives = `RsLoadArchive`/`RsArchiveFileOpen` (looks in overlays, then loose files, then `.dat`). |
+| `bungle` | Reads ZIP archives (the `.dat` files). `bungle_zip.cpp` (D2-a) reads standard deflated ZIPs for mods. | Mod archives are mounted through here. |
 | `mmgr` | Memory tracking, disabled (`#if 0`). | Ignore. |
 
 ## 4. Runtime lifecycle
@@ -195,6 +195,14 @@ Fixed-function OpenGL 1.x, immediate mode, drawn in **window pixel coordinates**
   descriptions).
 - `uplink/src/app/globals_defines.h`: edition flags, version, `SAVEFILE_VERSION`,
   debug/cheat switches.
+
+### 5.7a Data-driven content and mods (D2-a)
+- `uplink/content/` is copied next to the exe by the build: `data/software/`, `data/hardware/`,
+  `data/gatewaylocations/` (JSON, replacing the tables formerly in `data.cpp`), `mods/`, `mods-examples/`.
+- `reimagined/mods/modloader.*` finds mods (`<exe>/mods/`, `<user dir>/mods/`, `$UPLINK_MODS_DIR`) and mounts
+  each as a redshirt overlay. `reimagined/data/gamedata.*` merges the JSON files (base first, then mods)
+  and backs the old `SOFTWARE_UPGRADES` / `HARDWARE_UPGRADES` / `PHYSICALGATEWAYLOCATIONS` names in `data.h`.
+  Called once from `Load_Data` in `uplink.cpp`. Format and rules: `docs/reimagined/MODDING.md`.
 
 ### 5.8 Data files (`*.dat`)
 ZIP archives, some encrypted with redshirt, loaded at start by `Init_App` and read

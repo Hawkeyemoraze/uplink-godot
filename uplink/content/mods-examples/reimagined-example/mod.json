@@ -1,0 +1,10 @@
+{
+    "format": 1,
+    "id": "reimagined-example",
+    "name": "ReImagined example mod",
+    "version": "1.0",
+    "author": "Uplink ReImagined",
+    "description": "Shows the three things a data mod can do: add an item, change an item, add a gateway location.",
+    "enabled": true,
+    "priority": 0
+}

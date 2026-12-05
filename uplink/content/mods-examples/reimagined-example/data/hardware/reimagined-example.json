@@ -1,0 +1,21 @@
+// Adds a new CPU to the Uplink hardware shop, listed right after the 150 Ghz one.
+// Hardware works purely from its type and value, so no code is needed.
+{
+    "format": 1,
+    "hardware": [
+        {
+            "name": "CPU ( 175 Ghz )",
+            "type": "cpu",
+            "value": 175,
+            "cost": 10000,
+            "size": 0,
+            "after": "CPU ( 150 Ghz )",
+            "description": [
+                "CPU ( 175 Ghz )",
+                "",
+                "A tuned 150 Ghz core sold through grey-market channels.",
+                "Faster, but nobody will say where it came from."
+            ]
+        }
+    ]
+}

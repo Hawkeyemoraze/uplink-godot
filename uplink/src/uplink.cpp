@@ -71,6 +71,7 @@
 #include "game/game.h"
 #include "reimagined/platform/userpaths.h"   // ReImagined: F0-2 user data folder
 #include "reimagined/audio/musiclibrary.h"   // ReImagined: A9 music library
+#include "reimagined/data/datastartup.h"     // ReImagined: D2-a mods and data files
 
 #include "mmgr.h"
 
@@ -1048,6 +1049,9 @@ bool Load_Data ()
     if ( !TestRsLoadArchive ( "patch.dat" ) ) return false;
     if ( !TestRsLoadArchive ( "patch2.dat" ) ) return false;
     if ( !TestRsLoadArchive ( "patch3.dat" ) ) return false;
+
+	// ReImagined (D2-a): mount mods/, then load software, hardware and gateway tables from data/
+	if ( !RiLoadModsAndGameData ( app->path, app->userpath ) ) return false;
 
 #ifdef _DEBUG
 	//DArray<char *> *fnames = RsListArchive("","");
