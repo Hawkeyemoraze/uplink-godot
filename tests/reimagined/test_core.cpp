@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "reimagined/core/ids.h"
+#include "reimagined/core/notifyregistry.h"
 #include "reimagined/core/objectregistry.h"
 #include "reimagined/core/saveext.h"
 #include "reimagined/core/screenregistry.h"
@@ -403,6 +404,35 @@ static void TestScreenRegistry ()
 }
 
 
+static int s_notifyRuns = 0;
+static void NotifyRun () { ++s_notifyRuns; }
+
+static void TestNotifyRegistry ()
+{
+    int problems = RiRegistryProblemCount ();
+    int type = RI_NOTIFYTYPE_FIRST ( RI_SLOT_CORE ) + 3;
+
+    CHECK ( RiNotifyTakeEnsureRequest () );                 // requested at start-up
+    CHECK ( !RiNotifyTakeEnsureRequest () );
+
+    CHECK ( RiFindNotification ( type ) == NULL );
+    CHECK ( RiRegisterNotification ( type, "Core test tick", NotifyRun, 60 ) );
+    CHECK ( RiNotifyTakeEnsureRequest () );                 // a new recurring type asks to be armed
+    const RiNotifyType *info = RiFindNotification ( type );
+    CHECK ( info && info->recurMinutes == 60 && strcmp ( info->name, "Core test tick" ) == 0 );
+    if ( info ) info->run ();
+    CHECK ( s_notifyRuns == 1 );
+    CHECK ( RiNotificationCount () >= 1 && RiGetNotification ( -1 ) == NULL );
+
+    CHECK ( !RiRegisterNotification ( type, "Duplicate", NotifyRun, 0 ) );      // duplicate
+    CHECK ( !RiRegisterNotification ( 7, "Vanilla range", NotifyRun, 0 ) );     // outside reserved ranges
+    CHECK ( !RiRegisterNotification ( type + 1, "No function", NULL, 0 ) );
+    CHECK ( RiRegistryProblemCount () == problems + 3 );
+
+    RiNotifyRequestEnsure ();
+    CHECK ( RiNotifyTakeEnsureRequest () );
+}
+
 int main ()
 {
     // Static registrations above must not have produced any problems
@@ -420,6 +450,7 @@ int main ()
     TestObjectRegistry ();
     TestToolRegistry ();
     TestScreenRegistry ();
+    TestNotifyRegistry ();
 
     remove ( TMPFILE );
 

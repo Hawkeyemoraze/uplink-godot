@@ -22,6 +22,7 @@ add_executable(ri_core_tests
     ${RI_SRC}/reimagined/core/objectregistry.cpp
     ${RI_SRC}/reimagined/core/toolregistry.cpp
     ${RI_SRC}/reimagined/core/screenregistry.cpp
+    ${RI_SRC}/reimagined/core/notifyregistry.cpp
 )
 target_include_directories(ri_core_tests PRIVATE ${RI_SRC})
 if(MSVC)

@@ -91,6 +91,7 @@ enum RiMarketEventType {
     RI_MEV_MARKET_WRAP,             // end of day: company = top gainer, other = top loser,
                                     //   value = index % change, value2 = index level
     RI_MEV_PANIC,                   // value = panic level 0..1 crossed a threshold upward
+    RI_MEV_REGULATOR_PROBE,         // company, value = % move (an investigation nobody hacked into being)
     RI_MEV_COUNT
 };
 

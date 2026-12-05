@@ -14,6 +14,8 @@
 #include "world/company/company.h"
 #include "world/generator/numbergenerator.h"
 
+#include "reimagined/market/market_game.h"						// ReImagined: live share prices
+
 #include "mmgr.h"
 
 
@@ -110,6 +112,10 @@ void Company::Grow ( int dayspast )
 	
 	lastmonthset = month;
 
+	// ReImagined: a listed company's monthly figure is its live market price
+	int liveprice;
+	if ( RiMarketLivePrice ( name, &liveprice ) && liveprice > 0 ) sharehistory [month] = liveprice;
+
 	// If the previous month share price is 0, then we should 
 	// generate previous share prices to fill in the gap
 
@@ -134,8 +140,12 @@ void Company::VaryGrowth ()
 int Company::GetSharePrice ( int month )
 {
 
-	if ( month == -1 ) 
+	if ( month == -1 ) {
+		// ReImagined: the price now comes from the living market when the company is listed
+		int liveprice;
+		if ( RiMarketLivePrice ( name, &liveprice ) ) return liveprice;
 		month = lastmonthset;
+	}
 
 	UplinkAssert ( month >= 0 && month < 12 );
 
@@ -145,6 +155,10 @@ int Company::GetSharePrice ( int month )
 
 int Company::GetShareChange ()
 {
+
+	// ReImagined: listed companies report the change since the previous close
+	int livechange;
+	if ( RiMarketDayChange ( name, &livechange ) ) return livechange;
 
 	int month = lastmonthset;
 	UplinkAssert ( month >= 0 && month < 12 );
@@ -165,6 +179,32 @@ int Company::GetShareLastMonthSet ()
 {
 
 	return lastmonthset;
+
+}
+
+// ReImagined: accessors for the living market
+
+int Company::RiRawSharePrice ()
+{
+
+	return sharehistory [ lastmonthset ];
+
+}
+
+void Company::RiSetShareHistory ( int month, int price )
+{
+
+	if ( month < 0 || month >= 12 ) return;
+	sharehistory [month] = price;
+	lastmonthset = month;
+
+}
+
+void Company::RiScaleShareHistory ( int factor )
+{
+
+	for ( int i = 0; i < 12; ++i )
+		sharehistory [i] *= factor;
 
 }
 

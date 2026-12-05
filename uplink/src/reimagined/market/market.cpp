@@ -471,6 +471,7 @@ void RiMarket::SetLifestyle ( RiMktCompany &c, int life )
 void RiMarket::EvaluateLifestyle ( RiMktCompany &c )
 {
     if ( !c.IsTrading () ) return;
+    if ( c.isProtected ) return;            // story companies keep their own counsel
 
     double ret30 = c.ChangePctOverDays ( 30 );
 
@@ -486,7 +487,7 @@ void RiMarket::EvaluateLifestyle ( RiMktCompany &c )
     bool forced = true;
 
     if      ( c.scandalTimer > 0 )                                              want = RI_LIFE_INVESTIGATED;
-    else if ( ret30 < -30.0 || c.runway < 4.0 )                                 want = RI_LIFE_DISTRESSED;
+    else if ( ret30 < -30.0 || c.runway < 5.0 )                                 want = RI_LIFE_DISTRESSED;
     else if ( c.breachTimer > 0 )                                               want = RI_LIFE_DEFENSIVE;
     else if ( c.alignment < -15 && ( ret30 < -10.0 || rivalry ) )               { want = RI_LIFE_RUTHLESS; forced = false; }
     else if ( ret30 > 14.0 && c.runway > 9.0 && c.sentiment > -0.2 )            { want = RI_LIFE_EXPANDING; forced = false; }
@@ -496,8 +497,8 @@ void RiMarket::EvaluateLifestyle ( RiMktCompany &c )
 
     // Hysteresis: bad news changes behaviour at once, everything else needs a few
     // days in the current state, and leaving distress needs a real recovery.
-    if ( !forced && c.daysInLife < 10 ) return;
-    if ( c.life == RI_LIFE_DISTRESSED && ( ret30 < -18.0 || c.runway < 6.0 ) && want != RI_LIFE_INVESTIGATED ) return;
+    if ( !forced && c.daysInLife < 14 ) return;
+    if ( c.life == RI_LIFE_DISTRESSED && ( ret30 < -18.0 || c.runway < 7.0 ) && want != RI_LIFE_INVESTIGATED ) return;
     if ( c.life == RI_LIFE_EXPANDING && want == RI_LIFE_STABLE && ret30 > 5.0 ) return;
     if ( c.life == RI_LIFE_RUTHLESS && want == RI_LIFE_STABLE && ret30 < -4.0 ) return;
 
@@ -586,19 +587,19 @@ void RiMarket::Earnings ( RiMktCompany &c, int64_t day )
 
 void RiMarket::CorporateEvents ( RiMktCompany &c )
 {
-    if ( c.takeoverTimer > 0 ) return;
+    if ( c.takeoverTimer > 0 || c.isProtected ) return;
 
     double u = RandUnit ();
     double pWarn    = 0.006 * ( 1.0 + 2.0 * ( c.perf < 0 ? -c.perf : 0 ) );
     double pLaunch  = 0.006 * ( 1.0 + c.research / 100.0 );
     double pDepart  = 0.004;
-    double pBid     = ( c.life == RI_LIFE_DISTRESSED || c.price < 0.8 * c.fair ) ? 0.012 : 0.0;
+    double pBid     = ( c.life == RI_LIFE_DISTRESSED || c.price < 0.8 * c.fair ) ? 0.03 : 0.0;
 
     if ( u < pWarn ) {
         double pct = -RandRange ( 5.0, 12.0 );
         Jump ( c, log ( 1.0 + pct / 100.0 ), 0.5 );
         c.perf -= 0.3;
-        c.runway -= 1.0;
+        c.runway -= c.runway < 5.0 ? 2.5 : 1.0;
         Emit ( RI_MEV_PROFIT_WARNING, &c, NULL, 0, pct );
         return;
     }
@@ -621,6 +622,16 @@ void RiMarket::CorporateEvents ( RiMktCompany &c )
         return;
     }
     u -= pDepart;
+
+    if ( u < 0.002 ) {
+        double pct = -RandRange ( 5.0, 10.0 );
+        Jump ( c, log ( 1.0 + pct / 100.0 ), 0.4 );
+        c.scandalTimer = 8 + (int) RandInt ( 8 );
+        c.image = Clamp ( c.image - 20.0, -100.0, 100.0 );
+        Emit ( RI_MEV_REGULATOR_PROBE, &c, NULL, 0, pct );
+        return;
+    }
+    u -= 0.002;
 
     if ( u < pBid && !c.isProtected ) {
         RiMktCompany *bidder = StrongestRival ( c, true );
@@ -682,7 +693,7 @@ void RiMarket::DailyCompany ( RiMktCompany &c, int64_t day )
     c.research += ( 60.0 - c.research ) * 0.01;
 
     // Fortunes change: growth wanders, so some companies slide into decline.
-    c.growth = Clamp ( c.growth + 0.010 * RandNormal () + ( 0.08 - c.growth ) * 0.004, -0.45, 0.60 );
+    c.growth = Clamp ( c.growth + 0.016 * RandNormal () + ( 0.08 - c.growth ) * 0.004, -0.45, 0.60 );
 
     c.perf = Clamp ( c.perf * 0.97 + 0.06 * RandNormal () + 0.02 * ( c.research - 50.0 ) / 50.0, -1.5, 1.5 );
 

@@ -79,7 +79,7 @@ static void TestYear ( bool print )
         printf ( "index %.1f  mood %d  regime %d  avg |day move| %.2f%%  defunct %d\n", m.Index (), m.Mood (), m.Regime (), avgAbsDay, defunct );
         static const char *names [RI_MEV_COUNT] = { "none", "hack followup", "big move", "earnings", "rating", "lifestyle", "profit warning",
             "launch", "exec departure", "bid", "bid done", "bid failed", "administration", "rescued", "liquidated", "dividend",
-            "sector news", "regime", "wrap", "panic" };
+            "sector news", "regime", "wrap", "panic", "probe" };
         for ( int i = 1; i < RI_MEV_COUNT; ++i ) printf ( "  %-16s %d\n", names [i], counts [i] );
         for ( int i = 0; i < RI_LIFE_COUNT; ++i ) printf ( "  days %-20s %d\n", RiMarket::LifestyleName ( i ), lifeDays [i] );
         for ( int i = 0; i < m.NumCompanies (); ++i ) {

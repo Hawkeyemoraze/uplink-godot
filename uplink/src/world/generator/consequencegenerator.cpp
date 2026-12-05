@@ -32,6 +32,8 @@
 #include "world/scheduler/shotbyfedsevent.h"
 #include "world/scheduler/seizegatewayevent.h"
 
+#include "reimagined/market/market_game.h"						// ReImagined: reactive world hooks
+
 #include "mmgr.h"
 
 
@@ -51,6 +53,7 @@ void ConsequenceGenerator::CaughtHacking ( Person *person, Computer *comp )
 	//
 
 	comp->AddToRecentHacks ( 1 );
+	RiMarketOnCaughtHacking ( person, comp );					// ReImagined: the victim now knows who did it
 
 	//
 	// Lookup the company owner
@@ -357,6 +360,7 @@ void ConsequenceGenerator::Arrested ( Person *person, Computer *comp, char *reas
 		*/
 
 	NewsGenerator::Arrested ( person, comp, reason );
+	RiMarketOnArrested ( person );								// ReImagined: an arrested executive is a scandal
 
 }
 
@@ -452,6 +456,7 @@ void ConsequenceGenerator::ComputerHacked ( Computer *comp, AccessLog *al )
 	comp->AddToRecentHacks ( 1 );
 
 	NewsGenerator::ComputerHacked ( comp, al );
+	RiMarketOnComputerHacked ( comp, al );						// ReImagined: the share price reacts
 
 	if ( comp->traceaction >= COMPUTER_TRACEACTION_LEGAL ) {
 
@@ -504,6 +509,8 @@ void ConsequenceGenerator::MissionCompleted ( Mission *mission, Person *person )
 	UplinkAssert ( mission );
 	UplinkAssert ( person );
 
+	RiMarketOnMissionCompleted ( mission, person );				// ReImagined: employer and victim react
+
 	switch ( mission->TYPE ) {
 
 		case MISSION_STEALFILE:				MissionCompleted_StealFile		( mission, person );		break;
@@ -541,6 +548,7 @@ void ConsequenceGenerator::MissionCompleted_StealFile	( Mission *mission, Person
 		UplinkAssert (comp);
 
 		NewsGenerator::AllFilesStolen ( comp, filetype, totalfilesize );
+		RiMarketOnAllFilesStolen ( comp, mission, person );		// ReImagined
 
 		if ( person == game->GetWorld ()->GetPlayer () ||
 			 NumberGenerator::RandomNumber (100) < PROB_GENERATETRACEHACKERMISSION ) {

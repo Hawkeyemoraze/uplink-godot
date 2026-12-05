@@ -30,6 +30,7 @@
 #include "world/generator/worldgenerator.h"
 #include "interface/taskmanager/taskmanager.h"
 
+#include "reimagined/market/market_selftest.h"
 #include "reimagined/core/toolregistry.h"
 #include "reimagined/security/puzzlescreen.h"
 #include "reimagined/security/puzzlescreen_interface.h"
@@ -418,6 +419,13 @@ void StepFeatures ( int )
 		CHECK ( after == suspicious + 1, "tool kind %d did not leave exactly one suspicious log (%d -> %d)", kind, suspicious, after );
 	}
 	Log ( "A11 suspicious logs left for all three loud tools" );
+
+	// B5: living market soak (three game weeks, a bankruptcy, contract shaping).
+	{
+		std::string marketReport;
+		CHECK ( RiMarketSelfTest ( marketReport ), "living market: %s", marketReport.c_str () );
+		Log ( "B5 living market soak OK" );
+	}
 
 	// A3: Hardcore flag lives in the profile and must survive the real save/load.
 	app->GetOptions ()->SetOptionValue ( (char *) "game_hardcore", 1 );      // the login-screen option, latched at the first save

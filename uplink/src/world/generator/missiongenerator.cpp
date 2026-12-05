@@ -43,6 +43,8 @@
 
 #include "world/scheduler/notificationevent.h"
 
+#include "reimagined/market/contracts.h"							// ReImagined: market-shaped offers
+
 #include "mmgr.h"
 
 
@@ -116,7 +118,15 @@ Mission *MissionGenerator::GenerateMission ()
     UplinkAssert ( playerRating >= 0 );
     UplinkAssert ( playerRating < NUM_UPLINKRATINGS );
 
-	return GenerateMission ( prob_missiontype [playerRating]->GetValue () );
+	// ReImagined (B5): the living market decides who is hiring, for what and for how much.
+	// See reimagined/market/contracts.h.
+	int type = prob_missiontype [playerRating]->GetValue ();
+	Company *employer = WorldGenerator::GetRandomCompany ();
+	RiContractShapeOffer ( &type, &employer );
+
+	Mission *mission = GenerateMission ( type, employer );
+	RiContractOfferPosted ( mission );
+	return mission;
 
 }
 

@@ -196,8 +196,7 @@ Extension chunk blocks, nothing inserted into vanilla `Save()/Load()`:
 
 | Tag | Content |
 |---|---|
-| `B5.market` | whole market state (companies, histories, pending shocks, RNG) |
-| `B5.world` | notoriety, per-company standing/heat, recent world-event log |
+| `B5.market` | whole market state: companies, histories, pending reports, RNG, plus notoriety and per-company standing/heat |
 | `B4.events` | event cooldowns, encounter flags, mystery stages |
 
 Old saves load with defaults: the market is seeded from the world's existing companies
