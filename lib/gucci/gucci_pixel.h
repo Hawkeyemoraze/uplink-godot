@@ -14,11 +14,26 @@
 
 #ifdef __cplusplus
 
-#ifdef WIN32
-#include <winsock2.h>
-#include <windows.h>
+// On Windows <GL/gl.h> needs APIENTRY and WINGDIAPI from <windows.h>. Pulling in
+// <windows.h> here would hand every game file its macros (near, far, ...), so define
+// just those two for gl.h and take them away again, as GLFW does.
+#if defined(_WIN32) && !defined(APIENTRY)
+#define APIENTRY __stdcall
+#define GUCCI_PIXEL_DEFINED_APIENTRY
+#endif
+#if defined(_WIN32) && !defined(WINGDIAPI)
+#define WINGDIAPI __declspec(dllimport)
+#define GUCCI_PIXEL_DEFINED_WINGDIAPI
 #endif
 #include <GL/gl.h>
+#ifdef GUCCI_PIXEL_DEFINED_APIENTRY
+#undef APIENTRY
+#undef GUCCI_PIXEL_DEFINED_APIENTRY
+#endif
+#ifdef GUCCI_PIXEL_DEFINED_WINGDIAPI
+#undef WINGDIAPI
+#undef GUCCI_PIXEL_DEFINED_WINGDIAPI
+#endif
 
 void GciScissor ( GLint x, GLint y, GLsizei width, GLsizei height );
 void GciLineWidth ( GLfloat width );
