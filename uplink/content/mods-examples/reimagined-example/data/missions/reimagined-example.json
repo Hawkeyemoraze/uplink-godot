@@ -1,0 +1,15 @@
+// Example mod: more urgent contracts, cheaper data theft, a new three-part chain.
+{
+    "format": 1,
+    "missions": [
+        { "id": "stealfile", "payment_scale": 0.8 }
+    ],
+    "twists": [
+        { "id": "timed", "chance": 25, "hours": [ 6, 24 ] }
+    ],
+    "chains": [
+        { "id": "example_vendetta", "target": "internal",
+          "stages": [ "steal_single", "destroy_single", "destroy_all" ],
+          "weight": [ 0, 0, 5 ], "bonus": 0.5, "hours_per_stage": 48 }
+    ]
+}

@@ -67,6 +67,7 @@ public:
 	~NotificationEvent ();
 
 	void SetTYPE ( int newTYPE );
+	int  GetTYPE () { return TYPE; }							// ReImagined: for the notification registry
 
 	void Run ();
 

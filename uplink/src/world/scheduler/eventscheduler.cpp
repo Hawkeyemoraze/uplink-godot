@@ -12,6 +12,9 @@
 #include "world/scheduler/eventscheduler.h"
 #include "world/scheduler/warningevent.h"
 
+#include "reimagined/core/notifyregistry.h"						// ReImagined: recurring feature notifications
+#include "reimagined/core/notifyschedule.h"
+
 #include "mmgr.h"
 
 //#define VERBOSESCHEDULER
@@ -124,6 +127,12 @@ void EventScheduler::Print ()
 
 void EventScheduler::Update ()
 {
+
+	// ReImagined: after a new game or a load, make sure every recurring
+	// feature notification has its pending event (older saves have none)
+
+	if ( RiNotifyTakeEnsureRequest () )
+		RiEnsureRecurringNotifications ();
 
 	// Run every event that should have been run so far
 

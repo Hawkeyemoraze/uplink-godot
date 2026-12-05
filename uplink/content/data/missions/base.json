@@ -1,0 +1,44 @@
+// Contracts posted on the Uplink BBS (D2-c), plus the B6 twists and chains.
+// Weights are per Uplink rating (17 values, rating 0 first; a short list
+// repeats its last value). The "missions" weights are the vanilla
+// PROB_MISSION_* tables from data.h. Format: docs/reimagined/MODDING.md.
+{
+    "format": 1,
+    "missions": [
+        { "id": "stealfile",      "kind": "stealfile",      "weight": [ 30, 40, 30, 15,  5, 30, 15, 10,  0,  0,  0,  5,  5,  5,  5,  5,  5 ] },
+        { "id": "destroyfile",    "kind": "destroyfile",    "weight": [ 30, 40, 30, 15, 40, 10, 15,  5,  0,  0,  0,  5,  5,  5,  5,  5,  5 ] },
+        { "id": "changedata",     "kind": "changedata",     "weight": [ 25, 15, 25, 60, 40, 30, 20, 15, 15,  5,  0,  5,  5,  5,  5,  5,  5 ] },
+        { "id": "finddata",       "kind": "finddata",       "weight": [ 15,  5, 15, 10, 15, 30, 15, 15,  5,  0,  0,  5,  5,  5,  5,  5,  5 ] },
+        { "id": "removecomputer", "kind": "removecomputer", "weight": [  0,  0,  0,  0,  0,  0, 35, 25, 20,  5, 10, 20, 20, 20, 20, 20, 20 ] },
+        { "id": "changeaccount",  "kind": "changeaccount",  "weight": [  0,  0,  0,  0,  0,  0,  0, 30, 20, 25, 30, 20, 20, 20, 20, 20, 20 ] },
+        { "id": "removeuser",     "kind": "removeuser",     "weight": [  0,  0,  0,  0,  0,  0,  0,  0, 40, 25, 30, 20, 20, 20, 20, 20, 20 ] },
+        { "id": "frameuser",      "kind": "frameuser",      "weight": [  0,  0,  0,  0,  0,  0,  0,  0,  0, 40, 30, 20, 20, 20, 20, 20, 20 ] },
+
+        // B6: trace an intruder across several systems before the trail goes cold.
+        { "id": "investigation",  "kind": "trace_investigation",
+          "weight": [ 0, 0, 0, 0, 5, 8, 10, 10, 10, 10, 10, 8, 8, 8, 8, 8, 8 ],
+          "params": { "hops": [ 3, 6 ], "wipe": 0.25, "hours": [ 24, 72 ] } },
+
+        // B8: contracts built on the DNS root servers (docs/reimagined/DNS.md).
+        { "id": "dns_steal",    "kind": "dns_steal",    "weight": [ 0, 0, 5, 6, 6, 5, 4, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2 ] },
+        { "id": "dns_destroy",  "kind": "dns_destroy",  "weight": [ 0, 0, 5, 6, 6, 5, 4, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2 ] },
+        { "id": "dns_lan",      "kind": "dns_lan",      "weight": [ 0, 0, 0, 0, 0, 3, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6 ] },
+        { "id": "dns_blackout", "kind": "dns_blackout", "weight": [ 0, 0, 0, 4, 6, 6, 6, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5 ], "params": { "root_b": 0.3 } },
+        { "id": "dns_redirect", "kind": "dns_redirect", "weight": [ 0, 0, 0, 0, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6 ], "params": { "root_b": 0.3 } }
+    ],
+    "twists": [
+        // About one contract in eight becomes urgent: less time, more money.
+        { "id": "timed", "kind": "timed",
+          "chance": [ 0, 0, 8, 10, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12 ],
+          "applies_to": [ "stealfile", "destroyfile", "changedata", "finddata", "removecomputer", "changeaccount", "dns_steal", "dns_redirect" ],
+          "hours": [ 12, 48 ], "payment_scale": 1.4 }
+    ],
+    "chains": [
+        // Steal a file, then wipe the machine.
+        { "id": "takedown", "target": "internal", "stages": [ "steal_single", "destroy_all" ],
+          "weight": [ 0, 0, 0, 5, 6, 6, 6, 6, 5, 5, 5, 5, 5, 5, 5, 5, 5 ], "bonus": 0.25 },
+        // Copy everything off a central mainframe, wipe it, then take it down.
+        { "id": "dismantle", "target": "mainframe", "stages": [ "steal_all", "destroy_all", "removecomputer" ],
+          "weight": [ 0, 0, 0, 0, 0, 0, 4, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6 ], "bonus": 0.35, "hours_per_stage": 72 }
+    ]
+}

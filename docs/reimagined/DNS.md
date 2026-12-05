@@ -24,10 +24,20 @@ Strings: `reimagined.b8.dns_*`.
 "Line forwarded to a detention facility"); a dead person's number is disconnected
 (two or three rings, "This number is not in service"). Strings: `reimagined.b8.phone_*`.
 
-## Mission hooks still needed (`missiongenerator.cpp`, not touched here)
+## DNS missions (B8, mission half)
 
-* Resolve-a-host mission: give a host name instead of an IP in the briefing (the stable
-  name is `RiWorldHostName ( Computer * )`); completing it = the target is in the player's links.
-* Zone-edit missions: change or delete a record in Root A/B (`recordbank`, field `Address`),
-  with the consequence that `DNS_Lookup` then resolves to the new address or "not found".
-* Investigation missions can use Root B to find an unlisted LAN host.
+Code: `uplink/src/reimagined/missions/dnsmissions.cpp`, rows in `data/missions/base.json`
+(mission registry, see MISSIONS.md). Strings: `missions.b8.*`.
+
+| Kind | Contract | Done when |
+|---|---|---|
+| `dns_steal`, `dns_destroy` | Steal or delete a file on an internal system named only by host name (`internal.<company>.net`); no address, no link. | Vanilla steal/destroy check. |
+| `dns_redirect` | Point a rival's `www.` host record at the employer's public server, on Root A (or Root B, 30%). | The record's `Address` equals the employer's server IP when you mail the employer. |
+| `dns_blackout` | Break a rival's `www.`/`bank.` host record so the name stops resolving. | The record's `Address` no longer leads to a system (or the record is gone). |
+
+Edits are made on the root server's Host records screen (Commit). DNS Lookup reads the
+same records, so after a redirect the name resolves to the new address, and after a
+blackout it answers "Host not found". Zone edits use mission TYPEs from the B8 slot
+(`RI_MISSIONTYPE_FIRST(RI_SLOT_B8)` + 0 and + 1). NPC agents don't take them.
+
+| `dns_lan` | Investigation: steal from a private network (LAN) named only by host name and listed only in the master zone on Root B, so DNS Lookup V1 and Root A don't know it. | Vanilla steal check. |

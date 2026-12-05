@@ -30,6 +30,8 @@
 #include "world/generator/worldgenerator.h"
 #include "interface/taskmanager/taskmanager.h"
 
+#include "reimagined/market/market_selftest.h"
+#include "reimagined/market/market_monitor.h"
 #include "reimagined/core/toolregistry.h"
 #include "reimagined/security/puzzlescreen.h"
 #include "reimagined/security/puzzlescreen_interface.h"
@@ -47,6 +49,11 @@
 #include "reimagined/notes/notes.h"
 #include "reimagined/notes/notes_ids.h"
 #include "reimagined/saveslots/slotpanel.h"
+#include "reimagined/daemon/daemon_api.h"
+#include "reimagined/daemon/daemon_core.h"
+#include "reimagined/daemon/daemon_game.h"
+#include "reimagined/daemon/daemon_ids.h"
+#include "world/computer/databank.h"
 #include "interface/localinterface/localinterface.h"
 #include "reimagined/puzzles/c5game.h"
 #include "reimagined/puzzles/c5ids.h"
@@ -60,12 +67,13 @@
 #include "world/generator/plotgenerator.h"
 
 #include "reimagined/smoketest/smoketest.h"
+#include "reimagined/missions/missionsmoke.h"
 
 // ---------------------------------------------------------------------------
 
 namespace {
 
-enum Mode { MODE_NONE, MODE_MENU, MODE_SAVELOAD, MODE_SERVERS, MODE_SECURITY, MODE_FEATURES, MODE_PUZZLES };   // MODE_SERVERS: D2-b/B1
+enum Mode { MODE_NONE, MODE_MENU, MODE_SAVELOAD, MODE_SERVERS, MODE_SECURITY, MODE_FEATURES, MODE_MISSIONS, MODE_PUZZLES };   // MODE_MISSIONS: D2-c/B6   // MODE_SERVERS: D2-b/B1   // MODE_PUZZLES: C5
 
 Mode  s_mode       = MODE_NONE;
 char  s_outdir [512] = ".";
@@ -431,6 +439,13 @@ void StepFeatures ( int )
 	}
 	Log ( "A11 suspicious logs left for all three loud tools" );
 
+	// B5: living market soak (three game weeks, a bankruptcy, contract shaping).
+	{
+		std::string marketReport;
+		CHECK ( RiMarketSelfTest ( marketReport ), "living market: %s", marketReport.c_str () );
+		Log ( "B5 living market soak OK" );
+	}
+
 	// A3: Hardcore flag lives in the profile and must survive the real save/load.
 	app->GetOptions ()->SetOptionValue ( (char *) "game_hardcore", 1 );      // the login-screen option, latched at the first save
 
@@ -451,10 +466,52 @@ void StepFeatures2 ( int )
 		RiRoutesPanelClose ();
 		RiSlotPanelOpen ( true, game->GetWorld ()->GetPlayer ()->handle, NULL );
 		CHECK ( RiSlotPanelIsOpen (), "slot panel did not open" );
-	} else {
+	} else if ( s_featStage == 2 ) {
 		CHECK ( CaptureScreen ( "feat-slots.bmp" ), "slot panel looks blank" );
 		RiSlotPanelClose ();
 		CHECK ( !RiSlotPanelIsOpen (), "slot panel did not close" );
+
+		// C3-AI Script Daemon: not installed -> no tier, no panel; installed (v3) -> orders run through the real game.
+		CHECK ( RiDaemonTier () == 0, "daemon tier is %d before Script_Daemon is installed", RiDaemonTier () );
+		DataBank *db = &( game->GetWorld ()->GetPlayer ()->gateway.databank );
+		struct { const char *title; float version; int type; } give [] = {
+			{ RI_DAEMON_SOFTWARE, 3.0f, SOFTWARETYPE_OTHER }, { "Password_Breaker", 1.0f, SOFTWARETYPE_CRACKERS },
+			{ "Trace_Tracker", 2.0f, SOFTWARETYPE_SECURITY } };
+		for ( int i = 0; i < 3; ++i ) {
+			Data *d = new Data ();
+			d->SetTitle ( (char *) give [i].title );
+			d->SetDetails ( DATATYPE_PROGRAM, 1, 0, 0, give [i].version, give [i].type );
+			CHECK ( db->PutData ( d ), "no room in memory for %s", give [i].title );
+		}
+		CHECK ( RiDaemonTier () == 3, "daemon tier is %d with Script_Daemon v3 in memory", RiDaemonTier () );
+		int before = SvbNumTasks ();
+		RiDaemonSubmit ( "run pb; cpu password breaker 60" );
+		CHECK ( SvbNumTasks () == before + 1 && SvbCountTasks ( "Password_Breaker" ) == 1, "daemon 'run pb' left %d programs running (%d before)", SvbNumTasks (), before );
+		Task *pb = SvbGetTask ( (char *) "Password_Breaker" );
+		double share = pb ? SvbGetShare ( SvbLookupPID ( pb ) ) : -1;
+		CHECK ( share > 0.59 && share < 0.61, "daemon cpu hold gave Password Breaker %.3f of the CPU, expected 0.60", share );
+		RiDaemonSubmit ( "run log" );                               // nothing matches: must do nothing
+		RiDaemonSubmit ( "hack the bank" );
+		CHECK ( SvbNumTasks () == before + 1, "an order the daemon cannot carry out started a program" );
+		RiDaemonSubmit ( "macro smoke: run trace tracker; monitor trace" );
+		RiDaemonSubmit ( "when trace 90 do disconnect" );
+		RiDaemonSubmit ( "loadout save smokeset" );
+		RiDaemonSubmit ( "help" );
+		CHECK ( RiDaemon ().Macros ().size () == 1 && RiDaemon ().Rules ().size () == 1 && RiDaemon ().Loadouts ().size () == 1,
+		        "daemon stored %d macros, %d rules, %d loadouts, expected 1 each", (int) RiDaemon ().Macros ().size (),
+		        (int) RiDaemon ().Rules ().size (), (int) RiDaemon ().Loadouts ().size () );
+		RiDaemonOpenPanel ();
+		CHECK ( game->GetInterface ()->GetLocalInterface ()->InScreen () == SCREEN_RI_DAEMON, "daemon panel did not open" );
+	} else if ( s_featStage == 3 ) {
+		CHECK ( CaptureScreen ( "feat-daemon.bmp" ), "daemon panel looks blank" );
+		RiDaemonSubmit ( "stop all" );
+		CHECK ( SvbCountTasks ( "Password_Breaker" ) == 0, "daemon 'stop all' left Password Breaker running" );
+		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
+		Log ( "C3-AI Script Daemon ran orders, held the CPU split and drew its panel" );
+		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_RI_MARKET );      // B5 market monitor
+	} else {
+		CHECK ( CaptureScreen ( "feat-market.bmp" ), "market monitor looks blank" );
+		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
 		GciTimerFunc ( 300, StepSave, 0 );
 		return;
 	}
@@ -475,7 +532,14 @@ bool CheckFeaturesAfterLoad ()
 	RiNotePage *mp = RiNotesFind ( RiNotesMissionKey ( "Emp", "Con", "Desc" ).c_str () );
 	if ( !mp || mp->items.size () != 1 || mp->items[0].text != "mission step" ) { Log ( "mission notes page lost across save/load" ); return false; }
 	if ( !RiProfileIsHardcore () ) { Log ( "A3 hardcore flag lost across save/load" ); return false; }
-	Log ( "A4 routes/logins, A5 notes and the A3 hardcore flag survived save/load" );
+	Daemon &dm = RiDaemon ();
+	if ( dm.Macros ().size () != 1 || dm.Macros ()[0].name != "smoke" || dm.Macros ()[0].steps.size () != 2 || dm.Rules ().size () != 1 ||
+	     dm.Loadouts ().size () != 1 || dm.CpuHold ().size () != 1 || dm.CpuHold ()[0].percent != 60 || dm.LineCount () == 0 || RiDaemonTier () != 3 ) {
+		Log ( "C3-AI daemon scripts lost across save/load (%d macros, %d rules, %d loadouts, %d holds, %d lines)", (int) dm.Macros ().size (),
+		      (int) dm.Rules ().size (), (int) dm.Loadouts ().size (), (int) dm.CpuHold ().size (), dm.LineCount () );
+		return false;
+	}
+	Log ( "A4 routes/logins, A5 notes, the A3 hardcore flag and the C3-AI daemon scripts survived save/load" );
 	return true;
 }
 
@@ -541,6 +605,11 @@ void StepRegister ( int )
 	Log ( "registered agent %s", AGENT_NAME );
 
 	if ( s_mode == MODE_SERVERS ) { GciTimerFunc ( 1000, StepServers, 0 ); return; }
+	if ( s_mode == MODE_MISSIONS ) {          // D2-c/B6: contracts, investigation, time limit, chain
+		std::string mlog, merr;
+		CHECK ( RiMissionSmokeRun ( mlog, merr ), "missions: %s", merr.c_str () );
+		Log ( "missions: %s", mlog.c_str () );
+	}
 	if ( s_mode == MODE_PUZZLES ) { GciTimerFunc ( 1000, StepPuzzles, 0 ); return; }
 	GciTimerFunc ( 1500, s_mode == MODE_SECURITY ? StepSecurityBank : s_mode == MODE_FEATURES ? StepFeatures : StepSave, 0 );
 }
@@ -923,6 +992,11 @@ void StepLoad ( int )
 	CHECK ( before.messages  == after.messages,  "message count changed: %d -> %d", before.messages, after.messages );
 	CHECK ( before.links     == after.links,     "link count changed: %d -> %d", before.links, after.links );
 	if ( s_mode == MODE_FEATURES ) CHECK ( CheckFeaturesAfterLoad (), "feature data did not survive the real save/load" );
+	if ( s_mode == MODE_MISSIONS ) {
+		std::string merr;
+		CHECK ( RiMissionSmokeCheckAfterLoad ( merr ), "missions after load: %s", merr.c_str () );
+		Log ( "missions: open chain survived save/load" );
+	}
 	if ( s_mode == MODE_PUZZLES ) CHECK ( CheckPuzzlesAfterLoad (), "C5 puzzle state did not survive the real save/load" );
 	Log ( "real save -> log out -> load round trip OK" );
 
@@ -1005,6 +1079,7 @@ bool ReSmokeTest_Init ( int argc, char **argv )
 			else if ( strcmp ( m, "servers" ) == 0 )  { s_mode = MODE_SERVERS; ParseServerShots (); }
 			else if ( strcmp ( m, "security" ) == 0 ) s_mode = MODE_SECURITY;
 			else if ( strcmp ( m, "features" ) == 0 ) s_mode = MODE_FEATURES;
+			else if ( strcmp ( m, "missions" ) == 0 ) s_mode = MODE_MISSIONS;
 			else if ( strcmp ( m, "puzzles" ) == 0 )  s_mode = MODE_PUZZLES;
 			else { Log ( "unknown mode '%s' (use menu, saveload, servers or security)", m ); exit ( 1 ); }
 		}
@@ -1019,7 +1094,7 @@ bool ReSmokeTest_Init ( int argc, char **argv )
 	if ( s_mode == MODE_NONE ) return false;
 
 	Log ( "mode=%s out=%s timeout=%ds userpath=%s",
-	      s_mode == MODE_MENU ? "menu" : s_mode == MODE_SERVERS ? "servers" : s_mode == MODE_SECURITY ? "security" : s_mode == MODE_FEATURES ? "features" : s_mode == MODE_PUZZLES ? "puzzles" : "saveload", s_outdir, s_timeoutSec, app->userpath );
+	      s_mode == MODE_MENU ? "menu" : s_mode == MODE_SERVERS ? "servers" : s_mode == MODE_SECURITY ? "security" : s_mode == MODE_FEATURES ? "features" : s_mode == MODE_MISSIONS ? "missions" : s_mode == MODE_PUZZLES ? "puzzles" : "saveload", s_outdir, s_timeoutSec, app->userpath );
 
 	// Always start at the login menu: skip the first-run intro and the
 	// "new patch installed" screen, both of which depend on the options file.

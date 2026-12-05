@@ -21,6 +21,8 @@
 #include "interface/remoteinterface/remoteinterface.h"
 #include "interface/remoteinterface/sharesviewscreen_interface.h"
 
+#include "reimagined/market/market_game.h"						// ReImagined
+
 #include "mmgr.h"
 
 
@@ -131,7 +133,7 @@ void SharesViewScreenInterface::BuyClick ( Button *button )
 	SharesViewScreenInterface *thisint = (SharesViewScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ();
 	UplinkAssert (thisint);
 
-	if ( thisint->companyname [0] != ' ' ) {
+	if ( thisint->companyname [0] != ' ' && RiMarketCanTrade ( thisint->companyname ) ) {		// ReImagined: no trading while suspended
 
 		game->GetWorld ()->GetPlayer ()->TradeShares ( thisint->companyname, 10 );
 		
@@ -147,7 +149,8 @@ void SharesViewScreenInterface::SellClick ( Button *button )
 	SharesViewScreenInterface *thisint = (SharesViewScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ();
 	UplinkAssert (thisint);
 
-	if ( thisint->companyname [0] != ' ' ) {
+	if ( thisint->companyname [0] != ' ' && RiMarketCanTrade ( thisint->companyname ) &&
+		 game->GetWorld ()->GetPlayer ()->NumSharesOwned ( thisint->companyname ) >= 10 ) {		// ReImagined: suspended, or nothing to sell
 
 		game->GetWorld ()->GetPlayer ()->TradeShares ( thisint->companyname, -10 );
 		

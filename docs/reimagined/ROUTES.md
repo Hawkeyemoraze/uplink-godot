@@ -26,3 +26,8 @@ Data is per agent, in the save's extension chunk (`A4.routes`, `A4.creds`). No v
 
 `a4.connections`, `a4.longest_route`, `a4.routes_saved`, `a4.routes_connected`, `a4.reconnects`,
 `a4.credentials_remembered`.
+
+## For code
+
+`RiRouteReconnectLastQuiet ( err )` and `RiRouteConnectNamed ( name, err )` in `routes_game.h` do what the
+Redial and Connect buttons do, but return the refusal as text instead of a message box (used by the Script Daemon).

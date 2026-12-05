@@ -94,9 +94,37 @@ Buttons appear after the upgrade buttons, sorted by `order`, toggle their local
 screen, and are highlighted while it is open. `visible` (optional) shows or hides
 the button each frame.
 
+## 7. Scheduled notifications (`notifyregistry.h`)
+
+`NotificationEvent::Run` dispatches every non-vanilla type through a registry:
+
+```cpp
+static void MarketTick () { /* ... */ }
+RI_REGISTER_NOTIFICATION ( RI_NOTIFY_B5_MARKETTICK, "Stock market tick", MarketTick, 60 );
+```
+
+- Last argument `0`: one-shot, schedule it with `RiScheduleNotification ( type, minutesFromNow )`
+  (`notifyschedule.h`).
+- Last argument `> 0`: recurring every that many game minutes. The scheduler keeps one pending event
+  alive: created after a new game or load if missing (so old saves pick the feature up) and re-armed
+  after each run. Call `RiNotifyRequestEnsure ()` from your save-extension reset.
+- A type in a save that nobody registered is dropped with a log line, never fatal.
+- For events that carry data, still use a `UplinkEvent` subclass with a registered OID.
+
+## 8. Per-frame tick and Return key (`hooks.h`)
+
+```cpp
+static void Daemon_Tick () { /* runs once per frame while the game is not paused */ }
+RI_REGISTER_TICK ( Daemon_Tick );
+
+static bool Daemon_ReturnKey () { /* true = the key was yours (mouse is over your prompt) */ }
+RI_REGISTER_RETURN_KEY ( Daemon_ReturnKey );
+```
+
+The tick runs from `Game::Update` after the world and the interface. Use it to watch the game
+without being a task or a visible screen (the Script Daemon polls traces and world events there).
+Return-key hooks run before the remote screen sees Return; the first that returns true wins.
+
 ## What is not covered yet
 
-- `EventScheduler`/`NotificationEvent::Run` still switch on the type; a
-  `RI_NOTIFYTYPE` range is reserved but dispatch for new types is a follow-up
-  (add events as new `UplinkEvent` subclasses with a registered OID in the meantime).
 - Window/screen *sizes* are not registered; screens position themselves.

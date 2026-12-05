@@ -104,6 +104,7 @@ public:
 	char *GetID ();
 
 	const char *GetLoadedSavefileVer () const;   // Return the savefile version the game is/was loaded from
+	const char *GetCreatedSavefileVer () const { return createdSavefileVer; }   // ReImagined (B6): version the profile was created with (may be NULL)
 
 	// Winning Code functions
 
