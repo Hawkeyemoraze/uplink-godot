@@ -292,7 +292,7 @@ static Mission *GenInvestigation ( const RiMissionGenContext &c )
     m->SetMinRating    ( minrating );
     m->SetAcceptRating ( acceptrating );
     m->SetPayment      ( payment, (int) ( payment * 1.1 ) );
-    m->SetDescription  ( UT ( "missions.b6.investigation.desc", "Investigate a break-in and trace the intruder" ) );
+    RiMissionSetDescription ( m, UT ( "missions.b6.investigation.desc", "Investigate a break-in and trace the intruder" ) );
 
     char details [512];
     UtFormat ( details, sizeof ( details ),

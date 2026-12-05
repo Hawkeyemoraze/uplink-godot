@@ -61,6 +61,14 @@ text as JSON: a ready translation template (`locales/<code>.json` takes the same
 Converted so far: `mainmenu/` (area `mainmenu`), then `interface/localinterface/` (`localint`) and
 `interface/taskmanager/` (`taskmgr`). Strings with `%s`/`%d` formats still need `UtFormat` by hand.
 
+D1-bulk part 2 (generator text): `tools/i18n/convert_streams.py <area> <files>` wraps the text the
+generators stream into briefings and mails (`out << "text"`, `SetWhySoMuchMoney/SetHowSecure/SetSubject/SetBody`,
+`MissionNotCompleted/MissionFailed` replies, `UplinkStrncpy ( description, "text" )`). Same English text, same
+key. `world/generator/missiongenerator.cpp` is converted (area `missions.gen`, 374 strings). These are
+sentence fragments in the original word order; a translation keeps the order. "END" (the briefing terminator)
+and strings used as keys stay English. Generated missions keep the language they were created in. The `missions` smoke mode
+also passes under the `qps` pseudo-locale.
+
 ## Known limits (for D1-bulk)
 
 - Fixed `char[]` buffers (`SIZE_MISSION_DESCRIPTION 128` ...) are byte sizes; non-Latin text needs up to 2 to 3 times more.

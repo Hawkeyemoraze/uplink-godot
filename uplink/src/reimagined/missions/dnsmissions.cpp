@@ -155,7 +155,7 @@ static Mission *NewContract ( Company *employer, int TYPE, int difficulty, int p
     m->SetDifficulty   ( difficulty );
     m->SetMinRating    ( minrating );
     m->SetAcceptRating ( acceptrating );
-    m->SetDescription  ( (char *) description );
+    RiMissionSetDescription ( m, description );                         // translations may be longer
     m->SetDetails      ( details );
     m->SetFullDetails  ( (char *) full.c_str () );
     return m;
@@ -215,6 +215,32 @@ static Mission *GenDnsDestroy ( const RiMissionGenContext &c )
     return ByHostName ( MissionGenerator::Generate_DestroySingleFile ( c.employer, p.computer ), p.computer, host.c_str () );
 }
 
+// Investigation: an unlisted network (LAN) known only to the master zone on
+// DNS Root Server B. Public lookups (Root A, DNS Lookup V1) don't find it.
+static Mission *GenDnsLan ( const RiMissionGenContext &c )
+{
+    Computer *rootb = Root ( true );
+    HostPick p;
+    bool found = false;
+    for ( int tries = 0; tries < 6 && !found; ++tries ) {
+        if ( !PickHost ( rootb, COMPUTER_TYPE_LAN, c.employer->name, p ) ) return NULL;
+        found = FindHost ( Root ( false ), p.record->GetField ( (char *) RECORDBANK_NAME ) ) == NULL;
+    }
+    if ( !found ) return NULL;
+    std::string host = p.record->GetField ( (char *) RECORDBANK_NAME );
+    Mission *m = ByHostName ( MissionGenerator::Generate_StealAllFiles ( c.employer, p.computer ), p.computer, host.c_str () );
+    if ( !m ) return NULL;
+    char note [512], fullnote [512];
+    UtFormat ( note, sizeof ( note ), UT ( "missions.b8.lan.note",
+               "INVESTIGATION: The target is a private network that is not publicly listed." ) );
+    UtFormat ( fullnote, sizeof ( fullnote ), UT ( "missions.b8.lan.fullnote",
+               "INVESTIGATION: {1} is unlisted. Public name servers will not know it; only the master zone on {2} does." ),
+               host.c_str (), RI_DNS_ROOT_B );
+    RiMissionAddNote ( m, note, fullnote );
+    m->SetHowSecure ( UT ( "missions.b8.lan.secure", "Private networks are usually well defended, and finding this one is half the job." ) );
+    return m;
+}
+
 // ---- zone edits ------------------------------------------------------------------
 
 static Computer *EmployerServer ( Company *employer )
@@ -225,6 +251,11 @@ static Computer *EmployerServer ( Company *employer )
         if ( !comps->ValidIndex ( i ) ) continue;
         Computer *c = comps->GetData ( i );
         if ( c && c->TYPE == COMPUTER_TYPE_PUBLICACCESSSERVER && strcmp ( c->companyname, employer->name ) == 0 ) found = c;
+    }
+    for ( int i = 0; i < comps->Size () && !found; ++i ) {          // no public server: any machine of theirs
+        if ( !comps->ValidIndex ( i ) ) continue;
+        Computer *c = comps->GetData ( i );
+        if ( c && c->istargetable && strcmp ( c->companyname, employer->name ) == 0 ) found = c;
     }
     delete comps;
     return found;
@@ -310,6 +341,8 @@ static const RiMissionKind kDnsSteal    = { "dns_steal",    MISSION_STEALFILE,  
 static const RiMissionKind kDnsDestroy  = { "dns_destroy",  MISSION_DESTROYFILE,    GenDnsDestroy,  NULL,            0,   0,    0,   false };
 static const RiMissionKind kDnsRedirect = { "dns_redirect", MISSION_RI_DNSREDIRECT, GenDnsRedirect, DoneDnsRedirect, 0,   0,  -10,   false };
 static const RiMissionKind kDnsBlackout = { "dns_blackout", MISSION_RI_DNSBLACKOUT, GenDnsBlackout, DoneDnsBlackout, 0,   0,    5,   false };
+static const RiMissionKind kDnsLan      = { "dns_lan",      MISSION_STEALFILE,      GenDnsLan,      NULL,            0,   RI_OFFER_INVESTIGATION, 0, false };
+RI_REGISTER_MISSION_KIND ( kDnsLan );
 RI_REGISTER_MISSION_KIND ( kDnsSteal );
 RI_REGISTER_MISSION_KIND ( kDnsDestroy );
 RI_REGISTER_MISSION_KIND ( kDnsRedirect );

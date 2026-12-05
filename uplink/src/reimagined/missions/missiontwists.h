@@ -31,6 +31,9 @@ Mission *RiMissionStartChain ( const RiMissionChainDef &def, Company *employer, 
 // payment line in its details.
 void RiMissionScalePayment ( Mission *mission, double scale );
 
+// Sets a mission description, cut to SIZE_MISSION_DESCRIPTION on a character boundary.
+void RiMissionSetDescription ( Mission *mission, const char *text );
+
 // Prefixes a mission description (keeps it within SIZE_MISSION_DESCRIPTION).
 void RiMissionPrefixDescription ( Mission *mission, const char *prefix );
 

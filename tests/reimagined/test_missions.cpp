@@ -73,6 +73,7 @@ int main ()
     CHECK ( RiMissionRewritePayment ( "Payment for this job is 1500 credits.\n", 1500, 2100 ) == "Payment for this job is 2100 credits.\n" );
     CHECK ( RiMissionRewritePayment ( "Paid 11500 credits, then 1500 credits", 1500, 900 ) == "Paid 11500 credits, then 900 credits" );
     CHECK ( RiMissionRewritePayment ( "no payment here", 1500, 900 ) == "no payment here" );
+    CHECK ( RiMissionRewritePayment ( "Bezahlung: 11500 / 1500 Kredite", 1500, 900 ) == "Bezahlung: 11500 / 900 Kredite" );
     CHECK ( RiMissionRoundPayment ( 1499.0 ) == 1400 && RiMissionRoundPayment ( 20.0 ) == 100 );
 
     if ( g_failures == 0 ) printf ( "ri_b6_tests: all passed\n" );
