@@ -38,6 +38,9 @@
 #include "reimagined/saveslots/profile.h"
 #include "reimagined/taskmanager/taskmodel.h"
 #include "vanbakel.h"
+#include "reimagined/taskmanager/securitylog.h"
+#include "reimagined/taskmanager/softwarerules.h"
+#include "world/computer/logbank.h"
 #include "app/opengl_interface.h"
 #include "reimagined/routes/routes.h"
 #include "reimagined/routes/routes_game.h"
@@ -372,6 +375,49 @@ void StepFeatures ( int )
 	CHECK ( tm->CheckCanRun ( (char *) "Password_Breaker" ) != 0, "full Task Manager still says a program can start" );
 	Log ( "A7 Task Manager limit held at %d programs (tier %d)", tier.maxtasks, tm->GetTier () );
 	while ( SvbNumTasks () > first ) SvbRemoveTask ( SvbGetTaskWrapperAtIndex ( SvbNumTasks () - 1 )->pid );
+
+	// A2: text editing through the real key handlers (typing, UTF-8 backspace, select all, copy, cut, paste).
+	EclRegisterButton ( 10, 10, 200, 40, "", "", "smoke_edit" );
+	EclRegisterButtonCallbacks ( "smoke_edit", text_draw, NULL, NULL, NULL );
+	EclMakeButtonEditable ( (char *) "smoke_edit" );
+	Button *eb = EclGetButton ( (char *) "smoke_edit" );
+	CHECK ( eb, "could not create the edit field" );
+	const char *typed = "abc\xC3\xA9";                    // abc + e-acute (2 bytes)
+	for ( const char *k = typed; *k; ++k ) textbutton_keypress ( eb, *k );
+	CHECK ( strcmp ( eb->caption, "abc\xC3\xA9" ) == 0, "typing gave '%s'", eb->caption );
+	textbutton_keypress ( eb, 8 );
+	CHECK ( strcmp ( eb->caption, "abc" ) == 0, "backspace over a UTF-8 character left '%s'", eb->caption );
+	CHECK ( textbutton_specialkey ( eb, GCI_KEY_SELECTALL ), "select all not handled" );
+	CHECK ( textbutton_specialkey ( eb, GCI_KEY_CUT ), "cut not handled" );
+	CHECK ( strcmp ( eb->caption, "" ) == 0, "cut left '%s'", eb->caption );
+	char *clip = GciGetClipboardText ();
+	CHECK ( clip && strcmp ( clip, "abc" ) == 0, "clipboard after cut is '%s'", clip ? clip : "(null)" );
+	delete [] clip;
+	textbutton_specialkey ( eb, GCI_KEY_PASTE );
+	textbutton_specialkey ( eb, GCI_KEY_PASTE );
+	CHECK ( strcmp ( eb->caption, "abcabc" ) == 0, "two pastes gave '%s'", eb->caption );
+	textbutton_specialkey ( eb, GCI_KEY_SELECTALL );
+	textbutton_specialkey ( eb, GCI_KEY_COPY );
+	textbutton_keypress ( eb, 'Z' );                      // typing replaces the selection
+	CHECK ( strcmp ( eb->caption, "Z" ) == 0, "typing over a selection gave '%s'", eb->caption );
+	clip = GciGetClipboardText ();
+	CHECK ( clip && strcmp ( clip, "abcabc" ) == 0, "clipboard after copy is '%s'", clip ? clip : "(null)" );
+	delete [] clip;
+	EclRemoveButton ( (char *) "smoke_edit" );
+	Log ( "A2 text editing and clipboard OK" );
+
+	// A11: loud tools leave a suspicious log on the target (Dictionary Hacker, Firewall/Proxy Disable).
+	for ( int kind = RI_LOGKIND_DICTIONARY; kind <= RI_LOGKIND_PROXY; ++kind ) {
+		int suspicious = 0;
+		for ( int i = 0; i < bank->logbank.logs.Size (); ++i )
+			if ( bank->logbank.logs.ValidIndex ( i ) && bank->logbank.logs.GetData ( i )->SUSPICIOUS == LOG_SUSPICIOUS ) ++suspicious;
+		RiLeaveSuspiciousLog ( bank, kind );
+		int after = 0;
+		for ( int i = 0; i < bank->logbank.logs.Size (); ++i )
+			if ( bank->logbank.logs.ValidIndex ( i ) && bank->logbank.logs.GetData ( i )->SUSPICIOUS == LOG_SUSPICIOUS ) ++after;
+		CHECK ( after == suspicious + 1, "tool kind %d did not leave exactly one suspicious log (%d -> %d)", kind, suspicious, after );
+	}
+	Log ( "A11 suspicious logs left for all three loud tools" );
 
 	// A3: Hardcore flag lives in the profile and must survive the real save/load.
 	app->GetOptions ()->SetOptionValue ( (char *) "game_hardcore", 1 );      // the login-screen option, latched at the first save
