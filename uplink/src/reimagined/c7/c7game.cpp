@@ -39,7 +39,14 @@
 #include "reimagined/market/market_ids.h"
 #include "reimagined/ngplus/ngplus.h"
 #include "reimagined/stats/lifestats.h"
+// C8 owns the dirty money ledger (feds heat until laundered). Until its header is on main, the
+// same receipt heat is applied here: +1 feds per 4,000 credits, 1 to 8 per payment.
+#if defined(__has_include)
+#if __has_include("reimagined/c8/dirtymoney.h")
 #include "reimagined/c8/dirtymoney.h"
+#define RI_C7_HAVE_C8 1
+#endif
+#endif
 #include "reimagined/c7/c7_ids.h"
 #include "reimagined/c7/c7rules.h"
 #include "reimagined/c7/c7game.h"
@@ -135,7 +142,12 @@ void RiC7Pay ( int credits, const char *reason, const char *source )
 {
     if ( credits <= 0 ) return;
     ThePlayer ()->ChangeBalance ( credits, (char *) reason );
+#ifdef RI_C7_HAVE_C8
     RiDirtyIncome ( credits, source );                          // C8 ledger: feds heat until laundered
+#else
+    int heat = credits / 4000;
+    RiHeatAdd ( "feds", heat < 1 ? 1 : heat > 8 ? 8 : heat, source );
+#endif
 }
 
 static int HighestSecurity ( Computer *comp )
