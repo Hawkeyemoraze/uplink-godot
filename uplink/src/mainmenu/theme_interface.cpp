@@ -24,6 +24,8 @@
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "gucci.h"
+#include "reimagined/ui/themedraw.h"     // ReImagined (GW-7): glass panels
+#include "reimagined/ui/themestyle.h"
 #include "mmgr.h"
 
 void Init_Fonts ();                                     // ReImagined (GW-2): uplink.cpp, reloads theme fonts
@@ -140,12 +142,16 @@ void ThemeInterface::ThemeNameDraw ( Button *button, bool highlighted, bool clic
     }
     else {
 
+	    if ( !RiGlassPanelBox ( button->x, button->y, button->width, button->height ) ) {   // ReImagined (GW-7)
+
 	    glBegin ( GL_QUADS );		
 		    SetColour ( "PanelBackgroundA" );   glVertex2i ( button->x, button->y + button->height );
 		    SetColour ( "PanelBackgroundB" );   glVertex2i ( button->x, button->y );
 		    SetColour ( "PanelBackgroundA" );   glVertex2i ( button->x + button->width, button->y );
 		    SetColour ( "PanelBackgroundB" );   glVertex2i ( button->x + button->width, button->y + button->height );
 	    glEnd ();
+
+	    }
 
     }
 
@@ -158,7 +164,7 @@ void ThemeInterface::ThemeNameDraw ( Button *button, bool highlighted, bool clic
     else {
 
 	    SetColour ( "PanelBorder" );
-	    border_draw ( button );
+	    if ( !RiThemeGlassButtons () ) border_draw ( button );   // ReImagined (GW-7)
 
     }
 

@@ -159,6 +159,12 @@ void RiDrawGlassPanel ( int x, int y, int w, int h, bool glow )
     if ( glow && RiThemeGlow () )
         RiDrawGlow ( x, y, w, h, RiThemeColour ( "GlassGlow", edge ), 0.22f, 7 );
 
+    // ReImagined (GW-7): a dark base first. Without a blur behind the panel
+    // (GW-8), text and buttons underneath would show through and fight with
+    // the panel's own text, so panels are nearly opaque for now.
+    RiRGB base = RiThemeColour ( "GlassPanelBase", RiRGB { 0.0f, 0.004f, 0.03f } );
+    RiDrawVGradient ( x, y, w, h, base, 0.92f, base, 0.92f );
+
     // Panels are a little more solid than buttons so body text stays readable.
     float opacity = RiThemeGlassOpacity ();
     float top = opacity * 0.75f + 0.15f;
@@ -218,4 +224,11 @@ bool CpuBarFill ( int x, int y, int w, int h, bool highlighted, bool clicked )
 void RiInstallCpuBarTheme ()
 {
     SvbSetDrawHooks ( CpuBarButton, CpuBarTrack, CpuBarFill );
+}
+
+bool RiGlassPanelBox ( int x, int y, int w, int h )
+{
+    if ( !RiThemeGlassButtons () ) return false;
+    RiDrawGlassPanel ( x, y, w, h, false );
+    return true;
 }

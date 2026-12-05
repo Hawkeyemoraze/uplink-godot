@@ -120,3 +120,16 @@ With `Style buttons glass`:
   `SvbSetDrawHooks`, installed by `RiInstallCpuBarTheme()` from the TaskManager
   constructor. vanbakel stays independent of the game: with no hooks, or a theme
   without glass, it draws exactly as before. A CPU-starved task stays red.
+
+## GW-7b Panels on screens
+
+With `Style buttons glass`, the PanelBackground box that many screens draw behind
+their text (local screens such as email and hardware, BBS details, news, software and
+hardware sales, rankings, scroll bars, the theme and graphics option lists, and the
+ReImagined save slot, tutorial, difficulty, hardware preset and routes panels) is drawn
+by `RiGlassPanelBox`. Each call site wraps its original quads in
+`if ( !RiGlassPanelBox ( ... ) )` and skips its border when the panel was drawn.
+
+Glass panels now start with a nearly opaque dark base (`GlassPanelBase`), because
+without the GW-8 blur, text underneath a translucent panel competes with the panel's
+own text. GW-8 can lower that base once the blur exists.

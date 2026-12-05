@@ -32,6 +32,7 @@
 #include "world/player.h"
 #include "world/company/news.h"
 #include "world/company/companyuplink.h"
+#include "reimagined/ui/themedraw.h"     // ReImagined (GW-7): glass panels
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
@@ -213,6 +214,9 @@ void NewsScreenInterface::DrawDetails ( Button *button, bool highlighted, bool c
 	
 	// Draw the button
 
+	bool glassPanel = RiGlassPanelBox ( button->x, button->y, button->width, button->height );   // ReImagined (GW-7)
+	if ( !glassPanel ) {
+
 	glBegin ( GL_QUADS );
 		SetColour ( "PanelBackgroundA" );       glVertex2i ( button->x, button->y + button->height );
 		SetColour ( "PanelBackgroundB" );       glVertex2i ( button->x, button->y );
@@ -220,8 +224,10 @@ void NewsScreenInterface::DrawDetails ( Button *button, bool highlighted, bool c
 		SetColour ( "PanelBackgroundB" );       glVertex2i ( button->x + button->width, button->y + button->height );
 	glEnd ();
 
+	}
+
 	SetColour ( "PanelBorder" );
-	border_draw ( button );
+	if ( !glassPanel ) border_draw ( button );   // ReImagined (GW-7)
 
 
 	// Draw the text

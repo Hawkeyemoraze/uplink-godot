@@ -23,6 +23,8 @@
 #include "mainmenu/mainmenu.h"
 #include "mainmenu/graphicoptions_interface.h"
 #include "mainmenu/login_interface.h"
+#include "reimagined/ui/themedraw.h"     // ReImagined (GW-7): glass panels
+#include "reimagined/ui/themestyle.h"
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
@@ -287,12 +289,16 @@ void GraphicOptionsInterface::ScreenOptionDraw ( Button *button, bool highlighte
     }
     else {
 
+	    if ( !RiGlassPanelBox ( button->x, button->y, button->width, button->height ) ) {   // ReImagined (GW-7)
+
 	    glBegin ( GL_QUADS );		
 		    SetColour ( "PanelBackgroundA" );   glVertex2i ( button->x, button->y + button->height );
 		    SetColour ( "PanelBackgroundB" );   glVertex2i ( button->x, button->y );
 		    SetColour ( "PanelBackgroundA" );   glVertex2i ( button->x + button->width, button->y );
 		    SetColour ( "PanelBackgroundB" );   glVertex2i ( button->x + button->width, button->y + button->height );
 	    glEnd ();
+
+	    }
 
     }
 
@@ -305,7 +311,7 @@ void GraphicOptionsInterface::ScreenOptionDraw ( Button *button, bool highlighte
     else {
 
 	    SetColour ( "PanelBorder" );
-	    border_draw ( button );
+	    if ( !RiThemeGlassButtons () ) border_draw ( button );   // ReImagined (GW-7)
 
     }
 
