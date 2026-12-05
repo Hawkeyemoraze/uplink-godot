@@ -28,6 +28,7 @@
 #include "reimagined/taskmanager/softwarerules.h"		// ReImagined (A11)
 #include "reimagined/taskmanager/securitylog.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -276,11 +277,11 @@ void ProxyDisable::Tick ( int n )
 
 				if ( failed ) {
 					progress = 3;
-					EclRegisterCaptionChange ( sprogress, "Failed" );
+					EclRegisterCaptionChange ( sprogress, UT("taskmgr.proxydisable.failed", "Failed") );		// ReImagined (D1-bulk)
 				}
 				else {
 					progress = 4;
-					EclRegisterCaptionChange ( sprogress, "Success" );
+					EclRegisterCaptionChange ( sprogress, UT("taskmgr.proxydisable.success", "Success") );		// ReImagined (D1-bulk)
 				}
 
 				timersync = time(NULL) + 2;
@@ -329,17 +330,17 @@ void ProxyDisable::CreateInterface ()
 		UplinkSnprintf ( sprogress, sizeof ( sprogress ), "proxydisable_progress %d", pid );
 		UplinkSnprintf ( sclose, sizeof ( sclose ), "proxydisable_close %d", pid );	
 
-		EclRegisterButton ( 265, 422, 20, 15, "", "Disable any proxy servers running on this machine", stitle );
+		EclRegisterButton ( 265, 422, 20, 15, "", UT("taskmgr.proxydisable.disable_any_proxy_servers_runnin_tip", "Disable any proxy servers running on this machine"), stitle );		// ReImagined (D1-bulk)
 		button_assignbitmap ( stitle, "software/go.tif" );
 		EclRegisterButtonCallback ( stitle, GoClick );
 
 		EclRegisterButton ( 285, 422, 120, 15, "", "", sborder );
 		EclRegisterButtonCallbacks ( sborder, BorderDraw, NULL, NULL, NULL );
 
-		EclRegisterButton ( 285, 423, 0, 13, "Proxy Disable", "Shows the progress of the disable", sprogress );
+		EclRegisterButton ( 285, 423, 0, 13, UT("taskmgr.proxydisable.proxy_disable", "Proxy Disable"), UT("taskmgr.proxydisable.shows_the_progress_of_the_tip", "Shows the progress of the disable"), sprogress );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( sprogress, ProgressDraw, NULL, NULL, NULL );		
 
-		EclRegisterButton ( 405, 423, 13, 13, "", "Close the Proxy disabler", sclose );		
+		EclRegisterButton ( 405, 423, 13, 13, "", UT("taskmgr.proxydisable.close_the_proxy_disabler_tip", "Close the Proxy disabler"), sclose );				// ReImagined (D1-bulk)
 		button_assignbitmaps ( sclose, "close.tif", "close_h.tif", "close_c.tif" );
 		EclRegisterButtonCallback ( sclose, CloseClick );
 		

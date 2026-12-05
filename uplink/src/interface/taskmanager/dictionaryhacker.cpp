@@ -294,7 +294,7 @@ void DictionaryHacker::SetTarget ( UplinkObject *uo, char *uos, int uoi )
 
 		UplinkAssert ( EclGetButton ( "useridscreen_name" ) );
 		if ( strcmp ( EclGetButton ( "useridscreen_name" )->caption, "" ) == 0 ) 
-			EclGetButton ( "useridscreen_name" )->SetCaption ( "admin" );
+			EclGetButton ( "useridscreen_name" )->SetCaption ( UT("taskmgr.dictionaryhacker.admin", "admin") );		// ReImagined (D1-bulk)
 		char *name = EclGetButton ( "useridscreen_name" )->caption;
 
 		if ( username )
@@ -378,7 +378,7 @@ void DictionaryHacker::CreateInterface ()
 
 		EclRegisterButton ( 0, 50, 100, 200, "", "", bname );
 		EclRegisterButtonCallbacks ( bname, DictionaryHackerDraw, DictionaryHackerClick, button_click, button_highlight );
-		EclRegisterCaptionChange ( bname, "Select target" );
+		EclRegisterCaptionChange ( bname, UT("taskmgr.dictionaryhacker.select_target", "Select target") );		// ReImagined (D1-bulk)
 //		EclButtonSendToBack ( bname );
 
 		EclRegisterButton ( 0, 45, 105, 4, "", "", border1 );
@@ -394,7 +394,7 @@ void DictionaryHacker::CreateInterface ()
 		char closename [64];
 		UplinkSnprintf ( closename, sizeof ( closename ), "dictionaryhacker_close %d", pid );
 
-		EclRegisterButton ( 85, 51, 13, 13, "X", "Close the dictionary hacker", closename );
+		EclRegisterButton ( 85, 51, 13, 13, "X", UT("taskmgr.dictionaryhacker.close_the_dictionary_hacker_tip", "Close the dictionary hacker"), closename );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( closename, "close.tif", "close_h.tif", "close_c.tif" );
 		EclRegisterButtonCallback ( closename, CloseClick );
 		

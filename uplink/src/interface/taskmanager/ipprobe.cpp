@@ -29,6 +29,7 @@
 #include "world/computer/computer.h"
 #include "world/computer/securitysystem.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 void IPProbe::DisplayDraw ( Button *button, bool highlighted, bool clicked )
@@ -172,7 +173,7 @@ void IPProbe::Tick ( int n )
 				else {
 
 					// Not found
-					EclRegisterCaptionChange ( name_display, "IP Not found" );
+					EclRegisterCaptionChange ( name_display, UT("taskmgr.ipprobe.ip_not_found", "IP Not found") );		// ReImagined (D1-bulk)
 
 				}
 
@@ -193,7 +194,7 @@ void IPProbe::Tick ( int n )
 				char name_display [64];
 				UplinkSnprintf ( name_display, sizeof ( name_display ), "probe_display %d", pid );
 
-				EclRegisterCaptionChange ( name_display, "Enter IP" );
+				EclRegisterCaptionChange ( name_display, UT("taskmgr.ipprobe.enter_ip", "Enter IP") );		// ReImagined (D1-bulk)
 				status = PROBE_IDLE;
 
 			}
@@ -224,9 +225,9 @@ void IPProbe::CreateInterface ()
 		UplinkSnprintf ( name_display, sizeof ( name_display ), "probe_display %d", pid );
 		UplinkSnprintf ( name_close, sizeof ( name_close ), "probe_close %d", pid );
 
-		EclRegisterButton ( 305, 444, 20, 15, "", "Perform the lookup", name_go );
-		EclRegisterButton ( 325, 444, 185, 14, "Enter IP", "Type your IP here", name_display );
-		EclRegisterButton ( 510, 445, 13, 13, "", "Close the IP Lookup program", name_close );
+		EclRegisterButton ( 305, 444, 20, 15, "", UT("taskmgr.ipprobe.perform_the_lookup_tip", "Perform the lookup"), name_go );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 325, 444, 185, 14, UT("taskmgr.ipprobe.enter_ip", "Enter IP"), UT("taskmgr.ipprobe.type_your_ip_here_tip", "Type your IP here"), name_display );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 510, 445, 13, 13, "", UT("taskmgr.ipprobe.close_the_ip_lookup_program_tip", "Close the IP Lookup program"), name_close );		// ReImagined (D1-bulk)
 
 		button_assignbitmap ( name_go, "software/go.tif" );
 		EclRegisterButtonCallback ( name_go, GoClick );

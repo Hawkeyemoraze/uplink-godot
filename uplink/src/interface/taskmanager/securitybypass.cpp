@@ -21,6 +21,7 @@
 #include "interface/taskmanager/securitybypass.h"
 #include "interface/localinterface/localinterface.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -408,7 +409,7 @@ void SecurityBypass::CreateInterface ()
 			closeCaption = "Close the bypass";
 		}
 
-		EclRegisterButton ( 100, 100, 32, 32, "Bypass", bypassCaption, main ); 
+		EclRegisterButton ( 100, 100, 32, 32, UT("taskmgr.securitybypass.bypass", "Bypass"), bypassCaption, main ); 		// ReImagined (D1-bulk)
 		button_assignbitmaps ( main, "software/proxybypass.tif", "software/proxybypass.tif", "software/proxybypass.tif" );
 		//EclRegisterButtonCallback ( main, BypassClick );
 		EclRegisterButtonCallbacks ( main, ImageButtonDraw, BypassClick, NULL, NULL );

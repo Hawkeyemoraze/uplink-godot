@@ -27,6 +27,7 @@
 #include "interface/taskmanager/lanforce.h"
 #include "interface/localinterface/lan_interface.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 #define min(a,b) (((a) < (b)) ? (a) : (b))
@@ -226,7 +227,7 @@ void LanForce::Tick ( int n )
 
 			if ( comp ) {
 
-				EclRegisterCaptionChange ( sprogress, "Forcing Lock...", 0 );
+				EclRegisterCaptionChange ( sprogress, UT("taskmgr.lanforce.forcing_lock", "Forcing Lock..."), 0 );		// ReImagined (D1-bulk)
 				status = LANFORCE_FORCING;
 
 			}
@@ -260,7 +261,7 @@ void LanForce::Tick ( int n )
 
                 LanMonitor::SysAdminAwaken ();
 
-				EclRegisterCaptionChange ( sprogress, "Finished", 0 );
+				EclRegisterCaptionChange ( sprogress, UT("taskmgr.lanforce.finished", "Finished"), 0 );		// ReImagined (D1-bulk)
 				status = LANFORCE_FINISHED;            
             }
 
@@ -303,10 +304,10 @@ void LanForce::CreateInterface ()
 		EclRegisterButton ( 285, 450, 120, 15, "", "", sborder );
 		EclRegisterButtonCallbacks ( sborder, BorderDraw, BorderClick, button_click, button_highlight );
 
-		EclRegisterButton ( 285, 450, 120, 13, "Select target system", "Shows the progress of the LAN Force", sprogress );
+		EclRegisterButton ( 285, 450, 120, 13, UT("taskmgr.lanforce.select_target_system", "Select target system"), UT("taskmgr.lanforce.shows_the_progress_of_the_tip", "Shows the progress of the LAN Force"), sprogress );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( sprogress, ProgressDraw, BorderClick, button_click, button_highlight );		
 
-		EclRegisterButton ( 405, 450, 13, 13, "", "Close the LAN Force", sclose );		
+		EclRegisterButton ( 405, 450, 13, 13, "", UT("taskmgr.lanforce.close_the_lan_force_tip", "Close the LAN Force"), sclose );				// ReImagined (D1-bulk)
 		button_assignbitmaps ( sclose, "close.tif", "close_h.tif", "close_c.tif" );
 		EclRegisterButtonCallback ( sclose, CloseClick );
 		

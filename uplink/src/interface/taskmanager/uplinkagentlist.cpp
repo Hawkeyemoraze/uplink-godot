@@ -39,6 +39,7 @@
 #include "world/computer/computerscreen/useridscreen.h"
 #include "world/generator/numbergenerator.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -351,14 +352,14 @@ void UplinkAgentList::CreateInterface ()
 	
 		EclRegisterButton ( x, y, width, height, "", "", bname );
 		EclRegisterButtonCallbacks ( bname, UplinkAgentListDraw, NULL, button_click, button_highlight );
-		EclRegisterCaptionChange ( bname, "Uplink Agent List" );
+		EclRegisterCaptionChange ( bname, UT("taskmgr.uplinkagentlist.uplink_agent_list", "Uplink Agent List") );		// ReImagined (D1-bulk)
 
         //
         // Title bar
 
         char titlename [64];
         UplinkSnprintf ( titlename, sizeof ( titlename ), "uplinkagentlist_title %d", pid );
-        EclRegisterButton ( x, y - 14, width, 14, "Uplink Agent List", "Click to move this tool", titlename );
+        EclRegisterButton ( x, y - 14, width, 14, UT("taskmgr.uplinkagentlist.uplink_agent_list", "Uplink Agent List"), UT("taskmgr.uplinkagentlist.click_to_move_this_tool_tip", "Click to move this tool"), titlename );		// ReImagined (D1-bulk)
         EclRegisterButtonCallback ( titlename, TitleClick );
 
         
@@ -368,7 +369,7 @@ void UplinkAgentList::CreateInterface ()
 		char closename [64];
 		UplinkSnprintf ( closename, sizeof ( closename ), "uplinkagentlist_close %d", pid );
 
-		EclRegisterButton ( width + x + 1, y - 14, 13, 13, "X", "Close the Uplink Agent List", closename );
+		EclRegisterButton ( width + x + 1, y - 14, 13, 13, "X", UT("taskmgr.uplinkagentlist.close_the_uplink_agent_list_tip", "Close the Uplink Agent List"), closename );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( closename, "close.tif", "close_h.tif", "close_c.tif" );
 		EclRegisterButtonCallback ( closename, CloseClick );
 		
@@ -383,8 +384,8 @@ void UplinkAgentList::CreateInterface ()
 	    UplinkSnprintf ( name_down, sizeof ( name_down ), "uplinkagentlist_scrolldown %d", pid );
 	    UplinkSnprintf ( name_bar, sizeof ( name_bar ),  "uplinkagentlist_scrollbar %d", pid );
         
-	    EclRegisterButton ( width + x, y, 15, 15, "^", "Scroll up", name_up );
-	    EclRegisterButton ( width + x, y + height - 15, 15, 15, "v", "Scroll down", name_down );
+	    EclRegisterButton ( width + x, y, 15, 15, "^", UT("taskmgr.uplinkagentlist.scroll_up_tip", "Scroll up"), name_up );		// ReImagined (D1-bulk)
+	    EclRegisterButton ( width + x, y + height - 15, 15, 15, "v", UT("taskmgr.uplinkagentlist.scroll_down_tip", "Scroll down"), name_down );		// ReImagined (D1-bulk)
 	    EclRegisterButton ( width + x, y + 15, 15, height - 30, "", name_bar );
 
 	    button_assignbitmaps ( name_up, "up.tif", "up_h.tif", "up_c.tif" );

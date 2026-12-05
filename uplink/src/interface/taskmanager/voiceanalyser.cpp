@@ -35,6 +35,7 @@
 #include "interface/taskmanager/taskmanager.h"
 #include "interface/taskmanager/voiceanalyser.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 #define max(a,b) (((a) > (b)) ? (a) : (b)) 
@@ -137,7 +138,7 @@ void VoiceAnalyser::PlayClick ( Button *button )
 
 		char textbutton [64];
 		UplinkSnprintf ( textbutton, sizeof ( textbutton ), "analyser_text %d", pid );
-		EclRegisterCaptionChange ( textbutton, "Reproducing voice sample..." );
+		EclRegisterCaptionChange ( textbutton, UT("taskmgr.voiceanalyser.reproducing_voice_sample", "Reproducing voice sample...") );		// ReImagined (D1-bulk)
 
 		// IF we're looking at a voice analysis screen,
 		// input this voice
@@ -358,7 +359,7 @@ void VoiceAnalyser::Tick ( int n )
 					UplinkAssert (vps);
 					
 					if ( vps->STATUS == VOICESTATUS_TALKING ) {
-						EclRegisterCaptionChange ( textbutton, "Recording voice pattern..." );
+						EclRegisterCaptionChange ( textbutton, UT("taskmgr.voiceanalyser.recording_voice_pattern", "Recording voice pattern...") );		// ReImagined (D1-bulk)
 						STATUS = VOICEANALYSER_STATUS_RECORDING;
 						UplinkStrncpy ( personname, vps->GetComputerScreen ()->GetComputer ()->companyname, sizeof ( personname ) );
 						UplinkStrncpy ( personip, vps->GetComputerScreen ()->GetComputer ()->ip, sizeof ( personip ) );
@@ -379,7 +380,7 @@ void VoiceAnalyser::Tick ( int n )
 
 				if ( game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ()->ScreenID () != SCREEN_VOICEPHONE ) {
 				
-					EclRegisterCaptionChange ( textbutton, "Awaiting voice input..." );
+					EclRegisterCaptionChange ( textbutton, UT("taskmgr.voiceanalyser.awaiting_voice_input", "Awaiting voice input...") );		// ReImagined (D1-bulk)
 					STATUS = VOICEANALYSER_STATUS_WAITING;
 
 				}
@@ -388,7 +389,7 @@ void VoiceAnalyser::Tick ( int n )
 				UplinkAssert (vps);
 
 				if ( vps->STATUS == VOICESTATUS_HUNGUP ) {
-					EclRegisterCaptionChange ( textbutton, "Analysing voice recording..." );
+					EclRegisterCaptionChange ( textbutton, UT("taskmgr.voiceanalyser.analysing_voice_recording", "Analysing voice recording...") );		// ReImagined (D1-bulk)
 					STATUS = VOICEANALYSER_STATUS_ANALYSING;
 					timesync = (int) ( EclGetAccurateTime () + 5000 );
 				}
@@ -404,7 +405,7 @@ void VoiceAnalyser::Tick ( int n )
 				if ( timesync > 0 && EclGetAccurateTime () > timesync ) {
 
 					// Finished analysing
-					EclRegisterCaptionChange ( textbutton, "Voice analysis complete.\nPlayback ready." );
+					EclRegisterCaptionChange ( textbutton, UT("taskmgr.voiceanalyser.voice_analysis_complete_playback", "Voice analysis complete.\nPlayback ready.") );		// ReImagined (D1-bulk)
 					STATUS = VOICEANALYSER_STATUS_READY;
 					timesync = 0;
 
@@ -435,7 +436,7 @@ void VoiceAnalyser::Tick ( int n )
 
 					// Finished playing back
 
-					EclRegisterCaptionChange ( textbutton, "Finished playing back.\nPress play to repeat." );
+					EclRegisterCaptionChange ( textbutton, UT("taskmgr.voiceanalyser.finished_playing_back_press_play", "Finished playing back.\nPress play to repeat.") );		// ReImagined (D1-bulk)
 					STATUS = VOICEANALYSER_STATUS_READY;
 					timesync = 0;
 
@@ -504,7 +505,7 @@ void VoiceAnalyser::Tick ( int n )
 
 				   // Finished downloading now
 
-				   EclRegisterCaptionChange ( textbutton, "Downloading complete.\nPlayback ready." );
+				   EclRegisterCaptionChange ( textbutton, UT("taskmgr.voiceanalyser.downloading_complete_playback_re", "Downloading complete.\nPlayback ready.") );		// ReImagined (D1-bulk)
 				   STATUS = VOICEANALYSER_STATUS_READY;
 				   timesync = 0;
 
@@ -614,23 +615,23 @@ void VoiceAnalyser::CreateInterface ()
 		UplinkSnprintf ( analyser, sizeof ( analyser ), "analyser_analyser %d", pid );
 		UplinkSnprintf ( play, sizeof ( play ), "analyser_play %d", pid );
 
-		EclRegisterButton ( 200, 400, 275, 13, "Voice Analyser", "Click to move this application", title );
+		EclRegisterButton ( 200, 400, 275, 13, UT("taskmgr.voiceanalyser.voice_analyser", "Voice Analyser"), UT("taskmgr.voiceanalyser.click_to_move_this_application_tip", "Click to move this application"), title );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( title, TitleClick );
 		
-		EclRegisterButton ( 475, 400, 13, 13, "Close", "Close the analyser software", close );
+		EclRegisterButton ( 475, 400, 13, 13, UT("taskmgr.voiceanalyser.close", "Close"), UT("taskmgr.voiceanalyser.close_the_analyser_software_tip", "Close the analyser software"), close );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( close, "close.tif", "close_h.tif", "close_c.tif" );
 		EclRegisterButtonCallback ( close, CloseClick );
 		
 		if ( version < 2.0 )
-			EclRegisterButton ( 200, 413, 188, 50, "Awaiting voice input...", "", text );
+			EclRegisterButton ( 200, 413, 188, 50, UT("taskmgr.voiceanalyser.awaiting_voice_input", "Awaiting voice input..."), "", text );		// ReImagined (D1-bulk)
 		else
-			EclRegisterButton ( 200, 413, 188, 50, "Awaiting voice or data input...", "", text );
+			EclRegisterButton ( 200, 413, 188, 50, UT("taskmgr.voiceanalyser.awaiting_voice_or_data_input", "Awaiting voice or data input..."), "", text );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( text, MainTextDraw, NULL, NULL, NULL );
 
 		EclRegisterButton ( 388, 413, 100, 50, " ", " ", analyser );
 		EclRegisterButtonCallbacks ( analyser, DrawAnalysis, NULL, NULL, NULL );
 
-		EclRegisterButton ( 370, 445, 15, 15, " ", "Play the analysed voice recording", play );
+		EclRegisterButton ( 370, 445, 15, 15, " ", UT("taskmgr.voiceanalyser.play_the_analysed_voice_recordin_tip", "Play the analysed voice recording"), play );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( play, "software/play.tif", "software/play_h.tif", "software/play_c.tif" );
 		EclRegisterButtonCallbacks ( play, PlayDraw, PlayClick, PlayMouseDown, PlayMouseMove );
 

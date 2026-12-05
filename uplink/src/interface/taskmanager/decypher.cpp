@@ -33,6 +33,7 @@
 #include "world/computer/computerscreen/cypherscreen.h"
 #include "world/generator/numbergenerator.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -303,7 +304,7 @@ void Decypher::CreateInterface ()
 		UplinkSnprintf ( sprogress, sizeof ( sprogress ), "decypher_progress %d", pid );
 		UplinkSnprintf ( sclose, sizeof ( sclose ), "decypher_close %d", pid );	
 
-		EclRegisterButton ( 265, 450, 20, 15, "", "Decypher", stitle );
+		EclRegisterButton ( 265, 450, 20, 15, "", UT("taskmgr.decypher.decypher_tip", "Decypher"), stitle );		// ReImagined (D1-bulk)
 		button_assignbitmap ( stitle, "software/dec.tif" );
 
 		// Fix for decypher unpickability by NeoThermic
@@ -311,10 +312,10 @@ void Decypher::CreateInterface ()
 		EclRegisterButton ( 285, 450, 120, 15, "", "", sborder );
 		EclRegisterButtonCallbacks ( sborder, BorderDraw, BorderClick, button_click, button_highlight );
 
-		EclRegisterButton ( 285, 450, 120, 13, "Select target", "Shows the progress of the decypher", sprogress );
+		EclRegisterButton ( 285, 450, 120, 13, UT("taskmgr.decypher.select_target", "Select target"), UT("taskmgr.decypher.shows_the_progress_of_the_tip", "Shows the progress of the decypher"), sprogress );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( sprogress, ProgressDraw, BorderClick, button_click, button_highlight );		
 
-		EclRegisterButton ( 405, 450, 13, 13, "", "Close the Decypher (and stop)", sclose );		
+		EclRegisterButton ( 405, 450, 13, 13, "", UT("taskmgr.decypher.close_the_decypher_and_stop_tip", "Close the Decypher (and stop)"), sclose );				// ReImagined (D1-bulk)
 		button_assignbitmaps ( sclose, "close.tif", "close_h.tif", "close_c.tif" );
 		EclRegisterButtonCallback ( sclose, CloseClick );
 		
