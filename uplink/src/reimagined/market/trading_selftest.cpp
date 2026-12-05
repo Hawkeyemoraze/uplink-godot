@@ -80,7 +80,7 @@ bool RiTradingSelfTest ( std::string &report )
     if ( ok && player->GetBalance () >= cash ) FAIL ( "shares were free" );
     if ( ok && ( RiTradeShares ( first, -25 ) != RI_TRADE_OK || RiTradeSharesOwned ( first ) != 0 || trading.LotShares ( first ) != 0 ) )
         FAIL ( "selling the shares of %s failed", first );
-    if ( ok && player->GetBalance () != cash ) FAIL ( "buying and selling at one price changed the balance" );
+    if ( ok && player->GetBalance () >= cash ) FAIL ( "a share round trip did not charge the broker fee" );
     if ( ok && RiTradeShares ( first, RiTradeMaxSharesAffordable ( first ) + 1 ) != RI_TRADE_NO_CASH ) FAIL ( "bought more shares than the balance allows" );
 
     // Options: quote, limit, buy.
@@ -92,6 +92,31 @@ bool RiTradingSelfTest ( std::string &report )
     if ( ok && ( RiTradeQuoteOption ( first, RI_TRADE_CALL, 2, 1, room, &cost, &strike ) != RI_TRADE_OK || cost < 1 || strike < 1 ) ) FAIL ( "no quote for a call" );
     if ( ok && RiTradeQuoteOption ( first, RI_TRADE_CALL, 9, 1, room, &cost ) != RI_TRADE_BAD_ORDER ) FAIL ( "a strike that is not offered was quoted" );
     if ( ok && trading.NumOptions () != 0 ) FAIL ( "a quote opened a position" );
+
+    // Trading 2: watchlist, shorts, standing orders and the synthetic UPLX.
+    if ( ok && ( RiTradeToggleWatch ( first ) != RI_TRADE_OK || !trading.IsWatched ( first ) ||
+                 RiTradeToggleWatch ( first ) != RI_TRADE_OK || trading.IsWatched ( first ) ) ) FAIL ( "watchlist toggle failed" );
+    int margin = 0;
+    if ( ok && ( RiTradeOpenShort ( first, 5, &margin ) != RI_TRADE_OK || margin <= 0 || trading.NumShorts () != 1 ) ) FAIL ( "opening a short failed" );
+    if ( ok && ( RiTradeCoverShort ( trading.GetShort ( 0 )->id ) != RI_TRADE_OK || trading.NumShorts () != 0 ) ) FAIL ( "covering a short failed" );
+    if ( ok && ( RiTradeAddShareOrder ( first, RI_ORDER_BUY, 5, market.Find ( first )->price * 0.95 ) != RI_TRADE_OK || trading.NumOrders () != 1 ) ) FAIL ( "adding a standing order failed" );
+    if ( ok && !trading.RemoveOrder ( trading.GetOrder ( 0 )->id ) ) FAIL ( "cancelling a standing order failed" );
+    if ( ok && ( RiTradeOptionRoom ( RI_TRADE_INDEX ) < 1 || RiTradeBuyOption ( RI_TRADE_INDEX, RI_TRADE_CALL, 2, 0, 1, &cost ) != RI_TRADE_OK || trading.NumOptions () != 1 ) ) FAIL ( "buying a UPLX option failed" );
+    if ( ok && ( RiTradeCloseOption ( trading.GetOption ( 0 )->id ) != RI_TRADE_OK || trading.NumOptions () != 0 ) ) FAIL ( "closing a UPLX option failed" );
+
+    // FCC access, fabrication and NPC inflation. The server itself is lazy-created
+    // by the normal connection flow; this test does not permanently alter the world.
+    if ( ok && !RiTradeFccAccessible () ) FAIL ( "FCC database is inaccessible to the player" );
+    int casesBefore = trading.NumDatabaseCases ();
+    if ( ok && ( RiTradeFabricate ( "Selftest Rival", first, 12000 ) != RI_TRADE_OK || trading.NumDatabaseCases () < casesBefore + 1 ) ) FAIL ( "fabricating an FCC case failed" );      // ReImagined: a detected fabrication also opens a player case, so more than one new case is fine
+    if ( ok ) {
+        // Fabrication opens its NPC case first, but a detected audit can append a
+        // player case afterwards. Do not assume the fabricated case is last.
+        const RiRegCase *file = trading.GetDatabaseCase ( casesBefore );
+        int oldProfit = file->profit;
+        if ( !file->npc || RiTradeTamper ( file->id, RI_TAMPER_INFLATE, 10000 ) != RI_TRADE_OK || file->profit <= oldProfit || file->tampers != 2 ) FAIL ( "inflating an NPC FCC case failed" );
+    }
+    trading.Reset ();
 
     // The insider play, until the regulator notices (it nearly always does with these odds).
     trading.tuning.baseChance = 1.0;
@@ -106,6 +131,8 @@ bool RiTradingSelfTest ( std::string &report )
         }
         if ( player->GetBalance () != cash - cost ) { FAIL ( "the premium was not charged" ); break; }
         int id = trading.GetOption ( 0 )->id;
+        if ( RiTradeAddOptionTarget ( id, cost * 2 ) != RI_TRADE_OK || trading.NumOrders () != 1 ) { FAIL ( "adding an option profit target failed" ); break; }
+        if ( !trading.RemoveOrder ( trading.GetOrder ( 0 )->id ) ) { FAIL ( "cancelling an option profit target failed" ); break; }
 
         world->date.AdvanceHour ( 2 );
         RiMarketTick ();
