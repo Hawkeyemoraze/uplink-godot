@@ -12,11 +12,11 @@
                   "when": { "attachment_title": "FAITH-SRC buyer list", "cond": { "mission": { "id": "echoes.e3", "state": "accepted" } } },
                   "do": [ { "set_flag": "b3.echoes.loyal" } ] },
                 { "id": "mole", "once": true,
-                  "when": { "body_contains": "{cast:mole}", "cond": { "mission": { "id": "echoes.e4", "state": "accepted" } } },
+                  "when": { "body_contains": "{cast:mole}", "cond": { "all": [ { "mission": { "id": "echoes.e4", "state": "accepted" } }, { "flag": "c5.fallback.echoes_inquiry" } ] } },
                   "do": [ { "set_flag": "b3.echoes.named_mole" } ] },
                 { "id": "rival", "once": true,
-                  "when": { "body_contains": "{cast:rival}", "cond": { "mission": { "id": "echoes.e4", "state": "accepted" } } },
-                  "do": [ { "set_flag": "b3.echoes.framed_rival" } ] }
+                  "when": { "body_contains": "{cast:rival}", "cond": { "all": [ { "mission": { "id": "echoes.e4", "state": "accepted" } }, { "flag": "c5.fallback.echoes_inquiry" } ] } },
+                  "do": [ { "set_var": { "name": "c5.answer.echoes_inquiry", "value": "{cast:rival}" } }, { "set_flag": "b3.echoes.framed_rival" } ] }
             ]
         },
         {

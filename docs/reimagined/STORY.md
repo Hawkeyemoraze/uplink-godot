@@ -133,8 +133,8 @@ A new key is one line in its own file: `RI_REGISTER_COND ( "my_key", MyFn );`.
   kept in the save, so editing a storyline never corrupts a save.
 - A **mission** is a normal entry in the player's mission list (or on the BBS with
   `"bbs": true`). It completes on a condition (`complete`), or when the player mails the
-  contact something matching `reply`. `fallback` is used in place of `complete` while no
-  C5 puzzle provider is registered. Completion pays, raises the rating and sends the
+  contact something matching `reply`. `fallback` is only used in place of `complete` in a build
+  without a puzzle provider (the game always has one, `story_puzzles.cpp`). Completion pays, raises the rating and sends the
   thank-you mail. Story missions never touch `missiongenerator.cpp`, and NPC agents never
   take them.
 - `cast` roles: `random_person`, `random_agent`, `plot:act1scene3agent`,
@@ -158,7 +158,7 @@ Actions (`"do"` lists; `{ "if": cond, "then": [...], "else": [...] }` branches):
 | `stat`, `agent_stat` | add to a lifetime or per-agent counter |
 | `heat` | `{faction, amount}`: company heat (B5) or a story faction |
 | `daemon_say` | a line from the Script Daemon, when installed |
-| `puzzle` | place a C5 puzzle (hook; no-op until C5 lands) |
+| `puzzle` | place a C5 puzzle in front of a server's files: `{ "id", "server" }`, or `"servers": [...]` (one per node of a Coordinated Breach), plus `"vars"` for the puzzle's text variables. Sets the flags `c5.solved.<id>`, `c5.correct.<id>` (forensics: right name), `c5.fallback.<id>` (three failures) and the storyline variable `c5.answer.<id>` (`story_puzzles.cpp`) |
 | `vanilla` | `{act, scene, delay}`: hand control back to the Revelation plot |
 | `ending` | record an ending (`b3.ending.<id>`), for play-on and New Game+ |
 | `game_over` | end the game with a reason |
@@ -182,19 +182,19 @@ How each mission completes today:
 | E1 Residue | delete `Revelation` from three picked systems |
 | E2 Ledger | mail `IBI case <name>` (IBI evidence store) to Arunmor |
 | E3 Leak | Route Tap on the Night Owl Exchange, then mail `FAITH-SRC buyer list` to Arunmor (loyal) or to the buyer (35,000c, Arunmor heat +40, the Arunmor job fails) |
-| E4 Inquiry | mail Arunmor the mole's name (true) or the rival's (framed, rival arrested). C5 *Log Forensics* will replace this. |
-| E5 Last Cell | delete `Andromeda core` on three servers. C5 *Coordinated Breach* will replace this. |
+| E4 Inquiry | C5 *Log Forensics* (`echoes_inquiry`) in front of the IBI Case Files: the person the player names is charged. Right name: the mole. Wrong name: that person is arrested (framed). After three failed timelines Arunmor also accepts a name by mail. |
+| E5 Last Cell | C5 *Coordinated Breach* (`echoes_lastcell`) across the three cell servers, then delete `Andromeda core` on each. No slower path. |
 | S1 Dial Tone | mail `Intercept export log` (Subscriber Database file server) to Wren |
 | S2 Wrong Number | edit the Address of `cdr-export.meridian-li.net` in DNS Root Server B to the sinkhole IP |
-| S3 Switchboard | copy `Trunk routing table` from the Switching Centre. C5 *Switchboard* will replace this. |
+| S3 Switchboard | C5 *Switchboard* (`sinkhole_switch`) in front of the Switching Centre's trunk files. After three bad commits Wren offers the slow way: copy `Trunk routing backup` from the Subscriber Database. The panel stays until solved, so the "burn" ending of S6 still needs it. |
 | S4 Night Owl | board post → unregistered line 0733 in the call records → mail Wren the name → phone call: turn him (informant) or expose him (arrested) |
-| S5 Carrier | starts when the vanilla outbreak begins; copy `Sinkhole route` onto three backbone nodes within two days. Success: Revelation fails, no Game Over. Failure: Game Over. C5 will replace the copy step. |
+| S5 Carrier | starts when the vanilla outbreak begins; C5 *Coordinated Breach* (`sinkhole_carrier`) across the three backbone nodes within two days. After three failed schedules Wren mails `Sinkhole route` to copy onto the Subscriber Database instead. Success: Revelation fails, no Game Over. Failure: Game Over. |
 | S6 Hang Up | mail `Director export history` to tips@ibi.gov, or delete the three CDR archives (wipes the call records, so Device Tracker finds nobody) |
 
 Differences from the spec, all because of what exists today: S1's log is on the Subscriber
 Database (the Call Records system has no file server); E3 uses a `tap_on` condition instead
-of a capture template inside C3's tap engine; puzzle missions use their fallback until C5
-registers `RiStorySetPuzzleHook`. Each puzzle beat already carries its `puzzle` action.
+of a capture template inside C3's tap engine. The E2 ledger maze (`echoes_ledger_maze`)
+ships with C5 but is not placed: E2 still completes on the mailed case file.
 
 Owner's choice: `b3.config.burn_disables_tracker` (set to 1 in `sinkhole.json` `on_start`)
 makes burning the archive wipe the call records. Set it to 0 to keep Device Tracker working.
