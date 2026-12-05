@@ -36,6 +36,8 @@
 #include "world/computer/recordbank.h"
 #include "world/computer/bankaccount.h"
 
+#include "reimagined/localization/localization.h"		// ReImagined (A6)
+
 #include "mmgr.h"
 
 
@@ -246,7 +248,7 @@ void FinanceInterface::Create ()
 		int paneltop = (int) ( 100.0 * ( (screenw * PANELSIZE) / 188.0 ) + 30 );
 		int panelwidth = (int) ( screenw * PANELSIZE );
 
-		EclRegisterButton ( screenw - panelwidth, paneltop + 3, panelwidth - 7, 15, "FINANCIAL", "Remove the finance screen", "finance_title" );
+		EclRegisterButton ( screenw - panelwidth, paneltop + 3, panelwidth - 7, 15, UT("localint.finance.title", "FINANCES"), UT("localint.finance.title_tip", "Your bank accounts and balance. Click to close"), "finance_title" );		// ReImagined (A6): was "FINANCIAL"
 		EclRegisterButtonCallback ( "finance_title", TitleClick );
 
 		EclRegisterButton ( screenw - panelwidth, paneltop + 50, panelwidth - 7, 15, "", "", "finance_balance" );

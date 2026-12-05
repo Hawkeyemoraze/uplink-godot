@@ -34,6 +34,8 @@
 #include "world/computer/recordbank.h"
 #include "world/generator/recordgenerator.h"
 
+#include "reimagined/localization/localization.h"		// ReImagined (A6)
+
 #include "mmgr.h"
 
 //////////////////////////////////////////////////////////////////////
@@ -69,7 +71,7 @@ void StatusInterface::Create ()
 
 		int cwidth = 95;
 
-		EclRegisterButton ( screenw - panelwidth, paneltop + 3, panelwidth - 7, 15, "STATUS", "Remove the status screen", "status_title" );
+		EclRegisterButton ( screenw - panelwidth, paneltop + 3, panelwidth - 7, 15, UT("localint.status.title", "AGENT STATUS"), UT("localint.status.title_tip", "Your ratings, criminal record and awards. Click to close"), "status_title" );		// ReImagined (A6): was "STATUS"
 		EclRegisterButtonCallback ( "status_title", TitleClick );
 
 		//
