@@ -142,6 +142,13 @@ static void TestImplant ()
     CHECK ( RiImplantShouldExpose ( m ) );
     m.found = 2;
     CHECK ( !RiImplantShouldExpose ( m ) );
+    m.doors.push_back ( "1.2.3.4|upd_a" );
+    m.sold = true;
+    CHECK ( !RiImplantFinished ( m ) );
+    m.doors.clear ();
+    CHECK ( RiImplantFinished ( m ) );
+    m.shipped = false;
+    CHECK ( !RiImplantFinished ( m ) );
 }
 
 static void TestSave ()
@@ -155,6 +162,7 @@ static void TestSave ()
     RiBotNode n; n.ip = "5.6.7.8"; n.age = 12; s.nodes.push_back ( n ); n.ip = "9.9.9.9"; n.age = 0; s.nodes.push_back ( n );
     s.botTier = 2; s.renting = true; s.floodCooldownEnd = 123456789012ll; s.floodTarget = "4.4.4.4"; s.floodEnd = 99;
     RiImplant m; m.vendor = "Vendor Soft"; m.ip = "7.7.7.7"; m.tier = 2; m.days = 4; m.shipped = true; m.customers = 9; m.found = 1; m.sold = true; m.exposed = false;
+    m.doors.push_back ( "1.1.1.1|upd_abcd" ); m.doors.push_back ( "2.2.2.2|upd_wxyz" );
     s.implants.push_back ( m );
 
     FILE *f = tmpfile ();
@@ -172,6 +180,7 @@ static void TestSave ()
     CHECK ( s.nodes.size () == 2 && s.nodes [0].age == 12 && s.nodes [1].ip == "9.9.9.9" );
     CHECK ( s.botTier == 2 && s.renting && s.floodCooldownEnd == 123456789012ll && s.floodTarget == "4.4.4.4" && s.floodEnd == 99 );
     CHECK ( s.implants.size () == 1 && s.implants [0].vendor == "Vendor Soft" && s.implants [0].shipped && s.implants [0].sold && !s.implants [0].exposed && s.implants [0].customers == 9 );
+    CHECK ( s.implants [0].doors.size () == 2 && s.implants [0].doors [1] == "2.2.2.2|upd_wxyz" );
 
     // truncated payload fails cleanly
     fclose ( f );

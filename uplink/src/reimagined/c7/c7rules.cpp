@@ -274,6 +274,11 @@ bool RiImplantShouldExpose ( const RiImplant &i )
     return i.shipped && !i.exposed && i.customers > 0 && i.found * 2 >= i.customers;
 }
 
+bool RiImplantFinished ( const RiImplant &i )
+{
+    return i.shipped && ( i.sold || i.exposed ) && i.doors.empty ();
+}
+
 // ---- state --------------------------------------------------------------------------
 
 void RiC7State::Clear ()
@@ -428,6 +433,8 @@ void RiC7SaveSupply ( FILE *f )
         PutS ( f, m.vendor ); PutS ( f, m.ip );
         PutI ( f, m.tier ); PutI ( f, m.days ); PutI ( f, m.shipped ? 1 : 0 );
         PutI ( f, m.customers ); PutI ( f, m.found ); PutI ( f, m.sold ? 1 : 0 ); PutI ( f, m.exposed ? 1 : 0 );
+        PutI ( f, (int32_t) m.doors.size () );
+        for ( size_t d = 0; d < m.doors.size (); ++d ) PutS ( f, m.doors [d] );
     }
 }
 
@@ -443,6 +450,9 @@ bool RiC7LoadSupply ( FILE *f, int version )
              !GetI ( f, m.customers ) || !GetI ( f, m.found ) || !GetI ( f, sold ) || !GetI ( f, exposed ) ) return false;
         m.tier = RiC7Tier ( (float) m.tier, 2 );
         m.shipped = shipped != 0; m.sold = sold != 0; m.exposed = exposed != 0;
+        int doors;
+        if ( !GetCount ( f, doors ) ) return false;
+        for ( int d = 0; d < doors; ++d ) { std::string door; if ( !GetS ( f, door ) ) return false; m.doors.push_back ( door ); }
         g_state.implants.push_back ( m );
     }
     return true;

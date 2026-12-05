@@ -120,6 +120,7 @@ struct RiImplant
     int         found;          // backdoors found since
     bool        sold;
     bool        exposed;        // the vendor went public
+    std::vector<std::string> doors;     // open backdoors after shipping: "ip|username", removed when found
 };
 
 int   RiImplantMax          ( int tier );
@@ -128,6 +129,9 @@ int   RiImplantDiscovery    ( int tier, float knob );                 // per mil
 int   RiImplantCustomers    ( int tier, int roll );                   // roll: any non-negative number
 int   RiImplantSaleValue    ( int customers, float payKnob );
 bool  RiImplantShouldExpose ( const RiImplant &i );                   // half the backdoors found
+// An implant can be forgotten once the update shipped, it was exposed or every door is gone, and
+// it has nothing left to sell.
+bool  RiImplantFinished     ( const RiImplant &i );
 
 // ---- state ------------------------------------------------------------------------
 
