@@ -1,0 +1,25 @@
+// A10: achievements. The 12 Special Awards of the original game are unlockable
+// achievements ("award" = bit of the special missions bitfield), plus a few
+// starter ones from the lifetime stats ("stat" key, "min" value). Unlocks are
+// kept per profile (outside the agent's save) in the lifetime stats.
+{
+    "format": 1,
+    "achievements": [
+        { "id": "award.backfire",     "award": 0,  "title": "Backfire",              "description": "Special Award: you turned the tables in the Backfire mission." },
+        { "id": "award.tracer",       "award": 1,  "title": "Tracer",                "description": "Special Award: you covertly installed a Tracer." },
+        { "id": "award.leader",       "award": 2,  "title": "Take Me To Your Leader","description": "Special Award: you helped bring the CEO of a major company into custody." },
+        { "id": "award.arc",          "award": 3,  "title": "ARC Infiltration",      "description": "Special Award: you took advantage of an amazing opportunity." },
+        { "id": "award.counterattack","award": 4,  "title": "Counter Attack",        "description": "Special Award: you prevented the outbreak of Revelation." },
+        { "id": "award.maidenflight", "award": 5,  "title": "Maiden Flight",         "description": "Special Award: you test ran Revelation Version 1.0." },
+        { "id": "award.darwin",       "award": 6,  "title": "Darwin",                "description": "Special Award: you stole vital research into digital life forms." },
+        { "id": "award.jury",         "award": 7,  "title": "Save It For The Jury",  "description": "Special Award: you framed the chief technician of Arunmor Corporation." },
+        { "id": "award.shinyhammer",  "award": 8,  "title": "Shiny Hammer",          "description": "Special Award: you destroyed all the research completed by Arunmor." },
+        { "id": "award.grandtour",    "award": 9,  "title": "Grand Tour",            "description": "Special Award: you released the Revelation virus into the wild." },
+        { "id": "award.mole",         "award": 10, "title": "Mole",                  "description": "Special Award: you helped track down some people who were wanted for a chat." },
+        { "id": "award.wargames",     "award": 11, "title": "Wargames",              "description": "Special Award: you completed the Wargames special mission." },
+
+        { "id": "net.connected",  "stat": "a4.connections",            "min": 100, "title": "Well connected", "description": "Make 100 connections." },
+        { "id": "notes.ticker",   "stat": "a5.checklist_items_done",   "min": 20,  "title": "Ticking boxes",  "description": "Tick off 20 checklist items in your notes." },
+        { "id": "saves.careful",  "stat": "a3.saves",                  "min": 25,  "title": "Careful agent",  "description": "Save your game 25 times." }
+    ]
+}
