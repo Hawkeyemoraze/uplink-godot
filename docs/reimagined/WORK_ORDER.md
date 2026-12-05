@@ -151,3 +151,8 @@ F0-1 ─┬─ F0-2 ───────────────┐
 4. Keep the era look: monospace/retro styling, original palette and sounds.
 5. CI green (Windows + Linux build, smoke boot, save/load) before merge.
 6. Mark original-file edits with `ReImagined:`; keep CRLF files CRLF.
+
+---
+
+Implementation-ready specs for C1, B3 (+ NG+), C5, C6 and the shared frameworks they need are in
+[`design/`](design/README.md).
