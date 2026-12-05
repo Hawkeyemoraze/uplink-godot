@@ -10,6 +10,7 @@
 #include "world/scheduler/changegatewayevent.h"
 
 #include "mmgr.h"
+#include "reimagined/localization/localization.h"		// ReImagined (D1-bulk part 2): generated text through UT()
 
 
 ChangeGatewayEvent::ChangeGatewayEvent ()
@@ -53,8 +54,8 @@ void ChangeGatewayEvent::Run ()
 	Message *msg = new Message ();
 	msg->SetTo ( "PLAYER" );
 	msg->SetFrom ( "Uplink Corporation" );
-	msg->SetSubject ( "New Gateway Ready" );
-	msg->SetBody ( "We have finished preparing your new gateway machine.  We have installed "
+	msg->SetSubject ( UT ( "world.events.new_gateway_ready", "New Gateway Ready" ) );
+	msg->SetBody ( UT ( "world.events.we_have_finished_preparing_your_new", "We have finished preparing your new gateway machine.  We have installed "
 				   "identical hardware in this new gateway, and we have copied your memory "
 				   "banks onto the new system.\n\n"
 				   "In order to complete the upgrade, you must now log out from Uplink.  When "
@@ -63,7 +64,7 @@ void ChangeGatewayEvent::Run ()
 				   "We will then immediately dismantle your old system and wipe the memory banks "
 				   "of all data stored.\n\n"
 				   "Regards\n"
-				   "[END]" );
+				   "[END]" ) );
 	msg->Send ();
 
 }

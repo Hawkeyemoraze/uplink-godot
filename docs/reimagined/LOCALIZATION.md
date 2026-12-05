@@ -69,6 +69,12 @@ sentence fragments in the original word order; a translation keeps the order. "E
 and strings used as keys stay English. Generated missions keep the language they were created in. The `missions` smoke mode
 also passes under the `qps` pseudo-locale.
 
+The same tool converted the world's own text: `world/generator/newsgenerator.cpp` (area `world.news`),
+`consequencegenerator.cpp` (`world.conseq`) and the mails written by `world/scheduler/*` (`world.events`).
+Left in English on purpose: the events' debug descriptions (`GetShortString/GetLongString`), conviction text
+written into criminal records (other code searches it), `"Unlisted"` in `company.cpp` (compared as a key),
+and plot text (`runplotsceneevent.cpp`, `plotgenerator.cpp`), which belongs to the story work.
+
 ## Known limits (for D1-bulk)
 
 - Fixed `char[]` buffers (`SIZE_MISSION_DESCRIPTION 128` ...) are byte sizes; non-Latin text needs up to 2 to 3 times more.
