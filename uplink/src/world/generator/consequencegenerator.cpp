@@ -35,6 +35,7 @@
 #include "reimagined/market/market_game.h"						// ReImagined: reactive world hooks
 #include "reimagined/heat/heat_game.h"							// ReImagined (F-HEAT)
 
+#include "reimagined/difficulty/difficulty.h"						// ReImagined (C6)
 #include "mmgr.h"
 #include "reimagined/localization/localization.h"		// ReImagined (D1-bulk part 2): generated text through UT()
 
@@ -185,7 +186,7 @@ void ConsequenceGenerator::CaughtHacking ( Person *person, Computer *comp )
 
 		// Pay a fine
 
-		int finesize = severity * 1000;
+		int finesize = RiDiffI ( "fine", severity * 1000 );		// ReImagined (C6): fines follow the difficulty
 
 		// No point in fining anyone other than the player
 		// As no one would ever notice

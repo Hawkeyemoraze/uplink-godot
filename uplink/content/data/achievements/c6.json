@@ -1,0 +1,8 @@
+// C6: difficulty achievements (lifetime stats written by reimagined/difficulty).
+{
+    "format": 1,
+    "achievements": [
+        { "id": "c6.by_the_book", "stat": "c6.ending_agent_or_harder", "min": 1, "title": "By the book", "description": "Finish any storyline on Agent difficulty or harder." },
+        { "id": "c6.elite",       "stat": "c6.ending_elite",           "min": 1, "title": "Elite",       "description": "Finish any storyline on Elite difficulty without ever lowering it." }
+    ]
+}
