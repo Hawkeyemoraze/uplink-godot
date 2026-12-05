@@ -35,6 +35,7 @@
 #include "reimagined/corresp/corresp.h"
 #include "reimagined/corresp/corresp_ids.h"
 #include "reimagined/corresp/phonecall.h"
+#include "reimagined/puzzles/c5game.h"
 #include "reimagined/smoketest/smoketest.h"
 #include "reimagined/stats/lifestats.h"
 #include "reimagined/story/story.h"
@@ -156,6 +157,19 @@ bool Beat ( const char *storyline, const char *beat )
     return true;
 }
 
+// A C5 puzzle the story placed: known to the puzzle system, unsolved, and remembered by the storyline.
+bool Placed ( const char *storyline, const char *puzzle )
+{
+    return RiC5Def ( puzzle ) && !RiC5IsSolved ( puzzle ) && Var ( storyline, ( std::string ( "c5.puzzle." ) + puzzle ).c_str () ) == "1";
+}
+
+// What the puzzle screen reports when the player gets it wrong three times / gets it right.
+void FailPuzzle ( const char *puzzle, const std::string &server )
+{
+    for ( int i = 0; i < 3; ++i ) RiC5RecordFailure ( puzzle, RiCondFindComputer ( server ) );
+    RiStoryUpdateNow ();
+}
+
 // ---- Sinkhole ------------------------------------------------------------------------------
 
 bool SinkholeInvite ()
@@ -205,14 +219,22 @@ bool SinkholeMiddle ()
     NEED ( Done ( "sinkhole", "s2" ), "S2 did not complete on the edited DNS record" );
 
     NEED ( Beat ( "sinkhole", "switchboard" ), g_error );
-    NEED ( Accepted ( "sinkhole", "s3" ) && HasFile ( Var ( "sinkhole", "switch.ip" ), "Trunk routing table" ), "S3: no switching centre or routing table" );
-    NEED ( P ()->HasLink ( (char *) Var ( "sinkhole", "switch.ip" ).c_str () ), "S3: no link to the switching centre" );
+    std::string sw = Var ( "sinkhole", "switch.ip" );
+    NEED ( Accepted ( "sinkhole", "s3" ) && RiCondFindComputer ( sw ), "S3: no switching centre" );
+    NEED ( P ()->HasLink ( (char *) sw.c_str () ), "S3: no link to the switching centre" );
+    NEED ( Placed ( "sinkhole", "sinkhole_switch" ), "S3: the patch panel puzzle was not placed" );
+    // The slow way: three bad commits, then Wren points at the billing backup.
+    NEED ( !HasFile ( "Meridian Telecom Subscriber Database", "Trunk routing backup" ), "S3: the backup exists before the player failed" );
+    FailPuzzle ( "sinkhole_switch", sw );
+    NEED ( RiC5FallbackOffered ( "sinkhole_switch" ) && RiStoryFlag ( "c5.fallback.sinkhole_switch" ), "S3: three failures did not offer the fallback" );
+    NEED ( HasMail ( "Leave the panel" ) && HasFile ( "Meridian Telecom Subscriber Database", "Trunk routing backup" ), "S3: no fallback mail or backup file" );
+    NEED ( Accepted ( "sinkhole", "s3" ), "S3 completed on failures alone" );
     Data *copy = new Data ();
-    copy->SetTitle ( (char *) "Trunk routing table" );
+    copy->SetTitle ( (char *) "Trunk routing backup" );
     copy->SetDetails ( DATATYPE_DATA, 1, 0, 0 );
     NEED ( P ()->gateway.databank.PutData ( copy ), "no room on the gateway" );
     RiStoryUpdateNow ();
-    NEED ( Done ( "sinkhole", "s3" ), "S3 did not complete on the copied table" );
+    NEED ( Done ( "sinkhole", "s3" ), "S3 did not complete on the copied backup" );
 
     NEED ( Beat ( "sinkhole", "night_owl" ), g_error );
     Computer *owl = RiCondFindComputer ( "Night Owl Exchange" ), *cdr = RiCondFindComputer ( "Meridian Telecom Call Records" );
@@ -242,12 +264,10 @@ bool SinkholeMole ()
 bool SinkholeEnd ()
 {
     NEED ( Talk ( "I'm on it." ), g_error );
-    const char *nodes [] = { "n1.ip", "n2.ip", "n3.ip" };
-    for ( int i = 0; i < 3; ++i ) {
-        NEED ( Accepted ( "sinkhole", "s5" ), "S5 completed before all three nodes had the route" );
-        NEED ( PutFile ( Var ( "sinkhole", nodes [i] ), "Sinkhole route" ), "S5: a backbone node is missing" );
-        RiStoryUpdateNow ();
-    }
+    NEED ( Placed ( "sinkhole", "sinkhole_carrier" ), "S5: the carrier breach was not placed" );
+    RiStoryUpdateNow ();
+    NEED ( Accepted ( "sinkhole", "s5" ) && !RiStoryFlag ( "c5.fallback.sinkhole_carrier" ), "S5 moved before the breach was run" );
+    RiC5RecordSolved ( "sinkhole_carrier", "", false, true );
     NEED ( Done ( "sinkhole", "s5" ) && RiStoryFlag ( "b3.lattice.sinkholed" ), "S5 did not complete" );
     NEED ( RiStoryContainsOutbreak (), "the armed sinkhole does not contain the outbreak" );
     NEED ( W ()->plotgenerator.revelation_releasefailed, "the vanilla plot does not know Revelation failed" );
@@ -255,6 +275,10 @@ bool SinkholeEnd ()
 
     NEED ( Beat ( "sinkhole", "hang_up" ), g_error );
     std::string sw = Var ( "sinkhole", "switch.ip" );
+    // The trunk files are behind the patch panel the player gave up on in S3: finish it now.
+    NEED ( !RiC5IsSolved ( "sinkhole_switch" ), "the patch panel is solved although S3 went the slow way" );
+    RiC5RecordSolved ( "sinkhole_switch", "", false, false );
+    NEED ( RiC5IsSolved ( "sinkhole_switch" ) && RiStoryFlag ( "c5.solved.sinkhole_switch" ), "solving the patch panel did not reach the story" );
     NEED ( Accepted ( "sinkhole", "s6" ) && HasFile ( "Meridian Telecom Subscriber Database", "Director export history" ), "S6 was not set up" );
     Computer *cdr = RiCondFindComputer ( "Meridian Telecom Call Records" );
     NEED ( cdr && cdr->recordbank.records.Size () > 10, "the call records are empty before the archive burns" );
@@ -309,7 +333,12 @@ bool Echoes ()
 
     NEED ( Beat ( "echoes", "inquiry" ), g_error );
     NEED ( Accepted ( "echoes", "e4" ), "E4 was not given" );
-    Mail ( "internal@Arunmor.net", ( "The leak was " + RiStoryCast ( "echoes", "mole" ) + "." ).c_str (), NULL );
+    std::string mole = RiStoryCast ( "echoes", "mole" );
+    NEED ( Placed ( "echoes", "echoes_inquiry" ) && !mole.empty () && !RiStoryCast ( "echoes", "bystander" ).empty (), "E4: the forensics puzzle was not placed" );
+    Mail ( "internal@Arunmor.net", ( "The leak was " + mole + "." ).c_str (), NULL );
+    NEED ( Accepted ( "echoes", "e4" ) && !RiStoryFlag ( "b3.echoes.named_mole" ), "E4 took a mailed name although the timeline was never tried" );
+    RiC5RecordSolved ( "echoes_inquiry", mole.c_str (), true, false );
+    NEED ( Var ( "echoes", "c5.answer.echoes_inquiry" ) == mole, "E4: the story did not learn who was named" );
     NEED ( Done ( "echoes", "e4" ) && RiStoryFlag ( "b3.echoes.named_mole" ) && !RiStoryFlag ( "b3.echoes.framed_rival" ), "E4 did not complete on the right name" );
 
     NEED ( Beat ( "echoes", "last_cell" ), g_error );
@@ -319,6 +348,8 @@ bool Echoes ()
         NEED ( DeleteFile ( Var ( "echoes", cells [i] ), "Andromeda core" ), "E5: a cell server has no core file" );
         RiStoryUpdateNow ();
     }
+    NEED ( Placed ( "echoes", "echoes_lastcell" ) && Accepted ( "echoes", "e5" ), "E5 completed without the breach" );
+    RiC5RecordSolved ( "echoes_lastcell", "", false, false );
     NEED ( Done ( "echoes", "e5" ), "E5 did not complete" );
     NEED ( Beat ( "echoes", "epilogue" ), g_error );
     NEED ( RiStoryFlag ( "b3.ending.echoes" ) && HasMail ( "Thank you" ), "no Echoes ending" );
@@ -336,6 +367,7 @@ bool AfterLoad ( std::string &error )
 {
     g_error.clear ();
     bool ok = RiStoryFlag ( "b3.ending.sinkhole" ) && RiStoryFlag ( "b3.ending.echoes" ) && RiStoryFlag ( "b3.lattice.joined" ) && RiStoryFlag ( "b3.lattice.informant" )
+           && RiStoryFlag ( "c5.solved.sinkhole_carrier" ) && RiStoryFlag ( "c5.fallback.sinkhole_switch" ) && RiC5IsSolved ( "echoes_lastcell" ) && RiC5AnswerCorrect ( "echoes_inquiry" )
            && Done ( "sinkhole", "s6" ) && Done ( "echoes", "e5" ) && RiStoryBeatDone ( "echoes", "epilogue" )
            && RiCorrespKnown ( "lattice.wren" ) && RiCorrespKnown ( "lattice.mole" )
            && RiCondFindComputer ( "Meridian Switching Centre" ) && RiCondFindComputer ( "Lattice Sinkhole" ) && RiCondFindComputer ( "Osprey Freight Booking System" )

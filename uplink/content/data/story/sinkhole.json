@@ -1,5 +1,6 @@
 // B3: "Sinkhole", the second storyline. Engineers inside Meridian Telecom (the Lattice)
 // want to stop Revelation at the network level and expose their own intercept division.
+// S3 and S5 are C5 puzzles (data/puzzles/sinkhole.json), placed by the "puzzle" action.
 // Mutually exclusive with ARC and Arunmor: the invite needs an agent with no side, and
 // joining stops both corporations' offers. Format: docs/reimagined/STORY.md.
 //
@@ -40,10 +41,10 @@
 
             { "id": "s3", "title": "Sinkhole: Switchboard", "employer": "Lattice Collective", "contact": "lattice.wren",
               "payment": 18000, "difficulty": 9,
-              "details": "Take the trunk routing table from the Meridian Switching Centre.",
-              "full_details": "The intercept trunks are patched through the Meridian Switching Centre ({var:switch.ip}).\n\nWe need its routing table to move those trunks into the sinkhole. Copy the file called:\n\nTrunk routing table\n\nfrom the Switching Centre's trunk files to your own memory. We will read it from there.",
-              "complete": { "flag": "c5.solved.sinkhole_switchboard" },
-              "fallback": { "file_on_gateway": { "title": "Trunk routing table" } },
+              "details": "Re-patch the intercept trunks at the Meridian Switching Centre.",
+              "full_details": "The intercept trunks are patched through the Meridian Switching Centre ({var:switch.ip}).\n\nIts patch panel sits in front of the trunk files. Send both MX trunks, and nothing else, to the port marked Lattice sinkhole, then commit. Do not touch a hospital or emergency line: people are using those.",
+              "complete": { "any": [ { "flag": "c5.solved.sinkhole_switch" },
+                                     { "all": [ { "flag": "c5.fallback.sinkhole_switch" }, { "file_on_gateway": { "title": "Trunk routing backup" } } ] } ] },
               "on_done": [ { "stat": "b3.sinkhole.mission_3" } ],
               "done_subject": "Trunks moved",
               "done_body": "We have the table. The intercept trunks now end in the same hole as their exports.\n\nYou have been paid. The next one is about a person, not a machine.\n\nW." },
@@ -60,11 +61,10 @@
             { "id": "s5", "title": "Sinkhole: Carrier", "employer": "Lattice Collective", "contact": "lattice.wren",
               "payment": 50000, "difficulty": 14, "deadline": "+2d",
               "details": "Arm the sinkhole on three backbone nodes before Revelation crosses them.",
-              "full_details": "Revelation is spreading. It reaches the telephone backbone through three Meridian nodes:\n\n{var:n1}  ({var:n1.ip})\n{var:n2}  ({var:n2.ip})\n{var:n3}  ({var:n3.ip})\n\nI mailed you a file called Sinkhole route. Copy it into the loaders of all three nodes. When the third copy lands, the backbone routes Revelation into the sinkhole.\n\nYou have two days. If you lose the file, ring me.",
-              "complete": { "flag": "c5.solved.sinkhole_carrier" },
-              "fallback": { "all": [ { "file_on": { "server": "{var:n1.ip}", "title": "Sinkhole route" } },
-                                     { "file_on": { "server": "{var:n2.ip}", "title": "Sinkhole route" } },
-                                     { "file_on": { "server": "{var:n3.ip}", "title": "Sinkhole route" } } ] },
+              "full_details": "Revelation is spreading. It reaches the telephone backbone through three Meridian nodes:\n\n{var:n1}  ({var:n1.ip})\n{var:n2}  ({var:n2.ip})\n{var:n3}  ({var:n3.ip})\n\nEach has a carrier controller in front of its loaders. Arm all three, set when each one fires, and run the schedule: they must all go inside one 90 second window, in the timing their own notes describe. Firing the third arms the sinkhole.\n\nYou have two days.",
+              "complete": { "any": [ { "flag": "c5.solved.sinkhole_carrier" },
+                                     { "all": [ { "flag": "c5.fallback.sinkhole_carrier" },
+                                                { "file_on": { "server": "Meridian Telecom Subscriber Database", "title": "Sinkhole route" } } ] } ] },
               "on_done": [ { "set_flag": "b3.lattice.sinkholed" },
                            { "stat": "b3.sinkhole.mission_5" },
                            { "news": { "headline": "Telecom engineers credited with halting Revelation",
@@ -81,7 +81,7 @@
             { "id": "s6", "title": "Sinkhole: Hang Up", "employer": "Lattice Collective", "contact": "lattice.wren",
               "payment": 25000, "difficulty": 10,
               "details": "End the intercept division: evidence to the IBI, or burn the archive.",
-              "full_details": "Two ways to finish this. Only one of them can be undone, and it is not the second.\n\n1. Evidence. The file Director export history is in the file server of the Meridian Telecom Subscriber Database. Mail it to tips@ibi.gov as an attachment. {cast:intercept_director} goes to prison. The archive stays, and somebody else will sell it one day.\n\n2. Fire. Delete CDR archive 1, CDR archive 2 and CDR archive 3 from the trunk files of the Meridian Switching Centre ({var:switch.ip}). Nobody sells those records again. Nobody traces a phone with them again either, and that includes you.",
+              "full_details": "Two ways to finish this. Only one of them can be undone, and it is not the second.\n\n(If you never finished the patch panel at the Switching Centre, it still stands in front of the trunk files.)\n\n1. Evidence. The file Director export history is in the file server of the Meridian Telecom Subscriber Database. Mail it to tips@ibi.gov as an attachment. {cast:intercept_director} goes to prison. The archive stays, and somebody else will sell it one day.\n\n2. Fire. Delete CDR archive 1, CDR archive 2 and CDR archive 3 from the trunk files of the Meridian Switching Centre ({var:switch.ip}). Nobody sells those records again. Nobody traces a phone with them again either, and that includes you.",
               "complete": { "any": [ { "flag": "b3.lattice.evidence_sent" },
                                      { "all": [ { "not": { "file_on": { "server": "{var:switch.ip}", "title": "CDR archive 1" } } },
                                                 { "not": { "file_on": { "server": "{var:switch.ip}", "title": "CDR archive 2" } } },
@@ -129,9 +129,14 @@
 
             { "id": "switchboard", "after": { "mission": "s2", "delay": "+1d" },
               "do": [ { "server": { "id": "meridian_switching", "var": "switch", "link": true } },
-                      { "puzzle": { "id": "sinkhole_switchboard", "kind": "switchboard", "server": "{var:switch.ip}" } },
+                      { "puzzle": { "id": "sinkhole_switch", "server": "{var:switch.ip}" } },
                       { "mail": "sinkhole.switchboard" },
                       { "mission": "s3" } ] },
+
+            // Three bad commits at the patch panel: Wren offers the slow way.
+            { "id": "switchboard_fallback", "when": { "all": [ { "flag": "c5.fallback.sinkhole_switch" }, { "mission": { "id": "sinkhole.s3", "state": "accepted" } } ] },
+              "do": [ { "file": { "server": "Meridian Telecom Subscriber Database", "title": "Trunk routing backup", "size": 3 } },
+                      { "mail": "sinkhole.switchboard_fallback" } ] },
 
             { "id": "night_owl", "after": { "mission": "s3", "delay": "+1d" },
               "do": [ { "record": { "server": "Night Owl Exchange", "name": "Night shift, usual terms", "field": "Posted by", "value": "halfwave" } },
@@ -160,10 +165,15 @@
                       { "server": { "id": "backbone_node_1", "var": "n1", "link": true } },
                       { "server": { "id": "backbone_node_2", "var": "n2", "link": true } },
                       { "server": { "id": "backbone_node_3", "var": "n3", "link": true } },
-                      { "puzzle": { "id": "sinkhole_carrier", "kind": "coordinated_breach", "servers": [ "{var:n1.ip}", "{var:n2.ip}", "{var:n3.ip}" ], "window": 90 } },
+                      { "puzzle": { "id": "sinkhole_carrier", "servers": [ "{var:n1.ip}", "{var:n2.ip}", "{var:n3.ip}" ] } },
                       { "mail": "sinkhole.carrier" },
                       { "mission": "s5" },
                       { "call": { "dialogue": "wren.carrier" } } ] },
+
+            // Three failed schedules: a slower way in, through the billing system.
+            { "id": "carrier_fallback", "when": { "all": [ { "flag": "c5.fallback.sinkhole_carrier" }, { "mission": { "id": "sinkhole.s5", "state": "accepted" } } ] },
+              "do": [ { "link": "Meridian Telecom Subscriber Database" },
+                      { "mail": "sinkhole.carrier_fallback" } ] },
 
             { "id": "hang_up", "after": { "mission": "s5", "delay": "+1d" },
               "do": [ { "server": { "id": "meridian_switching", "var": "switch", "link": true } },
@@ -222,9 +232,9 @@
             { "say": "Nothing new that I'd say out loud. If I need you I'll write. Keep your logs clean.", "end": true } ] },
 
         { "id": "wren.carrier", "contact": "lattice.wren", "lines": [
-            { "id": "a", "say": "It's started. Revelation is loose and it's heading for the backbone. Three nodes, one file, two days. Everything is in your mail.",
+            { "id": "a", "say": "It's started. Revelation is loose and it's heading for the backbone. Three nodes, one window, two days. Everything is in your mail.",
               "choices": [ { "text": "I'm on it.", "end": true },
-                           { "text": "I've lost the Sinkhole route file.", "next": "again", "actions": [ { "mail": "sinkhole.carrier_again" } ] } ] },
+                           { "text": "I've lost the Sinkhole route file.", "next": "again", "when": { "flag": "c5.fallback.sinkhole_carrier" }, "actions": [ { "mail": "sinkhole.carrier_again" } ] } ] },
             { "id": "again", "say": "Sending it again now. Don't lose this one.", "end": true } ] },
 
         { "id": "mole.meet", "contact": "lattice.mole", "lines": [
@@ -263,8 +273,13 @@
                     "W." ] },
         { "id": "sinkhole.switchboard", "from": "lattice.wren", "subject": "Switchboard",
           "body": [ "They noticed the exports failing and went back to the old way: live trunks, patched straight out of the switching centre.",
-                    "I can re-patch them, but not blind. I need the routing table from the Switching Centre, and I can't be seen asking for it.",
+                    "I can't re-patch them myself: every change at that panel is logged against my name. You can. Send the intercept trunks into the sinkhole and leave everything else where it is.",
                     "The job is in your mission list.",
+                    "W." ] },
+        { "id": "sinkhole.switchboard_fallback", "from": "lattice.wren", "subject": "Leave the panel",
+          "body": [ "Stop. Three bad commits and they will lock the panel for good.",
+                    "There is another way, slower and uglier. Billing keeps a backup of the trunk routing so that it can charge for the trunks. It is in the file server of the Subscriber Database, called Trunk routing backup. Copy it to your own memory and I will work out the patches by hand from that.",
+                    "If you would rather finish the panel yourself, it is still there.",
                     "W." ] },
         { "id": "sinkhole.night_owl", "from": "lattice.wren", "subject": "Someone is talking",
           "body": [ "Twice now the intercept division has been ready for us. One of the people I eat lunch with is reporting to the director.",
@@ -282,8 +297,13 @@
                     "Whatever you people built, have it ready. That is all I know." ] },
         { "id": "sinkhole.carrier", "from": "lattice.wren", "subject": "CARRIER",
           "body": [ "It is out. Revelation is spreading now, and the backbone is how it gets everywhere at once.",
-                    "Attached is the Sinkhole route. It has to be in the loaders of all three backbone nodes. The nodes are in your links and the details are in your mission list.",
+                    "Three backbone nodes carry it. Each has a carrier controller. Bring all three down in the right order inside one window and the backbone routes Revelation into the sinkhole. The nodes are in your links and the details are in your mission list.",
                     "Two days, at the outside. Go.",
+                    "W." ] },
+        { "id": "sinkhole.carrier_fallback", "from": "lattice.wren", "subject": "Plan B",
+          "body": [ "The controllers are fighting you and we are running out of time.",
+                    "Attached is the Sinkhole route itself. Copy it into the file server of the Subscriber Database. The nightly billing push will carry it to every node. It is slower and they will see where it came from, but it will hold.",
+                    "If you can still get the schedule right, do that instead.",
                     "W." ],
           "attach": { "title": "Sinkhole route", "size": 2 } },
         { "id": "sinkhole.carrier_again", "from": "lattice.wren", "subject": "Sinkhole route (again)",

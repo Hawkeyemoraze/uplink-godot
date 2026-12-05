@@ -1,7 +1,7 @@
 // B3: Act 7 "Echoes". Five jobs for Arunmor that tie off what Andromeda left behind.
 // Starts three days after the Arunmor victory, or three days after Revelation was
 // stopped for an agent who took no side. Format: docs/reimagined/STORY.md.
-// Puzzle missions name a C5 flag in "complete"; until C5 lands, "fallback" applies.
+// E4 and E5 are C5 puzzles (data/puzzles/echoes.json), placed by the "puzzle" action.
 {
     "format": 1,
     "storyline": {
@@ -45,11 +45,10 @@
             { "id": "e4", "title": "Echoes: name the leak for the inquiry", "employer": "Arunmor", "contact": "arunmor.chief",
               "payment": 15000, "difficulty": 7,
               "details": "Tell the federal inquiry who leaked ARC's research.",
-              "full_details": "The inquiry has two names for the leak of ARC's research: {cast:mole} and {cast:rival}.\n\nBoth have a record in the case files of the IBI Case Files Database. Read the notes on each, decide, and mail us the name. We will pass it on as coming from us.\n\nBe sure. Whoever you name will not work again.",
-              "complete": { "flag": "c5.solved.echoes_inquiry" },
-              "fallback": { "any": [ { "flag": "b3.echoes.named_mole" }, { "flag": "b3.echoes.framed_rival" } ] },
+              "full_details": "The inquiry has names for the leak of ARC's research, {cast:mole} and {cast:rival} among them, and a pile of logs from five systems in four time zones.\n\nThe logs are on the IBI Case Files Database ({ip:IBI Case Files Database}), in front of its evidence store. Put the lines in their real order, mark the one that cannot be true, and name the person. Whoever you name there is who the inquiry will charge.\n\nBe sure. Whoever you name will not work again.",
+              "complete": { "any": [ { "flag": "b3.echoes.named_mole" }, { "flag": "b3.echoes.framed_rival" } ] },
               "on_done": [ { "if": { "flag": "b3.echoes.framed_rival" },
-                             "then": [ { "stat": "b3.framed_rival" }, { "person": { "role": "rival", "do": "arrest", "reason": "leaking the research of Andromeda Research Corporation" } } ],
+                             "then": [ { "stat": "b3.framed_rival" }, { "person": { "name": "{var:c5.answer.echoes_inquiry}", "do": "arrest", "reason": "leaking the research of Andromeda Research Corporation" } } ],
                              "else": [ { "set_flag": { "name": "heat.feds", "value": 0 } } ] } ],
               "done_subject": "Name passed to the inquiry",
               "done_body": "The inquiry has the name and has stopped asking about anyone else, you included.\n\nPayment has been made." },
@@ -57,9 +56,9 @@
             { "id": "e5", "title": "Echoes: shut down the last cell", "employer": "Arunmor", "contact": "arunmor.chief",
               "payment": 40000, "difficulty": 12,
               "details": "Destroy the core files of the last Andromeda cell.",
-              "full_details": "The ledger paid for three servers under three company names:\n\n{var:c1}  ({var:c1.ip})\n{var:c2}  ({var:c2.ip})\n{var:c3}  ({var:c3.ip})\n\nEach holds a file called Andromeda core. Delete all three. They watch each other, so once you touch the first, do not stop.",
-              "complete": { "flag": "c5.solved.echoes_last_cell" },
-              "fallback": { "all": [ { "not": { "file_on": { "server": "{var:c1.ip}", "title": "Andromeda core" } } },
+              "full_details": "The ledger paid for three servers under three company names:\n\n{var:c1}  ({var:c1.ip})\n{var:c2}  ({var:c2.ip})\n{var:c3}  ({var:c3.ip})\n\nEach holds a file called Andromeda core behind a cell controller. The cells watch each other: they have to be shut down together, inside one 90 second window, in the order and timing their own notes describe. Then delete all three core files.",
+              "complete": { "all": [ { "flag": "c5.solved.echoes_lastcell" },
+                                     { "not": { "file_on": { "server": "{var:c1.ip}", "title": "Andromeda core" } } },
                                      { "not": { "file_on": { "server": "{var:c2.ip}", "title": "Andromeda core" } } },
                                      { "not": { "file_on": { "server": "{var:c3.ip}", "title": "Andromeda core" } } },
                                      { "not": { "file_on": { "server": "{var:c4.ip}", "title": "Andromeda core" } } } ] },
@@ -101,13 +100,25 @@
               "do": [ { "set_flag": "b3.echoes.leak_closed" } ] },
 
             { "id": "inquiry", "after": { "beat": "leak_closed", "delay": "+1d" },
+              "do": [ { "pick_person": { "role": "bystander", "pick": "random_agent" } },
+                      { "puzzle": { "id": "echoes_inquiry", "server": "IBI Case Files Database",
+                                    "vars": { "{mole}": "{cast:mole}", "{rival}": "{cast:rival}", "{other}": "{cast:bystander}" } } },
+                      { "mail": "echoes.inquiry" },
+                      { "mission": "e4" } ] },
+
+            // The puzzle's answer: the right name, or somebody framed.
+            { "id": "inquiry_named", "when": { "flag": "c5.solved.echoes_inquiry" },
+              "do": [ { "if": { "flag": "c5.correct.echoes_inquiry" },
+                        "then": [ { "set_flag": "b3.echoes.named_mole" } ],
+                        "else": [ { "set_flag": "b3.echoes.framed_rival" } ] } ] },
+
+            // Three wrong reconstructions: Arunmor accepts a name by mail, with the notes the IBI holds on each.
+            { "id": "inquiry_fallback", "when": { "all": [ { "flag": "c5.fallback.echoes_inquiry" }, { "not": { "flag": "c5.solved.echoes_inquiry" } } ] },
               "do": [ { "record": { "server": "IBI Case Files Database", "name": "{cast:mole}", "field": "Notes",
                                     "value": "ARC leak inquiry: three payments from an Andromeda holding account, March 2010. Not yet interviewed." } },
                       { "record": { "server": "IBI Case Files Database", "name": "{cast:rival}", "field": "Notes",
                                     "value": "ARC leak inquiry: connected to the ARC network on the night of the leak. No payments found. Contract work, verified." } },
-                      { "puzzle": { "id": "echoes_inquiry", "kind": "log_forensics", "server": "IBI Case Files Database" } },
-                      { "mail": "echoes.inquiry" },
-                      { "mission": "e4" } ] },
+                      { "mail": "echoes.inquiry_fallback" } ] },
 
             { "id": "last_cell", "after": { "mission": "e4", "delay": "+2d" },
               "do": [ { "server": { "id": "andromeda_cell_1", "var": "c1", "link": true } },
@@ -116,7 +127,7 @@
                       { "if": { "ngplus_ending": "arc_revelation" },
                         "then": [ { "server": { "id": "andromeda_cell_4", "var": "c4", "link": true } },
                                   { "mail": { "template": "echoes.fourth_node", "delay": "+10m" } } ] },
-                      { "puzzle": { "id": "echoes_last_cell", "kind": "coordinated_breach", "servers": [ "{var:c1.ip}", "{var:c2.ip}", "{var:c3.ip}" ], "window": 90 } },
+                      { "puzzle": { "id": "echoes_lastcell", "servers": [ "{var:c1.ip}", "{var:c2.ip}", "{var:c3.ip}" ] } },
                       { "mail": "echoes.last_cell" },
                       { "mission": "e5" } ] },
 
@@ -156,7 +167,11 @@
         { "id": "echoes.inquiry", "from": "arunmor.chief", "subject": "The inquiry wants a name",
           "body": [ "Federal agents are asking who leaked ARC's research at the very start of all this. They have two candidates and no patience.",
                     "One of them is {cast:mole}. The other is {cast:rival}, who still takes contracts you might have wanted.",
-                    "We would like the truth. We will pass on whichever name you send us. Details are in your mission list." ] },
+                    "We would like the truth. The inquiry will charge whoever the reconstructed timeline names. Details are in your mission list." ] },
+        { "id": "echoes.inquiry_fallback", "from": "arunmor.chief", "subject": "The inquiry: another way",
+          "body": [ "The timeline is defeating you, and the inquiry will not wait for ever.",
+                    "The IBI keeps notes on both {cast:mole} and {cast:rival} in its case files. Read them, decide, and mail us the name. We will pass it on as ours.",
+                    "You can still finish the timeline instead if you would rather be certain." ] },
         { "id": "echoes.last_cell", "from": "arunmor.chief", "subject": "The last cell",
           "body": [ "The ledger you found paid for three servers under three company names. They are what is left of Andromeda, and they are still talking to each other.",
                     "Take them down together and it is over. Take down one and wait, and the other two will move.",
