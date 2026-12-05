@@ -1,0 +1,113 @@
+/*
+
+  ReImagined (C8): pure rules for dirty money, the crypto tumbler, credential
+  stuffing and the exchange. No engine dependencies; unit tested in
+  tests/reimagined/test_underground.cpp (ri_c8_tests).
+
+  Tuning comes from the JSON files in data/c8/, merged in layer order (later files win
+  field by field). See docs/reimagined/design/C8_UNDERGROUND.md.
+
+  */
+
+#ifndef _included_reimagined_c8rules_h
+#define _included_reimagined_c8rules_h
+
+#include <map>
+#include <string>
+#include <vector>
+
+class RiJson;
+
+#define RI_TUMBLER_VERSIONS     3
+
+struct RiTumblerTier
+{
+    double fee;             // share of the laundered amount, charged at once
+    int    dailyCap;        // credits per game day
+    int    settleHours;     // until a batch is clean
+    double leadChance;      // chance a settled batch gives the feds a lead
+    bool   autoMode;        // can launder incoming payments by itself
+};
+
+struct RiC8Tuning
+{
+    // Dirty money -> feds heat
+    int    receiptPer;      // +1 feds heat per this many credits received ...
+    int    receiptMax;      // ... at most this much per payment (at least 1)
+    int    dailyPer;        // +1 feds heat a day per this many unlaundered credits ...
+    int    dailyMax;        // ... at most this much a day
+    std::map<std::string, double> dirtyMissions;    // mission type name -> dirty share (0..1)
+
+    // Tumbler
+    RiTumblerTier tumbler [RI_TUMBLER_VERSIONS];
+    double leadHeat;        // feds heat for a chain-analysis lead
+
+    RiC8Tuning ();
+};
+
+// Defaults (also what the unit tests and a missing data folder get).
+void RiC8TuningDefaults ( RiC8Tuning &t );
+
+// Merges one data file over t. Unknown keys are ignored; bad values give a
+// warning and keep the old value.
+void RiC8TuningMerge ( const RiJson &root, const std::string &source, RiC8Tuning &t, std::vector<std::string> &warnings );
+
+
+// ---- Dirty money -----------------------------------------------------------------------
+
+// Feds heat for receiving 'credits' of dirty money (knob = C6 c8_dirty_heat). 0 for credits <= 0.
+double RiDirtyReceiptHeat ( const RiC8Tuning &t, long long credits, double knob );
+
+// Feds heat for one game day with 'dirty' unlaundered credits on the books.
+double RiDirtyDailyHeat ( const RiC8Tuning &t, long long dirty, double knob );
+
+// Dirty share of a contract payment ("changeaccount" -> 1.0). 0 for unknown types.
+double RiDirtyMissionShare ( const RiC8Tuning &t, const char *missionTypeName );
+
+// The vanilla MISSION_* number as a data key ("stealfile", "changeaccount", ...), or NULL.
+const char *RiMissionTypeName ( int TYPE );
+
+
+// ---- The ledger (one per agent) ----------------------------------------------------------
+
+struct RiDirtyBatch
+{
+    long long amount;
+    long long settleHour;       // game hour at which it becomes clean
+};
+
+struct RiDirtyLedger
+{
+    long long dirty;            // unlaundered, not in a batch
+    std::vector<RiDirtyBatch> pending;
+    long long receivedTotal;    // lifetime, for stats and the smoke test
+    long long launderedTotal;
+    long long launderedToday;
+    long long day;              // game day launderedToday belongs to
+    bool      autoTumble;
+
+    RiDirtyLedger () : dirty ( 0 ), receivedTotal ( 0 ), launderedTotal ( 0 ), launderedToday ( 0 ), day ( 0 ), autoTumble ( false ) {}
+
+    long long PendingTotal () const;
+    long long Exposure () const { return dirty + PendingTotal (); }     // what the daily heat looks at
+};
+
+// The money is gone once the bank balance is below what is on the books:
+// trims dirty first, then the newest pending batches.
+void RiDirtyClampToBalance ( RiDirtyLedger &l, long long balance );
+
+// How much of 'want' the tumbler of this version may take today (respects the daily cap and dirty).
+long long RiTumblerAllowance ( const RiC8Tuning &t, const RiDirtyLedger &l, int version, long long want, long long today );
+
+// Fee for laundering 'amount' with this version (rounded up to whole credits).
+long long RiTumblerFee ( const RiC8Tuning &t, int version, long long amount );
+
+// Moves 'amount' from dirty into a pending batch settling settleHours from 'hourNow'.
+// The caller checked the allowance and charged the fee. Returns the amount moved.
+long long RiTumblerLaunder ( const RiC8Tuning &t, RiDirtyLedger &l, int version, long long amount, long long hourNow, long long today );
+
+// Removes the batches that have settled by hourNow; returns how many settled
+// (and their total in *settledAmount).
+int RiTumblerSettle ( RiDirtyLedger &l, long long hourNow, long long *settledAmount );
+
+#endif
