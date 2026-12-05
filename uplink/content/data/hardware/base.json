@@ -1,0 +1,234 @@
+{
+    "format": 1,
+    "hardware": [
+        {
+            "name": "CPU ( 20 Ghz )",
+            "type": "cpu",
+            "value": 20,
+            "cost": 250,
+            "size": 0,
+            "description": [
+                "CPU ( 20 Ghz )",
+                "",
+                "A slow and simple processor designed for use in parallel with many others,in large scale super-computers"
+            ]
+        },
+        {
+            "name": "CPU ( 60 Ghz )",
+            "type": "cpu",
+            "value": 60,
+            "cost": 1000,
+            "size": 0,
+            "description": [
+                "CPU ( 60 Ghz )",
+                "",
+                "An entry level processor, fitted as standard to all agent computers"
+            ]
+        },
+        {
+            "name": "CPU ( 80 Ghz )",
+            "type": "cpu",
+            "value": 80,
+            "cost": 1300,
+            "size": 0,
+            "description": [
+                "CPU ( 80 Ghz )",
+                "",
+                "A low budget, low speed processor"
+            ]
+        },
+        {
+            "name": "CPU ( 100 Ghz )",
+            "type": "cpu",
+            "value": 100,
+            "cost": 3000,
+            "size": 0,
+            "description": [
+                "CPU ( 100 Ghz )",
+                "",
+                "A reasonably fast processor, and a good upgrade choice for new agents"
+            ]
+        },
+        {
+            "name": "CPU ( 120 Ghz )",
+            "type": "cpu",
+            "value": 120,
+            "cost": 5000,
+            "size": 0,
+            "description": [
+                "CPU ( 120 Ghz )",
+                "",
+                "A faster processor with onboard MPU instruction handling for faster instruction execution"
+            ]
+        },
+        {
+            "name": "CPU ( 150 Ghz )",
+            "type": "cpu",
+            "value": 150,
+            "cost": 8000,
+            "size": 0,
+            "description": [
+                "CPU ( 150 Ghz )",
+                "",
+                "A very fast processor, ideal for cpu-intensive activity"
+            ]
+        },
+        {
+            "name": "CPU ( Turbo 200 Ghz )",
+            "type": "cpu",
+            "value": 200,
+            "cost": 12000,
+            "size": 0,
+            "description": [
+                "CPU ( Turbo 200 Ghz )",
+                "",
+                "A high-speed accelerated processor with unique pre-emptive instruction handling, for use in high-priority critical systems"
+            ]
+        },
+        {
+            "name": "Modem ( 1 Gq / s )",
+            "type": "modem",
+            "value": 1,
+            "cost": 1000,
+            "size": 0,
+            "description": [
+                "Modem ( 1 Gq / s )",
+                "",
+                "An entry level modem with a low transfer rate, fitted as standard in all new Gateway systems"
+            ]
+        },
+        {
+            "name": "Modem ( 2 Gq / s )",
+            "type": "modem",
+            "value": 2,
+            "cost": 2000,
+            "size": 0,
+            "description": [
+                "Modem ( 2 Gq / s )",
+                "",
+                "An low speed modem with a fairly low transfer rate"
+            ]
+        },
+        {
+            "name": "Modem ( 4 Gq / s )",
+            "type": "modem",
+            "value": 4,
+            "cost": 4000,
+            "size": 0,
+            "description": [
+                "Modem ( 4 Gq / s )",
+                "",
+                "A reasonable speed modem at a good price"
+            ]
+        },
+        {
+            "name": "Modem ( 6 Gq / s )",
+            "type": "modem",
+            "value": 6,
+            "cost": 6000,
+            "size": 0,
+            "description": [
+                "Modem ( 6 Gq / s )",
+                "",
+                "A fast modem, normally sufficient for all but the highest bandwidth requirements"
+            ]
+        },
+        {
+            "name": "Modem ( 8 Gq / s )",
+            "type": "modem",
+            "value": 8,
+            "cost": 8000,
+            "size": 0,
+            "description": [
+                "Modem ( 8 Gq / s )",
+                "",
+                "A very fast modem for large files and fast access times"
+            ]
+        },
+        {
+            "name": "Modem ( 10 Gq / s )",
+            "type": "modem",
+            "value": 10,
+            "cost": 10000,
+            "size": 0,
+            "description": [
+                "Modem ( 10 Gq / s )",
+                "",
+                "A blindingly fast modem which will take full advantage of the network bandwidth available"
+            ]
+        },
+        {
+            "name": "Memory ( 8 Gq )",
+            "type": "memory",
+            "value": 8,
+            "cost": 3000,
+            "size": 0,
+            "description": [
+                "Memory ( 8 Gq )",
+                "",
+                "8 Gigaquads of storage space"
+            ]
+        },
+        {
+            "name": "Memory ( 16 Gq )",
+            "type": "memory",
+            "value": 16,
+            "cost": 5500,
+            "size": 0,
+            "description": [
+                "Memory ( 16 Gq )",
+                "",
+                "16 Gigaquads of storage space"
+            ]
+        },
+        {
+            "name": "Memory ( 24 Gq )",
+            "type": "memory",
+            "value": 24,
+            "cost": 8000,
+            "size": 0,
+            "description": [
+                "Memory ( 24 Gq )",
+                "",
+                "24 Gigaquads of storage space"
+            ]
+        },
+        {
+            "name": "Memory ( 32 Gq )",
+            "type": "memory",
+            "value": 32,
+            "cost": 11000,
+            "size": 0,
+            "description": [
+                "Memory ( 32 Gq )",
+                "",
+                "32 Gigaquads of storage space"
+            ]
+        },
+        {
+            "name": "Gateway Self Destruct",
+            "type": "security",
+            "value": 0,
+            "cost": 20000,
+            "size": 1,
+            "description": [
+                "Gateway Self Destruct",
+                "",
+                "Explosives are attached to your Gateway computer, designed to destroy any evidence.",
+                "This is a doomsday device that has saved many agents from jail in the past."
+            ]
+        },
+        {
+            "name": "Gateway Motion Sensor",
+            "type": "security",
+            "value": 0,
+            "cost": 10000,
+            "size": 1,
+            "description": [
+                "Gateway Motion Sensor",
+                "",
+                "An ultra-sonic based motion sensor, which can detect when people are near your gateway. Often used together with a Self Destruct device."
+            ]
+        }
+    ]
+}

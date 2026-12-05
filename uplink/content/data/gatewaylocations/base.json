@@ -1,0 +1,13 @@
+{
+    "format": 1,
+    "locations": [
+        { "city": "London", "country": "United Kingdom", "x": 282, "y": 69, "defcon_x": 295, "defcon_y": 75 },
+        { "city": "Tokyo", "country": "Japan", "x": 514, "y": 104, "defcon_x": 527, "defcon_y": 103 },
+        { "city": "Los Angeles", "country": "USA", "x": 91, "y": 125, "defcon_x": 99, "defcon_y": 106 },
+        { "city": "New York", "country": "USA", "x": 171, "y": 98, "defcon_x": 175, "defcon_y": 94 },
+        { "city": "Chicago", "country": "USA", "x": 138, "y": 88, "defcon_x": 151, "defcon_y": 91 },
+        { "city": "Moscow", "country": "Russia", "x": 331, "y": 70, "defcon_x": 356, "defcon_y": 65 },
+        { "city": "Hong Kong", "country": "China", "x": 485, "y": 133, "defcon_x": 483, "defcon_y": 126 },
+        { "city": "Sydney", "country": "Australia", "x": 547, "y": 244, "defcon_x": 545, "defcon_y": 226 }
+    ]
+}

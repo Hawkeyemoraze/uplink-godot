@@ -411,11 +411,18 @@ struct ComputerUpgrade
 };
 
 
-#define NUM_STARTINGSOFTWAREUPGRADES 73
-#define NUM_STARTINGHARDWAREUPGRADES 19
+// ReImagined (D2-a): the software and hardware tables are no longer compiled in.
+// They are loaded at start-up from data/software/*.json and data/hardware/*.json
+// (plus any mods) by reimagined/data/gamedata.cpp (see gamedata.h). These names keep the old
+// call sites working: indexing and counting work exactly as before.
 
-extern const ComputerUpgrade SOFTWARE_UPGRADES  [];
-extern const ComputerUpgrade HARDWARE_UPGRADES  [];
+#include "reimagined/data/gametables.h"
+
+#define NUM_STARTINGSOFTWAREUPGRADES ( RiGameDataSoftwareCount () )
+#define NUM_STARTINGHARDWAREUPGRADES ( RiGameDataHardwareCount () )
+
+#define SOFTWARE_UPGRADES ( RiGameDataSoftware () )
+#define HARDWARE_UPGRADES ( RiGameDataHardware () )
 
 const ComputerUpgrade *GetSoftwareUpgrade ( char *name );
 const ComputerUpgrade *GetHardwareUpgrade ( char *name );
@@ -544,13 +551,16 @@ struct PhysicalGatewayLocation
 	int y;
 };
 
-#define NUM_PHYSICALGATEWAYLOCATIONS 8
+// ReImagined (D2-a): loaded from data/gatewaylocations/*.json (see gamedata.h).
+// One list feeds both maps, so the two counts are always equal.
 
-extern const PhysicalGatewayLocation PHYSICALGATEWAYLOCATIONS [];
+#define NUM_PHYSICALGATEWAYLOCATIONS ( RiGameDataGatewayLocationCount () )
 
-#define NUM_PHYSICALGATEWAYLOCATIONS_DEFCON 8
+#define PHYSICALGATEWAYLOCATIONS ( RiGameDataGatewayLocations () )
 
-extern const PhysicalGatewayLocation PHYSICALGATEWAYLOCATIONS_DEFCON [];
+#define NUM_PHYSICALGATEWAYLOCATIONS_DEFCON ( RiGameDataGatewayLocationCount () )
+
+#define PHYSICALGATEWAYLOCATIONS_DEFCON ( RiGameDataGatewayLocationsDefcon () )
 
 
 

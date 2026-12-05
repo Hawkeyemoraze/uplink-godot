@@ -35,6 +35,7 @@ find_package(SDL2 CONFIG REQUIRED)
 find_package(SDL2_mixer CONFIG QUIET)
 find_package(Freetype REQUIRED)
 find_package(TIFF REQUIRED)
+find_package(ZLIB REQUIRED)            # ReImagined: D2-a mod archives (bungle)
 
 # SDL2_mixer: vcpkg/CMake config first, pkg-config fallback (older distros).
 if(TARGET SDL2_mixer::SDL2_mixer)
@@ -122,7 +123,7 @@ add_library(tosser INTERFACE)          # template containers, header-only
 target_include_directories(tosser INTERFACE ${LIBDIR}/tosser)
 
 uplink_static_lib(mmgr        ${LIBDIR}/mmgr/mmgr.cpp)
-uplink_static_lib(bungle      ${LIBDIR}/bungle/bungle.cpp)
+uplink_static_lib(bungle      ${LIBDIR}/bungle/bungle.cpp ${LIBDIR}/bungle/bungle_zip.cpp)   # ReImagined: D2-a mod archives
 uplink_static_lib(eclipse     ${LIBDIR}/eclipse/animation.cpp ${LIBDIR}/eclipse/button.cpp ${LIBDIR}/eclipse/eclipse.cpp)
 uplink_static_lib(gucci       ${LIBDIR}/gucci/gucci.cpp ${LIBDIR}/gucci/image.cpp ${LIBDIR}/gucci/gucci_sdl.cpp)
 uplink_static_lib(redshirt    ${LIBDIR}/redshirt/redshirt.cpp ${LIBDIR}/redshirt/hash.cpp)
@@ -132,6 +133,7 @@ uplink_static_lib(vanbakel    ${LIBDIR}/vanbakel/task.cpp ${LIBDIR}/vanbakel/tas
 target_link_libraries(gucci       PUBLIC ${UPLINK_SDL2} ${UPLINK_FTGL} Freetype::Freetype TIFF::TIFF OpenGL::GL OpenGL::GLU)
 target_link_libraries(soundgarden PUBLIC ${UPLINK_SDL_MIXER} ${UPLINK_SDL2} $<$<BOOL:${UPLINK_WITH_MIKMOD}>:uplink_mikmod>)
 target_link_libraries(redshirt    PUBLIC unrar_sha1)
+target_link_libraries(bungle      PUBLIC ZLIB::ZLIB)        # ReImagined: D2-a, inflate for mod .zip files
 target_link_libraries(eclipse     PUBLIC OpenGL::GL)
 
 # ---- third-party code vendored in contrib/ that has no modern package -----------
@@ -198,6 +200,17 @@ set_target_properties(uplink PROPERTIES
     VS_DEBUGGER_WORKING_DIRECTORY "$<TARGET_FILE_DIR:uplink>"
     VS_DEBUGGER_COMMAND_ARGUMENTS "")
 set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT uplink)
+
+# ReImagined (D2-a): loose game content that ships next to the exe and is
+# required to run: data/ (software, hardware and gateway location tables as
+# JSON), mods/ (shipped mods, empty for now) and mods-examples/ (the example
+# mod; copy it into the user mods folder to try it). Re-copied on every build
+# so edits to the JSON files show up without relinking.
+add_custom_target(uplink_content ALL
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/uplink/content" "$<TARGET_FILE_DIR:uplink>"
+    COMMENT "Staging ReImagined game content (data/, mods/)")
+add_dependencies(uplink uplink_content)   # so building just "uplink" (F5 in Visual Studio) stages it too
+install(DIRECTORY uplink/content/ DESTINATION .)
 
 # Stage game data so F5 in Visual Studio "just runs".
 if(UPLINK_STAGE_DATA)

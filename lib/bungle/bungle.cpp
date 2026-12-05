@@ -406,3 +406,41 @@ void BglCloseAllFiles()
 {
 	BglCloseAllFiles( &files );
 }
+
+
+// ReImagined (D2-a): register an in-memory file (used by the mod archive reader
+// in bungle_zip.cpp). Replaces any file already registered under that name.
+void BglRegisterFile ( const char *fullfilename, char *data, int size, const char *id )
+{
+
+	char key [256];
+	strncpy ( key, fullfilename, sizeof(key) - 1 );
+	key [sizeof(key) - 1] = '\x0';
+	BglSlashify ( key );
+
+	LocalFileHeader *old = files.GetData ( key );
+	if ( old ) {
+		files.RemoveData ( key );
+		if ( old->filename )		delete [] old->filename;
+		if ( old->extrafield )	delete [] old->extrafield;
+		if ( old->data )		delete [] old->data;
+		if ( old->id )			delete [] old->id;
+		delete old;
+	}
+
+	LocalFileHeader *fh = new LocalFileHeader ();
+	memset ( fh, 0, sizeof(LocalFileHeader) );
+	fh->compressionmethod = 0;
+	fh->compressedsize = size;
+	fh->uncompressedsize = size;
+	fh->filename = new char [strlen(key) + 1];
+	strcpy ( fh->filename, key );
+	fh->data = data;
+	if ( id ) {
+		fh->id = new char [strlen(id) + 1];
+		strcpy ( fh->id, id );
+	}
+
+	files.PutData ( key, fh );
+
+}

@@ -1,0 +1,1036 @@
+{
+    "format": 1,
+    "software": [
+        {
+            "name": "Decrypter",
+            "type": "cracker",
+            "versions": [
+                {
+                    "version": 1,
+                    "cost": 800,
+                    "size": 2,
+                    "description": [
+                        "DECRYPTER V1.0",
+                        "TYPE: software.Cracker",
+                        "",
+                        "Decrypts any file encrypted with an Encrypter V1.0"
+                    ]
+                },
+                {
+                    "version": 2,
+                    "cost": 1200,
+                    "size": 2,
+                    "description": [
+                        "DECRYPTER V2.0",
+                        "TYPE: software.Cracker",
+                        "",
+                        "Decrypts any file encrypted with an Encrypter V2.0 or V1.0"
+                    ]
+                },
+                {
+                    "version": 3,
+                    "cost": 1600,
+                    "size": 2,
+                    "description": [
+                        "DECRYPTER V3.0",
+                        "TYPE: software.Cracker",
+                        "",
+                        "Decrypts any file encrypted with an Encrypter V3.0",
+                        "or below"
+                    ]
+                },
+                {
+                    "version": 4,
+                    "cost": 2200,
+                    "size": 2,
+                    "description": [
+                        "DECRYPTER V4.0",
+                        "TYPE: software.Cracker",
+                        "",
+                        "Decrypts any file encrypted with an Encrypter V4.0",
+                        "or below"
+                    ]
+                },
+                {
+                    "version": 5,
+                    "cost": 3000,
+                    "size": 3,
+                    "description": [
+                        "DECRYPTER V5.0",
+                        "TYPE: software.Cracker",
+                        "",
+                        "Decrypts any file encrypted with an Encrypter V5.0",
+                        "or below"
+                    ]
+                },
+                {
+                    "version": 6,
+                    "cost": 7000,
+                    "size": 4,
+                    "description": [
+                        "DECRYPTER V6.0",
+                        "TYPE: software.Cracker",
+                        "",
+                        "Decrypts any file encrypted with an Encrypter V6.0",
+                        "or below"
+                    ]
+                },
+                {
+                    "version": 7,
+                    "cost": 15000,
+                    "size": 5,
+                    "description": [
+                        "DECRYPTER V7.0",
+                        "TYPE: software.Cracker",
+                        "",
+                        "Decrypts any file encrypted with an Encrypter V7.0",
+                        "or below"
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Decypher",
+            "type": "cracker",
+            "versions": [
+                {
+                    "version": 1,
+                    "cost": 3000,
+                    "size": 2,
+                    "description": [
+                        "DECYPHER V1.0",
+                        "TYPE: software.Cracker",
+                        "",
+                        "Breaks through Encryption Cyphers",
+                        "Uses a Quadratic Decryption Algorithm to force crack an Elliptic-curve Encryption Cypher"
+                    ]
+                },
+                {
+                    "version": 2,
+                    "cost": 5000,
+                    "size": 2,
+                    "description": [
+                        "DECYPHER V2.0",
+                        "TYPE: software.Cracker",
+                        "",
+                        "Breaks through Encryption Cyphers",
+                        "This is a faster implementation of the Quadratic Decryption Algorithm"
+                    ]
+                },
+                {
+                    "version": 3,
+                    "cost": 8000,
+                    "size": 2,
+                    "description": [
+                        "DECYPHER V3.0",
+                        "TYPE: software.Cracker",
+                        "",
+                        "Breaks through Encryption Cyphers",
+                        "This is the fastest version of this item of Software"
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Dictionary_Hacker",
+            "type": "cracker",
+            "versions": [
+                {
+                    "version": 1,
+                    "cost": 1000,
+                    "size": 4,
+                    "description": [
+                        "DICTIONARY HACKER V1.0",
+                        "TYPE: software.Cracker",
+                        "",
+                        "A cheap and fast method of breaking passwords",
+                        "This software tool tries every word in a ten-thousand word dictionary as a password. It is faster than a Password Breaker, but not guaranteed to find an answer."
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "File_Copier",
+            "type": "fileutil",
+            "versions": [
+                {
+                    "version": 1,
+                    "cost": 100,
+                    "size": 1,
+                    "description": [
+                        "FILE COPIER V1.0",
+                        "TYPE: software.FileUtil",
+                        "",
+                        "Copies programs and data from one databank to another",
+                        "Standard software tool given free to all Agents"
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "File_Deleter",
+            "type": "fileutil",
+            "versions": [
+                {
+                    "version": 1,
+                    "cost": 100,
+                    "size": 1,
+                    "description": [
+                        "FILE DELETER V1.0",
+                        "TYPE: software.FileUtil",
+                        "",
+                        "Deletes programs and data from a databank",
+                        "Standard software tool given free to all Agents"
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Defrag",
+            "type": "fileutil",
+            "versions": [
+                {
+                    "version": 1,
+                    "cost": 5000,
+                    "size": 2,
+                    "description": [
+                        "DEFRAG",
+                        "TYPE: software.FileUtil",
+                        "",
+                        "Pushes all of your files together at the top of your memory banks",
+                        "and frees up large blocks of space for use"
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Firewall_Bypass",
+            "type": "bypasser",
+            "versions": [
+                {
+                    "version": 1,
+                    "cost": 3000,
+                    "size": 1,
+                    "description": [
+                        "FIREWALL BYPASS V1.0",
+                        "TYPE: software.Bypasser",
+                        "",
+                        "Actively bypasses firewall systems with a security level of 1",
+                        "All bypassers require a 'HUD:ConnectionAnalysis' upgrade first"
+                    ]
+                },
+                {
+                    "version": 2,
+                    "cost": 4000,
+                    "size": 1,
+                    "description": [
+                        "FIREWALL BYPASS V2.0",
+                        "TYPE: software.Bypasser",
+                        "",
+                        "Actively bypasses firewall systems with a security level of 2 or below",
+                        "All bypassers require a 'HUD:ConnectionAnalysis' upgrade first"
+                    ]
+                },
+                {
+                    "version": 3,
+                    "cost": 6000,
+                    "size": 1,
+                    "description": [
+                        "FIREWALL BYPASS V3.0",
+                        "TYPE: software.Bypasser",
+                        "",
+                        "Actively bypasses firewall systems with a security level of 3 or below",
+                        "All bypassers require a 'HUD:ConnectionAnalysis' upgrade first"
+                    ]
+                },
+                {
+                    "version": 4,
+                    "cost": 8000,
+                    "size": 1,
+                    "description": [
+                        "FIREWALL BYPASS V4.0",
+                        "TYPE: software.Bypasser",
+                        "",
+                        "Actively bypasses firewall systems with a security level of 4 or below",
+                        "All bypassers require a 'HUD:ConnectionAnalysis' upgrade first"
+                    ]
+                },
+                {
+                    "version": 5,
+                    "cost": 10000,
+                    "size": 1,
+                    "description": [
+                        "FIREWALL BYPASS V5.0",
+                        "TYPE: software.Bypasser",
+                        "",
+                        "Actively bypasses firewall systems with a security level of 5 or below",
+                        "All bypassers require a 'HUD:ConnectionAnalysis' upgrade first"
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Firewall_Disable",
+            "type": "security",
+            "versions": [
+                {
+                    "version": 1,
+                    "cost": 2000,
+                    "size": 1,
+                    "description": [
+                        "FIREWALL DISABLE V1.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Disables a firewall with a security level of 1",
+                        "This action will be detected immediately"
+                    ]
+                },
+                {
+                    "version": 2,
+                    "cost": 3000,
+                    "size": 1,
+                    "description": [
+                        "FIREWALL DISABLE V2.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Disables a firewall with a security level of 2 or below",
+                        "This action will be detected immediately"
+                    ]
+                },
+                {
+                    "version": 3,
+                    "cost": 4000,
+                    "size": 1,
+                    "description": [
+                        "FIREWALL DISABLE V3.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Disables a firewall with a security level of 3 or below",
+                        "This action will be detected immediately"
+                    ]
+                },
+                {
+                    "version": 4,
+                    "cost": 6000,
+                    "size": 2,
+                    "description": [
+                        "FIREWALL DISABLE V4.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Disables a firewall with a security level of 4 or below",
+                        "This action will be detected immediately"
+                    ]
+                },
+                {
+                    "version": 5,
+                    "cost": 8000,
+                    "size": 3,
+                    "description": [
+                        "FIREWALL DISABLE V5.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Disables a firewall with a security level of 5 or below",
+                        "This action will be detected immediately"
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "HUD_ConnectionAnalysis",
+            "type": "hudupgrade",
+            "versions": [
+                {
+                    "version": 1,
+                    "cost": 20000,
+                    "size": 3,
+                    "description": [
+                        "CONNECTION ANALYSIS V1.0",
+                        "TYPE: software.HUDUpgrade",
+                        "",
+                        "Upgrades your HUD so that you can see the security systems installed on your target computer, and launch Bypass software at them"
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "HUD_IRC-Client",
+            "type": "hudupgrade",
+            "versions": [
+                {
+                    "version": 1,
+                    "cost": 4000,
+                    "size": 2,
+                    "description": [
+                        "IRC CLIENT V1.0",
+                        "TYPE: software.HUDUpgrade",
+                        "",
+                        "Upgrades your HUD with a new screen, in which you can participate in Internet Relay Chat. This allows you to talk to other hackers for help.",
+                        "You will also need an Internet Connection on your local machine."
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "HUD_MapShowTrace",
+            "type": "hudupgrade",
+            "versions": [
+                {
+                    "version": 1,
+                    "cost": 5000,
+                    "size": 1,
+                    "description": [
+                        "MAP SHOW TRACE V1.0",
+                        "TYPE: software.HUDUpgrade",
+                        "",
+                        "Upgrades your HUD so that your map shows the progress of any trace on your connection.",
+                        "Replaces the Trace Tracker."
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "HUD_LANView",
+            "type": "hudupgrade",
+            "versions": [
+                {
+                    "version": 1,
+                    "cost": 50000,
+                    "size": 5,
+                    "description": [
+                        "LAN VIEW V1.0",
+                        "TYPE: software.HUDUpgrade",
+                        "",
+                        "Upgrades your HUD so that you can analyse and connect to Local Area Network (LAN) systems.",
+                        "This upgrade is required before you can install and run any LAN software."
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "IP_Lookup",
+            "type": "other",
+            "versions": [
+                {
+                    "version": 1,
+                    "cost": 500,
+                    "size": 1,
+                    "description": [
+                        "IP LOOKUP V1.0",
+                        "TYPE: software.Other",
+                        "",
+                        "Converts a raw IP number into an Internet address and adds it to your links"
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "IP_Probe",
+            "type": "other",
+            "versions": [
+                {
+                    "version": 1,
+                    "cost": 2000,
+                    "size": 3,
+                    "description": [
+                        "IP PROBE V1.0",
+                        "TYPE: software.Other",
+                        "",
+                        "Scans a given IP address for security systems and reports the types in use"
+                    ]
+                },
+                {
+                    "version": 2,
+                    "cost": 4000,
+                    "size": 3,
+                    "description": [
+                        "IP PROBE V2.0",
+                        "TYPE: software.Other",
+                        "",
+                        "Scans a given IP address for security systems and reports the types in use and their version information"
+                    ]
+                },
+                {
+                    "version": 3,
+                    "cost": 5000,
+                    "size": 3,
+                    "description": [
+                        "IP PROBE V3.0",
+                        "TYPE: software.Other",
+                        "",
+                        "Scans a given IP address for security systems and reports the types in use, their version information and their status"
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "LAN_Probe",
+            "type": "lantool",
+            "versions": [
+                {
+                    "version": 1,
+                    "cost": 15000,
+                    "size": 3,
+                    "description": [
+                        "LAN PROBE V1.0",
+                        "TYPE: Software.LAN",
+                        "",
+                        "Scans a single system on a LAN, and the links running from it."
+                    ]
+                },
+                {
+                    "version": 2,
+                    "cost": 20000,
+                    "size": 3,
+                    "description": [
+                        "LAN PROBE V2.0",
+                        "TYPE: Software.LAN",
+                        "",
+                        "Scans a single system on a LAN, and the links running from it."
+                    ]
+                },
+                {
+                    "version": 3,
+                    "cost": 30000,
+                    "size": 4,
+                    "description": [
+                        "LAN PROBE V3.0",
+                        "TYPE: Software.LAN",
+                        "",
+                        "Scans a single system on a LAN, and the links running from it."
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "LAN_Scan",
+            "type": "lantool",
+            "versions": [
+                {
+                    "version": 1,
+                    "cost": 10000,
+                    "size": 2,
+                    "description": [
+                        "LAN SCAN V1.0",
+                        "TYPE: Software.LAN",
+                        "",
+                        "Scans an entire LAN, looking for systems"
+                    ]
+                },
+                {
+                    "version": 2,
+                    "cost": 15000,
+                    "size": 2,
+                    "description": [
+                        "LAN SCAN V2.0",
+                        "TYPE: Software.LAN",
+                        "",
+                        "Scans an entire LAN, looking for systems"
+                    ]
+                },
+                {
+                    "version": 3,
+                    "cost": 25000,
+                    "size": 2,
+                    "description": [
+                        "LAN SCAN V3.0",
+                        "TYPE: Software.LAN",
+                        "",
+                        "Scans an entire LAN, looking for systems"
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "LAN_Spoof",
+            "type": "lantool",
+            "versions": [
+                {
+                    "version": 1,
+                    "cost": 20000,
+                    "size": 2,
+                    "description": [
+                        "LAN SPOOF V1.0",
+                        "TYPE: Software.LAN",
+                        "",
+                        "Spoofs a system on the network, fooling the network itself",
+                        "into believing you are that system.",
+                        "Works on level 1 systems only."
+                    ]
+                },
+                {
+                    "version": 2,
+                    "cost": 30000,
+                    "size": 3,
+                    "description": [
+                        "LAN SPOOF V2.0",
+                        "TYPE: Software.LAN",
+                        "",
+                        "Spoofs a system on the network, fooling the network itself",
+                        "into believing you are that system.",
+                        "Works on level 1 and 2 systems."
+                    ]
+                },
+                {
+                    "version": 3,
+                    "cost": 45000,
+                    "size": 5,
+                    "description": [
+                        "LAN SPOOF V3.0",
+                        "TYPE: Software.LAN",
+                        "",
+                        "Spoofs a system on the network, fooling the network itself",
+                        "into believing you are that system.",
+                        "Works on all LAN systems."
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "LAN_Force",
+            "type": "lantool",
+            "versions": [
+                {
+                    "version": 1,
+                    "cost": 15000,
+                    "size": 2,
+                    "description": [
+                        "LAN FORCE V1.0",
+                        "TYPE: Software.LAN",
+                        "",
+                        "This tool will force open any lock system you might",
+                        "encounter on a LAN system.",
+                        "The sys Admin will probably notice this."
+                    ]
+                },
+                {
+                    "version": 2,
+                    "cost": 20000,
+                    "size": 3,
+                    "description": [
+                        "LAN FORCE V2.0",
+                        "TYPE: Software.LAN",
+                        "",
+                        "This tool will force open any lock system you might",
+                        "encounter on a LAN system.",
+                        "The sys Admin will probably notice this."
+                    ]
+                },
+                {
+                    "version": 3,
+                    "cost": 25000,
+                    "size": 4,
+                    "description": [
+                        "LAN FORCE V3.0",
+                        "TYPE: Software.LAN",
+                        "",
+                        "This tool will force open any lock system you might",
+                        "encounter on a LAN system.",
+                        "The sys Admin will probably notice this."
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Log_Deleter",
+            "type": "security",
+            "versions": [
+                {
+                    "version": 1,
+                    "cost": 500,
+                    "size": 1,
+                    "description": [
+                        "LOG DELETER V1.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Deletes the contents of an access log from a computer",
+                        "Leaves an empty log behind"
+                    ]
+                },
+                {
+                    "version": 2,
+                    "cost": 1000,
+                    "size": 1,
+                    "description": [
+                        "LOG DELETER V2.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Deletes an access-log from a computer",
+                        "Leaves a distinctive blank space behind"
+                    ]
+                },
+                {
+                    "version": 3,
+                    "cost": 2000,
+                    "size": 1,
+                    "description": [
+                        "LOG DELETER V3.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Copies another user's legitimate access log over the top of of your own.",
+                        "Very difficult to detect."
+                    ]
+                },
+                {
+                    "version": 4,
+                    "cost": 4000,
+                    "size": 1,
+                    "description": [
+                        "LOG DELETER V4.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Deletes an access-log from a computer",
+                        "Moves other logs up to cover empty space.",
+                        "Impossible to detect."
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Log_Modifier",
+            "type": "security",
+            "versions": [
+                {
+                    "version": 1,
+                    "cost": 4000,
+                    "size": 2,
+                    "description": [
+                        "LOG MODIFIER V1.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Allows you to make modifications to an existing log"
+                    ]
+                },
+                {
+                    "version": 2,
+                    "cost": 6000,
+                    "size": 2,
+                    "description": [
+                        "LOG MODIFIER V2.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Allows you to make modifications to an existing log, and create new logs in blank spaces"
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Log_UnDeleter",
+            "type": "security",
+            "versions": [
+                {
+                    "version": 1,
+                    "cost": 5000,
+                    "size": 1,
+                    "description": [
+                        "LOG UNDELETER V1.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Recovers previously deleted logs"
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Monitor_Bypass",
+            "type": "bypasser",
+            "versions": [
+                {
+                    "version": 1,
+                    "cost": 10000,
+                    "size": 1,
+                    "description": [
+                        "MONITOR BYPASS V1.0",
+                        "TYPE: software.Bypasser",
+                        "",
+                        "Actively bypasses a monitor with a security level of 1",
+                        "All bypassers require a 'HUD:ConnectionAnalysis' upgrade first"
+                    ]
+                },
+                {
+                    "version": 2,
+                    "cost": 12000,
+                    "size": 1,
+                    "description": [
+                        "MONITOR BYPASS V2.0",
+                        "TYPE: software.Bypasser",
+                        "",
+                        "Actively bypasses a monitor with a security level of 2 or below",
+                        "All bypassers require a 'HUD:ConnectionAnalysis' upgrade first"
+                    ]
+                },
+                {
+                    "version": 3,
+                    "cost": 16000,
+                    "size": 1,
+                    "description": [
+                        "MONITOR BYPASS V3.0",
+                        "TYPE: software.Bypasser",
+                        "",
+                        "Actively bypasses a monitor with a security level of 3 or below",
+                        "All bypassers require a 'HUD:ConnectionAnalysis' upgrade first"
+                    ]
+                },
+                {
+                    "version": 4,
+                    "cost": 20000,
+                    "size": 1,
+                    "description": [
+                        "MONITOR BYPASS V4.0",
+                        "TYPE: software.Bypasser",
+                        "",
+                        "Actively bypasses a monitor with a security level of 4 or below",
+                        "All bypassers require a 'HUD:ConnectionAnalysis' upgrade first"
+                    ]
+                },
+                {
+                    "version": 5,
+                    "cost": 25000,
+                    "size": 1,
+                    "description": [
+                        "MONITOR BYPASS V5.0",
+                        "TYPE: software.Bypasser",
+                        "",
+                        "Actively bypasses a monitor with a security level of 5 or below",
+                        "All bypassers require a 'HUD:ConnectionAnalysis' upgrade first"
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Password_Breaker",
+            "type": "cracker",
+            "versions": [
+                {
+                    "version": 1,
+                    "cost": 1500,
+                    "size": 2,
+                    "description": [
+                        "PASSWORD BREAKER V1.0",
+                        "TYPE: software.Cracker",
+                        "",
+                        "Hacks past password protection screens",
+                        "Not as fast as a Dictionary Hacker but is guaranteed to find the password eventually"
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Proxy_Bypass",
+            "type": "bypasser",
+            "versions": [
+                {
+                    "version": 1,
+                    "cost": 6000,
+                    "size": 1,
+                    "description": [
+                        "PROXY BYPASS V1.0",
+                        "TYPE: software.Bypasser",
+                        "",
+                        "Actively bypasses a proxy server with a security level of 1",
+                        "All bypassers require a 'HUD:ConnectionAnalysis' upgrade first"
+                    ]
+                },
+                {
+                    "version": 2,
+                    "cost": 8000,
+                    "size": 1,
+                    "description": [
+                        "PROXY BYPASS V2.0",
+                        "TYPE: software.Bypasser",
+                        "",
+                        "Actively bypasses a proxy server with a security level of 2 or below",
+                        "All bypassers require a 'HUD:ConnectionAnalysis' upgrade first"
+                    ]
+                },
+                {
+                    "version": 3,
+                    "cost": 12000,
+                    "size": 1,
+                    "description": [
+                        "PROXY BYPASS V3.0",
+                        "TYPE: software.Bypasser",
+                        "",
+                        "Actively bypasses a proxy server with a security level of 3 or below",
+                        "All bypassers require a 'HUD:ConnectionAnalysis' upgrade first"
+                    ]
+                },
+                {
+                    "version": 4,
+                    "cost": 16000,
+                    "size": 1,
+                    "description": [
+                        "PROXY BYPASS V4.0",
+                        "TYPE: software.Bypasser",
+                        "",
+                        "Actively bypasses a proxy server with a security level of 4 or below",
+                        "All bypassers require a 'HUD:ConnectionAnalysis' upgrade first"
+                    ]
+                },
+                {
+                    "version": 5,
+                    "cost": 20000,
+                    "size": 1,
+                    "description": [
+                        "PROXY BYPASS V5.0",
+                        "TYPE: software.Bypasser",
+                        "",
+                        "Actively bypasses a proxy server with a security level of 5 or below",
+                        "All bypassers require a 'HUD:ConnectionAnalysis' upgrade first"
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Proxy_Disable",
+            "type": "security",
+            "versions": [
+                {
+                    "version": 1,
+                    "cost": 3000,
+                    "size": 1,
+                    "description": [
+                        "PROXY DISABLE V1.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Disables a proxy with a security level of 1",
+                        "This action will be detected immediately"
+                    ]
+                },
+                {
+                    "version": 2,
+                    "cost": 4000,
+                    "size": 1,
+                    "description": [
+                        "PROXY DISABLE V2.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Disables a proxy with a security level of 2 or below",
+                        "This action will be detected immediately"
+                    ]
+                },
+                {
+                    "version": 3,
+                    "cost": 6000,
+                    "size": 1,
+                    "description": [
+                        "PROXY DISABLE V3.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Disables a proxy with a security level of 3 or below",
+                        "This action will be detected immediately"
+                    ]
+                },
+                {
+                    "version": 4,
+                    "cost": 8000,
+                    "size": 2,
+                    "description": [
+                        "PROXY DISABLE V4.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Disables a proxy with a security level of 4 or below",
+                        "This action will be detected immediately"
+                    ]
+                },
+                {
+                    "version": 5,
+                    "cost": 10000,
+                    "size": 3,
+                    "description": [
+                        "PROXY DISABLE V5.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Disables a proxy with a security level of 5 or below",
+                        "This action will be detected immediately"
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Trace_Tracker",
+            "type": "security",
+            "versions": [
+                {
+                    "version": 1,
+                    "cost": 300,
+                    "size": 1,
+                    "description": [
+                        "TRACE TRACKER V1.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Informs you on the progress of any traces on your connection",
+                        "(No trace detected, Trace in progress, Trace complete)"
+                    ]
+                },
+                {
+                    "version": 2,
+                    "cost": 600,
+                    "size": 1,
+                    "description": [
+                        "TRACE TRACKER V2.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Informs you on the progress of any traces on your connection",
+                        "(No trace detected, Percentage of trace complete, Trace complete)"
+                    ]
+                },
+                {
+                    "version": 3,
+                    "cost": 1400,
+                    "size": 2,
+                    "description": [
+                        "TRACE TRACKER V3.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Informs you on the progress of any traces on your connection",
+                        "(No trace detected, Time remaining before trace, Trace complete)"
+                    ]
+                },
+                {
+                    "version": 4,
+                    "cost": 2500,
+                    "size": 3,
+                    "description": [
+                        "TRACE TRACKER V4.0",
+                        "TYPE: software.Security",
+                        "",
+                        "Informs you on the progress of any traces on your connection",
+                        "(No trace detected, Time remaining before trace, Trace complete)",
+                        "Including an estimate of the exact time remaining"
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Voice_Analyser",
+            "type": "other",
+            "versions": [
+                {
+                    "version": 1,
+                    "cost": 5000,
+                    "size": 4,
+                    "description": [
+                        "VOICE ANALYSER V1.0",
+                        "TYPE: software.Other",
+                        "",
+                        "Records and analyses voice patterns for reproduction.",
+                        "Can be used to simulate voice authorisations."
+                    ]
+                },
+                {
+                    "version": 2,
+                    "cost": 10000,
+                    "size": 5,
+                    "description": [
+                        "VOICE ANALYSER V2.0",
+                        "TYPE: software.Other",
+                        "",
+                        "Records and analyses voice patterns for reproduction.",
+                        "Can store and load voice data to and from gateway memory.",
+                        "Can be used to simulate voice authorisations."
+                    ]
+                }
+            ]
+        }
+    ]
+}

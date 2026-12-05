@@ -1,0 +1,13 @@
+// Changes an existing program: only the fields given here change.
+// Entries are matched by "name", versions by "version".
+{
+    "format": 1,
+    "software": [
+        {
+            "name": "Defrag",
+            "versions": [
+                { "version": 1, "cost": 2500 }
+            ]
+        }
+    ]
+}
