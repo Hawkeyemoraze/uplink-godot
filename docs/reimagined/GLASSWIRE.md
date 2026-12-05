@@ -106,3 +106,17 @@ With `Style buttons glass`, scrolling text boxes and scroll boxes use the glass 
 face, and message boxes and the Dictionary Hacker borders use a new glass panel
 (`RiDrawGlassPanel`: PanelBackground colours, GlassBorder edge, soft GlassGlow).
 
+
+## GW-7a CPU bar and task rows
+
+With `Style buttons glass`:
+
+- The 14 task programs with a row and a progress bar (Log Deleter, Decrypter, File
+  Copier, LAN tools, ...) draw a dark track (`TaskTrack`) and a left-to-right gradient
+  bar (`TaskBarLeft` to `TaskBarRight`) through `RiGlassTaskTrack` / `RiGlassTaskBar`.
+  Each `BorderDraw` returns early, and each `ProgressDraw` skips only its quads, so
+  captions are unchanged.
+- The CPU bar in the HUD (`lib/vanbakel`) gets the same look through
+  `SvbSetDrawHooks`, installed by `RiInstallCpuBarTheme()` from the TaskManager
+  constructor. vanbakel stays independent of the game: with no hooks, or a theme
+  without glass, it draws exactly as before. A CPU-starved task stays red.

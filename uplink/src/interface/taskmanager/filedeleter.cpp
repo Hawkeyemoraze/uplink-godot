@@ -27,6 +27,7 @@
 #include "world/world.h"
 #include "world/player.h"
 #include "world/computer/databank.h"
+#include "reimagined/ui/themedraw.h"     // ReImagined (GW-7): glass task rows
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "reimagined/hardware/hwgame.h"		// ReImagined (HW): storage speed, auto-arrange
@@ -124,6 +125,8 @@ void FileDeleter::SetTarget ( UplinkObject *uo, char *uos, int uoi )
 void FileDeleter::BorderDraw ( Button *button, bool highlighted, bool clicked )
 {
 
+	if ( RiGlassTaskTrack ( button->x, button->y, button->width, button->height, highlighted, clicked ) ) return;      // ReImagined (GW-7)
+
 	glBegin ( GL_QUADS );
 
 		if      ( clicked )		glColor4f ( 0.5f, 0.5f, 0.6f, ALPHA );
@@ -166,6 +169,8 @@ void FileDeleter::ProgressDraw ( Button *button, bool highlighted, bool clicked 
 	float scale = (float) button->width / 100.0f;
 	if ( highlighted ) scale *= 2;
 
+	if ( !RiGlassTaskBar ( button->x, button->y, button->width, button->height, highlighted ) ) {      // ReImagined (GW-7)
+
 	glBegin ( GL_QUADS );
 
 		glColor4f ( 0.0f, 1.5f - scale, scale, 0.6f );
@@ -181,6 +186,8 @@ void FileDeleter::ProgressDraw ( Button *button, bool highlighted, bool clicked 
 		glVertex3i ( button->x, button->y + button->height, 0 );
 
 	glEnd ();
+
+	}
 
 	int xpos = button->x + 5;
 	int ypos = (button->y + button->height / 2) + 3;

@@ -97,6 +97,13 @@ double SvbGetHardwareCeiling ( int pid );                 // -1 if no such task
 void   SvbSetLimitControls ( bool enabled );
 bool   SvbGetLimitControls ();
 void   SvbSetLimitDeniedCallback ( void (*callback) () );    // player pressed a locked pin
+
+// ReImagined (GW-7): optional theme drawing for the CPU bar. Each hook draws the
+// rectangle and returns true, or returns false to keep the original look.
+// button: < > buttons and the scale bar. track: the row behind a task's bar.
+// bar: a task's CPU share (not used for a starved task, which stays red).
+typedef bool (*SvbRectDrawHook) ( int x, int y, int w, int h, bool highlighted, bool clicked );
+void   SvbSetDrawHooks ( SvbRectDrawHook button, SvbRectDrawHook track, SvbRectDrawHook bar );
 void   SvbSetLimitLabels ( const char *pin_tip, const char *locked_tip, const char *starved_tip );
 
 // Visualisation of VanBakel tasks (uses Eclipse library) =====================
