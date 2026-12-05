@@ -38,6 +38,7 @@
 #include "reimagined/data/rijson.h"
 #include "reimagined/market/market_ids.h"
 #include "reimagined/market/contracts.h"
+#include "reimagined/market/trading_game.h"
 
 
 #define RI_MARKET_PRICE_SCALE       10          // vanilla share prices are multiplied by this at listing
@@ -830,6 +831,7 @@ void RiMarketTick ()
     }
 
     WriteMonthlyHistory ();
+    RiTradingTick ();               // player trading: option expiries and the regulator
 }
 
 RI_REGISTER_NOTIFICATION ( RI_NOTIFY_B5_MARKETTICK, "Stock market tick", RiMarketTick, 60 );

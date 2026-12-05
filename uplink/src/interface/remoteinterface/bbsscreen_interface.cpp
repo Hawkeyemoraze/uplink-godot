@@ -33,6 +33,7 @@
 #include "world/company/mission.h"
 #include "world/company/companyuplink.h"
 #include "world/generator/missiongenerator.h"
+#include "reimagined/ui/themedraw.h"     // ReImagined (GW-7): glass panels
 #include "reimagined/missions/hubs.h"					// ReImagined (HUBS): legal / black market contract hubs
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
@@ -159,6 +160,9 @@ void BBSScreenInterface::DrawBBSButton ( Button *button, bool highlighted, bool 
 void BBSScreenInterface::DrawDetails ( Button *button, bool highlighted, bool clicked )
 {
 
+	bool glassPanel = RiGlassPanelBox ( button->x, button->y, button->width, button->height );   // ReImagined (GW-7)
+	if ( !glassPanel ) {
+
 	glBegin ( GL_QUADS );
 		SetColour ( "PanelBackgroundA" );       glVertex2i ( button->x, button->y + button->height );
 		SetColour ( "PanelBackgroundB" );       glVertex2i ( button->x, button->y );
@@ -166,8 +170,10 @@ void BBSScreenInterface::DrawDetails ( Button *button, bool highlighted, bool cl
 		SetColour ( "PanelBackgroundB" );       glVertex2i ( button->x + button->width, button->y + button->height );
 	glEnd ();
 
+	}
+
     SetColour ( "PanelBorder" );
-	border_draw ( button );
+	if ( !glassPanel ) border_draw ( button );   // ReImagined (GW-7)
 
 	text_draw ( button, highlighted, clicked );
 

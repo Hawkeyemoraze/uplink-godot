@@ -1,4 +1,30 @@
 {
-    "_comment": "Living market tuning (docs/reimagined/MARKET.md). A mod can ship its own data/market/*.json.",
-    "lifestyle_min_days": 60
+    "_comment": "Living market tuning (docs/reimagined/MARKET.md) and player trading (docs/reimagined/TRADING.md). A mod can ship its own data/market/*.json.",
+    "lifestyle_min_days": 60,
+    "trading": {
+        "vol_scale": 1.75,
+        "horizon_power": 0.35,
+        "vol_markup": 1.12,
+        "crash_per_day": 0.0022,
+        "crash_drop": 0.35,
+        "spread": 0.06,
+        "limit_base": 20000,
+        "limit_per_rating": 6000,
+        "max_options": 16,
+        "small_profit": 1000,
+        "base_chance": 0.35,
+        "size_chance": 0.45,
+        "size_full": 40000,
+        "prior_chance": 0.25,
+        "fine_share": 0.30,
+        "fine_per_prior": 0.15,
+        "fine_max": 0.75,
+        "ban_at_priors": 3,
+        "ban_days": 14,
+        "prior_decay_days": 30,
+        "gainer_weight": 0.6,
+        "after_hours": 12,
+        "review_min_hours": 24,
+        "review_max_hours": 72
+    }
 }

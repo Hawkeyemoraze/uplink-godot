@@ -17,6 +17,7 @@
 #include "game/game.h"
 #include "world/world.h"
 #include "world/player.h"
+#include "world/message.h"
 #include "world/computer/computer.h"
 #include "world/company/companyuplink.h"
 #include "world/company/news.h"
@@ -25,6 +26,9 @@
 #include "reimagined/market/market_game.h"
 #include "reimagined/market/market_ids.h"
 #include "reimagined/market/market_pacing.h"
+#include "reimagined/market/trading_game.h"
+#include "reimagined/c8/dirtymoney.h"
+#include "reimagined/heat/heat.h"
 #include "reimagined/events/worldevents.h"
 
 static int g_events [RI_MEV_COUNT];
@@ -87,6 +91,8 @@ bool RiMarketPacingRun ( std::vector<std::string> &lines, std::string &error )
 
     int months = EnvInt ( "RI_PACING_MONTHS", 3, 1, 24 );
     int hacks  = EnvInt ( "RI_PACING_HACKS", 0, 0, 200 );
+    int insider = EnvInt ( "RI_PACING_INSIDER", 0, 0, 30 );     // puts bought before the player's own hack, a month
+    int insiderRating = EnvInt ( "RI_PACING_RATING", 0, 0, 16 );    // the player's Uplink rating for those trades
 
     RiMarketTick ();
     if ( !market.IsSeeded () || market.NumCompanies () < 10 ) { error = "the market did not list the world's companies"; return false; }
@@ -110,6 +116,24 @@ bool RiMarketPacingRun ( std::vector<std::string> &lines, std::string &error )
         delete all;
     }
 
+    // The insider trader (RI_PACING_INSIDER): buys the largest 3-day put the desk allows, destroys a
+    // system of that company six hours later and sells the put twelve hours after that.
+    RiTrading &trading = RiTradingGet ();
+    std::vector<std::string> victims;
+    std::vector<std::string> openPlays;
+    int plays = 0, playsPaid = 0;
+    long long premiums = 0, payouts = 0;
+    int balanceStart = 0, mailsFromRegulator = 0;
+    if ( insider > 0 ) {
+        for ( int i = 0; i < market.NumCompanies (); ++i ) {
+            const RiMktCompany *c = market.GetCompany ( i );
+            if ( !c->isProtected && !c->isBank ) victims.push_back ( c->name );
+        }
+        player->rating.uplinkrating = insiderRating;
+        player->ChangeBalance ( 1000000 - player->GetBalance (), "pacing" );
+        balanceStart = player->GetBalance ();
+    }
+
     Line ( lines, "market pacing: %d month(s), %d listed companies, %d destroyed system(s) a month, start %s",
            months, market.NumCompanies (), hacks, world->date.GetLongString () );
 
@@ -127,9 +151,35 @@ bool RiMarketPacingRun ( std::vector<std::string> &lines, std::string &error )
 
         for ( int day = 0; day < 30; ++day ) {
             int dayNews = cu->news.Size ();
+            if ( insider > 0 && !victims.empty () ) {
+                int due = ( insider * ( day + 1 ) ) / 30 - ( insider * day ) / 30;
+                for ( int k = 0; k < due; ++k ) {
+                    pick = pick * 1103515245u + 12345u;
+                    const std::string &name = victims [( pick >> 8 ) % victims.size ()];
+                    int cost = 0;
+                    if ( RiTradeBuyOption ( name.c_str (), RI_TRADE_PUT, 2, 0, RiTradeOptionRoom ( name.c_str () ), &cost ) == RI_TRADE_OK ) {
+                        openPlays.push_back ( name );
+                        premiums += cost;
+                        ++plays;
+                    }
+                }
+            }
             for ( int hour = 0; hour < 24; ++hour ) {
                 world->date.AdvanceHour ( 1 );
                 RiMarketTick ();
+                if ( hour == 5 )
+                    for ( size_t k = 0; k < openPlays.size (); ++k )
+                        market.ApplyShock ( openPlays [k].c_str (), RI_SHOCK_SYSTEM_DESTROYED, 0.2 + 0.6 * market.RandUnit (), true, false );
+                if ( hour == 17 ) {
+                    for ( int k = trading.NumOptions () - 1; k >= 0; --k ) {
+                        int payout = 0;
+                        if ( RiTradeCloseOption ( trading.GetOption ( k )->id, &payout ) == RI_TRADE_OK ) {
+                            payouts += payout;
+                            if ( payout > 0 ) ++playsPaid;
+                        }
+                    }
+                    openPlays.clear ();
+                }
             }
             RiWorldEventsDaily ();
             if ( hacks > 0 && !targets.empty () ) {
@@ -204,6 +254,24 @@ bool RiMarketPacingRun ( std::vector<std::string> &lines, std::string &error )
     Line ( lines, "total: %.1f news a day (busiest day %d), %.1f mails a month, %d suspended and %d liquidated of %d in %d month(s), index %+.1f%%",
            newsPerDay, worstDay, totalMails / (double) months, totalAdmin, totalLiquidated, listed, months,
            ( market.Index () / indexStart - 1.0 ) * 100.0 );
+
+    if ( insider > 0 ) {
+        for ( int i = 0; i < player->messages.Size (); ++i )
+            if ( player->messages.GetData ( i ) && strcmp ( player->messages.GetData ( i )->from, "Financial Conduct Commission" ) == 0 ) ++mailsFromRegulator;
+        long long gross = payouts - premiums;
+        long long net = (long long) player->GetBalance () - balanceStart;
+        Line ( lines, "insider trading: %d put(s) before the player's own hack in %d month(s), Uplink rating %d (limit %.0fc a company)",
+               plays, months, insiderRating, trading.NotionalLimit ( insiderRating ) );
+        Line ( lines, "  premiums %lld, payouts %lld: %lld profit before the regulator (%lld a play)",
+               premiums, payouts, gross, plays ? gross / plays : 0 );
+        Line ( lines, "  findings %d (%d%% of plays), fines %lld, profit ruled dirty %lld, still unlaundered %lld, fed heat now %d, account suspended: %s",
+               mailsFromRegulator, plays ? mailsFromRegulator * 100 / plays : 0, (long long) trading.FinesPaid (), (long long) trading.FlaggedProfit (),
+               (long long) RiDirtyBalance (), RiHeatGet ( "feds" ), trading.Banned ( RiMarketHourNow () ) ? "yes" : "no" );
+        Line ( lines, "  balance change %lld (%lld a month), of which clean %lld", net, net / months,
+               net - ( (long long) trading.FlaggedProfit () - (long long) trading.FinesPaid () ) );
+        if ( plays >= 6 && mailsFromRegulator == 0 ) { error = "the regulator never noticed blatant insider trading"; return false; }
+        if ( plays >= 6 && gross <= 0 )              { error = "betting on your own hack lost money"; return false; }
+    }
 
     // Sanity limits. Deliberately wide: they catch a dead or a runaway world, not taste.
     char b [200];

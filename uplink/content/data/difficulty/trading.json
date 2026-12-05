@@ -1,0 +1,12 @@
+// ReImagined: difficulty knob for player trading (docs/reimagined/TRADING.md). Named to load after base.json.
+{
+    "format": 1,
+    "knobs": {
+        "b5_regulator": { "min": 0.25, "max": 2.0, "label": "Trading regulator", "key": "reimagined.b5.knob_regulator", "harder": "up" }
+    },
+    "presets": [
+        { "id": "story",   "values": { "b5_regulator": 0.7 } },
+        { "id": "veteran", "values": { "b5_regulator": 1.2 } },
+        { "id": "elite",   "values": { "b5_regulator": 1.4 } }
+    ]
+}

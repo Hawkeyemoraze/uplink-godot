@@ -103,6 +103,7 @@ double RiMktCompany::ChangePctOverDays ( int days ) const
 // === Construction, random numbers ===========================================
 
 RiMarket::RiMarket ()
+    : shockObserver ( NULL )
 {
     Reset ();
 }
@@ -841,6 +842,8 @@ void RiMarket::ApplyShock ( const char *company, int kind, double severity,
 
     const ShockSpec &spec = kShock [kind];
     severity = Clamp ( severity, 0.0, 1.0 );
+
+    if ( shockObserver ) shockObserver ( *c, kind, spec.sign < 0, byPlayer, beneficiary );
 
     if ( byPlayer ) {
         c->heat = Clamp ( c->heat + spec.heat, 0.0, 100.0 );

@@ -28,6 +28,8 @@ Tests: `tests/reimagined/test_market.cpp` (`ri_b5_tests`).
 5. Other features can read and feed the world state (C1 rival attacks, Script Daemon
    commentary) through a small API, without touching this code.
 
+Player trading (shares, calls, puts, the regulator) came later: see `TRADING.md`.
+
 Non-goals for this task: a new trading UI on the Stock Market server (the existing
 buy/sell screens keep working with live prices; a richer market monitor screen is a
 follow-up PR), derivatives or short selling, and changes to how mission *targets* are

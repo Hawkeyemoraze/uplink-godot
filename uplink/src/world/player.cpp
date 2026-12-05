@@ -16,6 +16,8 @@
 #include "world/world.h"
 #include "world/vlocation.h"
 #include "world/player.h"
+
+#include "reimagined/market/trading_game.h"		// ReImagined: share trades are reported to the trading book
 #include "world/message.h"
 #include "world/computer/computer.h"
 #include "world/computer/lanmonitor.h"
@@ -152,6 +154,7 @@ void Player::TradeShares ( char *companyname, int howmany )
 				shares.PutData ( companyname, newentry );
 
 				ChangeBalance ( howmany * company->GetSharePrice () * -1, "International Stock Market" );
+				RiTradingOnShareTrade ( companyname, howmany, company->GetSharePrice () );		// ReImagined: the trading book notes the date (regulator)
 
 			}
 
@@ -172,6 +175,7 @@ void Player::TradeShares ( char *companyname, int howmany )
 			if ( howmany * company->GetSharePrice () > GetBalance () ) return;			// You can't afford this
 
 			ChangeBalance ( howmany * company->GetSharePrice () * -1, "International Stock Market" );
+			RiTradingOnShareTrade ( companyname, howmany, company->GetSharePrice () );		// ReImagined: the trading book notes the date (regulator)
 
 		}
 		else if ( howmany < 0 ) {								// We are selling some
@@ -185,6 +189,7 @@ void Player::TradeShares ( char *companyname, int howmany )
 				pricepaid = (int) ( pricepaid * fractionremaining );
 
 				ChangeBalance ( howmany * company->GetSharePrice () * -1, "International Stock Market" );
+				RiTradingOnShareTrade ( companyname, howmany, company->GetSharePrice () );		// ReImagined: the trading book notes the date (regulator)
 
 			}
 

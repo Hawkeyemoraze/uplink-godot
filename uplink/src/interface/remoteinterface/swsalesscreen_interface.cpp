@@ -33,6 +33,7 @@
 #include "world/player.h"
 #include "world/company/sale.h"
 #include "world/company/companyuplink.h"
+#include "reimagined/ui/themedraw.h"     // ReImagined (GW-7): glass panels
 
 #include "reimagined/localization/localization.h"	// ReImagined (C6)
 #include "reimagined/tutorial/manual_interface.h"	// ReImagined (C6)
@@ -150,6 +151,9 @@ void SWSalesScreenInterface::DrawSWButton ( Button *button, bool highlighted, bo
 void SWSalesScreenInterface::DrawDetails ( Button *button, bool highlighted, bool clicked )
 {
 
+	bool glassPanel = RiGlassPanelBox ( button->x, button->y, button->width, button->height );   // ReImagined (GW-7)
+	if ( !glassPanel ) {
+
 	glBegin ( GL_QUADS );
 		SetColour ( "PanelBackgroundA" );       glVertex2i ( button->x, button->y + button->height );
 		SetColour ( "PanelBackgroundB" );       glVertex2i ( button->x, button->y );
@@ -157,8 +161,10 @@ void SWSalesScreenInterface::DrawDetails ( Button *button, bool highlighted, boo
 		SetColour ( "PanelBackgroundB" );       glVertex2i ( button->x + button->width, button->y + button->height );
 	glEnd ();
 
+	}
+
 	SetColour ( "PanelBorder" );
-	border_draw ( button );
+	if ( !glassPanel ) border_draw ( button );   // ReImagined (GW-7)
 
 	text_draw ( button, highlighted, clicked );
 
