@@ -29,7 +29,11 @@ and the unit test walks 14,000 values to prove it).
 | `security_level` | new worlds | added to every security system of the same corporate systems New Game+ touches, kept between 1 and 5 |
 | `npc_agent_skill` | `AttemptMissionEvent::Run` | below 1.0 a rival agent's attempt fails that often and the contract is dropped. Rivals never fail in the original, so values above 1.0 change nothing. No random number is drawn at 1.0 |
 | `c1_aggression`, `c1_warning`, `c1_cooldown` | C1 (already read there) | |
-| `c1_damage`, `c3_*`, `c5_*`, `b5_consequence`, `rating_gain` | defined, not read yet | each feature reads its own knob when it is next touched |
+| `c1_damage` | read | flood hours, and at most that many files an intruder takes (of 3) |
+| `c5_budget`, `c5_window` | read | maze move budget and breach window, never below what the puzzle needs to be solvable |
+| `b5_consequence` | read | severity of market shocks from your hacks (capped at 1.0) |
+| `rating_gain` | read | the player's Uplink rating score gains |
+| `c3_*` | read | Social Engineer suspicion decay and Route Tap discovery |
 
 New Game+ now also scales ordinary contracts (`payment x (1 + 0.1 N)`) and the C1 threat chance
 (`x (1 + 0.25 N)`), through the same hooks, as the B3 spec asked.

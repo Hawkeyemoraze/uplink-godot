@@ -3,6 +3,8 @@
     "format": 1,
     "achievements": [
         { "id": "c6.by_the_book", "stat": "c6.ending_agent_or_harder", "min": 1, "title": "By the book", "description": "Finish any storyline on Agent difficulty or harder." },
-        { "id": "c6.elite",       "stat": "c6.ending_elite",           "min": 1, "title": "Elite",       "description": "Finish any storyline on Elite difficulty without ever lowering it." }
+        { "id": "c6.elite",       "stat": "c6.ending_elite",           "min": 1, "title": "Elite",       "description": "Finish any storyline on Elite difficulty without ever lowering it." },
+        { "id": "c6.read_the_manual", "stat": "c6.manual_opened", "min": 1, "title": "Read the manual", "description": "Open an entry in the in-game manual." },
+        { "id": "c6.graduate",        "stat": "c6.tutorial_completed", "min": 1, "title": "Graduate", "description": "Finish every tutorial chapter." }
     ]
 }

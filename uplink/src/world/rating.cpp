@@ -13,6 +13,8 @@
 #include "world/world.h"
 #include "world/rating.h"
 #include "world/message.h"
+
+#include "reimagined/difficulty/difficulty.h"       // ReImagined (C6)
 #include "world/player.h"
 
 #include "world/scheduler/eventscheduler.h"
@@ -104,6 +106,9 @@ void Rating::ChangeUplinkScore ( int amount )
 
     if ( amount < 0 && uplinkrating <= 2 ) return;
     if ( amount == 0 ) return;
+
+    // ReImagined (C6): the Rating gains knob scales what the player earns (1.0 on Agent: unchanged)
+    if ( amount > 0 && strcmp ( owner, "PLAYER" ) == 0 && RiDiff ( "rating_gain" ) != 1.0f ) amount = RiDiffI ( "rating_gain", amount );
 
 	uplinkscore += amount;
 	if ( amount < 0 && uplinkscore < UPLINKRATING[2].score ) uplinkscore = UPLINKRATING[2].score;
