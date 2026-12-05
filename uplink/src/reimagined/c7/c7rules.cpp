@@ -291,6 +291,7 @@ void RiC7State::Clear ()
     floodCooldownEnd = 0;
     floodTarget.clear ();
     floodEnd = 0;
+    floodMonitorMask = 0;
     implants.clear ();
     hourCounter = 0;
 }
@@ -404,6 +405,7 @@ void RiC7SaveBotnet ( FILE *f )
     PutL ( f, g_state.floodCooldownEnd );
     PutS ( f, g_state.floodTarget );
     PutL ( f, g_state.floodEnd );
+    PutI ( f, g_state.floodMonitorMask );
 }
 
 bool RiC7LoadBotnet ( FILE *f, int version )
@@ -419,7 +421,7 @@ bool RiC7LoadBotnet ( FILE *f, int version )
     }
     int tier, renting;
     if ( !GetI ( f, tier ) || !GetI ( f, renting ) || !GetL ( f, g_state.floodCooldownEnd ) ||
-         !GetS ( f, g_state.floodTarget ) || !GetL ( f, g_state.floodEnd ) ) return false;
+         !GetS ( f, g_state.floodTarget ) || !GetL ( f, g_state.floodEnd ) || !GetI ( f, g_state.floodMonitorMask ) ) return false;
     g_state.botTier = tier < 0 ? 0 : tier > 3 ? 3 : tier;
     g_state.renting = renting != 0;
     return true;

@@ -146,6 +146,7 @@ struct RiC7State
     long long floodCooldownEnd; // no renting and no flood before this
     std::string floodTarget;    // ip of the current flood target
     long long floodEnd;         // the flood is active while now < floodEnd
+    int  floodMonitorMask;      // monitor systems of the target the flood switched off (bit = index), switched back on at the end
     std::vector<RiImplant> implants;
     int  hourCounter;           // ticks since the last daily step
 
