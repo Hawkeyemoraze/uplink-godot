@@ -33,6 +33,7 @@
 #include "world/company/mission.h"
 #include "world/company/companyuplink.h"
 #include "world/generator/missiongenerator.h"
+#include "reimagined/missions/hubs.h"					// ReImagined (HUBS): legal / black market contract hubs
 
 #include "mmgr.h"
 
@@ -64,12 +65,12 @@ void BBSScreenInterface::ClickBBSButton ( Button *button )
 	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
 	UplinkAssert ( cu );
 
-	if ( cu->GetMission ( index ) ) {
+	if ( RiHubMission ( cu, RiHubCurrent (), index ) ) {		// ReImagined (HUBS)
 
 		currentselect = index;
 
-		if ( game->GetWorld ()->GetPlayer ()->rating.uplinkrating >= cu->GetMission (index)->minuplinkrating ) 
-			EclRegisterCaptionChange ( "bbs_details", cu->GetMission (index)->GetDetails (), 2000 );
+		if ( game->GetWorld ()->GetPlayer ()->rating.uplinkrating >= RiHubMission ( cu, RiHubCurrent (), index )->minuplinkrating ) 		// ReImagined (HUBS)
+			EclRegisterCaptionChange ( "bbs_details", RiHubMission ( cu, RiHubCurrent (), index )->GetDetails (), 2000 );		// ReImagined (HUBS)
 
 		else
 			EclRegisterCaptionChange ( "bbs_details", "You do not have a sufficient Uplink Rating to view this message.", 2000 );
@@ -96,7 +97,7 @@ void BBSScreenInterface::DrawBBSButton ( Button *button, bool highlighted, bool 
 	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
 	UplinkAssert ( cu );
 
-	Mission *mission = cu->GetMission ( index );
+	Mission *mission = RiHubMission ( cu, RiHubCurrent (), index );		// ReImagined (HUBS)
 
 	if ( mission ) {
 		
@@ -180,7 +181,7 @@ void BBSScreenInterface::MousedownBBSButton ( Button *button )
 	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
 	UplinkAssert ( cu );
 
-	if ( cu->GetMission ( index + baseoffset ) ) 
+	if ( RiHubMission ( cu, RiHubCurrent (), index + baseoffset ) ) 		// ReImagined (HUBS)
 		button_click ( button );
 	
 
@@ -195,7 +196,7 @@ void BBSScreenInterface::HighlightBBSButton ( Button *button )
 	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
 	UplinkAssert ( cu );
 
-	if ( cu->GetMission ( index + baseoffset ) )
+	if ( RiHubMission ( cu, RiHubCurrent (), index + baseoffset ) )		// ReImagined (HUBS)
 		button_highlight ( button );
 
 }
@@ -216,7 +217,7 @@ void BBSScreenInterface::AcceptClick ( Button *button )
 	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
 	UplinkAssert ( cu );
 
-	Mission *mission = cu->GetMission ( currentselect );
+	Mission *mission = RiHubMission ( cu, RiHubCurrent (), currentselect );		// ReImagined (HUBS)
 
 	if ( mission ) {
 
@@ -249,7 +250,7 @@ void BBSScreenInterface::AcceptClick ( Button *button )
 
 			game->GetWorld ()->GetPlayer ()->GiveMission ( mission );
 		
-			cu->missions.RemoveData ( currentselect );
+			cu->missions.RemoveData ( RiHubRealIndex ( cu, RiHubCurrent (), currentselect ) );		// ReImagined (HUBS): view index -> list index
 		
 			currentselect = -1;
 			EclRegisterCaptionChange ( "bbs_details", " " );
@@ -274,7 +275,7 @@ void BBSScreenInterface::ContactClick ( Button *button )
 	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
 	UplinkAssert ( cu );
 
-	Mission *mission = cu->GetMission ( currentselect );
+	Mission *mission = RiHubMission ( cu, RiHubCurrent (), currentselect );		// ReImagined (HUBS)
 
 	// Get the bbs screen
 
@@ -359,7 +360,7 @@ void BBSScreenInterface::Create ( ComputerScreen *newcs )
 		cs = newcs;
 
 		EclRegisterButton ( 20, 30, 100, 15, "Date", "This column shows the date the message was submitted", "bbs_date" );
-		EclRegisterButton ( 125, 30, 22 + SY(388) - 125 + 15, 15, "Subject", "This column shows the subject of the message", "bbs_subject" );
+		EclRegisterButton ( 125, 30, 22 + SY(388) - 125 + 15, 15, (char *) RiHubTitle ( RiHubCurrent () ), "This column shows the subject of the message", "bbs_subject" );		// ReImagined (HUBS)
 
 		for ( int i = 0; i < NumItemsOnScreen(); ++i ) {
 
@@ -387,7 +388,7 @@ void BBSScreenInterface::Create ( ComputerScreen *newcs )
 
     	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
 	    UplinkAssert ( cu );
-        ScrollBox::CreateScrollBox ( "bbs_scroll", 22 + SY(388), 47, 15, NumItemsOnScreen() * 20, cu->missions.Size(), 12, 0, ScrollChange );
+        ScrollBox::CreateScrollBox ( "bbs_scroll", 22 + SY(388), 47, 15, NumItemsOnScreen() * 20, RiHubCount ( cu, RiHubCurrent () ), 12, 0, ScrollChange );		// ReImagined (HUBS): this hub only
 
 		baseoffset = 0;
 		currentselect = -1;
@@ -444,9 +445,9 @@ void BBSScreenInterface::Update ()
 	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
 	UplinkAssert ( cu );
 
-	int newnummessages = cu->missions.Size ();
+	int newnummessages = RiHubCount ( cu, RiHubCurrent () );		// ReImagined (HUBS): this hub only
     if ( newnummessages != previousnummessages ) {
-        ScrollBox::GetScrollBox( "bbs_scroll" )->SetNumItems( cu->missions.Size() );
+        ScrollBox::GetScrollBox( "bbs_scroll" )->SetNumItems( newnummessages );
 		previousnummessages = newnummessages;
     }
 
