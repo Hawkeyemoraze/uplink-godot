@@ -70,7 +70,8 @@
 #define RI_SLOT_C7          29      // Ransomware, botnet, supply-chain implant (design/C7_CYBERCRIME.md)
 #define RI_SLOT_C8          30      // Credential stuffing, crypto tumbler, zero-day exchange (design/C8_UNDERGROUND.md)
 #define RI_SLOT_PENTEST     31      // White hat pentest contracts (design/PENTEST.md)
-//                          32..63  free, append here
+#define RI_SLOT_INDUSTRY    32      // Parody companies: industry news, contracts text
+//                          33..63  free, append here
 
 #define RI_SLOT_COUNT       64
 

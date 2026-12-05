@@ -37,6 +37,12 @@ const char *RiIndustryMember ( const char *industryid, int index );
 // False if the company has no industry or the industry has no news.
 bool RiIndustryRandomNews ( const char *companyname, std::string &headline, std::string &body );
 
+// Industry news waiting to be posted (scandal stages, aftermath of the player's jobs).
+int  RiIndustryPendingNews ();
+
+// Starts a scandal about this company now (first stage posted at once). For tests.
+bool RiIndustryForceScandal ( const char *companyname );
+
 // Self test used by the smoke tests: data consistent, flavour text builds. Fills 'report'.
 bool RiIndustrySelfTest ( std::string &report );
 

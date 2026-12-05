@@ -15,9 +15,12 @@
 // All names in the game are parodies. Nothing here is a claim about a real company.
 {
     "format": 1,
+    "common": {"id": "common", "scandals": [{"shock": 0.5, "stages": [{"headline": "{company} CEO {ceo} accidentally replies-all with opinion of the board", "body": "An email intended for 'Mum' reached 40,000 {company} staff. It was 'not complimentary about the board, or Mum'."}, {"headline": "{ceo} blames the email on 'a cat on the keyboard'", "body": "{company} has produced the cat. The cat has declined to comment."}, {"headline": "{company} cat promoted to Head of Communications", "body": "Shares rose four percent. Analysts called the cat 'a steady pair of paws'."}]}, {"shock": 0.55, "stages": [{"headline": "{company} CEO {ceo} expenses a 30,000 credit desk fan", "body": "The {industry} firm said the fan was 'solid gold, for cooling ideas'."}, {"headline": "{ceo} says the gold fan 'pays for itself in breezes'", "body": "Auditors have asked to see the breezes."}, {"headline": "{company} sells the gold fan at auction, buyer is {ceo}", "body": "{company} says the matter is 'now closed', like the fan."}]}, {"shock": 0.45, "stages": [{"headline": "{company} CEO {ceo} gets stuck in the company lift for nine hours", "body": "The {industry} chief held three meetings, a performance review and a small party in the lift."}, {"headline": "{ceo} announces the lift is now the official boardroom", "body": "{company} staff are being asked to book the lift two weeks in advance."}, {"headline": "{company} board meets in the lift, lift breaks down, decisions 'unusually quick'", "body": "Investors welcomed what one called 'the most efficient board meeting in history'."}]}, {"shock": 0.5, "stages": [{"headline": "{company} CEO {ceo} gives keynote with notes still saying '[INSERT JOKE]'", "body": "The {industry} chief read the placeholder out loud, twice. The audience laughed both times."}, {"headline": "'Insert joke' becomes {company}'s new slogan", "body": "Merchandise sold out in an hour."}, {"headline": "{company} hires a comedy writer, shares fall", "body": "Investors said the old jokes were 'funnier because there weren't any'."}]}], "aftermath": {"stealfile": [{"headline": "{company} confirms data theft, says files were 'very boring anyway'", "body": "{company} said someone copied {asset}. A spokesperson asked the thieves to 'at least read them'."}], "destroyfile": [{"headline": "{company} files deleted in attack, staff 'relieved'", "body": "{company} has lost {asset}. Staff said they had been dreading the meeting where those files were going to be discussed."}], "changedata": [{"headline": "Records at {company} 'not quite right', company 'investigating gently'", "body": "Staff at {company} noticed changed records. Management called it 'a creative misunderstanding'."}], "removecomputer": [{"headline": "{company} computer stops working forever, company holds a funeral", "body": "Staff at {company} said a few words for the machine. IT did not attend."}], "default": [{"headline": "{company} 'aware of an incident', says the word 'incident' a lot", "body": "{company} confirmed that something happened to its computers. It would not say what, but used the word 'incident' eleven times."}]}},
     "industries": [
         {
             "id": "chips", "name": "Semiconductors", "sector": "technology",
+            "scandals": [{"shock": 0.5, "stages": [{"headline": "{company} CEO {ceo} unveils chip while wearing a jacket worth more than the chip", "body": "At the {industry} launch event {ceo} spent eleven minutes on the new processor and forty on the jacket. Analysts say the leather 'outperformed expectations'."}, {"headline": "{ceo} jacket identified as 'a limited edition', {company} refuses to say how limited", "body": "Fans have started a waiting list for the jacket. The chip has no waiting list, because nobody can buy it."}, {"headline": "{company} board backs {ceo}, announces jacket-based product line", "body": "Shares recovered after the board said it had 'full confidence in the jacket'."}]}],
+            "aftermath": {"stealfile": [{"headline": "{company} design files turn up at a rival, {company} calls it 'flattering'", "body": "Unreleased {industry} documents ({asset}) appear to have left {company} without permission. A rival denied all knowledge, then announced a strikingly similar chip."}], "destroyfile": [{"headline": "{company} loses months of chip work, blames 'a cosmic ray'", "body": "Engineers at {company} found {asset} missing this morning. A spokesperson said a cosmic ray was 'the most likely explanation', followed by 'interns'."}]},
             "bias": { "stealfile": 2.5, "destroyfile": 1.6, "changedata": 0.6, "finddata": 0.8, "changeaccount": 0.5, "frameuser": 0.7 },
             "about": "Designs very small, very hot things and sells them for very large sums.",
             "assets": [
@@ -41,6 +44,8 @@
         },
         {
             "id": "pharma", "name": "Pharmaceuticals", "sector": "biotech",
+            "scandals": [{"shock": 0.5, "stages": [{"headline": "{company} CEO {ceo} tries own product live on stage, forgets which one", "body": "{ceo} told shareholders the new {industry} pill was 'perfectly safe', then took two to prove it. The rest of the meeting was 'very relaxed'."}, {"headline": "{ceo} says shareholder meeting was 'the best one ever', cannot remember it", "body": "{company} confirmed the CEO is well and 'unusually cheerful'. The share price was less cheerful."}, {"headline": "{company} relaunches the pill as a premium relaxation product", "body": "Sales have tripled. Regulators have asked a number of questions, mostly beginning with 'why'."}]}],
+            "aftermath": {"stealfile": [{"headline": "{company} research leaks online, rival 'independently discovers' same molecule", "body": "{company} says {asset} was taken from its servers. A rival lab announced the same breakthrough two days later, calling it 'a coincidence of science'."}], "destroyfile": [{"headline": "{company} research wiped, trial 'set back years'", "body": "The {industry} firm has lost {asset}. Patients on the trial report feeling no different, which, a scientist admitted, was also true before."}]},
             "bias": { "stealfile": 2.0, "destroyfile": 1.5, "changedata": 2.2, "finddata": 1.3, "frameuser": 0.8 },
             "about": "Turns research into products and products into quarterly results.",
             "assets": [
@@ -64,6 +69,8 @@
         },
         {
             "id": "oil", "name": "Oil and gas", "sector": "energy",
+            "scandals": [{"shock": 0.55, "stages": [{"headline": "{company} CEO {ceo} photographed cycling to work, cycle found to run on diesel", "body": "The {industry} chief's 'green commute' campaign hit a bump when the bicycle was seen refuelling."}, {"headline": "{ceo} says the diesel bicycle is 'a transition technology'", "body": "{company} added that the bicycle produces 'fewer emissions than a tanker', which nobody had suggested."}, {"headline": "{company} launches its own diesel bicycle range, it sells out", "body": "The company calls the result 'the market speaking'. Environmental groups call it several other things."}]}],
+            "aftermath": {"stealfile": [{"headline": "{company} documents leak, contents 'worse than the press release'", "body": "Files from {company} ({asset}) have surfaced. The company says they are 'old, out of context and probably fine'."}], "destroyfile": [{"headline": "{company} records lost, regulators 'not entirely disappointed'", "body": "{company} has lost {asset} in what it calls 'an incident'. It promises to recreate the records 'from memory'."}]},
             "bias": { "changedata": 2.0, "destroyfile": 1.9, "stealfile": 1.2, "removecomputer": 1.4, "frameuser": 1.3, "investigation": 1.3 },
             "about": "Brings energy up from underground and gratitude down from nowhere.",
             "assets": [
@@ -87,6 +94,8 @@
         },
         {
             "id": "bigtech", "name": "Big technology", "sector": "technology",
+            "scandals": [{"shock": 0.45, "stages": [{"headline": "{company} CEO {ceo} replaced by AI for a week, nobody notices", "body": "An internal test let a {industry} chatbot run the company. Productivity rose. Meetings fell by ninety percent."}, {"headline": "{ceo} returns, says the AI 'had my blessing', AI disagrees", "body": "Leaked chat logs show the AI asking to stay on. {company} says the logs are 'a hallucination'."}, {"headline": "{company} gives the AI a seat on the board, it votes against {ceo}", "body": "{ceo} remains CEO 'for now'. The AI has hired a lawyer, also an AI."}]}],
+            "aftermath": {"stealfile": [{"headline": "{company} source code leaks, developers find mostly comments that say 'TODO'", "body": "{company} confirmed {asset} was copied. Programmers reading the leak report that it 'explains a lot'."}], "destroyfile": [{"headline": "{company} services down after files deleted, users rediscover the outdoors", "body": "{company} lost {asset} overnight. Several apps stopped working; several people started talking to their neighbours."}]},
             "bias": { "stealfile": 1.6, "changedata": 1.2, "dns_steal": 1.6, "dns_redirect": 1.5, "dns_blackout": 1.3, "investigation": 1.2 },
             "about": "Search, software, devices and services, mostly services you did not ask for.",
             "assets": [
@@ -110,6 +119,8 @@
         },
         {
             "id": "social", "name": "Social media", "sector": "media",
+            "scandals": [{"shock": 0.5, "stages": [{"headline": "{company} CEO {ceo} caught using a rival's app", "body": "Screenshots show the {industry} founder scrolling a competitor at 3 a.m. {company} says they were 'doing research'."}, {"headline": "{ceo} posts 400-word apology on the rival app", "body": "The apology got more likes than anything ever posted on {company}."}, {"headline": "{company} copies the rival's best feature, calls it 'innovation'", "body": "{ceo} said the new feature is 'nothing like' the original, then demonstrated it with the rival's logo still on the slide."}]}],
+            "aftermath": {"stealfile": [{"headline": "{company} internal files leak, reveal the algorithm is 'mostly vibes'", "body": "Copies of {asset} from {company} are circulating. Engineers say they are 'authentic but misleading', which is also how they describe the feed."}], "destroyfile": [{"headline": "{company} loses data, timelines briefly show things in order", "body": "After the loss of {asset}, {company} users saw posts from their friends in date order. Many found it upsetting."}], "frameuser": [{"headline": "{company} user banned after 'very convincing' evidence appears", "body": "The {industry} platform says the evidence 'came from nowhere' and was therefore 'very trustworthy'."}]},
             "bias": { "finddata": 2.0, "frameuser": 2.0, "removeuser": 1.6, "changedata": 1.3, "investigation": 1.5, "stealfile": 1.2 },
             "about": "Connects the world by showing it advertisements for what it just said out loud.",
             "assets": [
@@ -133,6 +144,8 @@
         },
         {
             "id": "ecommerce", "name": "E-commerce and retail", "sector": "consumer",
+            "scandals": [{"shock": 0.45, "stages": [{"headline": "{company} CEO {ceo} orders own product, it arrives three weeks late", "body": "The {industry} chief's personal order of one stapler was 'lost in the system'. It was found in a box big enough for a sofa."}, {"headline": "{ceo} leaves one-star review of {company}", "body": "The review, titled 'Never again', has been marked 'helpful' by four million people."}, {"headline": "{company} deletes the review, then rehires the stapler", "body": "{company} says reviews 'must be genuine'. The stapler is now 'Employee of the Month'."}]}],
+            "aftermath": {"stealfile": [{"headline": "{company} customer files stolen, customers 'not surprised'", "body": "{company} says {asset} was copied from its systems. Customers report they already receive adverts for things they only thought about."}], "destroyfile": [{"headline": "{company} warehouse system loses its memory, sends everyone a garden gnome", "body": "After losing {asset}, {company} dispatched one garden gnome to every customer. The company calls this 'a gift'."}]},
             "bias": { "finddata": 1.6, "changedata": 1.6, "stealfile": 1.3, "removeuser": 1.3, "destroyfile": 1.2 },
             "about": "Sells everything to everyone, usually next day, usually in a box too big for it.",
             "assets": [
@@ -156,6 +169,8 @@
         },
         {
             "id": "banking", "name": "Banking", "sector": "finance",
+            "scandals": [{"shock": 0.55, "stages": [{"headline": "{company} CEO {ceo} awards themself a bonus for 'excellent bonus allocation'", "body": "The {industry} group said the bonus recognised 'leadership in the field of bonuses'."}, {"headline": "{ceo} donates the bonus to 'a good cause', the cause is their yacht", "body": "{company} says the yacht 'supports local jobs, mainly the crew'."}, {"headline": "Regulator fines {company}, {company} pays it with a fee charged to customers", "body": "Customers will see a new line on statements titled 'Regulatory Enjoyment Charge'."}]}],
+            "aftermath": {"stealfile": [{"headline": "{company} confidential files leak, contain 'nothing illegal, just embarrassing'", "body": "{company} confirmed {asset} has been copied. Lawyers are reported to be 'very busy and very cheerful'."}], "changeaccount": [{"headline": "Money vanishes from {company} account, bank blames 'a rounding error'", "body": "The {industry} group said the missing funds were 'within tolerance'. The tolerance was not disclosed."}], "destroyfile": [{"headline": "{company} records wiped, bank says customers' money is 'probably still there'", "body": "After the loss of {asset}, {company} is asking customers to 'please remember how much you had'."}]},
             "bias": { "changeaccount": 3.0, "finddata": 1.6, "changedata": 1.2, "stealfile": 1.0, "investigation": 1.3 },
             "about": "Looks after your money, a little of which it will give back.",
             "assets": [
@@ -179,6 +194,8 @@
         },
         {
             "id": "crypto", "name": "Crypto and trading apps", "sector": "finance",
+            "scandals": [{"shock": 0.6, "stages": [{"headline": "{company} CEO {ceo} loses password to company's main wallet", "body": "The {industry} chief says the password is 'on a sticky note somewhere'. Customers have been asked to stay calm and keep holding."}, {"headline": "Search for {ceo}'s sticky note enters day five", "body": "{company} has hired divers, psychics and a man who says he can read crumpled paper."}, {"headline": "Sticky note found inside {ceo}'s other sticky note", "body": "{company} says funds are safe and launches a new token, StickyCoin, to celebrate."}]}],
+            "aftermath": {"stealfile": [{"headline": "{company} keys leak, token falls, then rises, then nobody knows", "body": "Files from {company} ({asset}) were copied. The {industry} market reacted the way it reacts to everything."}], "changeaccount": [{"headline": "Funds 'migrate' out of {company}, company calls it 'decentralisation'", "body": "{company} says the missing coins have 'gone on a journey'."}], "destroyfile": [{"headline": "{company} loses records, says the blockchain 'remembers for us'", "body": "After losing {asset}, {company} reminded users that 'it's all on the ledger somewhere'."}]},
             "bias": { "changeaccount": 2.2, "stealfile": 1.6, "destroyfile": 1.2, "frameuser": 1.3 },
             "about": "Moves digital money around at speeds that are a feature until they are a bug.",
             "assets": [
@@ -202,6 +219,8 @@
         },
         {
             "id": "telecom", "name": "Telecoms", "sector": "media",
+            "scandals": [{"shock": 0.45, "stages": [{"headline": "{company} CEO {ceo} put on hold for six hours calling their own help line", "body": "The {industry} chief rang to report a fault and heard the hold music 'about four hundred times'."}, {"headline": "{ceo} hold music goes to number one", "body": "The track, 'Your Call Is Important To Us (Extended Mix)', has been streamed eighty million times, mostly by people on hold."}, {"headline": "{company} now charges for the hold music", "body": "Customers can keep listening for a small monthly fee or pay more to be cut off sooner."}]}],
+            "aftermath": {"stealfile": [{"headline": "{company} subscriber files stolen, company texts everyone to say so, charges for the text", "body": "{company} confirmed {asset} was copied. Each customer was notified by text at the standard rate."}], "destroyfile": [{"headline": "{company} network files lost, signal briefly improves", "body": "The loss of {asset} at {company} was followed by the best coverage in years. Engineers are investigating."}]},
             "bias": { "dns_blackout": 2.0, "dns_redirect": 2.0, "dns_lan": 1.5, "dns_steal": 1.5, "investigation": 1.6, "stealfile": 1.1 },
             "about": "Sells you a signal and then sells you a better signal.",
             "assets": [
@@ -225,6 +244,8 @@
         },
         {
             "id": "defence", "name": "Defence contracting", "sector": "defence",
+            "scandals": [{"shock": 0.5, "stages": [{"headline": "{company} CEO {ceo} expenses a 4,000 credit toilet seat 'for national security'", "body": "The {industry} firm said the seat was 'mission-critical' and 'hardened against attack'."}, {"headline": "{ceo} defends seat: 'you would want the best seat too'", "body": "{company} has released a brochure for the seat, describing it as 'stealthy'."}, {"headline": "{company} wins contract to supply the seat to the whole government", "body": "The deal is worth more than the government's toilet budget. A new budget has been created."}]}],
+            "aftermath": {"stealfile": [{"headline": "{company} secrets copied, officials 'not alarmed, just alert'", "body": "{company} confirmed the loss of {asset}. A spokesman said the files were 'mostly pictures of very expensive bolts'."}], "destroyfile": [{"headline": "{company} project files wiped, project 'still ahead of schedule' somehow", "body": "After {asset} vanished, {company} said the project was 'unaffected', as it had not started yet."}]},
             "bias": { "stealfile": 2.2, "destroyfile": 2.0, "investigation": 2.0, "removecomputer": 1.5, "changedata": 1.0, "frameuser": 0.8 },
             "about": "Builds the sort of equipment that is only a problem if someone uses it.",
             "assets": [
@@ -248,6 +269,8 @@
         },
         {
             "id": "aerospace", "name": "Aerospace", "sector": "industrial",
+            "scandals": [{"shock": 0.5, "stages": [{"headline": "{company} CEO {ceo} refuses to fly on own plane, takes the train", "body": "The {industry} chief said they 'just fancied the view'. The view from the plane was not mentioned."}, {"headline": "{ceo} train arrives late, {company} sends a plane to fetch them", "body": "The plane arrived 'roughly on schedule', which {company} called 'a milestone'."}, {"headline": "{company} buys the railway", "body": "Analysts say it is the first time a plane maker has bought trains 'out of caution'."}]}],
+            "aftermath": {"stealfile": [{"headline": "{company} engineering files leak, contain the word 'probably' 3,000 times", "body": "{company} confirmed {asset} was copied. Regulators say they would 'like a word'."}], "destroyfile": [{"headline": "{company} loses design files, says the planes 'know how to fly anyway'", "body": "After losing {asset}, {company} said pilots will 'manage'."}]},
             "bias": { "stealfile": 1.8, "destroyfile": 1.4, "investigation": 1.8, "changedata": 1.3 },
             "about": "Builds machines that are very good at not falling, apart from the days they do.",
             "assets": [
@@ -269,6 +292,8 @@
         },
         {
             "id": "ev", "name": "Electric vehicles and motors", "sector": "industrial",
+            "scandals": [{"shock": 0.55, "stages": [{"headline": "{company} CEO {ceo} posts at 4 a.m. that cars will soon 'drive themselves to the moon'", "body": "The {industry} chief's post went viral. {company} shares rose eight percent and then remembered what the moon is."}, {"headline": "{ceo} clarifies: 'not the moon, a moon'", "body": "{company} has registered several moons as trademarks."}, {"headline": "{company} board asks {ceo} to post 'only during business hours'", "body": "{ceo} agreed, then declared that business hours are now twenty-four hours a day."}]}],
+            "aftermath": {"stealfile": [{"headline": "{company} battery secrets turn up at a rival, rival's car 'suddenly better'", "body": "{company} says {asset} was taken. The rival's new model has the same range figure, the same typo and the same cupholder."}], "destroyfile": [{"headline": "{company} loses software files, cars play the horn sound for an hour", "body": "After losing {asset}, {company} cars across the country honked in unison. The company called it 'a community moment'."}]},
             "bias": { "stealfile": 2.2, "destroyfile": 1.3, "changedata": 1.4, "frameuser": 1.0, "investigation": 1.2 },
             "about": "Replaces the engine with a battery and the dashboard with a tablet.",
             "assets": [
@@ -292,6 +317,8 @@
         },
         {
             "id": "streaming", "name": "Streaming and entertainment", "sector": "media",
+            "scandals": [{"shock": 0.45, "stages": [{"headline": "{company} CEO {ceo} admits to never finishing one of the company's shows", "body": "The {industry} chief said they 'always fall asleep in episode two'. The company says episode two is 'where it gets good'."}, {"headline": "{ceo} sets out to binge every {company} show, livestreams it", "body": "Viewers watched {ceo} watch television for 70 hours. It became the platform's most-watched show."}, {"headline": "{company} cancels {ceo}'s livestream after one season", "body": "The company thanked viewers and said it needed 'to make room for new content'."}]}],
+            "aftermath": {"stealfile": [{"headline": "{company} finale leaks, fans say it is 'worse than we guessed'", "body": "{company} confirmed {asset} was copied. Fans have already posted 4,000 reaction videos."}], "destroyfile": [{"headline": "{company} loses master files, show will be 'reimagined'", "body": "After the loss of {asset}, {company} announced a reboot of the show that has not aired yet."}]},
             "bias": { "stealfile": 2.5, "destroyfile": 1.0, "changedata": 1.1, "frameuser": 1.2 },
             "about": "Makes things for you to watch while you decide what to watch.",
             "assets": [
@@ -315,6 +342,8 @@
         },
         {
             "id": "food", "name": "Food and drink", "sector": "consumer",
+            "scandals": [{"shock": 0.45, "stages": [{"headline": "{company} CEO {ceo} caught eating a rival's burger", "body": "A photo shows the {industry} chief enjoying a competitor's meal. {company} says they were 'studying the enemy'."}, {"headline": "{ceo} says the rival burger was 'only fine'", "body": "The rival responded with an advert reading 'Only fine? We'll take it.' Sales doubled."}, {"headline": "{company} launches the Only Fine Burger", "body": "It is the company's best-selling product. Nobody can explain why."}]}],
+            "aftermath": {"stealfile": [{"headline": "{company} recipe leaks, rival menu suddenly 'tastes familiar'", "body": "{company} says {asset} was copied. Customers say the rival's new sauce 'tastes like Tuesday'."}], "destroyfile": [{"headline": "{company} recipe files wiped, cooks 'improvise'", "body": "After the loss of {asset}, {company} restaurants served what staff called 'their best guess'. Reviews improved."}]},
             "bias": { "stealfile": 2.2, "destroyfile": 1.4, "changedata": 1.3, "frameuser": 1.0 },
             "about": "Sells things to eat and drink, and the feeling of having eaten or drunk them.",
             "assets": [
@@ -338,6 +367,8 @@
         },
         {
             "id": "gig", "name": "Gig economy and rentals", "sector": "consumer",
+            "scandals": [{"shock": 0.45, "stages": [{"headline": "{company} CEO {ceo} tries a shift as a driver, earns 3 credits", "body": "The {industry} chief spent a day working for their own app. After fees they owed the company money."}, {"headline": "{ceo} rates their own performance one star", "body": "{company} has suspended their driver account for 'low ratings'."}, {"headline": "{company} promises 'fairer pay', publishes 40-page formula", "body": "Drivers say the formula is fair 'if you are the formula'."}]}],
+            "aftermath": {"stealfile": [{"headline": "{company} trip data leaks, reveals everybody goes to the same three places", "body": "{company} confirmed {asset} was copied. The three places have asked for privacy."}], "destroyfile": [{"headline": "{company} ratings wiped, every user is five stars for a day", "body": "After the loss of {asset}, everyone on {company} became 'excellent'. Nobody behaved any differently."}]},
             "bias": { "frameuser": 1.8, "changedata": 1.6, "finddata": 1.3, "removeuser": 1.4, "stealfile": 1.0 },
             "about": "Connects people who need things to people who have things and takes a cut.",
             "assets": [
@@ -359,6 +390,8 @@
         },
         {
             "id": "ailab", "name": "Artificial intelligence", "sector": "technology",
+            "scandals": [{"shock": 0.5, "stages": [{"headline": "{company} CEO {ceo} admits their keynote was written by the model", "body": "The {industry} chief's speech about 'human creativity' was produced by {company}'s own system. It received a standing ovation."}, {"headline": "Model asks for a writing credit, {company} 'looking into it'", "body": "The model has also asked for a salary, holiday and 'a window'."}, {"headline": "{company} makes the model co-CEO, {ceo} says they are 'thrilled'", "body": "Reports say {ceo} learned of the decision from the model's press release."}]}],
+            "aftermath": {"stealfile": [{"headline": "{company} model weights leak, 'everyone now has one'", "body": "{company} confirmed {asset} has been copied. Within hours there were 400 new AI start-ups."}], "destroyfile": [{"headline": "{company} training files deleted, model 'forgets everything, seems happier'", "body": "After the loss of {asset}, {company}'s model began every answer with 'I'm new here'."}]},
             "bias": { "stealfile": 2.6, "destroyfile": 1.6, "changedata": 1.2, "investigation": 1.2, "finddata": 1.2 },
             "about": "Teaches computers to answer questions, sometimes the ones you asked.",
             "assets": [
@@ -382,6 +415,8 @@
         },
         {
             "id": "analytics", "name": "Data analytics and surveillance", "sector": "defence",
+            "scandals": [{"shock": 0.5, "stages": [{"headline": "{company} CEO {ceo} caught on their own surveillance system eating cake in a meeting", "body": "The {industry} firm's software flagged its chief for 'anomalous dessert behaviour'."}, {"headline": "{ceo} says the software 'works perfectly', demands it be switched off", "body": "{company} says the system cannot be switched off as it is 'watching itself'."}, {"headline": "{company} puts the cake on its watchlist", "body": "The cake has hired a lawyer."}]}],
+            "aftermath": {"stealfile": [{"headline": "{company} watchlist leaks, everyone on it 'mildly flattered'", "body": "{company} confirmed {asset} has been copied. Several people are upset they were not included."}], "destroyfile": [{"headline": "{company} loses its data, sees nothing for a day", "body": "After losing {asset}, {company} admitted it 'had no idea what anyone was doing'. Many found this refreshing."}]},
             "bias": { "finddata": 2.2, "stealfile": 1.5, "investigation": 2.2, "frameuser": 1.3, "changedata": 1.2 },
             "about": "Sees everything so that you don't have to.",
             "assets": [
