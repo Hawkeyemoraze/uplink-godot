@@ -8,6 +8,8 @@ A fast "did I break it" signal for every branch. Two checks run the **real game*
 | `menu` | Boots to the login menu, draws a frame, saves `menu.bmp`. | Menu isn't the login screen, the "new user" button is missing, or the frame is blank. |
 | `saveload` | `menu`, then: new game (script 90) → registration page of the public access server → register `SmokeTestAgent` through the real registration script (33) → **save** (encrypted `.usr`, `App::SaveGame`) → **log out** to the menu → **load** like the Proceed button (script 91) → compare handle, date, balance, rating and world/computer/people/company/location/mission/message/link counts → let the loaded game run 2 s → plain save A → load → save B → load → save C, require **B == C byte for byte**. | Any step asserts/crashes, any compared value changes, or B ≠ C. |
 
+| `servers` | Like `saveload` up to registration, then connects straight to each computer named in `UPLINK_SMOKE_SERVERS` and shows the listed screens, e.g. `UPLINK_SMOKE_SERVERS="Halcyon Archives Vault:0,2,5\|Other server:0"`. Writes `server<N>-screen<M>.bmp`. For checking data-defined servers (D2-b/B1); not run in CI by default. | A named computer or screen does not exist, or a frame is blank. |
+
 Screenshots: `menu.bmp`, `registration.bmp`, `loaded.bmp` (CI converts them to PNG on Linux).
 Every line the harness prints starts with `[smoketest]` and goes to `debug.log`
 (the game redirects stdout/stderr there). Exit code: 0 pass, 1 failed check,

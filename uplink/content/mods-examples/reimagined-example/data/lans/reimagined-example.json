@@ -1,0 +1,24 @@
+// Two LANs: one random cluster of a chosen difficulty, one fixed layout.
+{
+    "format": 1,
+    "lans": [
+        { "id": "halcyon-random-lan", "company": "Halcyon Archives", "difficulty": 1 },
+        {
+            "id": "halcyon-basement",
+            "name": "Halcyon Basement Network",
+            "company": "Halcyon Archives",
+            "systems": [
+                { "id": "router", "type": "router",     "x": 20,  "y": 150, "security": 1 },
+                { "id": "hub",    "type": "hub",        "x": 140, "y": 150, "security": 1 },
+                { "id": "term",   "type": "terminal",   "x": 260, "y": 100, "security": 1 },
+                { "id": "main",   "type": "mainserver", "x": 260, "y": 200, "security": 2,
+                  "hide": "The vault backup key is 7731" }
+            ],
+            "links": [
+                { "from": "router", "to": "hub",  "from_x": 1.0, "from_y": 0.5, "to_x": 0.0, "to_y": 0.5 },
+                { "from": "hub",    "to": "term", "from_x": 1.0, "from_y": 0.5, "to_x": 0.0, "to_y": 0.5 },
+                { "from": "hub",    "to": "main", "from_x": 1.0, "from_y": 0.5, "to_x": 0.0, "to_y": 0.5 }
+            ]
+        }
+    ]
+}

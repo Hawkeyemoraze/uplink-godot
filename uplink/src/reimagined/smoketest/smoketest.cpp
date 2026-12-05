@@ -22,6 +22,9 @@
 #include "options/options.h"
 #include "world/world.h"
 #include "world/player.h"
+#include "world/computer/computer.h"
+
+#include <string>
 
 #include "reimagined/smoketest/smoketest.h"
 
@@ -29,7 +32,7 @@
 
 namespace {
 
-enum Mode { MODE_NONE, MODE_MENU, MODE_SAVELOAD };
+enum Mode { MODE_NONE, MODE_MENU, MODE_SAVELOAD, MODE_SERVERS };   // MODE_SERVERS: D2-b/B1
 
 Mode  s_mode       = MODE_NONE;
 char  s_outdir [512] = ".";
@@ -214,6 +217,77 @@ void StepFinalPlainRoundTrip ( int );
 void StepSave ( int );
 void StepLoad ( int );
 void StepRegister ( int );
+void StepServers ( int );
+
+// ---- servers mode (D2-b/B1): visit data-defined servers and screenshot them --
+//
+// UPLINK_SMOKE_SERVERS="Computer name:0,2,5|Other computer:0" connects to each
+// computer (straight, no bounce) and shows the listed screen indices, writing
+// server<N>-screen<M>.bmp for each. A missing computer fails the test.
+
+struct ServerShot { std::string computer; int screen; int serial; };
+std::vector<ServerShot> s_shots;
+size_t s_shotIndex = 0;
+
+void ParseServerShots ()
+{
+	const char *spec = getenv ( "UPLINK_SMOKE_SERVERS" );
+	if ( !spec ) return;
+	std::string all = spec;
+	int serial = 0;
+	size_t pos = 0;
+	while ( pos <= all.size () ) {
+		size_t bar = all.find ( '|', pos );
+		std::string item = all.substr ( pos, bar == std::string::npos ? std::string::npos : bar - pos );
+		pos = bar == std::string::npos ? all.size () + 1 : bar + 1;
+		size_t colon = item.rfind ( ':' );
+		if ( item.empty () ) continue;
+		std::string name = colon == std::string::npos ? item : item.substr ( 0, colon );
+		std::string list = colon == std::string::npos ? "0" : item.substr ( colon + 1 );
+		++serial;
+		size_t p = 0;
+		while ( p < list.size () ) {
+			size_t comma = list.find ( ',', p );
+			ServerShot shot;
+			shot.computer = name;
+			shot.screen = atoi ( list.substr ( p, comma == std::string::npos ? std::string::npos : comma - p ).c_str () );
+			shot.serial = serial;
+			s_shots.push_back ( shot );
+			p = comma == std::string::npos ? list.size () : comma + 1;
+		}
+	}
+}
+
+void StepServerCapture ( int );
+
+void StepServers ( int )
+{
+	if ( s_shotIndex >= s_shots.size () ) { Log ( "visited %d server screen(s)", (int) s_shots.size () ); Finish ( 0 ); return; }
+	const ServerShot &shot = s_shots[s_shotIndex];
+	Computer *comp = game->GetWorld ()->GetComputer ( (char *) shot.computer.c_str () );
+	CHECK ( comp, "computer '%s' does not exist in the new world", shot.computer.c_str () );
+	CHECK ( comp->screens.ValidIndex ( shot.screen ), "computer '%s' has no screen %d", shot.computer.c_str (), shot.screen );
+
+	Connection *conn = game->GetWorld ()->GetPlayer ()->GetConnection ();
+	conn->Disconnect ();
+	conn->Reset ();
+	conn->AddVLocation ( comp->ip );
+	conn->Connect ();
+	game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
+	game->GetInterface ()->GetRemoteInterface ()->RunScreen ( shot.screen, comp );
+	Log ( "server %s (%s) screen %d", comp->name, comp->ip, shot.screen );
+	GciTimerFunc ( 1200, StepServerCapture, 0 );
+}
+
+void StepServerCapture ( int )
+{
+	const ServerShot &shot = s_shots[s_shotIndex];
+	char name [64];
+	snprintf ( name, sizeof ( name ), "server%d-screen%d.bmp", shot.serial, shot.screen );
+	CHECK ( CaptureScreen ( name ), "screenshot %s looks blank", name );
+	++s_shotIndex;
+	GciTimerFunc ( 200, StepServers, 0 );
+}
 
 void StepMenu ( int )
 {
@@ -258,6 +332,7 @@ void StepRegister ( int )
 	        "player handle is '%s' after registration", game->GetWorld ()->GetPlayer ()->handle );
 	Log ( "registered agent %s", AGENT_NAME );
 
+	if ( s_mode == MODE_SERVERS ) { GciTimerFunc ( 1000, StepServers, 0 ); return; }
 	GciTimerFunc ( 1500, StepSave, 0 );
 }
 
@@ -400,7 +475,8 @@ bool ReSmokeTest_Init ( int argc, char **argv )
 			const char *m = arg + 12;
 			if      ( strcmp ( m, "menu" ) == 0 )     s_mode = MODE_MENU;
 			else if ( strcmp ( m, "saveload" ) == 0 ) s_mode = MODE_SAVELOAD;
-			else { Log ( "unknown mode '%s' (use menu or saveload)", m ); exit ( 1 ); }
+			else if ( strcmp ( m, "servers" ) == 0 )  { s_mode = MODE_SERVERS; ParseServerShots (); }
+			else { Log ( "unknown mode '%s' (use menu, saveload or servers)", m ); exit ( 1 ); }
 		}
 		else if ( strncmp ( arg, "--smoketest-out=", 16 ) == 0 ) {
 			snprintf ( s_outdir, sizeof ( s_outdir ), "%s", arg + 16 );
@@ -413,7 +489,7 @@ bool ReSmokeTest_Init ( int argc, char **argv )
 	if ( s_mode == MODE_NONE ) return false;
 
 	Log ( "mode=%s out=%s timeout=%ds userpath=%s",
-	      s_mode == MODE_MENU ? "menu" : "saveload", s_outdir, s_timeoutSec, app->userpath );
+	      s_mode == MODE_MENU ? "menu" : s_mode == MODE_SERVERS ? "servers" : "saveload", s_outdir, s_timeoutSec, app->userpath );
 
 	// Always start at the login menu: skip the first-run intro and the
 	// "new patch installed" screen, both of which depend on the options file.
