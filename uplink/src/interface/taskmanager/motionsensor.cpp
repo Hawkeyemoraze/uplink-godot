@@ -22,6 +22,7 @@
 
 #include "interface/taskmanager/motionsensor.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -133,10 +134,10 @@ void MotionSensor::Tick ( int n )
 		UplinkAssert ( EclGetButton ( bname ) );
 		EclGetButton ( bname )->SetCaption ( caption );
 
-		if		( numpeople == 0 ) EclGetButton ( bname )->SetTooltip ( "There is nobody near your Gateway" );
-		else if ( numpeople == 1 ) EclGetButton ( bname )->SetTooltip ( "There is someone near your Gateway" );
-		else if ( numpeople == 2 ) EclGetButton ( bname )->SetTooltip ( "There is more than one person near your Gateway" );
-		else if ( numpeople >= 3 ) EclGetButton ( bname )->SetTooltip ( "There are a lot of people near your Gateway" );
+		if		( numpeople == 0 ) EclGetButton ( bname )->SetTooltip ( UT("taskmgr.motionsensor.there_is_nobody_near_your", "There is nobody near your Gateway") );		// ReImagined (D1-bulk)
+		else if ( numpeople == 1 ) EclGetButton ( bname )->SetTooltip ( UT("taskmgr.motionsensor.there_is_someone_near_your", "There is someone near your Gateway") );		// ReImagined (D1-bulk)
+		else if ( numpeople == 2 ) EclGetButton ( bname )->SetTooltip ( UT("taskmgr.motionsensor.there_is_more_than_one", "There is more than one person near your Gateway") );		// ReImagined (D1-bulk)
+		else if ( numpeople >= 3 ) EclGetButton ( bname )->SetTooltip ( UT("taskmgr.motionsensor.there_are_a_lot_of", "There are a lot of people near your Gateway") );		// ReImagined (D1-bulk)
 
 	}
 
@@ -152,7 +153,7 @@ void MotionSensor::CreateInterface ()
 		char bname [32];
 		UplinkSnprintf ( bname, sizeof ( bname ), "motionsensor_main %d", pid );
 
-		EclRegisterButton ( 280, 20, 40, 5, "0", "Shows the status of the Motion sensor on your Gateway", bname );
+		EclRegisterButton ( 280, 20, 40, 5, "0", UT("taskmgr.motionsensor.shows_the_status_of_the_tip", "Shows the status of the Motion sensor on your Gateway"), bname );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( bname, SensorDraw, SensorClose, button_click, button_highlight );
 
 	}

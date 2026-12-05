@@ -28,6 +28,7 @@
 #include "world/player.h"
 #include "world/computer/databank.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -298,7 +299,7 @@ void Decrypter::Tick ( int n )
 				EclDirtyButton ( sprogress );
 
 				status = DECRYPTER_FINISHED;
-				EclRegisterCaptionChange ( sprogress, "Failed" );
+				EclRegisterCaptionChange ( sprogress, UT("taskmgr.decrypter.failed", "Failed") );		// ReImagined (D1-bulk)
 
 				Decrypter_ReSetTargetProgram ( pid );
 
@@ -322,13 +323,13 @@ void Decrypter::Tick ( int n )
 
 						if ( version >= data->encrypted ) {
 						
-							EclRegisterCaptionChange ( sprogress, "Finished" );			
+							EclRegisterCaptionChange ( sprogress, UT("taskmgr.decrypter.finished", "Finished") );					// ReImagined (D1-bulk)
 							data->encrypted = 0;
 
 						}
 						else {
 
-							EclRegisterCaptionChange ( sprogress, "Failed" );
+							EclRegisterCaptionChange ( sprogress, UT("taskmgr.decrypter.failed", "Failed") );		// ReImagined (D1-bulk)
 
 						}
 
@@ -376,16 +377,16 @@ void Decrypter::CreateInterface ()
 		UplinkSnprintf ( sprogress, sizeof ( sprogress ), "decrypter_progress %d", pid );
 		UplinkSnprintf ( sclose, sizeof ( sclose ), "decrypter_close %d", pid );	
 
-		EclRegisterButton ( 265, 450, 20, 15, "", "Decrypter", stitle );
+		EclRegisterButton ( 265, 450, 20, 15, "", UT("taskmgr.decrypter.decrypter_tip", "Decrypter"), stitle );		// ReImagined (D1-bulk)
 		button_assignbitmap ( stitle, "software/dec.tif" );
 
 		EclRegisterButton ( 285, 450, 120, 15, "", "", sborder );
 		EclRegisterButtonCallbacks ( sborder, BorderDraw, BorderClick, button_click, button_highlight );
 
-		EclRegisterButton ( 285, 450, 120, 13, "Select target", "Shows the progress of the decryption", sprogress );
+		EclRegisterButton ( 285, 450, 120, 13, UT("taskmgr.decrypter.select_target", "Select target"), UT("taskmgr.decrypter.shows_the_progress_of_the_tip", "Shows the progress of the decryption"), sprogress );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( sprogress, ProgressDraw, BorderClick, button_click, button_highlight );		
 
-		EclRegisterButton ( 405, 450, 13, 13, "", "Close the Decrypter (and stop decrypting)", sclose );		
+		EclRegisterButton ( 405, 450, 13, 13, "", UT("taskmgr.decrypter.close_the_decrypter_and_stop_tip", "Close the Decrypter (and stop decrypting)"), sclose );				// ReImagined (D1-bulk)
 		button_assignbitmaps ( sclose, "close.tif", "close_h.tif", "close_c.tif" );
 		EclRegisterButtonCallback ( sclose, CloseClick );
 		

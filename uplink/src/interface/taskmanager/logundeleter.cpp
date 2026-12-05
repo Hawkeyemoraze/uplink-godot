@@ -31,6 +31,7 @@
 #include "world/computer/logbank.h"
 #include "world/computer/computerscreen/computerscreen.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -275,7 +276,7 @@ void LogUnDeleter::Tick ( int n )
 					// A new source log has been specified - start undeleting it
 					status = LOGUNDELETER_INPROGRESS;
 
-					EclRegisterCaptionChange ( sprogress, "Recovering log...", 0 );
+					EclRegisterCaptionChange ( sprogress, UT("taskmgr.logundeleter.recovering_log", "Recovering log..."), 0 );		// ReImagined (D1-bulk)
 
 				}
 				else {
@@ -313,7 +314,7 @@ void LogUnDeleter::Tick ( int n )
 
 					// Finished 
 					status = LOGUNDELETER_FINISHED;
-					EclRegisterCaptionChange ( sprogress, "Finished" );
+					EclRegisterCaptionChange ( sprogress, UT("taskmgr.logundeleter.finished", "Finished") );		// ReImagined (D1-bulk)
 
 					LogUnDeleter_ReSetTargetProgram ( pid );
 
@@ -327,7 +328,7 @@ void LogUnDeleter::Tick ( int n )
 				sourceindex = -1;
 				numticksrequired = 0;
 				progress = 0;
-				EclRegisterCaptionChange ( sprogress, "Finished" );
+				EclRegisterCaptionChange ( sprogress, UT("taskmgr.logundeleter.finished", "Finished") );		// ReImagined (D1-bulk)
 				status = LOGUNDELETER_OFF;		
 
 				LogUnDeleter_ReSetTargetProgram ( pid );
@@ -365,10 +366,10 @@ void LogUnDeleter::CreateInterface ()
 		EclRegisterButton ( 285, 450, 120, 15, "", "", sborder );
 		EclRegisterButtonCallbacks ( sborder, BorderDraw, BorderClick, button_click, button_highlight );
 
-		EclRegisterButton ( 285, 450, 120, 13, "Select target log", "Shows the progress of the log undelete", sprogress );
+		EclRegisterButton ( 285, 450, 120, 13, UT("taskmgr.logundeleter.select_target_log", "Select target log"), UT("taskmgr.logundeleter.shows_the_progress_of_the_tip", "Shows the progress of the log undelete"), sprogress );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( sprogress, ProgressDraw, BorderClick, button_click, button_highlight );		
 
-		EclRegisterButton ( 405, 450, 13, 13, "", "Close the LogUnDeleter", sclose );		
+		EclRegisterButton ( 405, 450, 13, 13, "", UT("taskmgr.logundeleter.close_the_logundeleter_tip", "Close the LogUnDeleter"), sclose );				// ReImagined (D1-bulk)
 		button_assignbitmaps ( sclose, "close.tif", "close_h.tif", "close_c.tif" );
 		EclRegisterButtonCallback ( sclose, CloseClick );
 		

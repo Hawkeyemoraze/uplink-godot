@@ -28,6 +28,7 @@
 #include "world/player.h"
 #include "world/computer/databank.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -309,7 +310,7 @@ void FileDeleter::Tick ( int n )
 
 					// Finished deleting now
 					status = FILEDELETER_FINISHED;
-					EclRegisterCaptionChange ( sprogress, "Finished" );
+					EclRegisterCaptionChange ( sprogress, UT("taskmgr.filedeleter.finished", "Finished") );		// ReImagined (D1-bulk)
 
 					// Delete the file			
 					source->RemoveData (sourceindex);
@@ -339,7 +340,7 @@ void FileDeleter::Tick ( int n )
 
 			UplinkAssert ( EclGetButton ( sprogress ) );
 			EclGetButton ( sprogress )->width = 120;
-			EclRegisterCaptionChange ( sprogress, "Select target" );
+			EclRegisterCaptionChange ( sprogress, UT("taskmgr.filedeleter.select_target", "Select target") );		// ReImagined (D1-bulk)
 			EclDirtyButton ( sprogress );
 
 			FileDeleter_ReSetTargetProgram ( pid );
@@ -367,16 +368,16 @@ void FileDeleter::CreateInterface ()
 		UplinkSnprintf ( sprogress, sizeof ( sprogress ), "filedeleter_progress %d", pid );
 		UplinkSnprintf ( sclose, sizeof ( sclose ), "filedeleter_close %d", pid );	
 
-		EclRegisterButton ( 265, 450, 20, 15, "", "File Deleter", stitle );
+		EclRegisterButton ( 265, 450, 20, 15, "", UT("taskmgr.filedeleter.file_deleter_tip", "File Deleter"), stitle );		// ReImagined (D1-bulk)
 		button_assignbitmap ( stitle, "software/del.tif" );
 
 		EclRegisterButton ( 285, 450, 120, 15, "", "", sborder );
 		EclRegisterButtonCallbacks ( sborder, BorderDraw, BorderClick, button_click, button_highlight );
 
-		EclRegisterButton ( 285, 450, 120, 13, "Select target", "Shows the progress of the delete", sprogress );
+		EclRegisterButton ( 285, 450, 120, 13, UT("taskmgr.filedeleter.select_target", "Select target"), UT("taskmgr.filedeleter.shows_the_progress_of_the_tip", "Shows the progress of the delete"), sprogress );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( sprogress, ProgressDraw, BorderClick, button_click, button_highlight );		
 
-		EclRegisterButton ( 405, 450, 13, 13, "", "Close the FileDeleter (and stop deleting)", sclose );		
+		EclRegisterButton ( 405, 450, 13, 13, "", UT("taskmgr.filedeleter.close_the_filedeleter_and_stop_tip", "Close the FileDeleter (and stop deleting)"), sclose );				// ReImagined (D1-bulk)
 		button_assignbitmaps ( sclose, "close.tif", "close_h.tif", "close_c.tif" );
 		EclRegisterButtonCallback ( sclose, CloseClick );
 		

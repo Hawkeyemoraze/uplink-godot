@@ -31,6 +31,7 @@
 #include "interface/remoteinterface/remoteinterface.h"
 #include "interface/taskmanager/gatewaynuke.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -79,7 +80,7 @@ void GatewayNuke::YesClick ( Button *button )
 			// Ask for confirmation
 
 			task->status = GATEWAYNUKE_STATUS_AREYOUSURE;
-			EclRegisterCaptionChange ( title, "Are you sure?" );
+			EclRegisterCaptionChange ( title, UT("taskmgr.gatewaynuke.are_you_sure", "Are you sure?") );		// ReImagined (D1-bulk)
 			break;
 
 		}
@@ -97,7 +98,7 @@ void GatewayNuke::YesClick ( Button *button )
 			}
 			else {
 
-				EclRegisterCaptionChange ( title, "No explosives found" );
+				EclRegisterCaptionChange ( title, UT("taskmgr.gatewaynuke.no_explosives_found", "No explosives found") );		// ReImagined (D1-bulk)
 				task->status = GATEWAYNUKE_STATUS_FAILED;
 
 			}
@@ -210,9 +211,9 @@ void GatewayNuke::CreateInterface ()
 		UplinkSnprintf ( yes, sizeof ( yes ), "gatenuke_yes %d", pid );
 		UplinkSnprintf ( no, sizeof ( no ), "gatenuke_no %d", pid );
 
-		EclRegisterButton ( 40, 20, 107, 15, "Nuke Gateway?", "Click yes to destroy your gateway, no to abort", title );
-		EclRegisterButton ( 20, 20, 20, 15, "Yes", "Click here to nuke your gateway", yes );
-		EclRegisterButton ( 147, 20, 20, 15, "No", "Click here to abort", no );
+		EclRegisterButton ( 40, 20, 107, 15, UT("taskmgr.gatewaynuke.nuke_gateway", "Nuke Gateway?"), UT("taskmgr.gatewaynuke.click_yes_to_destroy_your_tip", "Click yes to destroy your gateway, no to abort"), title );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 20, 20, 20, 15, UT("taskmgr.gatewaynuke.yes", "Yes"), UT("taskmgr.gatewaynuke.click_here_to_nuke_your_tip", "Click here to nuke your gateway"), yes );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 147, 20, 20, 15, UT("taskmgr.gatewaynuke.no", "No"), UT("taskmgr.gatewaynuke.click_here_to_abort_tip", "Click here to abort"), no );		// ReImagined (D1-bulk)
 
 		EclRegisterButtonCallbacks ( title, TitleDraw, NULL, NULL, NULL );
 		EclRegisterButtonCallback ( yes, YesClick );
