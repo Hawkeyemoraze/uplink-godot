@@ -1,0 +1,53 @@
+# ---- build output ----
+/build/
+/out/
+/install/
+CMakeUserPresets.json
+CMakeCache.txt
+CMakeFiles/
+vcpkg_installed/
+
+# ---- Visual Studio / IDEs ----
+.vs/
+*.user
+*.suo
+*.sdf
+*.opensdf
+*.ncb
+*.VC.db
+*.VC.opendb
+*.ipch
+*.aps
+*.pdb
+*.ilk
+*.obj
+*.o
+*.a
+*.lib
+!contrib/**/*.lib
+*.exp
+*.tlog
+.vscode/
+.idea/
+
+# Legacy VS2005 per-project output folders
+uplink/src/Debug/
+uplink/src/Release/
+lib/*/Debug/
+lib/*/Release/
+contrib/*/Debug/
+contrib/*/Release/
+
+# ---- runtime / player data (never commit saves or crash dumps) ----
+users/
+usersold/
+userstmp/
+debug.log
+CRASH.DMP
+ERRORLOG.TXT
+screenshot.bmp
+
+# ---- OS junk ----
+Thumbs.db
+desktop.ini
+.DS_Store

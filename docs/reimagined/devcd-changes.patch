@@ -1,0 +1,839 @@
+--- a/contrib/unrar/os.h
++++ b/contrib/unrar/os.h
+@@ -3,8 +3,10 @@
+ 
+ #include "raros.h"
+ 
++#ifndef __cplusplus   /* ReImagined: macroizing C++ keywords is rejected by modern MSVC STL */
+ #define false 0
+ #define true  1
++#endif
+ 
+ #ifdef __EMX__
+   #define INCL_BASE
+@@ -22,8 +24,12 @@
+ 
+ #ifdef _WIN_32
+ 
++#ifndef WINVER          /* ReImagined: the build sets a Windows 10+ target */
+ #define WINVER 0x0400
++#endif
++#ifndef _WIN32_WINNT
+ #define _WIN32_WINNT 0x0300
++#endif
+ 
+ #define WIN32_LEAN_AND_MEAN
+ 
+--- a/lib/gucci/gucci.cpp
++++ b/lib/gucci/gucci.cpp
+@@ -16,15 +16,22 @@
+ #include "tosser.h"
+ 
+ #ifdef USE_FTGL
+-#  ifdef WIN32
+-#include <FTFace.h>
+-#include <FTGLBitmapFont.h>
+-//#include <FTGLPixmapFont.h>
+-#  else
+-#include <ftgl/FTFace.h>
+-#include <ftgl/FTGLBitmapFont.h>
+-//#include <ftgl/FTGLPixmapFont.h>
+-#  endif
++// ReImagined: modern FTGL (2.4, vcpkg / distro packages) ships a single public
++// header and no longer exposes FTFace. Uplink only used FTFace to validate and
++// cache the font file, so a tiny local stand-in keeps the original logic intact.
++#include <stdio.h>
++#include <FTGL/ftgl.h>
++class FTFace {
++public:
++    explicit FTFace ( const char *filename ) : err(1)
++    {
++        FILE *fp = fopen ( filename, "rb" );
++        if ( fp ) { err = 0; fclose ( fp ); }
++    }
++    int Error () const { return err; }
++private:
++    int err;
++};
+ 
+ static std::map<int, FTGLBitmapFont *> fonts;
+ //static std::map<int, FTGLPixmapFont *> fonts;
+--- a/lib/gucci/gucci_sdl.cpp
++++ b/lib/gucci/gucci_sdl.cpp
+@@ -10,7 +10,7 @@
+ #include <list>
+ #include <iostream>
+ 
+-#include <SDL/SDL.h>
++#include <SDL.h>   // ReImagined: SDL2 (was SDL 1.2)
+ #include <GL/gl.h>
+ #include <stdio.h>
+ #include <string.h>
+@@ -26,7 +26,9 @@
+ #define GciAbs(num) (((num)>0)?(num):-(num))
+ 
+ 
+-static SDL_Surface *screen = NULL;
++static SDL_Window   *window   = NULL;   // ReImagined: SDL2 window + GL context
++static SDL_GLContext glcontext = NULL;
++static int screenW = 0, screenH = 0;
+ 
+ static unsigned _GciGetAccurateTime ();
+ 
+@@ -85,14 +87,10 @@
+     //exit(-1);
+     char message[] = "Could not initialize SDL: %s.";
+     char *errorMessage = NULL;
+-    char *sdlErrorMessage = SDL_GetError ();
++    const char *sdlErrorMessage = SDL_GetError ();
+ 	size_t sizeErrorMessage = sizeof ( message ) + strlen ( sdlErrorMessage ) + 1;
+     errorMessage = new char [ sizeErrorMessage ];
+-#ifdef WIN32
+-	_snprintf ( errorMessage, sizeErrorMessage, message, sdlErrorMessage );
+-#else
+ 	snprintf ( errorMessage, sizeErrorMessage, message, sdlErrorMessage );
+-#endif
+ 	errorMessage [ sizeErrorMessage - 1 ] = '\0';
+ 	return errorMessage;
+   }
+@@ -108,96 +106,72 @@
+   bool debugging = (graphics_flags & GCI_DEBUGSTART) != 0;
+   bool runFullScreen = (graphics_flags & GCI_FULLSCREEN) != 0;
+ 
+-  int sdlFlags = 0;
+   if (graphics_flags & GCI_DOUBLE) {
+     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+     //sdlFlags |= SDL_DOUBLEBUF;
+   }
+ 
+-  const SDL_VideoInfo* info = NULL;
+-  info=SDL_GetVideoInfo();
++  SDL_DisplayMode desktop;
++  if ( SDL_GetDesktopDisplayMode ( 0, &desktop ) != 0 ) {
++    desktop.format = SDL_PIXELFORMAT_RGB888;
++  }
+ 
+   if (screenDepth == -1)
+-    screenDepth = info->vfmt->BitsPerPixel;
++    screenDepth = SDL_BITSPERPIXEL ( desktop.format );
+ 
+   if (graphics_flags & GCI_RGB) {
+     switch(screenDepth) {
+-    case 24:
+-    case 32:
+-      SDL_GL_SetAttribute( SDL_GL_RED_SIZE, 8 );
+-      SDL_GL_SetAttribute( SDL_GL_GREEN_SIZE, 8 );
+-      SDL_GL_SetAttribute( SDL_GL_BLUE_SIZE, 8 );
+-      break;
+-	
+     case 16:
+-    default:
+       SDL_GL_SetAttribute( SDL_GL_RED_SIZE, 5 );
+       SDL_GL_SetAttribute( SDL_GL_GREEN_SIZE, 5 );
+       SDL_GL_SetAttribute( SDL_GL_BLUE_SIZE, 5 );
+-	  screenDepth = 16;
+       break;
+-    }
+-    SDL_GL_SetAttribute( SDL_GL_DEPTH_SIZE, 16 );
+-  }
+-  if (graphics_flags & GCI_FULLSCREEN) sdlFlags |= SDL_FULLSCREEN;
+-
+-  int closestbpp = SDL_VideoModeOK(screenWidth, screenHeight, screenDepth, sdlFlags | SDL_OPENGL);
+-  if (closestbpp == 0) {
+-    printf("Warning, no available video mode for width: %d, height:%d, flags:%d\n", screenWidth, screenHeight, sdlFlags | SDL_OPENGL);
+-  }
+-  else if (screenDepth != closestbpp) {
+-    printf("Warning, difference in depth between the video mode requested %d and the closest available %d for width: %d, height:%d, flags:%d\n", screenDepth, closestbpp, screenWidth, screenHeight, sdlFlags | SDL_OPENGL);
+-
+-    switch(closestbpp) {
+-    case 24:
+-    case 32:
++    default:
+       SDL_GL_SetAttribute( SDL_GL_RED_SIZE, 8 );
+       SDL_GL_SetAttribute( SDL_GL_GREEN_SIZE, 8 );
+       SDL_GL_SetAttribute( SDL_GL_BLUE_SIZE, 8 );
+-      break;
+-
+-    case 16:
+-      SDL_GL_SetAttribute( SDL_GL_RED_SIZE, 5 );
+-      SDL_GL_SetAttribute( SDL_GL_GREEN_SIZE, 5 );
+-      SDL_GL_SetAttribute( SDL_GL_BLUE_SIZE, 5 );
+-      break;
+-
+-    default:
+-      SDL_GL_SetAttribute( SDL_GL_RED_SIZE, closestbpp / 3 );
+-      SDL_GL_SetAttribute( SDL_GL_GREEN_SIZE, closestbpp / 3 );
+-      SDL_GL_SetAttribute( SDL_GL_BLUE_SIZE, closestbpp / 3 );
++      screenDepth = 32;
+       break;
+     }
+-
+-    screenDepth = closestbpp;
++    SDL_GL_SetAttribute( SDL_GL_DEPTH_SIZE, 16 );
+   }
+ 
++  // Uplink renders with the fixed-function pipeline (glBegin/glBitmap/glDrawPixels),
++  // so ask for a compatibility context.
++  SDL_GL_SetAttribute( SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_COMPATIBILITY );
++
++  Uint32 winFlags = SDL_WINDOW_OPENGL;
++  if (runFullScreen) winFlags |= SDL_WINDOW_FULLSCREEN;
++
+   if ( debugging ) printf ( "SDL is now opening a %dx%d window in %d depth ...", screenWidth, screenHeight, screenDepth );
+-  screen = SDL_SetVideoMode(screenWidth, screenHeight, screenDepth, sdlFlags | SDL_OPENGL);
+-  if (screen == NULL) {
+-    //printf("Could not initialize SDL Video: %s.\n", SDL_GetError());
+-    //exit(-1);
++  window = SDL_CreateWindow ( caption, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
++                              screenWidth, screenHeight, winFlags );
++  if (window != NULL) {
++    glcontext = SDL_GL_CreateContext ( window );
++    if (glcontext == NULL) {
++      SDL_DestroyWindow ( window );
++      window = NULL;
++    }
++  }
++  if (window == NULL) {
+     char message[] = "Could not initialize SDL Video: %s.";
+     char *errorMessage = NULL;
+-    char *sdlErrorMessage = SDL_GetError ();
++    const char *sdlErrorMessage = SDL_GetError ();
+ 	size_t sizeErrorMessage = sizeof ( message ) + strlen ( sdlErrorMessage ) + 1;
+     errorMessage = new char [ sizeErrorMessage ];
+-#ifdef WIN32
+-	_snprintf ( errorMessage, sizeErrorMessage, message, sdlErrorMessage );
+-#else
+ 	snprintf ( errorMessage, sizeErrorMessage, message, sdlErrorMessage );
+-#endif
+ 	errorMessage [ sizeErrorMessage - 1 ] = '\0';
+ 	return errorMessage;
+   }
+-  if ( debugging ) printf ( "done\n ");  
++  screenW = screenWidth;
++  screenH = screenHeight;
++  SDL_GL_SetSwapInterval ( 1 );
++  if ( debugging ) printf ( "done\n ");
+ 
+-  if ( debugging ) printf ( "SDL is now changing the window caption and diverse settings ...");  
++  if ( debugging ) printf ( "SDL is now changing the window caption and diverse settings ...");
+ 
+-  SDL_WM_SetCaption(caption, 0);
+-  
+-  SDL_EnableUNICODE(1);
+-  SDL_EnableKeyRepeat(SDL_DEFAULT_REPEAT_DELAY,SDL_DEFAULT_REPEAT_INTERVAL);
++  // SDL2 delivers printable characters through SDL_TEXTINPUT; key repeat is on by default.
++  SDL_StartTextInput ();
+ 
+   if ( debugging ) printf ( "done\n ");
+ 
+@@ -268,7 +242,7 @@
+ 
+ void GciSwapBuffers()
+ {
+-  SDL_GL_SwapBuffers();
++  SDL_GL_SwapWindow ( window );
+   displayDamaged = false;
+ }
+ 
+@@ -346,38 +320,46 @@
+     /* Check for events */
+     while(SDL_PollEvent(&event) && !finished){  /* Loop until there are no events left on the queue */
+       switch(event.type){  /* Process the appropiate event type */
++      case SDL_TEXTINPUT: {
++	// Printable characters. Uplink's text fields are 8-bit, so decode UTF-8 and
++	// forward code points that fit in Latin-1 (full Unicode is a D1 task).
++	int x, y;
++	SDL_GetMouseState(&x, &y);
++	const unsigned char *t = (const unsigned char *) event.text.text;
++	while (*t) {
++	  unsigned cp = 0; int extra = 0;
++	  if (*t < 0x80)              { cp = *t; extra = 0; }
++	  else if ((*t & 0xE0) == 0xC0) { cp = *t & 0x1F; extra = 1; }
++	  else if ((*t & 0xF0) == 0xE0) { cp = *t & 0x0F; extra = 2; }
++	  else                          { cp = *t & 0x07; extra = 3; }
++	  ++t;
++	  while (extra-- > 0 && (*t & 0xC0) == 0x80) { cp = (cp << 6) | (*t & 0x3F); ++t; }
++	  if (cp > 0 && cp < 256 && gciKeyboardHandlerP)
++	    (*gciKeyboardHandlerP)((unsigned char) cp, x, y);
++	}
++      }
++	break;
+       case SDL_KEYDOWN: {
++	// Control keys that SDL 1.2 used to report as "unicode" characters.
+ 	int x, y;
+ 	SDL_GetMouseState(&x, &y);
+-
+-	Uint16 unicode = event.key.keysym.unicode;
+-	if ( ( event.key.keysym.mod & KMOD_NUM ) == KMOD_NUM ) {
+-		if ( SDLK_KP0 <= event.key.keysym.sym && event.key.keysym.sym <= SDLK_KP9 )
+-			unicode = SDLK_0 + ( event.key.keysym.sym - SDLK_KP0 );
+-		else if ( event.key.keysym.sym == SDLK_KP_PERIOD )
+-			unicode = SDLK_PERIOD;
+-		else if ( event.key.keysym.sym == SDLK_KP_ENTER )
+-			unicode = SDLK_RETURN;
+-		else if ( event.key.keysym.sym == SDLK_KP_PLUS )
+-			unicode = SDLK_PLUS;
+-		else if ( event.key.keysym.sym == SDLK_KP_MINUS )
+-			unicode = SDLK_MINUS;
+-		else if ( event.key.keysym.sym == SDLK_KP_MULTIPLY )
+-			unicode = SDLK_ASTERISK;
+-		else if ( event.key.keysym.sym == SDLK_KP_DIVIDE )
+-			unicode = SDLK_SLASH;
+-		else if ( event.key.keysym.sym == SDLK_KP_EQUALS )
+-			unicode = SDLK_EQUALS;
++	int ascii = 0;
++	switch (event.key.keysym.sym) {
++	  case SDLK_RETURN: case SDLK_KP_ENTER: ascii = 13; break;
++	  case SDLK_BACKSPACE: ascii = 8;   break;
++	  case SDLK_TAB:       ascii = 9;   break;
++	  case SDLK_ESCAPE:    ascii = 27;  break;
++	  case SDLK_DELETE:    ascii = 127; break;
++	  default: break;
++	}
++	if (ascii) {
++	  if (gciKeyboardHandlerP)
++	    (*gciKeyboardHandlerP)((unsigned char) ascii, x, y);
+ 	}
+-
+-	if (unicode == 0) {
+-	  if (gciSpecialHandlerP) 
++	else if (event.key.keysym.sym >= SDLK_F1 && event.key.keysym.sym <= SDLK_F12) {
++	  if (gciSpecialHandlerP)
+ 	    (*gciSpecialHandlerP)(sdlKeyToGucci(event.key.keysym.sym), x, y);
+ 	}
+-	else {
+-	  if (gciKeyboardHandlerP) 
+-	    (*gciKeyboardHandlerP)((unsigned char) unicode, x, y);
+-	}
+       }
+ 	break;
+       case SDL_MOUSEMOTION: 
+@@ -402,9 +384,11 @@
+       case SDL_QUIT:
+ 	finished = true;
+ 	break;
+-      case SDL_VIDEOEXPOSE:
+-      case SDL_VIDEORESIZE:
+-	displayDamaged = true;
++      case SDL_WINDOWEVENT:
++	if (event.window.event == SDL_WINDOWEVENT_EXPOSED ||
++	    event.window.event == SDL_WINDOWEVENT_RESIZED ||
++	    event.window.event == SDL_WINDOWEVENT_RESTORED)
++	  displayDamaged = true;
+ 	break;
+       default: /* Report an unhandled event */
+ 	break;
+@@ -434,9 +418,11 @@
+     // A try to remove some exit crashes
+     int value = 0;
+     if ( SDL_GL_GetAttribute(SDL_GL_DOUBLEBUFFER,&value) == 0 )
+-		if ( value != 0 )
+-			SDL_GL_SwapBuffers();
++		if ( value != 0 && window )
++			SDL_GL_SwapWindow ( window );
+ 
++    if ( glcontext ) { SDL_GL_DeleteContext ( glcontext ); glcontext = NULL; }
++    if ( window )    { SDL_DestroyWindow ( window ); window = NULL; }
+     SDL_QuitSubSystem(SDL_INIT_VIDEO);
+   }
+   _GciIsInitGraphicsLibrary = false;
+@@ -540,31 +526,36 @@
+ }
+ 
+ 
++// ReImagined: SDL2 display-mode enumeration (replaces SDL_ListModes).
++static void _GciCollectModes ( DArray<GciScreenMode *> *out )
++{
++	int n = SDL_GetNumDisplayModes ( 0 );
++	for ( int i = 0; i < n; ++i ) {
++		SDL_DisplayMode m;
++		if ( SDL_GetDisplayMode ( 0, i, &m ) != 0 ) continue;
++		bool dup = false;
++		for ( int j = 0; j < out->Size (); ++j )
++			if ( out->ValidIndex ( j ) && out->GetData ( j )->w == m.w && out->GetData ( j )->h == m.h ) { dup = true; break; }
++		if ( dup ) continue;
++		GciScreenMode *newMode = new GciScreenMode;
++		newMode->w = m.w;
++		newMode->h = m.h;
++		out->PutData ( newMode );
++	}
++}
++
+ GciScreenModeList *GciListScreenModes() {
+ 
+ 	GciScreenModeList *resolutions = new DArray<GciScreenMode *>;
+-
+-	SDL_Rect **modes;
+-	/* Get available fullscreen/hardware modes */
+-	modes = SDL_ListModes(NULL, SDL_FULLSCREEN|SDL_HWSURFACE|SDL_OPENGL);
+-
+-	/* Check is there are any modes available
+-	   and try non-hardware modes if not. */
+-	if(modes == (SDL_Rect **)0){
+-		printf( "SDL Resolutions: not using HW flag.\n" );
+-		modes = SDL_ListModes(NULL, SDL_FULLSCREEN|SDL_OPENGL);
+-	}
+-
+-	for( unsigned i = 0; modes[i]; ++i ) {
++	DArray<GciScreenMode *> all;
++	_GciCollectModes ( &all );
++	for ( int i = 0; i < all.Size (); ++i ) {
++		if ( !all.ValidIndex ( i ) ) continue;
++		GciScreenMode *m = all.GetData ( i );
+ 		// We don't need the really small resolutions
+-		if (modes[i]->w >= 640 && modes[i]->h >= 480) {
+-			GciScreenMode *newMode = new GciScreenMode;
+-			newMode->w = modes[i]->w;
+-			newMode->h = modes[i]->h;
+-			resolutions->PutData( newMode );
+-		}
++		if ( m->w >= 640 && m->h >= 480 ) resolutions->PutData ( m );
++		else delete m;
+ 	}
+-
+ 	return resolutions;
+ }
+ 
+@@ -574,29 +565,22 @@
+ 	newMode->w = width;
+ 	newMode->h = height;
+ 
+-	SDL_Rect **modes;
+-	/* Get available fullscreen/hardware modes */
+-	modes = SDL_ListModes(NULL, SDL_FULLSCREEN|SDL_HWSURFACE|SDL_OPENGL);
+-
+-	/* Check is there are any modes available
+-	   and try non-hardware modes if not. */
+-	if(modes == (SDL_Rect **)0){
+-		printf( "SDL Resolutions: not using HW flag.\n" );
+-		modes = SDL_ListModes(NULL, SDL_FULLSCREEN|SDL_OPENGL);
+-	}
++	DArray<GciScreenMode *> all;
++	_GciCollectModes ( &all );
+ 
+ 	int curdeltaW = -1, curdeltaH = -1;
+-	for( unsigned i = 0; modes[i]; ++i ) {
+-		// We don't need the really small resolutions
+-		
+-		int deltaW = GciAbs ( width - modes[i]->w );
+-		int deltaH = GciAbs ( height - modes[i]->h );
++	for ( int i = 0; i < all.Size (); ++i ) {
++		if ( !all.ValidIndex ( i ) ) continue;
++		GciScreenMode *m = all.GetData ( i );
++		int deltaW = GciAbs ( width - m->w );
++		int deltaH = GciAbs ( height - m->h );
+ 		if ( curdeltaW == -1 || curdeltaH == -1 || ( deltaW + deltaH ) < ( curdeltaW + curdeltaH ) ) {
+ 			curdeltaW = deltaW;
+ 			curdeltaH = deltaH;
+-			newMode->w = modes[i]->w;
+-			newMode->h = modes[i]->h;
++			newMode->w = m->w;
++			newMode->h = m->h;
+ 		}
++		delete m;
+ 	}
+ 
+ 	return newMode;
+@@ -619,16 +603,11 @@
+ 	unsigned char *pixels;
+ 	int i;
+ 
+-	int w = screen->w;
+-	int h = screen->h;
+-	
+-	if (!(screen->flags & SDL_OPENGL))
+-	{
+-		//SDL_SaveBMP(temp, file);
+-		return;
+-	}
+-		
+-	temp = SDL_CreateRGBSurface(SDL_SWSURFACE, screen->w, screen->h, 24,
++	if ( !window ) return;
++	int w = screenW;
++	int h = screenH;
++
++	temp = SDL_CreateRGBSurface(0, w, h, 24,
+ #if SDL_BYTEORDER == SDL_LIL_ENDIAN
+ 	0x000000FF, 0x0000FF00, 0x00FF0000, 0
+ #else
+@@ -659,10 +638,9 @@
+ bool GciAppVisible ()
+ {
+ 
+-	if ( ( SDL_GetAppState () & SDL_APPACTIVE ) == SDL_APPACTIVE )
+-		return true;
+-
+-	return false;
++	if ( !window ) return false;
++	Uint32 flags = SDL_GetWindowFlags ( window );
++	return ( flags & SDL_WINDOW_SHOWN ) && !( flags & SDL_WINDOW_MINIMIZED );
+ 
+ }
+ 
+--- a/lib/soundgarden/soundgarden_sdlmixer.cpp
++++ b/lib/soundgarden/soundgarden_sdlmixer.cpp
+@@ -14,12 +14,61 @@
+ #include <unistd.h>
+ #endif // WIN32
+ 
+-#include <SDL/SDL_mixer.h>
+-#include <SDL/SDL.h>
++#include <SDL_mixer.h>   // ReImagined: SDL2_mixer (was SDL_mixer 1.2)
++#include <SDL.h>
+ 
+ #include "tosser.h"
+ #include "soundgarden.h"
+ 
++// ReImagined: Uplink's soundtrack ships as MikMod ".uni" modules (format "UN05"),
++// which no SDL2_mixer backend (libxmp, libmodplug) can read. The Dev CD solved this
++// with a patched SDL_mixer 1.2. We instead render .uni files with libmikmod's
++// software mixer and feed SDL2_mixer through Mix_HookMusic. Every other format
++// (mod/xm/it/s3m/ogg/mp3/flac) goes through SDL2_mixer's normal music path.
++#ifdef SG_HAVE_MIKMOD
++#include <mikmod.h>
++#include <string.h>
++#include <ctype.h>
++
++static MODULE *mikmodModule = NULL;
++static bool    mikmodReady  = false;
++
++static void SgMikModHook ( void *udata, Uint8 *stream, int len )
++{
++  if ( mikmodModule && Player_Active () )
++    VC_WriteBytes ( (SBYTE *) stream, len );
++  else
++    memset ( stream, 0, len );
++}
++
++static bool SgMikModInit ()
++{
++  if ( mikmodReady ) return true;
++  int frequency = 22050, channels = 2;
++  Uint16 format = AUDIO_S16SYS;
++  if ( !Mix_QuerySpec ( &frequency, &format, &channels ) ) return false;
++  if ( format != AUDIO_S16SYS ) return false;          // VC_WriteBytes renders 16-bit native
++
++  MikMod_RegisterDriver ( &drv_nos );                  // "no sound" driver: we pull samples ourselves
++  MikMod_RegisterAllLoaders ();
++  md_mixfreq = (UWORD) frequency;
++  md_mode    = DMODE_16BITS | DMODE_SOFT_MUSIC | DMODE_INTERP | ( channels == 2 ? DMODE_STEREO : 0 );
++  if ( MikMod_Init ( (CHAR *) "" ) ) {
++    printf ( "SoundGarden: MikMod_Init failed: %s\n", MikMod_strerror ( MikMod_errno ) );
++    return false;
++  }
++  mikmodReady = true;
++  return true;
++}
++
++static bool SgIsUniFile ( const char *filename )
++{
++  size_t n = strlen ( filename );
++  return n > 4 && filename[n-4] == '.' && tolower ( filename[n-3] ) == 'u' &&
++         tolower ( filename[n-2] ) == 'n' && tolower ( filename[n-1] ) == 'i';
++}
++#endif // SG_HAVE_MIKMOD
++
+ #include "mmgr.h"
+ 
+ static Mix_Music *currentmod = NULL;
+@@ -104,7 +153,7 @@
+   SDL_version compile_version;
+   const SDL_version *link_version;
+ 
+-  MIX_VERSION(&compile_version);
++  SDL_MIXER_VERSION(&compile_version);
+   printf("Compiled with SDL_mixer version: %d.%d.%d\n", 
+ 	 compile_version.major,
+ 	 compile_version.minor,
+@@ -129,7 +178,7 @@
+     SgDebugPrintf("Mix_QuerySpec: %s\n",Mix_GetError());
+   }
+   else {
+-    char *format_str="Unknown";
++    const char *format_str="Unknown";
+     switch(format) {
+     case AUDIO_U8: format_str="U8"; break;
+     case AUDIO_S8: format_str="S8"; break;
+@@ -152,6 +201,9 @@
+   SgStopMod();
+ 
+   Mix_HaltChannel(-1); /* Stop playback on all channels */
++#ifdef SG_HAVE_MIKMOD
++  if ( mikmodReady ) { MikMod_Exit (); mikmodReady = false; }
++#endif
+   Mix_CloseAudio();
+ }
+ 
+@@ -213,6 +265,22 @@
+ 
+   SgStopMod ();
+ 
++#ifdef SG_HAVE_MIKMOD
++  if ( SgIsUniFile ( fullfilename ) && SgMikModInit () ) {
++    mikmodModule = Player_Load ( fullfilename, 64, 0 );
++    if ( !mikmodModule ) {
++      SgDebugPrintf ( "SoundGarden WARNING : MikMod failed to load %s (%s)\n", fullfilename, MikMod_strerror ( MikMod_errno ) );
++      return;
++    }
++    mikmodModule->wrap = 1;                            // loop, like Mix_PlayMusic(..., -1)
++    mikmodModule->loop = 1;
++    Player_Start ( mikmodModule );
++    Player_SetVolume ( (SWORD) ( musicVol () * 128 / MIX_MAX_VOLUME ) );
++    Mix_HookMusic ( SgMikModHook, NULL );
++    return;
++  }
++#endif
++
+   currentmod=Mix_LoadMUS(fullfilename);
+ 
+   /* didn't work -> exit with errormsg. */
+@@ -247,6 +315,9 @@
+     
+   playerVolume = newvolume;
+   Mix_VolumeMusic( musicVol() );
++#ifdef SG_HAVE_MIKMOD
++  if ( mikmodModule ) Player_SetVolume ( (SWORD) ( musicVol () * 128 / MIX_MAX_VOLUME ) );
++#endif
+ }
+ 
+ void SgStopMod ()
+@@ -254,6 +325,15 @@
+   if (!SgInitialised)
+     return;
+ 
++#ifdef SG_HAVE_MIKMOD
++  if ( mikmodModule ) {
++    Mix_HookMusic ( NULL, NULL );
++    Player_Stop ();
++    Player_Free ( mikmodModule );
++    mikmodModule = NULL;
++  }
++#endif
++
+   if (currentmod) {
+     Mix_HaltMusic();
+     Mix_FreeMusic(currentmod);  /* and free the module */
+@@ -266,6 +346,9 @@
+   if (!SgInitialised)
+     return false;
+ 
++#ifdef SG_HAVE_MIKMOD
++  if ( mikmodModule ) return !Player_Active ();
++#endif
+   return !currentmod || !Mix_PlayingMusic ();
+ }
+ 
+--- a/uplink/src/ExceptionHandler.cpp
++++ b/uplink/src/ExceptionHandler.cpp
+@@ -41,7 +41,7 @@
+ #include "windows.h"
+ #include <tchar.h>
+ #include "GetWinVer.h"
+-#include "miniversion.h"
++#include "MiniVersion.h"
+ #include "dbghelp.h"
+ 
+ 
+@@ -59,6 +59,15 @@
+ #define _countof(array) (sizeof(array)/sizeof(array[0]))
+ #endif
+ 
++// ReImagined: x86/x64 neutral access to the faulting context.
++#if defined(_M_X64) || defined(_M_AMD64)
++#define CTX_IP(c) ((c)->Rip)
++#define CTX_SP(c) ((c)->Rsp)
++#else
++#define CTX_IP(c) ((c)->Eip)
++#define CTX_SP(c) ((c)->Esp)
++#endif
++
+ const int NumCodeBytes = 16;	// Number of code bytes to record.
+ const int MaxStackDump = 3072;	// Maximum number of DWORDS in stack dumps.
+ const int StackColumns = 4;		// Number of columns in stack dump.
+@@ -518,14 +527,9 @@
+ 		// the currently used area.
+ 		DWORD* pStackTop;
+ 
+-		__asm
+-		{
+-			// Load the top (highest address) of the stack from the
+-			// thread information block. It will be found there in
+-			// Win9x and Windows NT.
+-			mov	eax, fs:[4]
+-			mov pStackTop, eax
+-		}
++		// ReImagined: read the stack base from the TEB (works on x86 and x64;
++		// the original used 32-bit inline asm on fs:[4]).
++		pStackTop = (DWORD *) ( (NT_TIB *) NtCurrentTeb () )->StackBase;
+ 
+ 		if (pStackTop > pStack + MaxStackDump)
+ 			pStackTop = pStack + MaxStackDump;
+@@ -600,6 +604,14 @@
+ 	// Print out the register values in an XP error window compatible format.
+ 	hprintf(LogFile, _T("\r\n"));
+ 	hprintf(LogFile, _T("Context:\r\n"));
++#if defined(_M_X64) || defined(_M_AMD64)
++	hprintf(LogFile, _T("RIP: 0x%016llx  RSP: 0x%016llx  RBP: 0x%016llx\r\n"),
++				(unsigned long long) Context->Rip, (unsigned long long) Context->Rsp, (unsigned long long) Context->Rbp);
++	hprintf(LogFile, _T("RAX: 0x%016llx  RBX: 0x%016llx  RCX: 0x%016llx  RDX: 0x%016llx\r\n"),
++				(unsigned long long) Context->Rax, (unsigned long long) Context->Rbx, (unsigned long long) Context->Rcx, (unsigned long long) Context->Rdx);
++	hprintf(LogFile, _T("EFlags: 0x%08x  SegCs: 0x%04x  SegSs: 0x%04x\r\n"),
++				Context->EFlags, Context->SegCs, Context->SegSs);
++#else
+ 	hprintf(LogFile, _T("EDI:    0x%08x  ESI: 0x%08x  EAX:   0x%08x\r\n"),
+ 				Context->Edi, Context->Esi, Context->Eax);
+ 	hprintf(LogFile, _T("EBX:    0x%08x  ECX: 0x%08x  EDX:   0x%08x\r\n"),
+@@ -608,6 +620,7 @@
+ 				Context->Eip, Context->Ebp, Context->SegCs);
+ 	hprintf(LogFile, _T("EFlags: 0x%08x  ESP: 0x%08x  SegSs: 0x%08x\r\n"),
+ 				Context->EFlags, Context->Esp, Context->SegSs);
++#endif
+ }
+ 
+ 
+@@ -675,7 +688,7 @@
+ 	// VirtualQuery can be used to get the allocation base associated with a
+ 	// code address, which is the same as the ModuleHandle. This can be used
+ 	// to get the filename of the module that the crash happened in.
+-	if (VirtualQuery((void*)Context->Eip, &MemInfo, sizeof(MemInfo)) &&
++	if (VirtualQuery((void*)CTX_IP(Context), &MemInfo, sizeof(MemInfo)) &&
+ 						(GetModuleFileName((HINSTANCE)MemInfo.AllocationBase,
+ 										  szCrashModulePathName,
+ 										  sizeof(szCrashModulePathName)-2) > 0))
+@@ -685,10 +698,10 @@
+ 
+ 	// Print out the beginning of the error log in a Win95 error window
+ 	// compatible format.
+-	hprintf(hLogFile, _T("%s caused %s (0x%08x) \r\nin module %s at %04x:%08x.\r\n\r\n"),
++	hprintf(hLogFile, _T("%s caused %s (0x%08x) \r\nin module %s at %04x:%p.\r\n\r\n"),
+ 				szFileName, GetExceptionDescription(Exception->ExceptionCode),
+ 				Exception->ExceptionCode,
+-				pszCrashModuleFileName, Context->SegCs, Context->Eip);
++				pszCrashModuleFileName, Context->SegCs, (void *) CTX_IP(Context));
+ 
+ 	hprintf(hLogFile, _T("Exception handler called in %s.\r\n"), lpszMessage);
+ 
+@@ -725,7 +738,7 @@
+ 	// is no memory to read. If the dereferencing of code[] fails, the
+ 	// exception handler will print '??'.
+ 	hprintf(hLogFile, _T("\r\nBytes at CS:EIP:\r\n"));
+-	BYTE * code = (BYTE *)Context->Eip;
++	BYTE * code = (BYTE *)CTX_IP(Context);
+ 	for (int codebyte = 0; codebyte < NumCodeBytes; codebyte++)
+ 	{
+ 		__try
+@@ -744,7 +757,7 @@
+ 
+ 	// Esp contains the bottom of the stack, or at least the bottom of
+ 	// the currently used area
+-	DWORD* pStack = (DWORD *)Context->Esp;
++	DWORD* pStack = (DWORD *)CTX_SP(Context);
+ 
+ 	DumpStack(hLogFile, pStack);
+ 
+--- a/uplink/src/app/dos2unix.h
++++ b/uplink/src/app/dos2unix.h
+@@ -7,11 +7,7 @@
+ 
+ class dos2unixbuf : public streambuf {
+ public:
+-#ifdef WIN32
+-	typedef ios::open_mode openmode;
+-#else
+-	typedef ios::openmode openmode;
+-#endif
++	typedef ios::openmode openmode;   // ReImagined: ios::open_mode was removed from modern MSVC
+ 
+   dos2unixbuf(const char *filename, openmode mode);
+   virtual ~dos2unixbuf();
+--- a/uplink/src/app/miscutils.cpp
++++ b/uplink/src/app/miscutils.cpp
+@@ -444,66 +444,23 @@
+ }
+ 
+ 
+-unsigned *getRetAddress(unsigned *mBP)
+-{
++// ReImagined: the original walked EBP with 32-bit inline assembly, which does not
++// compile for x64 (MSVC has no x64 __asm) or modern GCC. Use the OS facilities.
+ #ifdef WIN32
+-	unsigned *retAddr;
+-
+-	__asm {
+-		mov eax, [mBP]
+-		mov eax, ss:[eax+4];
+-		mov [retAddr], eax
+-	}
+-
+-	return retAddr;
++#include <windows.h>
+ #else
+-	unsigned **p = (unsigned **) mBP;
+-	return p[1];
++#include <execinfo.h>
+ #endif
+-}
+ 
+ void PrintStackTrace()
+ {
+-
+-	// Get our frame pointer, chain upwards
+-	unsigned *framePtr;
+-    unsigned *previousFramePtr = NULL;
+-
+-    
++	void *frames [ 64 ];
+ #ifdef WIN32
+-	__asm { 
+-		mov [framePtr], ebp
+-	}
++	int count = (int) CaptureStackBackTrace ( 0, 64, frames, NULL );
+ #else
+-	asm (
+-	    "movl %%ebp, %0;"
+-	    :"=r"(framePtr)
+-	    );
++	int count = backtrace ( frames, 64 );
+ #endif
+-	while(framePtr) {
+-		                
+-		printf("retAddress = %p\n", getRetAddress(framePtr));
+-		framePtr = *(unsigned **)framePtr;
+-
+-	    // Frame pointer must be aligned on a
+-	    // DWORD boundary.  Bail if not so.
+-	    if ( (unsigned long) framePtr & 3 )   
+-		break;                    
+-
+-        if ( framePtr <= previousFramePtr )
+-            break;
+-
+-        // Can two DWORDs be read from the supposed frame address?          
+-#ifdef WIN32
+-        if ( IsBadWritePtr(framePtr, sizeof(PVOID)*2) ||
+-             IsBadReadPtr(framePtr, sizeof(PVOID)*2) )
+-            break;
+-#endif
+-
+-        previousFramePtr = framePtr;
+-    
+-    }
+-	
+-
++	for ( int i = 0; i < count; ++i )
++		printf ( "retAddress = %p\n", frames [ i ] );
+ }
+ 
+--- a/uplink/src/interface/localinterface/worldmap/worldmap_layout.cpp
++++ b/uplink/src/interface/localinterface/worldmap/worldmap_layout.cpp
+@@ -18,8 +18,8 @@
+ 
+ #include "world/world.h"
+ #include "world/generator/numbergenerator.h"
+-#include "world/VLocation.h"
+-#include "world/Player.h"
++#include "world/vlocation.h"
++#include "world/player.h"
+ 
+ #include "interface/localinterface/worldmap/worldmap_layout.h"
+ 

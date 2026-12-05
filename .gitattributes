@@ -1,0 +1,13 @@
+# Keep the original Dev CD files byte-for-byte; no automatic EOL conversion.
+* -text
+# Binary game data and libraries
+*.dat  binary
+*.dll  binary
+*.lib  binary
+*.exe  binary
+*.doc  binary
+*.ico  binary
+*.bmp  binary
+*.tif  binary
+*.uni  binary
+*.wav  binary

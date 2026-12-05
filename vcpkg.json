@@ -1,0 +1,31 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "uplink-reimagined",
+  "version-string": "10.0.0",
+  "description": "Uplink Dev CD source, modernized build (private fork)",
+  "builtin-baseline": "82a12286b87933ba253617ab98a0494671317cc3",
+  "dependencies": [
+    "sdl2",
+    {
+      "name": "sdl2-mixer",
+      "default-features": true,
+      "features": [
+        "libmodplug",
+        "mpg123",
+        "libflac"
+      ]
+    },
+    "freetype",
+    "ftgl",
+    {
+      "name": "tiff",
+      "default-features": false,
+      "features": [
+        "zip",
+        "jpeg"
+      ]
+    },
+    "zlib",
+    "libmikmod"
+  ]
+}
