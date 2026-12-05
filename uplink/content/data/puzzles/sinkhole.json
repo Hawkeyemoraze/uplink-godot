@@ -1,0 +1,86 @@
+// C5: puzzle layouts for the B3 "Sinkhole" storyline (placed by its beats).
+{
+    "format": 1,
+    "puzzles": [
+        {
+            "id": "sinkhole_switch",
+            "kind": "switchboard",
+            "title": "Meridian patch panel",
+            "help": [
+                "Click a plug to patch or unpatch a cord, then Commit. Send both MX trunks, and only",
+                "them, to the sinkhole. Never touch an emergency route."
+            ],
+            "contact": "wren@lattice.net",
+            "hint": "Partial patch plan: unplug MX-114 from the intercept port and send its junction to J6, then J6 to the sinkhole. MX-221 can reach J6 directly. Keep J3 away from J6: that is the hospital line.",
+            "lockout_seconds": 25,
+            "layout": {
+                "trunks": [
+                    { "id": "T1", "label": "Northern exchange" },
+                    { "id": "T2", "label": "MX-114" },
+                    { "id": "T3", "label": "St Brides hospital" },
+                    { "id": "T4", "label": "MX-221" },
+                    { "id": "T5", "label": "EMERGENCY 112" }
+                ],
+                "junctions": [
+                    { "id": "J1", "row": 0, "col": 0.25 }, { "id": "J2", "row": 1, "col": 0.25 },
+                    { "id": "J3", "row": 2, "col": 0.25 }, { "id": "J4", "row": 3, "col": 0.25 },
+                    { "id": "J5", "row": 4, "col": 0.25 }, { "id": "J6", "row": 3.5, "col": 0.8 }
+                ],
+                "ports": [
+                    { "id": "P1", "label": "North region" },
+                    { "id": "P2", "label": "Intercept division" },
+                    { "id": "P3", "label": "Emergency services" },
+                    { "id": "P4", "label": "Central region" },
+                    { "id": "SINK", "label": "Lattice sinkhole" }
+                ],
+                "patches": [
+                    [ "T1", "J1" ], [ "J1", "P1" ],
+                    [ "T2", "J2" ], [ "J2", "P2" ], [ "J2", "J6" ], [ "J6", "SINK" ],
+                    [ "T3", "J3" ], [ "J3", "P4" ], [ "J3", "J6" ],
+                    [ "T4", "J4" ], [ "J4", "P2" ], [ "J4", "J6" ], [ "J4", "J5" ],
+                    [ "T5", "J5" ], [ "J5", "P3" ], [ "J5", "J6" ]
+                ],
+                "active": [
+                    [ "T1", "J1" ], [ "J1", "P1" ],
+                    [ "T2", "J2" ], [ "J2", "P2" ],
+                    [ "T3", "J3" ], [ "J3", "P4" ],
+                    [ "T4", "J4" ], [ "J4", "P2" ],
+                    [ "T5", "J5" ], [ "J5", "P3" ]
+                ],
+                "emergency": [ { "trunk": "T5", "port": "P3" } ],
+                "goal": { "trunks": [ "T2", "T4" ], "port": "SINK" }
+            }
+        },
+        {
+            "id": "sinkhole_carrier",
+            "kind": "breach",
+            "title": "Backbone carrier node",
+            "help": [
+                "Arm all three nodes, set when each fires, then Run schedule. Each node's notes",
+                "hold the timing rules and the next code. The window opens with the first fire."
+            ],
+            "contact": "wren@lattice.net",
+            "hint": "Node 2 goes 10 to 25 seconds after node 1. Node 3 needs 20 to 45 seconds after node 2. Codes for nodes 2 and 3 are on the node before each.",
+            "lockout_seconds": 20,
+            "layout": {
+                "window": 90,
+                "variants": {
+                    "{code2}": [ "CARRIER-2291", "CARRIER-7704" ],
+                    "{code3}": [ "SINK-0613", "SINK-4418" ]
+                },
+                "nodes": [
+                    { "name": "Backbone node 1", "arm": "lightsout", "size": 4,
+                      "notes": "Node 2 maintenance code: {code2}. When this node drops, node 2 reroutes after 10 s and gives up after 25 s." },
+                    { "name": "Backbone node 2", "arm": "code", "code": "{code2}",
+                      "notes": "Node 3 maintenance code: {code3}. Node 3 takes over this node's traffic: fire it 20 to 45 s after this node." },
+                    { "name": "Backbone node 3", "arm": "code", "code": "{code3}",
+                      "notes": "Last hop before the sinkhole. Firing it arms the sinkhole." }
+                ],
+                "rules": [
+                    { "a": 0, "b": 1, "min": 10, "max": 25 },
+                    { "a": 1, "b": 2, "min": 20, "max": 45 }
+                ]
+            }
+        }
+    ]
+}

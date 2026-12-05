@@ -1,0 +1,110 @@
+// C5: puzzle layouts for the B3 "Echoes" storyline (placed by its story beats
+// through RiC5Place / RiC5PlaceBreach). Story variables such as "{cfo}" or
+// "{mole}" are set by the story when it places the puzzle; the "variants"
+// lists are only the defaults used when nothing is set (tests, debug).
+{
+    "format": 1,
+    "puzzles": [
+        {
+            "id": "echoes_ledger_maze",
+            "kind": "fsmaze",
+            "title": "IBI case archive",
+            "help": [
+                "Find the case file on ARC's finance director and Take it. Sealed directories need",
+                "the clerk's seal. Symlinks and honeypots are logged. Moves are limited."
+            ],
+            "contact": "internal@Arunmor.net",
+            "hint": "Case files are filed by case number, not by name. The clerk's index lists the number; the seal lives with the clerks, not the agents.",
+            "lockout_seconds": 20,
+            "layout": {
+                "budget": 24,
+                "variants": {
+                    "{cfo}": [ "M. Halvorsen", "D. Okafor", "R. Lindqvist" ],
+                    "{case}": [ "4471", "2209", "6630", "1185" ]
+                },
+                "nodes": [
+                    { "path": "/agents", "kind": "dir" },
+                    { "path": "/agents/notes.txt", "kind": "file", "text": "Agents: do NOT keep case seals in your home directory. Seals stay with the clerks." },
+                    { "path": "/agents/inbox", "kind": "dir", "decoy": true },
+                    { "path": "/clerks", "kind": "dir" },
+                    { "path": "/clerks/index.txt", "kind": "file", "text": "Closed financial cases: ... ARC Technologies / {cfo} -> case {case} (sealed) ..." },
+                    { "path": "/clerks/desk", "kind": "dir" },
+                    { "path": "/clerks/desk/seal.key", "kind": "token", "grants": "seal", "text": "IBI ARCHIVE SEAL  issued to: records clerk" },
+                    { "path": "/clerks/desk/shortcut", "kind": "link", "target": "/archive/sealed" },
+                    { "path": "/archive", "kind": "dir" },
+                    { "path": "/archive/open", "kind": "dir" },
+                    { "path": "/archive/open/case_0001.txt", "kind": "file", "text": "Case 0001: closed, no further action." },
+                    { "path": "/archive/sealed", "kind": "dir", "needs": "seal" },
+                    { "path": "/archive/sealed/case_0042", "kind": "dir", "decoy": true },
+                    { "path": "/archive/sealed/case_{case}", "kind": "dir" },
+                    { "path": "/archive/sealed/case_{case}/summary.txt", "kind": "file", "text": "Subject: {cfo}. Transfers from ARC accounts to shell companies, 18 months before Revelation." },
+                    { "path": "/archive/sealed/case_{case}/IBI case {cfo}.dat", "kind": "goal", "text": "Full IBI case file on {cfo}." }
+                ]
+            }
+        },
+        {
+            "id": "echoes_inquiry",
+            "kind": "forensics",
+            "title": "Leak inquiry: timeline reconstruction",
+            "help": [
+                "Order the lines by real time (convert to UTC), tag the one that cannot be true,",
+                "then name the person. Select a line and use Up / Down to move it."
+            ],
+            "contact": "internal@Arunmor.net",
+            "hint": "Convert every line to UTC first. A relay cannot forward a file before that file was copied off the server it came from.",
+            "lockout_seconds": 0,
+            "layout": {
+                "variants": {
+                    "{mole}": [ "Agent Halcyon" ],
+                    "{rival}": [ "Agent Morrow" ],
+                    "{other}": [ "Agent Pike" ]
+                },
+                "answer": "{mole}",
+                "suspects": [ "{mole}", "{rival}", "{other}" ],
+                "events": [
+                    { "time": "04:02", "zone": -5, "system": "ARC Research LAN", "text": "Nightly backup of the research file server begins." },
+                    { "time": "10:05", "zone": 1,  "system": "InterNIC", "text": "Address lookup for ARC Research LAN by {mole}." },
+                    { "time": "09:11", "zone": 0,  "system": "Uplink Public Access", "text": "{rival} logs in to the bulletin board." },
+                    { "time": "04:14", "zone": -5, "system": "ARC Research LAN", "text": "Login on account jt_admin through relay 128.185.0.4." },
+                    { "time": "18:14", "zone": 9,  "system": "Relay 128.185.0.4", "text": "Outbound session opened for {mole}." },
+                    { "time": "18:16", "zone": 9,  "system": "Relay 128.185.0.4", "text": "{rival} forwards REVELATION-CORE.dat to an unknown buyer.", "forged": true },
+                    { "time": "04:19", "zone": -5, "system": "ARC Research LAN", "text": "File copy: REVELATION-CORE.dat (21 Gq) to relay 128.185.0.4." },
+                    { "time": "18:27", "zone": 9,  "system": "Relay 128.185.0.4", "text": "Session for {mole} closed, 21 Gq transferred." },
+                    { "time": "04:31", "zone": -5, "system": "ARC Research LAN", "text": "Access log on the research file server wiped." },
+                    { "time": "09:40", "zone": 0,  "system": "Uplink Public Access", "text": "{rival} accepts a mission: copy files from ARC Research LAN." },
+                    { "time": "10:52", "zone": 1,  "system": "InterNIC", "text": "Address lookup for ARC Research LAN by {other}." },
+                    { "time": "05:02", "zone": -5, "system": "ARC Research LAN", "text": "Backup finishes. Checksum mismatch on the research file server." }
+                ]
+            }
+        },
+        {
+            "id": "echoes_lastcell",
+            "kind": "breach",
+            "title": "Andromeda cell controller",
+            "help": [
+                "Arm every cell, set when each fires, then Run schedule. The notes on each cell hold",
+                "the timing rules and codes. The window opens with the first fire."
+            ],
+            "contact": "internal@Arunmor.net",
+            "hint": "Cell 2 needs 15 to 30 seconds after cell 1 drops, and cell 3 must go within 10 seconds of cell 2. Cell 2's code is in cell 1's notes.",
+            "lockout_seconds": 20,
+            "fallback": "none",
+            "layout": {
+                "window": 90,
+                "variants": { "{code2}": [ "NOVA-7731", "PERIGEE-0412", "ALBEDO-5590" ] },
+                "nodes": [
+                    { "name": "Andromeda cell 1", "arm": "lightsout", "size": 4,
+                      "notes": "WATCHDOG: if cell 2 is still up 30 s after this cell drops, this cell restarts. Maintenance code for cell 2 (rotate monthly!): {code2}" },
+                    { "name": "Andromeda cell 2", "arm": "code", "code": "{code2}",
+                      "notes": "RESYNC: this cell needs 15 s after cell 1 goes down. Cell 3 mirrors this cell: the two must drop within 10 s of each other." },
+                    { "name": "Andromeda cell 3", "arm": "lightsout", "size": 5,
+                      "notes": "MIRROR of cell 2. No other constraints." }
+                ],
+                "rules": [
+                    { "a": 0, "b": 1, "min": 15, "max": 30 },
+                    { "a": 1, "b": 2, "min": -10, "max": 10 }
+                ]
+            }
+        }
+    ]
+}

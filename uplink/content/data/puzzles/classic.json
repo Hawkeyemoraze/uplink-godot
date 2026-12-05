@@ -1,0 +1,80 @@
+// C5: one-off puzzle hacks on the two vanilla special missions they change.
+// Placed only while option "game_c5_classic_story" was on when the agent was
+// created (see docs/reimagined/PUZZLES.md). Text keys: puzzles.<id>.title|help|hint.
+{
+    "format": 1,
+    "puzzles": [
+        {
+            "id": "classic_arc_maze",
+            "kind": "fsmaze",
+            "title": "Restricted research area",
+            "help": [
+                "Find the research index and Take it. Read files for clues; locked directories need a key file.",
+                "Symlinks and audit traps are logged. Moves are limited."
+            ],
+            "contact": "internal@Arunmor.net",
+            "hint": "Our man inside says the print spool keeps everything that was ever printed, including the modem key he printed by mistake. The maintenance crew still uses old badge files in /etc.",
+            "lockout_seconds": 20,
+            "fallback": "bruteforce",
+            "copy_goal": false,
+            "layout": {
+                "budget": 22,
+                "variants": { "{job}": [ "0417", "0952", "1288", "3306" ] },
+                "nodes": [
+                    { "path": "/home", "kind": "dir" },
+                    { "path": "/home/ops", "kind": "dir" },
+                    { "path": "/home/ops/README.txt", "kind": "file", "text": "Restricted research moved to /secure/stage. Maintenance badge required for /secure. Radio modem key: ask facilities, NOT the print room." },
+                    { "path": "/home/ops/.history", "kind": "file", "text": "cd /var/spool/print ; lpr modem.key ; lprm job_{job} (failed) ; ln -s /secure/stage /home/ops/stage" },
+                    { "path": "/home/ops/stage", "kind": "link", "target": "/secure/stage" },
+                    { "path": "/etc", "kind": "dir" },
+                    { "path": "/etc/motd", "kind": "file", "text": "ARC Research LAN. All access to /secure is audited. Badge files are rotated every Monday." },
+                    { "path": "/etc/badges", "kind": "dir" },
+                    { "path": "/etc/badges/maintenance.badge", "kind": "token", "grants": "badge", "text": "MAINTENANCE BADGE  holder: facilities  valid: /secure" },
+                    { "path": "/etc/badges/visitor.badge", "kind": "file", "text": "VISITOR BADGE  expired" },
+                    { "path": "/var", "kind": "dir" },
+                    { "path": "/var/log", "kind": "dir", "decoy": true },
+                    { "path": "/var/log/audit.log", "kind": "file", "text": "audit: directory listing of /var/log by remote user. Session flagged." },
+                    { "path": "/var/spool", "kind": "dir" },
+                    { "path": "/var/spool/print", "kind": "dir" },
+                    { "path": "/var/spool/print/job_0001.ps", "kind": "file", "text": "%!PS  Quarterly canteen menu" },
+                    { "path": "/var/spool/print/job_{job}.ps", "kind": "token", "grants": "radio", "text": "%!PS  RADIO MODEM KEY  file server link  {job}-ARC-RM" },
+                    { "path": "/secure", "kind": "dir", "needs": "badge" },
+                    { "path": "/secure/stage", "kind": "dir", "needs": "radio" },
+                    { "path": "/secure/stage/old", "kind": "dir", "decoy": true },
+                    { "path": "/secure/stage/revelation", "kind": "dir" },
+                    { "path": "/secure/stage/revelation/notes.txt", "kind": "file", "text": "Index first, then the radio link comes up for the file server." },
+                    { "path": "/secure/stage/revelation/ARC-REVELATION.idx", "kind": "goal", "text": "Index of the Revelation research files. Taking it raises the radio modem link to the file server." }
+                ]
+            }
+        },
+        {
+            "id": "classic_darwin_dump",
+            "kind": "memdump",
+            "title": "darwin-authd core dump",
+            "help": [
+                "Follow the offsets from the header to the live key slot and submit its key.",
+                "Search finds text (or hex: 4B 45); Go to jumps to 0x0C80. Decoy slots look the same."
+            ],
+            "contact": "internal@ARC.net",
+            "hint": "The daemon writes its section table pointer right after the crash banner. Ignore any key slot the keyring does not point at.",
+            "lockout_seconds": 20,
+            "fallback": "bruteforce",
+            "layout": {
+                "size": 4096,
+                "key_words": [ "KESTREL", "MANDRAKE", "CORMORANT", "BASILISK", "TAMARIND", "OBSIDIAN" ],
+                "key_format": "{word}-{nn}",
+                "noise_words": [ "libc.so.4", "darwin-authd", "malloc", "SIGSEGV", "/usr/lib/arc", "session", "kernel32", "heap", "lifeform.sim", "PRNG", "ttyS0" ],
+                "plants": [ { "offset": "0x0000", "text": "CORE DUMP darwin-authd pid 4471 signal 11 (SIGSEGV)" } ],
+                "chain_start": "0x0040",
+                "chain": [
+                    "HDR v2 sections={next} flags=0x0011",
+                    "SECTION TABLE .text=0x0100 .keyring={next} .bss=0x0E00",
+                    "KEYRING slots=6 active={next} spare=0x0F00",
+                    "KEYSLOT KEY={key}"
+                ],
+                "decoys": 5,
+                "decoy_format": "KEYSLOT KEY={fake}"
+            }
+        }
+    ]
+}

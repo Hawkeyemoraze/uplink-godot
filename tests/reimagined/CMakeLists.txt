@@ -181,6 +181,21 @@ else()
     target_compile_options(ri_c1_tests PRIVATE -Wall -Wextra)
 endif()
 
+# C5 one-off puzzle hacks: rules and shipped layouts
+add_executable(ri_c5_tests
+    test_puzzles.cpp
+    ${RI_SRC}/reimagined/puzzles/c5logic.cpp
+    ${RI_SRC}/reimagined/security/puzzlelogic.cpp
+    ${RI_SRC}/reimagined/data/rijson.cpp
+)
+target_include_directories(ri_c5_tests PRIVATE ${RI_SRC})
+target_compile_definitions(ri_c5_tests PRIVATE RI_CONTENT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../uplink/content")
+if(MSVC)
+    target_compile_options(ri_c5_tests PRIVATE /W4)
+else()
+    target_compile_options(ri_c5_tests PRIVATE -Wall -Wextra)
+endif()
+
 enable_testing()
 add_test(NAME ri_c1_tests COMMAND ri_c1_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 add_test(NAME ri_b5_tests COMMAND ri_b5_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
@@ -194,6 +209,7 @@ add_test(NAME ri_b6_tests COMMAND ri_b6_tests)
 add_test(NAME ri_core_tests COMMAND ri_core_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 add_test(NAME ri_a10_tests COMMAND ri_a10_tests)
 add_test(NAME ri_d3_tests COMMAND ri_d3_tests)
+add_test(NAME ri_c5_tests COMMAND ri_c5_tests)
 
 # F-COND, F-MAIL, F-BEATS: the condition language, correspondence and story engine rules
 set(RI_STORY_SOURCES

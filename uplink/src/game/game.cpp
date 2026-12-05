@@ -36,6 +36,7 @@
 #include "reimagined/core/hooks.h"                  // ReImagined: per-frame feature hooks
 #include "reimagined/security/securityv2.h"          // ReImagined: B2 Security v2
 #include "reimagined/ngplus/ngplus.h"                // ReImagined: B3 New Game+
+#include "reimagined/puzzles/c5game.h"               // ReImagined: C5 puzzle hacks
 
 #include "mmgr.h"
 
@@ -119,6 +120,7 @@ void Game::NewGame ()
 	WorldGenerator::GenerateAll ();
 	RiSecurityV2OnNewGame ();							// ReImagined: B2 Security v2 systems are placed in new games only
 	RiNgOnNewGame ();									// ReImagined (B3): New Game+ level and world overlay, new profiles only
+	RiC5OnNewGame ();									// ReImagined: C5 classic-mission puzzles follow the option at agent creation
 	world->plotgenerator.Initialise ();
     world->demoplotgenerator.Initialise ();
 

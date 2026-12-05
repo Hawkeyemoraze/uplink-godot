@@ -58,6 +58,16 @@
 #include "reimagined/daemon/daemon_ids.h"
 #include "world/computer/databank.h"
 #include "interface/localinterface/localinterface.h"
+#include "reimagined/puzzles/c5game.h"
+#include "reimagined/puzzles/c5ids.h"
+#include "reimagined/puzzles/c5logic.h"
+#include "reimagined/puzzles/c5screen.h"
+#include "reimagined/puzzles/c5screen_interface.h"
+#include "world/company/mission.h"
+#include "world/computer/databank.h"
+#include "world/generator/namegenerator.h"
+#include "world/generator/missiongenerator.h"
+#include "world/generator/plotgenerator.h"
 
 #include "reimagined/smoketest/smoketest.h"
 #include "reimagined/missions/missionsmoke.h"
@@ -66,7 +76,7 @@
 
 namespace {
 
-enum Mode { MODE_NONE, MODE_MENU, MODE_SAVELOAD, MODE_SERVERS, MODE_SECURITY, MODE_FEATURES, MODE_MISSIONS, MODE_PACING, MODE_EXTERNAL };   // MODE_PACING: B4/B5 market pacing report;   // MODE_SERVERS: D2-b/B1; MODE_MISSIONS: D2-c/B6; MODE_EXTERNAL: RI_REGISTER_SMOKE_MODE
+enum Mode { MODE_NONE, MODE_MENU, MODE_SAVELOAD, MODE_SERVERS, MODE_SECURITY, MODE_FEATURES, MODE_MISSIONS, MODE_PACING, MODE_EXTERNAL, MODE_PUZZLES };   // MODE_PUZZLES: C5   // MODE_PACING: B4/B5 market pacing report;   // MODE_SERVERS: D2-b/B1; MODE_MISSIONS: D2-c/B6; MODE_EXTERNAL: RI_REGISTER_SMOKE_MODE
 
 // Modes registered by features (see smoketest.h). Function-local so registration order does not matter.
 std::vector<RiSmokeMode> &ExternalModes () { static std::vector<RiSmokeMode> modes; return modes; }
@@ -260,6 +270,8 @@ void StepLoad ( int );
 void StepRegister ( int );
 void StepSecurityBank ( int );
 void StepFeatures ( int );
+void StepPuzzles ( int );
+bool CheckPuzzlesAfterLoad ();
 void StepMusicScreen ( int );
 void StepNewGame ( int );
 void StepServers ( int );
@@ -656,6 +668,7 @@ void StepRegister ( int )
 		Finish ( 0 );
 		return;
 	}
+	if ( s_mode == MODE_PUZZLES ) { GciTimerFunc ( 1000, StepPuzzles, 0 ); return; }
 	GciTimerFunc ( 1500, s_mode == MODE_SECURITY ? StepSecurityBank : s_mode == MODE_FEATURES ? StepFeatures : StepSave, 0 );
 }
 
@@ -825,6 +838,186 @@ void StepSecurityAfterPattern ( int )
 	GciTimerFunc ( 500, StepSave, 0 );      // and the normal save/load round trip
 }
 
+// ---- puzzles: C5 one-off puzzle hacks (then the saveload round trip) --------
+//
+// Places one puzzle of each kind on generated computers (gating their file
+// server screens), opens each, screenshots it and plays it to the end with
+// the kind's test solver, then checks the gate was restored. Failures are
+// exercised on the memory dump (hint mail after two). The Darwin dump is
+// placed by the real classic-mission rule: a Darwin mission is put in the
+// player's list and the player connects to the Darwin LAN. Ends with the
+// save/load round trip, and the solved flags must survive it.
+
+struct SmokePuzzle { const char *id; const char *shot; };
+const SmokePuzzle kSmokePuzzles [] = {
+	{ "classic_darwin_dump", "puzzle-memdump.bmp" },
+	{ "echoes_ledger_maze",  "puzzle-fsmaze.bmp" },
+	{ "sinkhole_switch",     "puzzle-switchboard.bmp" },
+	{ "echoes_inquiry",      "puzzle-forensics.bmp" },
+	{ "echoes_lastcell",     "puzzle-breach.bmp" },
+};
+const int kSmokePuzzleCount = (int) ( sizeof ( kSmokePuzzles ) / sizeof ( kSmokePuzzles[0] ) );
+
+int       s_puzzle = 0;
+Computer *s_puzzleComp = NULL;
+int       s_puzzleIndex = -1;
+int       s_puzzleWaits = 0;
+
+void StepPuzzleOpen ( int );
+void StepPuzzleShot ( int );
+void StepPuzzleAfter ( int );
+
+void ConnectTo ( Computer *comp )
+{
+	Connection *c = game->GetWorld ()->GetPlayer ()->GetConnection ();
+	c->Disconnect ();
+	c->Reset ();
+	c->AddVLocation ( comp->ip );
+	c->Connect ();
+	game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
+}
+
+Computer *OtherComputer ( int type, Computer *notA, Computer *notB )
+{
+	for ( int tries = 0; tries < 50; ++tries ) {
+		Computer *comp = WorldGenerator::GetRandomComputer ( type );
+		if ( comp && comp != notA && comp != notB ) return comp;
+	}
+	return NULL;
+}
+
+void StepPuzzles ( int )
+{
+	RiC5EnsureLoaded ();
+	CHECK ( RiC5DefCount () >= 7, "only %d C5 puzzles loaded", RiC5DefCount () );
+	CHECK ( RiC5ClassicStoryOn (), "a new agent should get the classic-mission puzzles (option default on)" );
+	s_puzzle = 0;
+	GciTimerFunc ( 200, StepPuzzleOpen, 0 );
+}
+
+void StepPuzzleOpen ( int )
+{
+	if ( s_puzzle >= kSmokePuzzleCount ) { GciTimerFunc ( 500, StepSave, 0 ); return; }
+	const char *id = kSmokePuzzles[s_puzzle].id;
+	RemoteInterface *ri = game->GetInterface ()->GetRemoteInterface ();
+
+	if ( strcmp ( id, "classic_darwin_dump" ) == 0 ) {
+		// The real rule: Darwin mission accepted + connect to the Darwin LAN.
+		s_puzzleComp = game->GetWorld ()->GetComputer ( NameGenerator::GenerateLANName ( (char *) "Darwin Research Associates" ) );
+		CHECK ( s_puzzleComp, "no Darwin Research Associates LAN in the world" );
+		Mission *m = new Mission ();
+		m->SetTYPE ( MISSION_SPECIAL );
+		m->SetDescription ( PlotGenerator::SpecialMissionDescription ( SPECIALMISSION_DARWIN ) );
+		m->SetDetails ( (char *) "smoke" );
+		m->SetFullDetails ( (char *) "smoke" );
+		LList <Mission *> &missions = game->GetWorld ()->GetPlayer ()->missions;
+		missions.PutData ( m );
+		s_puzzleComp->SetTraceSpeed ( -1 );
+		ConnectTo ( s_puzzleComp );
+		missions.RemoveData ( missions.Size () - 1 );
+		delete m;
+		s_puzzleIndex = -1;
+		for ( int i = 0; i < s_puzzleComp->screens.Size (); ++i )
+			if ( s_puzzleComp->screens.ValidIndex ( i ) && s_puzzleComp->screens.GetData ( i ) &&
+			     s_puzzleComp->screens.GetData ( i )->GetOBJECTID () == OID_RI_C5_PUZZLESCREEN ) s_puzzleIndex = i;
+		CHECK ( s_puzzleIndex >= 0, "connecting to the Darwin LAN with the mission did not place the memory dump" );
+		CHECK ( ((PuzzleHackScreen *) s_puzzleComp->screens.GetData ( s_puzzleIndex ))->gateindex == s_puzzleIndex,
+		        "the Darwin dump does not gate the file server" );
+		int again = RiC5Place ( s_puzzleComp->name, id );
+		CHECK ( again == s_puzzleIndex, "placing twice gave screen %d, first %d", again, s_puzzleIndex );
+	}
+	else if ( strcmp ( id, "echoes_lastcell" ) == 0 ) {
+		Computer *a = OtherComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE, NULL, NULL );
+		Computer *b = OtherComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE, a, NULL );
+		Computer *c = OtherComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE, a, b );
+		CHECK ( a && b && c, "not enough internal services machines for the breach" );
+		const char *names [3] = { a->name, b->name, c->name };
+		CHECK ( RiC5PlaceBreach ( id, names, 3 ), "RiC5PlaceBreach failed" );
+		s_puzzleComp = c;           // run it from the last node
+		s_puzzleComp->SetTraceSpeed ( -1 );
+		ConnectTo ( s_puzzleComp );
+		s_puzzleIndex = RiC5Place ( c->name, id, 2 );
+	}
+	else {
+		s_puzzleComp = OtherComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE, s_puzzleComp, NULL );
+		CHECK ( s_puzzleComp, "no internal services machine" );
+		s_puzzleComp->SetTraceSpeed ( -1 );
+		ConnectTo ( s_puzzleComp );
+		s_puzzleIndex = RiC5Place ( s_puzzleComp->name, id );
+	}
+	CHECK ( s_puzzleIndex >= 0, "could not place %s", id );
+	Log ( "placed C5 puzzle %s on %s at screen %d", id, s_puzzleComp->name, s_puzzleIndex );
+	ri->SetSecurity ( (char *) "Smoke", 1 );
+	ri->RunScreen ( s_puzzleIndex, s_puzzleComp );
+	PuzzleHackScreenInterface *si = PuzzleHackScreenInterface::Current ();
+	CHECK ( si && si->IsPlaying (), "%s did not open as a playable puzzle", id );
+	GciTimerFunc ( 800, StepPuzzleShot, 0 );
+}
+
+void StepPuzzleShot ( int )
+{
+	const char *id = kSmokePuzzles[s_puzzle].id;
+	PuzzleHackScreenInterface *si = PuzzleHackScreenInterface::Current ();
+	CHECK ( si && si->IsPlaying (), "%s went away", id );
+	CHECK ( CaptureScreen ( kSmokePuzzles[s_puzzle].shot ), "%s screenshot looks blank", id );
+
+	if ( strcmp ( id, "classic_darwin_dump" ) == 0 ) {
+		// Two failures: counted, and the contact's hint mail arrives.
+		int before = game->GetWorld ()->GetPlayer ()->messages.Size ();
+		si->Failure ( NULL );
+		si->Failure ( NULL );
+		CHECK ( RiC5Failures ( id ) == 2, "failures counted %d, expected 2", RiC5Failures ( id ) );
+		CHECK ( game->GetWorld ()->GetPlayer ()->messages.Size () == before + 1, "no hint mail after two failures" );
+	}
+
+	si->GetKind ()->AutoSolve ();
+	si->CheckSolved ();
+	CHECK ( RiC5IsSolved ( id ), "the test solver did not solve %s", id );
+	s_puzzleWaits = 0;
+	GciTimerFunc ( 1200, StepPuzzleAfter, 0 );
+}
+
+void StepPuzzleAfter ( int )
+{
+	const char *id = kSmokePuzzles[s_puzzle].id;
+	RemoteInterface *ri = game->GetInterface ()->GetRemoteInterface ();
+	PuzzleHackScreen *ps = NULL;
+	for ( int i = 0; i < s_puzzleComp->screens.Size (); ++i ) {
+		ComputerScreen *cs = s_puzzleComp->screens.ValidIndex ( i ) ? s_puzzleComp->screens.GetData ( i ) : NULL;
+		if ( cs && cs->GetOBJECTID () == OID_RI_C5_PUZZLESCREEN && strcmp ( ((PuzzleHackScreen *) cs)->puzzleid, id ) == 0 ) ps = (PuzzleHackScreen *) cs;
+	}
+	CHECK ( ps, "%s screen vanished", id );
+	if ( ps->nextpage >= 0 ) {
+		// Gated: the file server is back at the puzzle's old index and on screen.
+		ComputerScreen *back = s_puzzleComp->GetComputerScreen ( ps->nextpage );
+		CHECK ( ps->gateindex == -1, "%s still gates its screen after solving", id );
+		CHECK ( back && back->GetOBJECTID () == OID_GENERICSCREEN, "%s did not restore the gated screen", id );
+		CHECK ( ri->currentscreenindex == ps->nextpage, "after %s the screen is %d, expected %d", id, ri->currentscreenindex, ps->nextpage );
+	}
+	if ( strcmp ( id, "echoes_ledger_maze" ) == 0 ) {
+		DataBank *db = &game->GetWorld ()->GetPlayer ()->gateway.databank;
+		bool found = false;
+		for ( int i = 0; i < db->GetDataSize (); ++i ) {
+			Data *d = db->GetDataFile ( i );
+			if ( d && strncmp ( d->title, "IBI case", 8 ) == 0 ) found = true;
+		}
+		CHECK ( found, "taking the maze's goal did not copy it to the gateway" );
+	}
+	if ( strcmp ( id, "echoes_inquiry" ) == 0 ) CHECK ( RiC5AnswerCorrect ( id ), "the forensics solver named the wrong person" );
+	Log ( "C5 puzzle %s solved", id );
+	++s_puzzle;
+	GciTimerFunc ( 300, StepPuzzleOpen, 0 );
+}
+
+bool CheckPuzzlesAfterLoad ()
+{
+	for ( int i = 0; i < kSmokePuzzleCount; ++i )
+		if ( !RiC5IsSolved ( kSmokePuzzles[i].id ) ) { Log ( "%s lost its solved flag", kSmokePuzzles[i].id ); return false; }
+	if ( RiC5Failures ( "classic_darwin_dump" ) != 2 ) { Log ( "failure count did not survive" ); return false; }
+	if ( !RiC5ClassicStoryOn () ) { Log ( "classic-story flag did not survive" ); return false; }
+	return true;
+}
+
 void StepSave ( int )
 {
 	snprintf ( s_handle, sizeof ( s_handle ), "%s", game->GetWorld ()->GetPlayer ()->handle );
@@ -894,6 +1087,7 @@ void StepLoad ( int )
 		std::string error;
 		CHECK ( s_ext->afterLoad ( error ), "%s after load: %s", s_ext->name, error.c_str () );
 	}
+	if ( s_mode == MODE_PUZZLES ) CHECK ( CheckPuzzlesAfterLoad (), "C5 puzzle state did not survive the real save/load" );
 	Log ( "real save -> log out -> load round trip OK" );
 
 	// Let the loaded game run for a couple of seconds (catches crashes in the
@@ -977,6 +1171,7 @@ bool ReSmokeTest_Init ( int argc, char **argv )
 			else if ( strcmp ( m, "features" ) == 0 ) s_mode = MODE_FEATURES;
 			else if ( strcmp ( m, "missions" ) == 0 ) s_mode = MODE_MISSIONS;
 			else if ( strcmp ( m, "pacing" ) == 0 )   s_mode = MODE_PACING;
+			else if ( strcmp ( m, "puzzles" ) == 0 )  s_mode = MODE_PUZZLES;
 			else {
 				for ( size_t k = 0; k < ExternalModes ().size (); ++k )
 					if ( strcmp ( m, ExternalModes () [k].name ) == 0 ) { s_mode = MODE_EXTERNAL; s_ext = &ExternalModes () [k]; }
@@ -994,7 +1189,7 @@ bool ReSmokeTest_Init ( int argc, char **argv )
 	if ( s_mode == MODE_NONE ) return false;
 
 	Log ( "mode=%s out=%s timeout=%ds userpath=%s",
-	      s_mode == MODE_MENU ? "menu" : s_mode == MODE_SERVERS ? "servers" : s_mode == MODE_SECURITY ? "security" : s_mode == MODE_FEATURES ? "features" : s_mode == MODE_MISSIONS ? "missions" : s_mode == MODE_PACING ? "pacing" : s_mode == MODE_EXTERNAL ? s_ext->name : "saveload", s_outdir, s_timeoutSec, app->userpath );
+	      s_mode == MODE_MENU ? "menu" : s_mode == MODE_SERVERS ? "servers" : s_mode == MODE_SECURITY ? "security" : s_mode == MODE_FEATURES ? "features" : s_mode == MODE_MISSIONS ? "missions" : s_mode == MODE_PACING ? "pacing" : s_mode == MODE_EXTERNAL ? s_ext->name : s_mode == MODE_PUZZLES ? "puzzles" : "saveload", s_outdir, s_timeoutSec, app->userpath );
 
 	// Always start at the login menu: skip the first-run intro and the
 	// "new patch installed" screen, both of which depend on the options file.
