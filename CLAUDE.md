@@ -6,6 +6,11 @@
 - Read `docs/reimagined/ARCHITECTURE.md` (engine map, conflict hotspots) and
   `docs/reimagined/WORK_ORDER.md` (who owns which hot files in the current wave)
   before changing code.
+- **Fresh Linux container? Run `tools/dev/setup-linux.sh --build` first** (installs SDL/GL/GLU
+  headers, xvfb, ccache; builds the game). Then run smoke modes with
+  `tools/ci/smoke-linux.sh build/linux/bin build/smoke <modes>` before waiting on CI.
+- Before editing a hot file (`lib/gucci`, `lib/eclipse`, `app/opengl*`, `missiongenerator.cpp`,
+  `worldgenerator.cpp`, ...) read `docs/OWNERSHIP.md` and check open PRs touching it.
 - Build: `cmake --preset linux && cmake --build --preset linux` (Linux) or the
   `windows-x64` presets (Windows 11, vcpkg). Target platform is Windows 11 x64.
 - Mark every edit to an original Dev CD file with a `ReImagined:` comment.

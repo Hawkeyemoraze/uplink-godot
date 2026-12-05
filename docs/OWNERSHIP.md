@@ -1,0 +1,40 @@
+# File ownership between parallel threads
+
+Several threads work in this repo at once. Most conflicts and redone work come from two
+threads editing the same hot file. This page is the lightweight protocol. See also
+`reimagined/ARCHITECTURE.md` (hotspots) and `reimagined/WORK_ORDER.md` (waves).
+
+## Hot files
+
+Treat these as "one owner at a time":
+
+- UI renderer / widgets: `lib/gucci/*`, `lib/eclipse/*`, `uplink/src/app/opengl*`
+- Generators: `uplink/src/mission/missiongenerator.cpp`, `uplink/src/world/generator/worldgenerator.cpp`
+  (and the rest of `world/generator/*`)
+- Plumbing registries: `taskmanager.cpp`, `remoteinterface.cpp`, `localinterface.cpp`, HUD code,
+  `serialise.h`, `CMakeLists.txt`, `vcpkg.json`, `.github/workflows/ci.yml`
+
+New subsystems go in `uplink/src/reimagined/` and rarely collide; prefer adding there plus a
+one-line registration over editing a hot file.
+
+## Claiming a file
+
+1. **Check before starting.** List open PRs and branches touching the file:
+   `gh api 'repos/hawkeyemoraze/uplink-reimagined/pulls?state=open&per_page=100'` then
+   `gh api repos/hawkeyemoraze/uplink-reimagined/pulls/<n>/files`, or search the PR titles.
+   Also read the table below.
+2. **Claim it.** Add or update your row in the table below in your first small PR (or ask the
+   coordinator to). Name the thread, the files or directories, and what you are doing.
+3. **If someone holds it,** keep your change minimal, put new code in a new file, or wait for
+   their PR to merge and rebase. Don't fix the same bug in parallel.
+4. **Release it** by deleting your row in the PR that finishes the work.
+5. Keep PRs small and merge them promptly; a held file is a blocker for everyone else.
+
+## Current holders
+
+| Thread / feature | Holds | Notes |
+|---|---|---|
+| Glasswire restyle | UI renderer files (`lib/gucci`, `lib/eclipse`, `app/opengl*`) | see `reimagined/GLASSWIRE.md` |
+| Hardware overhaul | hardware/gateway data, task manager hardware code | |
+
+Keep this table current; stale rows are worse than none.

@@ -106,14 +106,21 @@ next to `uplink.exe` to keep the original `users\` folder next to the exe.
 | `UPLINK_STAGE_DATA` | `ON` | Copy `.dat` files next to the exe after each build |
 | `UPLINK_DATA_DIR` | `uplink/bin` | Where the `.dat` files come from |
 
-## 3. Linux (secondary, used for CI-style checks)
+## 3. Linux (cloud containers, CI, headless checks)
+
+**Fresh container or thread workspace? Run the setup script first.** It installs the
+compiler, CMake/Ninja/ccache, SDL2, SDL2_mixer, FreeType, FTGL, libtiff, libmikmod,
+the GL/GLU headers (the usual "GL/gl.h not found" failure), Mesa software rendering,
+xvfb and ImageMagick. It is idempotent and also what CI runs.
 
 ```bash
-sudo apt install build-essential cmake ninja-build libsdl2-dev libsdl2-mixer-dev \
-     libfreetype-dev libftgl-dev libtiff-dev libmikmod-dev libgl-dev libglu1-mesa-dev
-cmake --preset linux && cmake --build --preset linux
-./build/linux/bin/uplink
+tools/dev/setup-linux.sh --build      # install deps + configure + build (~2 min with 8 cores)
+tools/ci/smoke-linux.sh build/linux/bin build/smoke menu saveload   # run smoke modes under Xvfb
+./build/linux/bin/uplink              # needs a display; use xvfb-run on a headless box
 ```
+
+Without `--build` it only installs packages; then `cmake --preset linux && cmake --build --preset linux`.
+Smoke modes are listed in `SMOKE_TESTS.md`. Use `SEEDS`/`UPLINK_SEED` to reproduce world-specific crashes.
 
 ## What has been verified, and what hasn't
 

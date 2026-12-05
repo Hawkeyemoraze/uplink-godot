@@ -4,7 +4,10 @@
 #  - it runs on pushes to main, on pull requests and on demand, not on every
 #    branch push (a PR branch would otherwise run twice);
 #  - a newer push cancels the older run of the same branch/PR;
-#  - doc-only changes skip it;
+#  - a cheap "changes" job classifies the diff: doc-only changes skip both builds and
+#    changes that cannot affect Windows (see below) skip only the Windows build. Skipped
+#    jobs report success, so required status checks on the job names stay satisfied
+#    (do not rename the jobs without updating branch protection);
 #  - vcpkg binaries (Windows) and compiler output (Linux, ccache) are cached.
 # Artifacts (screenshots, logs) stay private to the repo and expire after 7 days.
 name: CI
@@ -12,9 +15,7 @@ name: CI
 on:
   push:
     branches: [main]
-    paths-ignore: ['**/*.md', 'docs/**', 'other/**', '**/*.txt', '**/*.html']
   pull_request:
-    paths-ignore: ['**/*.md', 'docs/**', 'other/**', '**/*.txt', '**/*.html']
   workflow_dispatch:
 
 concurrency:
@@ -25,8 +26,44 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Classify changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      linux: ${{ steps.c.outputs.linux }}
+      windows: ${{ steps.c.outputs.windows }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: c
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # Pushes to main and manual runs always build everything (main also packages
+          # the playable Windows build).
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "linux=true" >> "$GITHUB_OUTPUT"; echo "windows=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          files=$(git diff --name-only "$BASE...$HEAD")
+          echo "$files"
+          # Docs only: no build at all.
+          docs='^(docs/|other/)|\.(md|txt|html)$'
+          # Cannot change the Windows build or its smoke tests: docs, the Linux-only
+          # smoke script and setup script, ReImagined unit tests (Linux CI runs them) and
+          # localisation JSON. Anything else (code, data, CMake, vcpkg, workflows) builds both.
+          nowin="$docs|^tools/ci/smoke-linux\.sh$|^tools/dev/|^tests/reimagined/|^locales/"
+          if [ -z "$files" ] || ! echo "$files" | grep -Evq "$docs"; then linux=false; else linux=true; fi
+          if [ -z "$files" ] || ! echo "$files" | grep -Evq "$nowin"; then windows=false; else windows=true; fi
+          echo "linux=$linux" >> "$GITHUB_OUTPUT"; echo "windows=$windows" >> "$GITHUB_OUTPUT"
+
   linux:
     name: Linux build + smoke tests
+    needs: changes
+    if: needs.changes.outputs.linux == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -37,13 +74,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Install packages
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends \
-            build-essential cmake ninja-build ccache xvfb xauth imagemagick \
-            libsdl2-dev libsdl2-mixer-dev libfreetype-dev libftgl-dev libtiff-dev \
-            libmikmod-dev libgl-dev libglu1-mesa-dev libgl1-mesa-dri
+      - name: Install packages (tools/dev/setup-linux.sh)
+        run: tools/dev/setup-linux.sh
 
       - name: Restore ccache
         uses: actions/cache@v5
@@ -104,6 +136,8 @@ jobs:
 
   windows:
     name: Windows build (MSVC x64, vcpkg)
+    needs: changes
+    if: needs.changes.outputs.windows == 'true'
     runs-on: windows-2022
     timeout-minutes: 75   # first run builds every vcpkg port (~20 min); cached runs are much shorter
     env:
