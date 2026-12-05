@@ -100,6 +100,21 @@ else()
     target_compile_options(ri_a7_tests PRIVATE -Wall -Wextra)
 endif()
 
+# A10 achievements framework and stats rows
+add_executable(ri_a10_tests
+    test_achievements.cpp
+    ${RI_SRC}/reimagined/achievements/achievements.cpp
+    ${RI_SRC}/reimagined/achievements/statsrows.cpp
+    ${RI_SRC}/reimagined/stats/lifestats.cpp
+    ${RI_SRC}/reimagined/data/rijson.cpp
+)
+target_include_directories(ri_a10_tests PRIVATE ${RI_SRC})
+if(MSVC)
+    target_compile_options(ri_a10_tests PRIVATE /W4)
+else()
+    target_compile_options(ri_a10_tests PRIVATE -Wall -Wextra)
+endif()
+
 # D3 hi-res map naming (stubs redshirt's RsArchiveFileLayer)
 add_executable(ri_d3_tests
     test_worldmap_hd.cpp
@@ -119,4 +134,5 @@ add_test(NAME ri_a3_tests COMMAND ri_a3_tests)
 add_test(NAME ri_a4_tests COMMAND ri_a4_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 add_test(NAME ri_b2_tests COMMAND ri_b2_tests)
 add_test(NAME ri_core_tests COMMAND ri_core_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+add_test(NAME ri_a10_tests COMMAND ri_a10_tests)
 add_test(NAME ri_d3_tests COMMAND ri_d3_tests)
