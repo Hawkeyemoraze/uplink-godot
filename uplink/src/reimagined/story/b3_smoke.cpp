@@ -365,6 +365,17 @@ bool Echoes ()
 
     NEED ( Beat ( "echoes", "last_cell" ), g_error );
     const char *cells [] = { "c1.ip", "c2.ip", "c3.ip" };
+    // No slower path here: a failed breach is forgotten one game hour after the first failure.
+    FailPuzzle ( "echoes_lastcell", Var ( "echoes", "c1.ip" ) );
+    NEED ( RiC5Failures ( "echoes_lastcell" ) == 3 && !RiC5FallbackOffered ( "echoes_lastcell" ) && !RiStoryFlag ( "c5.fallback.echoes_lastcell" ), "E5 offers a fallback" );
+    NEED ( !Var ( "echoes", "c5.reset_at.echoes_lastcell" ).empty (), "E5: a failure did not start the reset clock" );
+    W ()->date.AdvanceMinute ( 59 );
+    RiStoryUpdateNow ();
+    NEED ( RiC5Failures ( "echoes_lastcell" ) == 3, "E5 reset before the hour was over" );
+    W ()->date.AdvanceMinute ( 2 );
+    RiStoryUpdateNow ();
+    NEED ( RiC5Failures ( "echoes_lastcell" ) == 0 && Var ( "echoes", "c5.reset_at.echoes_lastcell" ).empty (), "E5 did not reset an hour after failing" );
+    NEED ( Placed ( "echoes", "echoes_lastcell" ) && Gated ( Var ( "echoes", "c1.ip" ) ), "E5: the reset took the breach away" );
     for ( int i = 0; i < 3; ++i ) {
         NEED ( Accepted ( "echoes", "e5" ), "E5 is not open" );
         NEED ( DeleteFile ( Var ( "echoes", cells [i] ), "Andromeda core" ), "E5: a cell server has no core file" );

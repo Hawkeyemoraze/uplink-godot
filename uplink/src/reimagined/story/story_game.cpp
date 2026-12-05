@@ -622,6 +622,7 @@ void RiStoryUpdateNow ()
 {
     if ( !HaveWorld () || !game->GetInterface () ) return;
     RiCorrespUpdate ();
+    RiStoryPuzzlesUpdate ();
     RiStoryTick ();
 }
 
