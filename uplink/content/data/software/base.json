@@ -424,6 +424,34 @@
             ]
         },
         {
+            "name": "DNS_Lookup",
+            "type": "other",
+            "versions": [
+                {
+                    "version": 1,
+                    "cost": 1500,
+                    "size": 1,
+                    "description": [
+                        "DNS LOOKUP V1.0",
+                        "TYPE: software.Other",
+                        "",
+                        "Resolves a host name through DNS Root Server A and adds the system to your links. Public systems only"
+                    ]
+                },
+                {
+                    "version": 2,
+                    "cost": 4000,
+                    "size": 1,
+                    "description": [
+                        "DNS LOOKUP V2.0",
+                        "TYPE: software.Other",
+                        "",
+                        "Resolves a host name through both DNS root servers, so it also finds unlisted systems such as LANs"
+                    ]
+                }
+            ]
+        },
+        {
             "name": "IP_Probe",
             "type": "other",
             "versions": [

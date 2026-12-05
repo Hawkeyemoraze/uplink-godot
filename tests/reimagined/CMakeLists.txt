@@ -86,6 +86,8 @@ add_executable(ri_a7_tests
     test_taskmanager.cpp
     ${RI_SRC}/reimagined/taskmanager/taskmodel.cpp
     ${RI_SRC}/reimagined/taskmanager/softwarerules.cpp
+    ${RI_SRC}/reimagined/taskmanager/dnsrules.cpp
+    ${RI_SRC}/reimagined/world/phonerules.cpp
     ${RI_SRC}/../../lib/vanbakel/cpumodel.cpp
 )
 target_include_directories(ri_a7_tests PRIVATE ${RI_SRC} ${RI_SRC}/../../lib)
