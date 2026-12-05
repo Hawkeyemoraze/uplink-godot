@@ -1,0 +1,41 @@
+// ReImagined C3-AI: the Script Daemon companion, three purchasable tiers.
+// The installed version is the tier (reimagined/daemon/, docs/reimagined/DAEMON.md).
+{
+    "format": 1,
+    "software": [
+        {
+            "name": "Script_Daemon",
+            "type": "other",
+            "versions": [
+                {
+                    "version": 1, "cost": 4000, "size": 2,
+                    "description": [
+                        "SCRIPT DAEMON V1.0",
+                        "TYPE: software.Resident",
+                        "",
+                        "A resident process that takes typed orders and carries them out exactly: run and stop programs, call out traces, hold a CPU split, redial your last route.",
+                        "It does what it is told and nothing else. It also talks."
+                    ]
+                },
+                {
+                    "version": 2, "cost": 14000, "size": 3,
+                    "description": [
+                        "SCRIPT DAEMON V2.0 : AUTOMATION",
+                        "TYPE: software.Resident",
+                        "",
+                        "Everything in V1.0, plus macros (named lists of orders), dialling of your saved routes, and WHEN rules that run an order when a trace starts, reaches a percentage, or you connect."
+                    ]
+                },
+                {
+                    "version": 3, "cost": 32000, "size": 4,
+                    "description": [
+                        "SCRIPT DAEMON V3.0 : LOADOUTS",
+                        "TYPE: software.Resident",
+                        "",
+                        "Everything in V2.0, plus loadouts: save the programs you have running and their CPU split under a name, and bring the whole set back with one order. Holds twice as many macros and rules."
+                    ]
+                }
+            ]
+        }
+    ]
+}

@@ -33,6 +33,7 @@
 #include "world/scheduler/notificationevent.h"
 
 #include "reimagined/core/saveext.h"                // ReImagined: F0-3 save extension chunk
+#include "reimagined/core/hooks.h"                  // ReImagined: per-frame feature hooks
 #include "reimagined/security/securityv2.h"          // ReImagined: B2 Security v2
 
 #include "mmgr.h"
@@ -471,6 +472,8 @@ void Game::Update ()
 		GetWorld     ()->Update ();
 		GetView      ()->Update ();
 		GetInterface ()->Update ();
+
+		RiRunTicks ();									// ReImagined: per-frame feature hooks (reimagined/core/hooks.h)
 
 	}
 

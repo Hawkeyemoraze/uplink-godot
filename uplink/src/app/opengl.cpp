@@ -46,6 +46,7 @@
 #include "world/player.h"
 
 #include "reimagined/ui/windowdrag.h"		// ReImagined (A8)
+#include "reimagined/core/hooks.h"			// ReImagined: Return-key hooks
 
 #include "mmgr.h"
 
@@ -556,7 +557,9 @@ void keyboard(unsigned char key, int x, int y)
 
       	bool returned = false;
 
-        if ( game->IsRunning () ) 
+        if ( game->IsRunning () && RiDispatchReturnKey () )		// ReImagined: feature prompts (reimagined/core/hooks.h)
+            returned = true;
+        else if ( game->IsRunning () ) 
         {
             if ( game->GetInterface ()->GetLocalInterface ()->InScreen() != SCREEN_NONE &&
                  game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen ()->ScreenID () == SCREEN_IRC )

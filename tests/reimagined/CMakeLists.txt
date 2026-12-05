@@ -151,8 +151,22 @@ else()
     target_compile_options(ri_b6_tests PRIVATE -Wall -Wextra)
 endif()
 
+add_executable(ri_c3ai_tests
+    test_daemon.cpp
+    ${RI_SRC}/reimagined/daemon/daemon_lang.cpp
+    ${RI_SRC}/reimagined/daemon/daemon_core.cpp
+    ${RI_SRC}/reimagined/daemon/daemon_voice.cpp
+)
+target_include_directories(ri_c3ai_tests PRIVATE ${RI_SRC})
+if(MSVC)
+    target_compile_options(ri_c3ai_tests PRIVATE /W4)
+else()
+    target_compile_options(ri_c3ai_tests PRIVATE -Wall -Wextra)
+endif()
+
 enable_testing()
 add_test(NAME ri_b5_tests COMMAND ri_b5_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+add_test(NAME ri_c3ai_tests COMMAND ri_c3ai_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 add_test(NAME ri_a7_tests COMMAND ri_a7_tests)
 add_test(NAME ri_a5_tests COMMAND ri_a5_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 add_test(NAME ri_a3_tests COMMAND ri_a3_tests)

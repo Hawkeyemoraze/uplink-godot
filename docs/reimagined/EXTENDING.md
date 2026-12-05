@@ -111,6 +111,20 @@ RI_REGISTER_NOTIFICATION ( RI_NOTIFY_B5_MARKETTICK, "Stock market tick", MarketT
 - A type in a save that nobody registered is dropped with a log line, never fatal.
 - For events that carry data, still use a `UplinkEvent` subclass with a registered OID.
 
+## 8. Per-frame tick and Return key (`hooks.h`)
+
+```cpp
+static void Daemon_Tick () { /* runs once per frame while the game is not paused */ }
+RI_REGISTER_TICK ( Daemon_Tick );
+
+static bool Daemon_ReturnKey () { /* true = the key was yours (mouse is over your prompt) */ }
+RI_REGISTER_RETURN_KEY ( Daemon_ReturnKey );
+```
+
+The tick runs from `Game::Update` after the world and the interface. Use it to watch the game
+without being a task or a visible screen (the Script Daemon polls traces and world events there).
+Return-key hooks run before the remote screen sees Return; the first that returns true wins.
+
 ## What is not covered yet
 
 - Window/screen *sizes* are not registered; screens position themselves.
