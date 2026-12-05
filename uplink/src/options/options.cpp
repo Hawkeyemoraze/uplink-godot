@@ -212,13 +212,22 @@ void Options::CreateDefaultOptions ()
 	if ( !GetOption ( "graphics_screenheight" ) )		SetOptionValue ( "graphics_screenheight", 768, "Sets the height of the screen", false, false );
     if ( !GetOption ( "graphics_screendepth" ) )        SetOptionValue ( "graphics_screendepth", -1, "Sets the colour depth. -1 Means use desktop colour depth.", false, false );
     if ( !GetOption ( "graphics_screenrefresh" ) )      SetOptionValue ( "graphics_screenrefresh", -1, "Sets the refresh rate. -1 Means use desktop refresh.", false, false );
-	// ReImagined: start windowed by default (was 1); "borderless" makes fullscreen a desktop-sized window without a mode switch
-	if ( !GetOption ( "graphics_fullscreen" ) )			SetOptionValue ( "graphics_fullscreen", 0, "Sets the game to run fullscreen or in a window", true, true );
+	// ReImagined: fullscreen by default again; with "borderless" (the default) that is a desktop-sized window without a
+	// mode switch, so the game fills the display at its own resolution and aspect ratio from the first start
+	if ( !GetOption ( "graphics_fullscreen" ) )			SetOptionValue ( "graphics_fullscreen", 1, "Sets the game to run fullscreen or in a window", true, true );
 	if ( !GetOption ( "graphics_borderless" ) )			SetOptionValue ( "graphics_borderless", 1, "Fullscreen uses a borderless window at desktop resolution (no display mode change)", true, true );
 	// ReImagined (A1): UI scaling
 	if ( !GetOption ( "graphics_uiscale" ) )			SetOptionValue ( "graphics_uiscale", 0, "Size of the interface in percent (200 = double size). 0 picks a readable size for your display.", false, true );
 	if ( !GetOption ( "graphics_integerscale" ) )		SetOptionValue ( "graphics_integerscale", 0, "Only enlarge the interface by whole multiples, which keeps every pixel sharp", true, true );
 	if ( !GetOption ( "graphics_dpiaware" ) )			SetOptionValue ( "graphics_dpiaware", 1, "Never make the interface smaller than the display scale of your system (when uiscale is 0)", true, true );
+	// ReImagined: one-time display setup. Options files written before this existed still hold the old windowed
+	// default (a small 4:3 box with tiny text), so move them to borderless fullscreen once. An interface size the
+	// player typed in is kept. Later changes made on the options screen are never touched again.
+	if ( !GetOption ( "graphics_displaysetup" ) ) {
+		SetOptionValue ( "graphics_fullscreen", 1 );
+		SetOptionValue ( "graphics_borderless", 1 );
+		SetOptionValue ( "graphics_displaysetup", 1, "z", false, false );
+	}
 	if ( !GetOption ( "graphics_buttonanimations" ) )	SetOptionValue ( "graphics_buttonanimations", 1, "Enables or disables button animations", true, true );
 	if ( !GetOption ( "graphics_safemode" ) )			SetOptionValue ( "graphics_safemode", 0, "Enables graphical safemode for troubleshooting", true, true );
 	if ( !GetOption ( "graphics_softwaremouse" ) )		SetOptionValue ( "graphics_softwaremouse", 0, "Render a software mouse.  Use to correct mouse problems.", true, true );

@@ -82,15 +82,16 @@ local float limit_ui_scale ( float scale, float maxScale, bool integerOnly )
 }
 
 // ReImagined (A1): automatic scale for a fullscreen picture this many pixels high. Aims
-// for a logical screen about 800 lines high, which keeps the small 2001 fonts readable on
-// any display, and prefers a whole multiple when one lands close to that (pixel-crisp).
+// for a logical screen about 720 lines high (was 800: too small to read at 1080p), which
+// keeps the small 2001 fonts readable on any display, and prefers a whole multiple when
+// one lands close to that (pixel-crisp). 1080p = 150%, 1440p = 200%, 4K = 300%.
 local float auto_fullscreen_scale ( int pixelHeight, bool integerOnly )
 {
 
-	float scale = pixelHeight / 800.0f;
+	float scale = pixelHeight / 720.0f;
 	int whole = (int) ( scale + 0.5f );
 
-	if ( whole >= 1 && pixelHeight / whole >= 700 && pixelHeight / whole <= 960 )
+	if ( whole >= 1 && pixelHeight / whole >= 660 && pixelHeight / whole <= 800 )
 		return (float) whole;
 
 	if ( integerOnly ) return scale < 1.0f ? 1.0f : (float) (int) scale;
