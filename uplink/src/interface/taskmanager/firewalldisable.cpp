@@ -25,6 +25,9 @@
 #include "world/computer/computer.h"
 #include "world/computer/securitysystem.h"
 
+#include "reimagined/taskmanager/softwarerules.h"		// ReImagined (A11)
+#include "reimagined/taskmanager/securitylog.h"
+
 #include "mmgr.h"
 
 
@@ -248,13 +251,14 @@ void FirewallDisable::Tick ( int n )
 				UplinkAssert (comp);
 
 				bool failed = false;
+				bool disabledany = false;						// ReImagined (A11)
 
 				for ( int i = 0; i < comp->security.NumSystems (); ++i ) {
 
 					SecuritySystem *ss = comp->security.GetSystem (i);
 					if ( ss && ss->TYPE == SECURITY_TYPE_FIREWALL && ss->enabled && !ss->bypassed ) {
 						if ( version >= ss->level ) {
-							ss->Disable ();
+							{ ss->Disable (); disabledany = true; }
 							if ( comp->security.IsRunning_Monitor () ) 	
 								game->GetWorld ()->GetPlayer ()->connection.BeginTrace ();
 						}
@@ -264,6 +268,10 @@ void FirewallDisable::Tick ( int n )
 							
 
 				}
+
+				// ReImagined (A11): disabling is lasting but loud, see reimagined/taskmanager/softwarerules.h
+				if ( disabledany )
+					RiLeaveSuspiciousLog ( comp, RI_LOGKIND_FIREWALL );
 
 				if ( failed ) {
 					progress = 3;
