@@ -618,6 +618,10 @@ void StepNewGame ( int )
 	// skipping the long intro animation.
 	Log ( "starting a new game (world generation)" );
 	time_t t0 = time ( NULL );
+	{   // seed sweep: UPLINK_SEED=<n> fixes the random world (the game seeds from the clock otherwise)
+		const char *seedEnv = getenv ( "UPLINK_SEED" );
+		if ( seedEnv && *seedEnv ) { srand ( (unsigned) strtoul ( seedEnv, NULL, 10 ) ); Log ( "world seed %s", seedEnv ); }
+	}
 	ScriptLibrary::RunScript ( 90 );
 	Log ( "new game ready in %ld s", (long) ( time ( NULL ) - t0 ) );
 	CHECK ( game->IsRunning (), "game is not running after NewGame" );
