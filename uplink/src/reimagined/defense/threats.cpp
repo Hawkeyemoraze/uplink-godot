@@ -42,6 +42,7 @@ void RiDefState::Reset ()
     bountyUntil = -1;
     bountyBy.clear ();
     plantedFile = false;
+    bountyHunted = false;
     threatsSeen = 0;
 }
 
@@ -171,6 +172,7 @@ void RiDefState::Save ( FILE *f ) const
     W64 ( f, bountyUntil ); WS ( f, bountyBy );
     W32 ( f, plantedFile ? 1 : 0 );
     W32 ( f, threatsSeen );
+    W32 ( f, bountyHunted ? 1 : 0 );            // v2
 }
 
 bool RiDefState::Load ( FILE *f, int version )
@@ -212,6 +214,7 @@ bool RiDefState::Load ( FILE *f, int version )
          !R64 ( f, floodUntil ) || !R64 ( f, inboundUntil ) || !RB ( f, gatewayKnown ) ||
          !R64 ( f, framePlantedAt ) || !RS ( f, frameBy ) || !R64 ( f, bountyUntil ) || !RS ( f, bountyBy ) ||
          !RB ( f, plantedFile ) || !R32 ( f, threatsSeen ) ) return false;
+    if ( version >= 2 && !RB ( f, bountyHunted ) ) return false;
 
     if ( t.strike < RI_STRIKE_NONE || t.strike >= RI_STRIKE_COUNT || t.stage < RI_STAGE_NONE || t.stage > RI_STAGE_STRIKE ) return false;
     return true;

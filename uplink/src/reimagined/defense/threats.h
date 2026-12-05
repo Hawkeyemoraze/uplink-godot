@@ -54,6 +54,11 @@
 #define RI_DEFLOG_SCAN_FOUND        29      // arg = what
 #define RI_DEFLOG_HARDWARE          30      // arg = hardware name
 
+#define RI_DEFLOG_PROXIMITY         31      // someone is near the gateway
+#define RI_DEFLOG_RAID              32      // federal agents are on their way
+#define RI_DEFLOG_RAID_OFF          33      // the raid was called off
+#define RI_DEFLOG_BOUNTY_SELF       34      // the player took the bounty on themselves
+
 #define RI_DEFLOG_MAX       60
 
 #define RI_DAMAGE_CORRUPTED 0       // software that will not run until repaired
@@ -134,6 +139,7 @@ struct RiDefState
     long long                   bountyUntil;    // < 0: none
     std::string                 bountyBy;       // heat key
     bool                        plantedFile;    // an intruder left an evidence file behind
+    bool                        bountyHunted;   // v2: an agent took the bounty off the BBS and has not struck yet
     int                         threatsSeen;
 
     RiDefState () { Reset (); }
@@ -149,7 +155,7 @@ struct RiDefState
     bool Load ( FILE *file, int version );
 };
 
-#define RI_DEFSTATE_VERSION     1
+#define RI_DEFSTATE_VERSION     2
 
 RiDefState &RiDefStateGet ();
 

@@ -6,12 +6,12 @@
 #include "reimagined/defense/defenserules.h"
 
 static const char *kAttackerNames [RI_ATTACKER_COUNT] = { "agent", "corp", "feds" };
-static const char *kStrikeNames [RI_STRIKE_COUNT] = { "intrusion", "backtrace", "flood", "frame", "bounty" };
+static const char *kStrikeNames [RI_STRIKE_COUNT] = { "intrusion", "backtrace", "flood", "frame", "bounty", "raid" };
 
 RiDefConfig::RiDefConfig ()
 {
     graceDays = 7;
-    baseRate = 0.05;
+    baseRate = 0.15;
     cooldownDays = 2.0;
     warnMin = 15;
     warnMax = 60;
@@ -27,7 +27,10 @@ RiDefConfig::RiDefConfig ()
     weights [RI_ATTACKER_CORP][RI_STRIKE_FLOOD] = 2;
     weights [RI_ATTACKER_CORP][RI_STRIKE_BOUNTY] = 3;
     weights [RI_ATTACKER_FEDS][RI_STRIKE_BACKTRACE] = 1;
+    weights [RI_ATTACKER_FEDS][RI_STRIKE_RAID] = 1;
     fedsMinHeat = 60;
+    raidMinHeat = 90;
+    raidWarnMinutes = 180;
     repairFraction = 0.25;
     repairMinutes = 10;
     intrusionMinutes = 20;
@@ -76,7 +79,10 @@ void RiDefConfig::Apply ( const RiJson &root )
             if ( s && s->IsObject () ) {
                 for ( int i = 0; i < RI_STRIKE_COUNT; ++i ) weights [k][i] = (int) Num ( s->Get ( kStrikeNames [i] ), 0 );
             }
-            if ( k == RI_ATTACKER_FEDS ) fedsMinHeat = (int) Num ( one->Get ( "min_heat" ), fedsMinHeat );
+            if ( k == RI_ATTACKER_FEDS ) {
+                fedsMinHeat = (int) Num ( one->Get ( "min_heat" ), fedsMinHeat );
+                raidMinHeat = (int) Num ( one->Get ( "raid_min_heat" ), raidMinHeat );
+            }
         }
     }
     const RiJson *r = root.Get ( "repair" );
@@ -90,6 +96,7 @@ void RiDefConfig::Apply ( const RiJson &root )
         backtraceHopMinutes = (int) Num ( s->Get ( "backtrace_hop_minutes" ), backtraceHopMinutes );
         frameDays           = (int) Num ( s->Get ( "frame_days" ), frameDays );
         bountyDays          = (int) Num ( s->Get ( "bounty_days" ), bountyDays );
+        raidWarnMinutes     = (int) Num ( s->Get ( "raid_warning_minutes" ), raidWarnMinutes );
         const RiJson *f = s->Get ( "flood_hours" );
         if ( f && f->IsArray () && f->items.size () == 2 && f->items [0].IsNumber () && f->items [1].IsNumber () ) {
             floodHoursMin = (int) f->items [0].number;
@@ -185,6 +192,7 @@ int RiDefPickStrike ( const RiDefConfig &cfg, int attackerClass, const RiDefGate
         if ( i == RI_STRIKE_FLOOD && g.modemSlowest ) w [i] = 0;
         if ( i == RI_STRIKE_INTRUSION && !g.hasLoot ) w [i] = 0;
         if ( i == RI_STRIKE_BACKTRACE && !g.hasRoute ) w [i] = 0;
+        if ( i == RI_STRIKE_RAID && ( attackerClass != RI_ATTACKER_FEDS || g.attackerHeat < cfg.raidMinHeat ) ) w [i] = 0;
         if ( w [i] < 0 ) w [i] = 0;
         total += w [i];
     }
@@ -212,10 +220,22 @@ int RiDefWarningMinutes ( const RiDefConfig &cfg, double roll01, double warningK
     return (int) ( minutes + 0.5 );
 }
 
+int RiDefRaidWarningMinutes ( const RiDefConfig &cfg, int warningMinutes, double warningKnob )
+{
+    if ( warningKnob <= 0.0 ) warningKnob = 1.0;
+    int minimum = (int) ( cfg.raidWarnMinutes * warningKnob + 0.5 );
+    return warningMinutes > minimum ? warningMinutes : minimum;
+}
+
+bool RiDefRaidGoesAhead ( const RiDefConfig &cfg, int fedsHeat )
+{
+    return fedsHeat >= cfg.raidMinHeat;
+}
+
 int RiDefSignCount ( int signmask )
 {
     int n = 0;
-    for ( int bit = 1; bit <= RI_SIGN_NOTICE; bit <<= 1 ) if ( signmask & bit ) ++n;
+    for ( int bit = 1; bit <= RI_SIGN_LAST; bit <<= 1 ) if ( signmask & bit ) ++n;
     return n;
 }
 
@@ -224,7 +244,8 @@ int RiDefNextSign ( int strike, int signmask )
     static const int normal [] = { RI_SIGN_PROBE, RI_SIGN_MAIL, RI_SIGN_INBOUND, 0 };
     static const int frame []  = { RI_SIGN_MAIL, RI_SIGN_PROBE, RI_SIGN_INBOUND, 0 };
     static const int bounty [] = { RI_SIGN_NOTICE, RI_SIGN_MAIL, RI_SIGN_PROBE, 0 };
-    const int *order = strike == RI_STRIKE_FRAME ? frame : ( strike == RI_STRIKE_BOUNTY ? bounty : normal );
+    static const int raid []   = { RI_SIGN_MAIL, RI_SIGN_PROXIMITY, RI_SIGN_INBOUND, 0 };
+    const int *order = strike == RI_STRIKE_FRAME ? frame : ( strike == RI_STRIKE_BOUNTY ? bounty : ( strike == RI_STRIKE_RAID ? raid : normal ) );
     for ( int i = 0; order [i]; ++i ) if ( !( signmask & order [i] ) ) return order [i];
     return 0;
 }

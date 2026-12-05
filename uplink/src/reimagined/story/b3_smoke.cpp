@@ -20,6 +20,7 @@
 #include "world/world.h"
 #include "world/player.h"
 #include "world/message.h"
+#include "world/company/company.h"
 #include "world/company/mission.h"
 #include "world/computer/computer.h"
 #include "world/computer/databank.h"
@@ -322,6 +323,12 @@ bool Echoes ()
     NEED ( Beat ( "echoes", "epilogue" ), g_error );
     NEED ( RiStoryFlag ( "b3.ending.echoes" ) && HasMail ( "Thank you" ), "no Echoes ending" );
     NEED ( RiStatGet ( "b3.endings_both" ) == 1, "finishing both storylines was not recorded" );
+    // Shell companies behind story servers must never be offered as employers by the mission generator.
+    const char *shells [] = { "Kite Data Services", "Tern Logistics", "Osprey Freight", "Lattice Collective" };
+    for ( int i = 0; i < 4; ++i ) {
+        Company *c = W ()->GetCompany ( (char *) shells [i] );
+        NEED ( c && c->TYPE == COMPANYTYPE_UNKNOWN, std::string ( "story company is not a shell: " ) + shells [i] );
+    }
     return true;
 }
 

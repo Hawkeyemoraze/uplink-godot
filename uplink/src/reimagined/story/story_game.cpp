@@ -47,6 +47,7 @@
 #include "reimagined/story/story.h"
 #include "reimagined/story/story_game.h"
 #include "reimagined/daemon/daemon_api.h"
+#include "reimagined/ngplus/ngplus.h"
 #include "reimagined/world/worldstate.h"
 #include "reimagined/world/worlddata.h"
 
@@ -174,7 +175,7 @@ Mission *BuildMission ( const RiStorylineDef &def, const RiStoryMissionDef &m )
     mission->SetDescription ( Ch ( MissionTitle ( def, m ) ) );
     mission->SetDetails ( Ch ( L1 ( RiStoryExpand ( def.id, m.details ) ) ) );
     mission->SetFullDetails ( Ch ( L1 ( RiStoryExpand ( def.id, m.fullDetails ) ) ) );
-    mission->SetPayment ( m.payment, m.payment );
+    mission->SetPayment ( RiNgScalePayment ( m.payment ), RiNgScalePayment ( m.payment ) );      // New Game+ pays more
     mission->SetDifficulty ( m.difficulty );
     mission->SetMinRating ( m.minRating );
     mission->SetAcceptRating ( m.minRating );
@@ -249,11 +250,12 @@ struct GameHost : RiStoryHost
     {
         if ( !HaveWorld () ) return;
         std::string employer = L1 ( RiStoryExpand ( def.id, m.employer ) );
-        if ( m.payment > 0 ) ThePlayer ()->ChangeBalance ( m.payment, Ch ( employer ) );
+        int payment = RiNgScalePayment ( m.payment );
+        if ( payment > 0 ) ThePlayer ()->ChangeBalance ( payment, Ch ( employer ) );
         ThePlayer ()->rating.ChangeUplinkScore ( m.difficulty );
 
         char body [512], amount [32];
-        UplinkSnprintf ( amount, sizeof ( amount ), "%d", m.payment );
+        UplinkSnprintf ( amount, sizeof ( amount ), "%d", payment );
         UtFormat ( body, sizeof ( body ), UT ( "reimagined.b3.mission_done_body", "{1}\n\nDone. Funds transferred: {2}c." ), MissionTitle ( def, m ).c_str (), amount );
         std::string subject = m.doneSubject.empty () ? UT ( "reimagined.b3.mission_done_subject", "Mission completed" ) : RiStoryExpand ( def.id, m.doneSubject );
         SendMail ( ContactAddress ( def, m ), subject, m.doneBody.empty () ? body : RiStoryExpand ( def.id, m.doneBody ) );

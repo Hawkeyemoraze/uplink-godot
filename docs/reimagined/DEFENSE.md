@@ -24,14 +24,15 @@ Design: `design/C1_DEFENSIVE.md`. Heat: `HEAT.md`.
 | Backtrace | agent, company, feds | Walks your last route back from the target, one node every 4 game minutes. | Any node that no longer holds a log of yours stops it. If it reaches the gateway: companies and the feds fine you (vanilla Pay Fine), and whoever comes next needs only the minimum warning. |
 | Flood | agent, company | Bandwidth halved for 2 to 12 game hours. | Traffic_Filter running: half the effect (V2: a quarter). Firewall level 2: a quarter less. Level 3: immune. |
 | Frame | rival agent | "Unauthorised systems access" is added to your Convictions at the Global Criminal Database. | Remove it within 3 game days (vanilla GCD hack), or fed heat rises by 20 (30 if an intruder's planted file is still on your gateway). |
-| Bounty | company | A price on your handle for 5 game days. Each day an agent may take it and start a backtrace or intrusion with the minimum warning. | Ends when the company's heat drops below 15 or it goes under. |
+| Bounty | company | A real contract on the Uplink BBS, "Find the agent who attacked <company>", naming your handle, for 5 game days. When an NPC agent takes it off the board (they take BBS contracts as in the original game; there is also a 25% chance per day), that agent starts a backtrace or intrusion with the minimum warning. | Ends when the company's heat drops below 15 or it goes under. You can read it and even accept it: the company notices and fines you 2,000c. |
+| Raid | feds, from 90 fed heat | The vanilla gateway seizure (`SeizeGatewayEvent`): agents arrive 30 game minutes after the strike, and it is game over if they find your gateway. The warning is at least 3 game hours, with a blunt mail from the informant and someone standing near the gateway (Motion Sensor). | Gateway Self Destruct or a new gateway, exactly as in the original game. If fed heat is below 90 when the warning runs out, the raid is called off. |
 
 ## Fairness rules (unit tested)
 
 * No threat in an agent's first 7 game days, while the tutorial runs, or after
   Revelation is loose.
 * One active threat; 2 game days of quiet after it ends.
-* Chance per game day = `base_rate` (0.05) x heat curve (0 below 15 notoriety,
+* Chance per game day = `base_rate` (0.15) x heat curve (0 below 15 notoriety,
   1.0 at 60, 1.5 at 100) x `RiDiff("c1_aggression")`.
 * **No strike before two distinct warning signs were shown and the full warning
   time has passed.** If a sign is missing when the time comes, it is shown then
@@ -93,9 +94,10 @@ never defends by itself.
 | File | What |
 |---|---|
 | `reimagined/defense/defenserules.{h,cpp}` | Pure rules (pacing, attacker and strike choice, warning, fairness gate, damage). |
-| `reimagined/defense/threats.{h,cpp}` | Saved state and the `"C1.defense"` block (v1). |
+| `reimagined/defense/threats.{h,cpp}` | Saved state and the `"C1.defense"` block (v2; v1 loads). |
 | `reimagined/defense/defense_game.{h,cpp}` | Engine: per-frame state machine (`RI_REGISTER_TICK`), daily roll (`RI_NOTIFY_C1_DAILY`), signs, strikes, repair, hardware, rival gateway, self test. |
 | `reimagined/defense/gatewaymonitor_interface.{h,cpp}` | Gateway Monitor (`SCREEN_RI_C1_MONITOR`), toolbar button `ri_c1_monitor`, HUD alert `ri_c1_alert`. |
+| `reimagined/defense/bountymission.{h,cpp}` | The bounty contract: mission kind `c1_bounty`, TYPE `MISSION_RI_C1_BOUNTY`. |
 | `reimagined/taskmanager/defensetools.cpp` | The three tools. |
 | `data/defense/base.json` | Tunables. |
 
@@ -122,9 +124,11 @@ Stats: `c1.threats`, `c1.signs_seen`, `c1.intrusions_blocked`, `c1.strikes_taken
 * Reporting a rival is a button in the monitor (with their case notes on your
   gateway) rather than a mail, because the correspondence framework (F-MAIL)
   does not exist yet.
-* Not built: the Raid strike (vanilla arrest flow untouched), the Trace Tracker's
-  inbound state (the HUD alert does that job), a BBS mission for the bounty, and
-  `c1_damage`. Feds only backtrace, from 60 heat.
+* The Raid schedules the vanilla `SeizeGatewayEvent` itself, after its own two
+  warning signs, instead of hooking `arrestevent.cpp` / `seizegatewayevent.cpp`;
+  seizures that the original game starts on its own are untouched.
+* Not built: the Trace Tracker's inbound state (the HUD alert does that job) and
+  `c1_damage`.
 
 ## Tests
 
@@ -136,4 +140,31 @@ Stats: `c1.threats`, `c1.signs_seen`, `c1.intrusions_blocked`, `c1.strikes_taken
   hardware purchase, restore, flood and bandwidth, repair, counter-trace to the
   rival's gateway, feud end, backtrace, frame), takes `feat-defense` with the
   monitor mid-attack, then leaves heat and a threat in recon that must survive
-  the real save, log out and load.
+  the real save, log out and load. It also covers a raid that is called off and
+  the bounty contract (posted, names the handle, accepted by the player, fined).
+
+## Simulation (stands in for the manual playtest)
+
+`RiDefenseSimulate ( days, aggression, result, report )` plays a notorious agent
+(one company at 70 heat, one rival at 60, feds at 40) who never defends, minute
+by minute through the real engine, with two eight-hour time jumps a week. Every
+strike is checked: two distinct warning signs, the promised warning time, one
+threat at a time, the cooldown. It restores the world afterwards. The `features`
+smoke mode runs 42 game days twice, at the shipped rate and at eight times it,
+and fails on any unfair strike. Each threat is one `C1SIM` line in `debug.log`:
+
+```
+C1SIM day  17  Backtrace by corp:Objective Tech.         notice->strike  22 min (promised  22)  signs 3  fair
+```
+
+Typical result at the shipped rate: 9 to 10 threats in 42 game days (about 2
+per 10 days). At eight times the rate: 14 to 15 threats, warning 15 to 58 game minutes, never fewer
+than 3 signs, 0 unfair. Raids are left out of the simulation because a real
+seizure would end the game it runs in.
+
+**Balance note.** The design's numbers disagree with each other: its
+`base_rate` of 0.05 gives about one threat every two to three game weeks at
+high heat, while its playtest target is 1 to 3 threats in 10 game days. The
+target is the intent, so the shipped value is 0.15, which the simulation puts
+at about 2 threats per 10 days. Change `pacing.base_rate` in
+`data/defense/base.json` to retune it.

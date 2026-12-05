@@ -85,6 +85,26 @@ void RiDefenseDaily ();                             // once a game day
 // table, the inbox, the balance and the gateway's files.
 bool RiDefenseSelfTest ( std::string &report );
 
+// Headless simulation: plays 'days' game days of a notorious agent who never
+// defends, minute by minute through the real engine (with two eight-hour time
+// jumps a week), and checks every strike against the fairness rules: two
+// distinct warning signs and the full warning time, one threat at a time, the
+// cooldown. One line per threat goes to the log ("C1SIM ..."); 'report' gets
+// the summary. Raids are left out (a real seizure would end the game it runs
+// in). Restores the clock, its own state, heat, inbox, missions, balance, the
+// gateway's files and the criminal record.
+struct RiDefenseSimResult
+{
+    int threats, strikes [RI_STRIKE_COUNT];
+    int unfair;                     // strikes that broke a fairness rule (must be 0)
+    int minWarning, maxWarning;     // game minutes from first notice to strike
+    int minSigns;
+    int jumps;                      // time jumps made
+    int landed, stopped;            // strikes that did damage / that were beaten by the world (clean logs)
+    int daysToFirst;                // game days before the first threat, -1 if none
+};
+bool RiDefenseSimulate ( int days, double aggression, RiDefenseSimResult &result, std::string &report );
+
 // Smoke-test helpers. Showcase: a made-up attack in progress for a screenshot
 // of the Gateway Monitor (on), then the real state again (off). LeaveThreat:
 // heat and a threat in its warning stage for the save/load round trip;

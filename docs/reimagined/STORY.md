@@ -8,6 +8,7 @@ Three small frameworks that let a storyline be written as data. The specs are in
 | Conditions | `reimagined/cond/` | used inside the other two | none (`CORE.agentstats` for per-agent counters) |
 | Correspondence: contacts, mail with replies, phone calls | `reimagined/corresp/` | `data/contacts/*.json` | `CORRESP.state` |
 | Story beats and story missions | `reimagined/story/` | `data/story/*.json`, `data/story/servers/*.json` | `B3.story` |
+| Endings and New Game+ | `reimagined/ngplus/` | `data/ngplus/*.json` | `B3.ngplus` (profile: `ngplus.txt`) |
 
 The rules of each part (`cond.cpp`, `corresp.cpp`, `replies.cpp`, `phonecall.cpp`,
 `storyrules.cpp`, `actions.cpp`) have no engine dependencies and are unit tested
@@ -198,6 +199,41 @@ registers `RiStorySetPuzzleHook`. Each puzzle beat already carries its `puzzle` 
 Owner's choice: `b3.config.burn_disables_tracker` (set to 1 in `sinkhole.json` `on_start`)
 makes burning the archive wipe the call records. Set it to 0 to keep Device Tracker working.
 
+## 5. Endings, playing on and New Game+
+
+| Ending | Where | Game continues |
+|---|---|---|
+| `arc_revelation` | vanilla Act 5 Scene 7 | no |
+| `arc_busted` | vanilla Act 5 Scene 6, ARC loyalist | no |
+| `arunmor` | vanilla Act 6, Arunmor loyalist | yes |
+| `echoes`, `sinkhole` | the `ending` action | yes |
+
+Every ending is written to the profile file `ngplus.txt` (next to `lifetime_stats.txt`):
+`ending.<id> 1`, `ngplus.max_level N`, and who reached it last. After an ending that
+continues, the flag `b3.postgame` is set and Uplink mails the agent once about New Game+.
+The agent simply keeps playing.
+
+**New Game+** (`reimagined/ngplus/`, data in `data/ngplus/base.json`, save block `B3.ngplus`):
+
+- The login screen shows a **New Game+** button once any ending is on record. It cycles
+  off, level 1 ... up to one above the highest level already finished (at most 3). Below
+  level 1 nothing else appears.
+- Perks: one, plus one per further distinct ending on record, at most three. Shipped:
+  `seed_money` (+8,000c), `old_tools` (Log Deleter v3, Trace Tracker v2), `hardened`
+  (Firewall Bypass v1; the spec's gateway firewall arrives with C1), `contacts` (links to the
+  Night Owl Exchange and DNS Root Server B, and Wren calls whatever your rating),
+  `reputation` (two ratings up). Perks are data: money, software, links, flags, rating steps.
+- The world at level N, applied once when the new world is generated: trace time x (1 - 0.1N)
+  and security levels +N (capped at 5) on corporate systems, story mission pay x (1 + 0.1N).
+  `RiNgScalePayment ( payment )` and `RiNgAggressionScale ()` are there for the mission
+  generator and C1 to use; they are not wired into those yet.
+- Conditions: `ngplus_level` (`{min, max}`), `ngplus_ending` (an earlier agent reached it),
+  `ngplus_perk`.
+- Variations shipped: after a `sinkhole` ending Wren half recognises you in her first call;
+  after `arc_revelation`, Echoes E5 has a fourth server; at any level the HALCYON-7 cluster
+  holds a file `RUN <previous agent> / <ending>`.
+- New Game+ never touches an existing save. The choice applies to the next new agent only.
+
 ## Hooks in original files
 
 | File | Hook |
@@ -208,6 +244,9 @@ makes burning the archive wipe the call records. Set it to 0 to keep Device Trac
 | `plotgenerator.cpp` Act 2 offers | `RiStoryBlocksVanillaOffers`: no ARC / Arunmor offers to a Lattice agent |
 | `plotgenerator.cpp` Act 5 Scene 2 / 7 | `RiStoryTakesOverOutbreak`, `RiStoryContainsOutbreak` |
 | `plotgenerator.cpp` endings | `RiStoryEndingReached ( "arc_revelation" / "arc_busted" / "arunmor" )` |
+| `game/game.cpp` `Game::NewGame` | `RiNgOnNewGame`: latch the New Game+ choice, world overlay |
+| `game/scriptlibrary.cpp` script 33 | `RiNgApplyPerks`: once the agent's bank account exists |
+| `mainmenu/login_interface.cpp` | `RiNgPanelCreate` / `RiNgPanelRemove` |
 
 Plug-in points for later features: `RiStorySetPuzzleHook` (C5), `RiStorySetHeatHook`,
 `RiStorySetDaemonHook`, `RiStorySetEndingHook` (New Game+), `RiCondSetHeatProvider`,
@@ -217,8 +256,8 @@ Plug-in points for later features: `RiStorySetPuzzleHook` (C5), `RiStorySetHeatH
 
 ```
 cmake -S tests/reimagined -B build/tests-reimagined -G Ninja
-cmake --build build/tests-reimagined --target ri_cond_tests ri_corresp_tests ri_story_tests
-tools/ci/smoke-linux.sh build/linux/bin build/smoke story b3
+cmake --build build/tests-reimagined --target ri_cond_tests ri_corresp_tests ri_story_tests ri_ngplus_tests
+tools/ci/smoke-linux.sh build/linux/bin build/smoke story b3 ngplus
 ```
 
 A feature can add its own smoke mode without editing the harness:

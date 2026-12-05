@@ -6,7 +6,7 @@
     // When threats start. Chance per game day = base_rate x heat_curve(notoriety) x difficulty.
     "pacing": {
         "grace_days": 7,
-        "base_rate": 0.05,
+        "base_rate": 0.15,
         "cooldown_days": 2,
         "warning_minutes": [15, 60],
         "heat_curve": [[15, 0], [60, 1.0], [100, 1.5]]
@@ -16,7 +16,8 @@
     "attackers": {
         "agent": { "strikes": { "intrusion": 4, "backtrace": 3, "flood": 2, "frame": 1 } },
         "corp":  { "strikes": { "backtrace": 4, "flood": 2, "bounty": 3 } },
-        "feds":  { "strikes": { "backtrace": 1 }, "min_heat": 60 }
+        // The feds backtrace from min_heat and raid (vanilla gateway seizure) from raid_min_heat.
+        "feds":  { "strikes": { "backtrace": 1, "raid": 1 }, "min_heat": 60, "raid_min_heat": 90 }
     },
 
     "strikes": {
@@ -24,7 +25,8 @@
         "backtrace_hop_minutes": 4,
         "flood_hours": [2, 12],
         "frame_days": 3,
-        "bounty_days": 5
+        "bounty_days": 5,
+        "raid_warning_minutes": 180
     },
 
     "repair": { "price_fraction": 0.25, "minutes": 10 },
