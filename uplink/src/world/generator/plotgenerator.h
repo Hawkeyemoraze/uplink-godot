@@ -208,6 +208,12 @@ public:
     
 	static bool IsPlotCompany ( const char *companyname ); 
 
+	// ReImagined (B3): read-only plot state for the story engine (reimagined/story/story_game.cpp)
+	int  RiGetAct ()           { return act; }
+	int  RiGetScene ()         { return scene; }
+	int  RiGetPlayerLoyalty () { return playerloyalty; }
+	const char *RiGetPlotAgent ( int which ) { return which == 3 ? act1scene3agent : which == 4 ? act1scene4agent : act2scene1agent; }
+
 	// 
 	// Common functions
 

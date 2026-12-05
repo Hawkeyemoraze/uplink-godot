@@ -43,6 +43,7 @@
 #include "world/scheduler/eventscheduler.h"
 #include "world/scheduler/notificationevent.h"
 
+#include "reimagined/story/story_game.h"		// ReImagined (B3)
 #include "mmgr.h"
 
 
@@ -472,6 +473,7 @@ void World::Update ()
 		
 		scheduler.Update ();
         plotgenerator.Update ();
+		RiStoryUpdate ();								// ReImagined (B3): story beats, story missions, queued mail (throttled)
 
 #ifdef DEMOGAME
         demoplotgenerator.Update ();

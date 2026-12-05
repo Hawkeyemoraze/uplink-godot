@@ -69,6 +69,8 @@ struct Collection
 Collection g_companies = { "data/companies/", "companies", "name", std::vector<Entry> () };
 Collection g_servers   = { "data/servers/",   "servers",   "id",   std::vector<Entry> () };
 Collection g_lans      = { "data/lans/",      "lans",      "id",   std::vector<Entry> () };
+// B3 / F-BEATS: servers a story creates when it needs them (RiWorldEnsureServer), never at world generation.
+Collection g_lazyServers = { "data/story/servers/", "servers", "id", std::vector<Entry> () };
 RiJson     g_world;      // merged "world" object
 
 void Warn ( const std::string &source, int line, const std::string &msg )
@@ -838,19 +840,30 @@ void ApplyComputerFields ( Computer *comp, const RiJson &j, int deftype, int def
     AddSecurity ( comp, j.Get ( "security" ), source );
 }
 
-void BuildServer ( const Entry &e )
+// 'lazy': built on demand for a story (possibly in an old save): a missing company is created bare.
+Computer *BuildServer ( const Entry &e, bool lazy = false )
 {
     const RiJson &j = e.json;
-    if ( !j.GetBool ( "enabled", true ) ) return;
+    if ( !j.GetBool ( "enabled", true ) ) return NULL;
+    if ( !lazy && j.GetBool ( "lazy", false ) ) return NULL;
 
     std::string name = Str ( j, "name" );
-    if ( name.empty () || name.size () >= SIZE_COMPUTER_NAME ) { Warn ( e.source, j.line, "server \"" + e.key + "\" needs a \"name\" of 1 to 63 characters (skipped)" ); return; }
-    if ( game->GetWorld ()->GetComputer ( Ch ( name ) ) ) { Warn ( e.source, j.line, "a computer called \"" + name + "\" already exists (skipped)" ); return; }
+    if ( name.empty () || name.size () >= SIZE_COMPUTER_NAME ) { Warn ( e.source, j.line, "server \"" + e.key + "\" needs a \"name\" of 1 to 63 characters (skipped)" ); return NULL; }
+    if ( game->GetWorld ()->GetComputer ( Ch ( name ) ) ) { Warn ( e.source, j.line, "a computer called \"" + name + "\" already exists (skipped)" ); return NULL; }
     std::string company = Str ( j, "company", "Government" );
-    if ( !CheckCompany ( company, j, e.source ) ) return;
+    if ( lazy && !company.empty () && company.size () < SIZE_COMPANY_NAME && !game->GetWorld ()->GetCompany ( Ch ( company ) ) ) {
+        Company *c = new Company ();
+        c->SetName ( Ch ( company ) );
+        c->SetSize ( COMPANYSIZE_AVERAGE );
+        c->SetTYPE ( COMPANYTYPE_COMMERCIAL );
+        c->SetGrowth ( COMPANYGROWTH_AVERAGE );
+        c->SetAlignment ( COMPANYALIGNMENT_AVERAGE );
+        game->GetWorld ()->CreateCompany ( c );
+    }
+    if ( !CheckCompany ( company, j, e.source ) ) return NULL;
 
     VLocation *vl = MakeLocation ( j, e.source );
-    if ( !vl ) return;
+    if ( !vl ) return NULL;
 
     Computer *comp = new Computer ();
     comp->SetName ( Ch ( name ) );
@@ -865,6 +878,7 @@ void BuildServer ( const Entry &e )
     AddStaticRecords ( comp, j, e.source );
     AddFiles ( comp, j, e.source );
     AddLogs ( comp, j );
+    return comp;
 }
 
 // Templates for a company's servers (the vanilla generators).
@@ -1125,6 +1139,8 @@ void RiWorldDataLoad ()
     RiForEachDataFile ( g_companies.folder, CollectFn, &g_companies );
     RiForEachDataFile ( g_servers.folder, CollectFn, &g_servers );
     RiForEachDataFile ( g_lans.folder, CollectFn, &g_lans );
+    g_lazyServers.entries.clear ();
+    RiForEachDataFile ( g_lazyServers.folder, CollectFn, &g_lazyServers );
 
     printf ( "DATA : world data: %d companies, %d servers, %d LANs\n",
              (int) g_companies.entries.size (), (int) g_servers.entries.size (), (int) g_lans.entries.size () );
@@ -1262,6 +1278,32 @@ void RiWorldGenerateRecordsForPerson ( const char *personname, bool isplayer )
         std::string sortfield = Str ( *pr, "sort_by", RECORDBANK_NAME );
         comp->recordbank.AddRecordSorted ( rec, Ch ( sortfield ) );
     }
+}
+
+Computer *RiWorldEnsureServer ( const char *id )
+{
+    if ( !id || !game || !game->GetWorld () ) return NULL;
+    Collection *cols [2] = { &g_lazyServers, &g_servers };
+    for ( int c = 0; c < 2; ++c ) {
+        for ( size_t i = 0; i < cols [c]->entries.size (); ++i ) {
+            const Entry &e = cols [c]->entries [i];
+            if ( e.key != id ) continue;
+            std::string name = Str ( e.json, "name" );
+            Computer *comp = game->GetWorld ()->GetComputer ( Ch ( name ) );
+            return comp ? comp : BuildServer ( e, true );
+        }
+    }
+    printf ( "DATA : no server with id \"%s\" in data/servers or data/story/servers\n", id );
+    return NULL;
+}
+
+std::string RiWorldServerName ( const char *id )
+{
+    Collection *cols [2] = { &g_lazyServers, &g_servers };
+    for ( int c = 0; c < 2; ++c )
+        for ( size_t i = 0; i < cols [c]->entries.size (); ++i )
+            if ( cols [c]->entries [i].key == ( id ? id : "" ) ) return Str ( cols [c]->entries [i].json, "name" );
+    return "";
 }
 
 bool RiWorldIsExcludedCompany ( const char *companyname )

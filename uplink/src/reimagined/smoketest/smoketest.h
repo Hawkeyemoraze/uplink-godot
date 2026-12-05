@@ -24,6 +24,31 @@
 // Parse argv. Returns true if a smoke test was requested. Call after Init_Options.
 bool ReSmokeTest_Init ( int argc, char **argv );
 
+// ---- modes added by features ---------------------------------------------------
+// A feature registers its own mode from its own file, so this harness is not edited
+// again:  RI_REGISTER_SMOKE_MODE ( kMode );  with  --smoketest=<name>.
+// The harness boots, makes a new game and registers the agent, then calls
+// stage ( 0 ), stage ( 1 ), ... Each call returns the milliseconds to wait before the
+// next stage, 0 when the feature is finished (the harness then runs the real save /
+// log out / load round trip and calls afterLoad), or a negative number on failure
+// with a message in 'error'. A stage may name a screenshot in 'shot'; it is taken
+// (after a redraw) before the next stage.
+#include <string>
+
+struct RiSmokeMode
+{
+    const char *name;
+    int  (*stage)     ( int stage, std::string &shot, std::string &error );
+    bool (*afterLoad) ( std::string &error );                // may be NULL
+};
+
+void RiSmokeRegisterMode ( const RiSmokeMode &mode );
+// Writes a "[smoketest] ..." line, for use inside a feature's stages.
+void RiSmokeLog ( const char *fmt, ... );
+
+struct RiSmokeModeRegistrar { RiSmokeModeRegistrar ( const RiSmokeMode &mode ) { RiSmokeRegisterMode ( mode ); } };
+#define RI_REGISTER_SMOKE_MODE(mode)  static RiSmokeModeRegistrar ri_smoke_mode_registrar_ ( mode )
+
 // Schedule the test steps on the Gci timer. Call after Init_Music, before
 // Run_MainMenu. Does nothing if ReSmokeTest_Init returned false.
 void ReSmokeTest_Start ();

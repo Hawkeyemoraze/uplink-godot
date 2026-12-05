@@ -63,7 +63,12 @@
 
 namespace {
 
-enum Mode { MODE_NONE, MODE_MENU, MODE_SAVELOAD, MODE_SERVERS, MODE_SECURITY, MODE_FEATURES, MODE_MISSIONS };   // MODE_MISSIONS: D2-c/B6   // MODE_SERVERS: D2-b/B1
+enum Mode { MODE_NONE, MODE_MENU, MODE_SAVELOAD, MODE_SERVERS, MODE_SECURITY, MODE_FEATURES, MODE_MISSIONS, MODE_EXTERNAL };   // MODE_SERVERS: D2-b/B1; MODE_MISSIONS: D2-c/B6; MODE_EXTERNAL: RI_REGISTER_SMOKE_MODE
+
+// Modes registered by features (see smoketest.h). Function-local so registration order does not matter.
+std::vector<RiSmokeMode> &ExternalModes () { static std::vector<RiSmokeMode> modes; return modes; }
+const RiSmokeMode *s_ext = NULL;
+int   s_extStage = 0;
 
 Mode  s_mode       = MODE_NONE;
 char  s_outdir [512] = ".";
@@ -253,6 +258,7 @@ void StepFeatures ( int );
 void StepMusicScreen ( int );
 void StepNewGame ( int );
 void StepServers ( int );
+void StepExternal ( int );
 
 // ---- servers mode (D2-b/B1): visit data-defined servers and screenshot them --
 //
@@ -593,6 +599,7 @@ void StepRegister ( int )
 	Log ( "registered agent %s", AGENT_NAME );
 
 	if ( s_mode == MODE_SERVERS ) { GciTimerFunc ( 1000, StepServers, 0 ); return; }
+	if ( s_mode == MODE_EXTERNAL ) { GciTimerFunc ( 1500, StepExternal, 0 ); return; }
 	if ( s_mode == MODE_MISSIONS ) {          // D2-c/B6: contracts, investigation, time limit, chain
 		std::string mlog, merr;
 		CHECK ( RiMissionSmokeRun ( mlog, merr ), "missions: %s", merr.c_str () );
@@ -603,6 +610,33 @@ void StepRegister ( int )
 
 WorldFacts s_beforeSave;
 char       s_handle [64];
+
+// ---- a mode registered by a feature: run its stages, then the save/load round trip ----
+
+std::string s_extShot;
+
+void StepExternal ( int )
+{
+	if ( !s_extShot.empty () ) {
+		CHECK ( CaptureScreen ( s_extShot.c_str () ), "screenshot %s is blank", s_extShot.c_str () );
+		s_extShot.clear ();
+	}
+	std::string error;
+	int wait = s_ext->stage ( s_extStage, s_extShot, error );
+	CHECK ( wait >= 0, "%s stage %d: %s", s_ext->name, s_extStage, error.c_str () );
+	Log ( "%s stage %d OK", s_ext->name, s_extStage );
+	++s_extStage;
+	if ( wait == 0 && s_extShot.empty () ) { GciTimerFunc ( 500, StepSave, 0 ); return; }
+	if ( wait == 0 ) {                      // last stage asked for a screenshot: take it, then go on to the save
+		GciTimerFunc ( 700, [] ( int ) {
+			CHECK ( CaptureScreen ( s_extShot.c_str () ), "screenshot %s is blank", s_extShot.c_str () );
+			s_extShot.clear ();
+			GciTimerFunc ( 300, StepSave, 0 );
+		}, 0 );
+		return;
+	}
+	GciTimerFunc ( (unsigned) wait, StepExternal, 0 );
+}
 
 // ---- security: B2 Security v2 puzzles (then the saveload round trip) -------
 //
@@ -804,6 +838,10 @@ void StepLoad ( int )
 		CHECK ( RiMissionSmokeCheckAfterLoad ( merr ), "missions after load: %s", merr.c_str () );
 		Log ( "missions: open chain survived save/load" );
 	}
+	if ( s_mode == MODE_EXTERNAL && s_ext->afterLoad ) {
+		std::string error;
+		CHECK ( s_ext->afterLoad ( error ), "%s after load: %s", s_ext->name, error.c_str () );
+	}
 	Log ( "real save -> log out -> load round trip OK" );
 
 	// Let the loaded game run for a couple of seconds (catches crashes in the
@@ -886,7 +924,11 @@ bool ReSmokeTest_Init ( int argc, char **argv )
 			else if ( strcmp ( m, "security" ) == 0 ) s_mode = MODE_SECURITY;
 			else if ( strcmp ( m, "features" ) == 0 ) s_mode = MODE_FEATURES;
 			else if ( strcmp ( m, "missions" ) == 0 ) s_mode = MODE_MISSIONS;
-			else { Log ( "unknown mode '%s' (use menu, saveload, servers or security)", m ); exit ( 1 ); }
+			else {
+				for ( size_t k = 0; k < ExternalModes ().size (); ++k )
+					if ( strcmp ( m, ExternalModes () [k].name ) == 0 ) { s_mode = MODE_EXTERNAL; s_ext = &ExternalModes () [k]; }
+				if ( s_mode != MODE_EXTERNAL ) { Log ( "unknown mode '%s' (use menu, saveload, servers, security, features or a registered mode)", m ); exit ( 1 ); }
+			}
 		}
 		else if ( strncmp ( arg, "--smoketest-out=", 16 ) == 0 ) {
 			snprintf ( s_outdir, sizeof ( s_outdir ), "%s", arg + 16 );
@@ -899,7 +941,7 @@ bool ReSmokeTest_Init ( int argc, char **argv )
 	if ( s_mode == MODE_NONE ) return false;
 
 	Log ( "mode=%s out=%s timeout=%ds userpath=%s",
-	      s_mode == MODE_MENU ? "menu" : s_mode == MODE_SERVERS ? "servers" : s_mode == MODE_SECURITY ? "security" : s_mode == MODE_FEATURES ? "features" : s_mode == MODE_MISSIONS ? "missions" : "saveload", s_outdir, s_timeoutSec, app->userpath );
+	      s_mode == MODE_MENU ? "menu" : s_mode == MODE_SERVERS ? "servers" : s_mode == MODE_SECURITY ? "security" : s_mode == MODE_FEATURES ? "features" : s_mode == MODE_MISSIONS ? "missions" : s_mode == MODE_EXTERNAL ? s_ext->name : "saveload", s_outdir, s_timeoutSec, app->userpath );
 
 	// Always start at the login menu: skip the first-run intro and the
 	// "new patch installed" screen, both of which depend on the options file.
@@ -908,6 +950,21 @@ bool ReSmokeTest_Init ( int argc, char **argv )
 	app->GetOptions ()->SetOptionValue ( (char *) "game_version", (int) ( version * 100 ), (char *) "z", false, false );
 	app->GetOptions ()->SetOptionValue ( (char *) "game_firsttime", 0 );
 	return true;
+}
+
+void RiSmokeRegisterMode ( const RiSmokeMode &mode )
+{
+	if ( mode.name && mode.stage ) ExternalModes ().push_back ( mode );
+}
+
+void RiSmokeLog ( const char *fmt, ... )
+{
+	char line [1024];
+	va_list args;
+	va_start ( args, fmt );
+	vsnprintf ( line, sizeof ( line ), fmt, args );
+	va_end ( args );
+	Log ( "%s", line );
 }
 
 void ReSmokeTest_Start ()
