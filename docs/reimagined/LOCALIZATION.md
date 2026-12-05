@@ -1,0 +1,64 @@
+# Localization (D1-core)
+
+This is the mechanism only. Bulk conversion of existing strings is D1-bulk.
+The login screen and part of the options screen are converted as a demo.
+
+## In code
+
+```cpp
+#include "reimagined/localization/localization.h"
+
+EclRegisterButton ( x, y, w, h, UT("mainmenu.login.newuser", "New User"),
+                    UT("mainmenu.login.newuser_tip", "Create a new user's account"), "newgame_text" );
+
+char msg [256];                       // values go in as {1}..{9}, so translators can reorder them
+UtFormat ( msg, sizeof(msg), UT("mainmenu.login.retire_confirm",
+           "Are you sure you want to remove '{1}' from the roster?"), agentname );
+```
+
+- `UT(key, english)` returns the translation, or the English text in the code. English needs no file.
+- The returned pointer stays valid for the whole run, so it is safe to hand to Eclipse.
+- Keys: lower case, `area.screen.item`, stable once shipped.
+- Never `strcmp` a translated string and never use one as an id.
+- Use `{1}` placeholders, not `%s`/`%d`. `{{` and `}}` give literal braces. `UtFormat` never splits a UTF-8 character.
+- New player-visible strings must use `UT()` from now on.
+
+## Locale files
+
+`locales/<code>.json`, UTF-8, nested objects become dotted keys (see `locales/de.json`).
+Keys starting with `_` are metadata or comments. `_meta` supports:
+
+| key | meaning |
+|---|---|
+| `name` | display name shown in the language button |
+| `fallback` | locale to use for keys missing here (default: the code without its region, `pt-BR` then `pt`, then English) |
+| `font` | font file (inside the archives or next to the exe) for scripts the default font lacks |
+
+Search order: `<userpath>locales/`, `<apppath>locales/`, then the `.dat` archives (so patches and mods can ship locales).
+
+## Choosing the locale
+
+1. `!locale <code>` on the command line (not saved).
+2. `locale.cfg` in the user folder (one line, written by the in-game switch).
+3. English.
+
+`UtSetLocale(code)` switches at runtime (Options screen has a Language button once a locale file exists).
+Screens already on screen keep their old text until rebuilt. If the new locale names a different font, fonts are reloaded.
+`qps` is a built-in pseudo-locale (accented letters, +30% length, `[brackets]`) to find untranslated and clipped text:
+run with `!locale qps` (always available when selected explicitly, listed in TESTGAME/debug builds).
+
+## Text path
+
+Gucci treats all text as UTF-8 (`lib/gucci/gucci_utf8.*`). Bytes that are not valid UTF-8 are read as Windows-1252, so
+old 8-bit text and saves still render. Typed non-ASCII characters are stored as UTF-8, backspace and word wrap work per character.
+
+## Known limits (for D1-bulk)
+
+- Fixed `char[]` buffers (`SIZE_MISSION_DESCRIPTION 128` ...) are byte sizes; non-Latin text needs up to 2 to 3 times more.
+- Strings used as keys (software names in `RunSoftware`, company names, mission completion text) need ids first.
+- Generated text (emails, news) saved in a profile stays in the language it was created in.
+- The bundled font has no Cyrillic/CJK glyphs; supply one with `_meta.font`.
+
+## Tests
+
+`ctest --test-dir build/linux` runs `tests/localization` (UTF-8 helpers, JSON reader, lookup/fallback/switching, formatting, pseudo-locale).

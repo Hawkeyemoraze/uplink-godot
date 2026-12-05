@@ -27,6 +27,10 @@ protected:
 	static void RetireAgentClick ( Button *button );
 	static void RetireAgentMsgboxClick ( Button *button );
 	static void ProceedClick     ( Button *button );
+	static void SavesClick       ( Button *button );          // ReImagined: A3 save slots / backups
+	static void HardcoreClick    ( Button *button );          // ReImagined: A3 Hardcore toggle for new agents
+	static void SlotLoaded       ( const char *handle );      // ReImagined: A3 continue login after a restore
+	static void UpdateHardcoreCaption ();
 	static void OptionsClick     ( Button *button );
 	static void ExitGameClick    ( Button *button );
 	

@@ -70,6 +70,8 @@
 
 #include "game/scriptlibrary.h"
 #include "game/game.h"
+
+#include "reimagined/localization/localization.h"     // ReImagined: D1-core
 #include "reimagined/platform/userpaths.h"   // ReImagined: F0-2 user data folder
 #include "reimagined/audio/musiclibrary.h"   // ReImagined: A9 music library
 #include "reimagined/data/datastartup.h"     // ReImagined: D2-a mods and data files
@@ -92,6 +94,7 @@ void Init_Music    ();
 void Init_Graphics ();
 void Init_OpenGL   ( int argc, char **argv );
 void Init_Fonts	   ();
+void Init_Localization ();                                   // ReImagined: D1-core
 
 void Run_MainMenu  ();
 void Run_Game      ();
@@ -424,6 +427,8 @@ void RunUplink ( int argc, char **argv )
 			Cleanup_Uplink ();
 			return;
 		}
+
+		Init_Localization ();                                    // ReImagined: needs the archives, before any screen
 
 		Init_Game     ();
 		Init_Graphics ();
@@ -934,6 +939,8 @@ void Init_Options ( int argc, char **argv )
 	// Parse all command line options
 
 	for ( int i = 1; i < argc; ++i ) {
+
+		if ( UtParseCommandLine ( argc, argv, &i ) ) continue;      // ReImagined: "!locale <code>"
 		
 		char type;
 		//char optionname [SIZE_OPTION_NAME];
@@ -1167,6 +1174,25 @@ void Init_Graphics ()
 	o->SetThemeName ( o->GetThemeName() );
 }
 
+// ReImagined (D1-core): localization start-up and runtime font switching.
+static char init_fonts_loaded [256] = "";             // font file Init_Fonts last loaded
+
+static void Localization_LocaleChanged ()
+{
+	// Reload the fonts only if the new locale wants a different font file.
+	const char *wanted = UtGetLocaleFont () ? UtGetLocaleFont () : "fonts/dungeon.ttf";
+	if ( strcmp ( wanted, init_fonts_loaded ) != 0 ) {
+		GciDeleteAllTrueTypeFonts ();
+		Init_Fonts ();
+	}
+}
+
+void Init_Localization ()
+{
+	UtInitialise ( app->userpath );
+	UtAddLocaleListener ( Localization_LocaleChanged );
+}
+
 void Init_Fonts	()
 {
 
@@ -1181,9 +1207,18 @@ void Init_Fonts	()
 	GciEnableTrueTypeSupport ();
 
 	bool success = false;
-	char *dungeonFontFilename = RsArchiveFileOpen ( "fonts/dungeon.ttf" );
+	// ReImagined: a locale may bring its own font (e.g. one with Cyrillic glyphs); see Init_Localization.
+	char fontFile [256];
+	UplinkStrncpy ( fontFile, UtGetLocaleFont () ? UtGetLocaleFont () : "fonts/dungeon.ttf", sizeof ( fontFile ) );
+	char *dungeonFontFilename = RsArchiveFileOpen ( fontFile );
+	if ( !dungeonFontFilename && strcmp ( fontFile, "fonts/dungeon.ttf" ) != 0 ) {
+		printf ( "Unable to open locale font : %s, using fonts/dungeon.ttf\n", fontFile );
+		UplinkStrncpy ( fontFile, "fonts/dungeon.ttf", sizeof ( fontFile ) );
+		dungeonFontFilename = RsArchiveFileOpen ( fontFile );
+	}
+	UplinkStrncpy ( init_fonts_loaded, fontFile, sizeof ( init_fonts_loaded ) );
 	if ( !dungeonFontFilename ) {
-		printf ( "Unable to open font : %s\n", "fonts/dungeon.ttf" );
+		printf ( "Unable to open font : %s\n", fontFile );
 	}
 	else {
 		if ( debugging ) printf ( "Registering fonts..." );
