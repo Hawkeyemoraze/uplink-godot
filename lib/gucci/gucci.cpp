@@ -13,6 +13,7 @@
 
 #include "gucci.h"
 #include "gucci_internal.h"
+#include "gucci_utf8.h"                  // ReImagined: D1-core UTF-8 text path
 #include "tosser.h"
 
 #ifdef USE_FTGL
@@ -155,7 +156,9 @@ void GciDrawText ( int x, int y, char *text, int STYLE )
 		FTGLBitmapFont *font = fonts[STYLE];
 		//FTGLPixmapFont *font = fonts[STYLE];
         glRasterPos2i(x, y);
-		font->Render(text);
+		// ReImagined: FTGL reads char* as UTF-8; normalise 8-bit Dev CD text first.
+		static std::string utf8;
+		font->Render(GciNormaliseText(text, utf8));
 #endif // USE_FTGL
 
         }
@@ -172,7 +175,8 @@ int GciTextWidth ( char *text, int STYLE )
 #endif
 #ifdef USE_FTGL
     float llx, lly, llz, urx, ury, urz;
-    fonts[STYLE]->BBox( text, llx, lly, llz, urx, ury, urz );
+    static std::string utf8;                        // ReImagined: same UTF-8 path as GciDrawText
+    fonts[STYLE]->BBox( GciNormaliseText(text, utf8), llx, lly, llz, urx, ury, urz );
     return (int)(fabs(llx - urx) + 0.5);
 #endif
   }

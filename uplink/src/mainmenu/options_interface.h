@@ -25,6 +25,7 @@ protected:
     static void NetworkOptionsClick		( Button *button );
 
 	static void ReturnToMainMenuClick	( Button *button );
+	static void LanguageClick			( Button *button );			// ReImagined: D1-core
 
 public:
 

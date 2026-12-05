@@ -124,7 +124,8 @@ target_include_directories(tosser INTERFACE ${LIBDIR}/tosser)
 uplink_static_lib(mmgr        ${LIBDIR}/mmgr/mmgr.cpp)
 uplink_static_lib(bungle      ${LIBDIR}/bungle/bungle.cpp)
 uplink_static_lib(eclipse     ${LIBDIR}/eclipse/animation.cpp ${LIBDIR}/eclipse/button.cpp ${LIBDIR}/eclipse/eclipse.cpp)
-uplink_static_lib(gucci       ${LIBDIR}/gucci/gucci.cpp ${LIBDIR}/gucci/image.cpp ${LIBDIR}/gucci/gucci_sdl.cpp)
+uplink_static_lib(gucci       ${LIBDIR}/gucci/gucci.cpp ${LIBDIR}/gucci/image.cpp ${LIBDIR}/gucci/gucci_sdl.cpp
+                             ${LIBDIR}/gucci/gucci_utf8.cpp)   # ReImagined: D1-core UTF-8 text path
 uplink_static_lib(redshirt    ${LIBDIR}/redshirt/redshirt.cpp ${LIBDIR}/redshirt/hash.cpp)
 uplink_static_lib(soundgarden ${LIBDIR}/soundgarden/soundgarden.cpp ${LIBDIR}/soundgarden/soundgarden_sdlmixer.cpp ${LIBDIR}/soundgarden/sgplaylist.cpp)
 uplink_static_lib(vanbakel    ${LIBDIR}/vanbakel/task.cpp ${LIBDIR}/vanbakel/taskwrapper.cpp ${LIBDIR}/vanbakel/interface.cpp ${LIBDIR}/vanbakel/vanbakel.cpp)
@@ -205,5 +206,26 @@ if(UPLINK_STAGE_DATA)
     endif()
 endif()
 
+# ReImagined (D1-core): ship the locale files next to the exe.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/locales")
+    add_custom_command(TARGET uplink POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/locales" "$<TARGET_FILE_DIR:uplink>/locales"
+        COMMENT "Staging locale files")
+    install(DIRECTORY locales DESTINATION .)
+endif()
+
 # On Windows, vcpkg's applocal step copies SDL2.dll, SDL2_mixer.dll, etc. next to the exe.
 install(TARGETS uplink RUNTIME DESTINATION .)
+
+# ---- ReImagined: localization unit tests (D1-core) --------------------------------
+# Standalone: links only the localization core, the JSON reader and gucci's UTF-8 helpers.
+include(CTest)
+add_executable(localization_test
+    tests/localization/localization_test.cpp
+    ${SRCDIR}/reimagined/localization/localization.cpp
+    ${SRCDIR}/reimagined/localization/ut_json.cpp
+    ${LIBDIR}/gucci/gucci_utf8.cpp)
+target_include_directories(localization_test PRIVATE ${SRCDIR} ${LIBDIR}/gucci)
+target_link_libraries(localization_test PRIVATE uplink_build_settings)
+set_target_properties(localization_test PROPERTIES FOLDER "tests")
+add_test(NAME localization COMMAND localization_test)
