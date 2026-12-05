@@ -547,7 +547,7 @@ void LogModifier::CreateInterface ()
 		UplinkSnprintf ( sborder, sizeof ( sborder ), "logmodifier_border %d", pid );
 		UplinkSnprintf ( sprogress, sizeof ( sprogress ), "logmodifier_progress %d", pid );
 		UplinkSnprintf ( sclose, sizeof ( sclose ), "logmodifier_close %d", pid );	
-		UplinkSnprintf ( tooltip, sizeof ( tooltip ), "Log Modifier v%1.1f", version );
+		UtFormat ( tooltip, sizeof ( tooltip ), UT("taskmgr.logmodifier.log_modifier_v", "Log Modifier v{1}"), UtArg ( (double) ( version ), 1 ) );		// ReImagined (D1-bulk)
 
 		EclRegisterButton ( 265, 450, 20, 15, "", tooltip, stitle );
 		button_assignbitmap ( stitle, "software/log.tif" );

@@ -89,7 +89,7 @@ void HWInterface::CreateHWInterface ()
 		// Total CPU speed
 
 		char cpustats [64];
-		UplinkSnprintf ( cpustats, sizeof ( cpustats ), "Total CPU speed: %d Ghz", gateway->GetCPUSpeed () );
+		UtFormat ( cpustats, sizeof ( cpustats ), UT("localint.hw.total_cpu_speed_ghz", "Total CPU speed: {1} Ghz"), UtArg ( (int) ( gateway->GetCPUSpeed () ) ) );		// ReImagined (D1-bulk)
 		EclRegisterCaptionChange ( "hw_cpu",   cpustats );
 	
 		// Bandwidth
@@ -101,7 +101,7 @@ void HWInterface::CreateHWInterface ()
 		// Memory
 
 		char memory [128];
-		UplinkSnprintf ( memory, sizeof ( memory ), "Memory Capacity: %d Gq", gateway->memorysize );
+		UtFormat ( memory, sizeof ( memory ), UT("localint.hw.memory_capacity_gq", "Memory Capacity: {1} Gq"), UtArg ( (int) ( gateway->memorysize ) ) );		// ReImagined (D1-bulk)
 		EclRegisterCaptionChange ( "hw_memory", memory );
 
 		// Hardware devices

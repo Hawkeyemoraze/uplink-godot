@@ -288,7 +288,7 @@ void TraceTracker::Tick ( int n )
 
 					int percent = (int) ( 100 * (float) connection->traceprogress / (float) (connection->GetSize () - 1) );
 					char caption [128];
-					UplinkSnprintf ( caption, sizeof ( caption ), "Trace: %d%%", percent );
+					UtFormat ( caption, sizeof ( caption ), UT("taskmgr.tracetracker.trace", "Trace: {1}%"), UtArg ( (int) ( percent ) ) );
 					button->SetCaption ( caption );		
 
 				}
@@ -297,7 +297,7 @@ void TraceTracker::Tick ( int n )
 					int timeremaining = game->GetWorld ()->GetPlayer ()->TimeRemaining ();
 
 					char caption [128];
-					UplinkSnprintf ( caption, sizeof ( caption ), "Trace: %d secs", timeremaining );
+					UtFormat ( caption, sizeof ( caption ), UT("taskmgr.tracetracker.trace_secs", "Trace: {1} secs"), UtArg ( (int) ( timeremaining ) ) );
 					button->SetCaption ( caption );		
 					
 				}
@@ -308,7 +308,7 @@ void TraceTracker::Tick ( int n )
 					int accuratetimeremaining = (int) ( (traceestimate - EclGetAccurateTime ()) / 1000 );
 					if ( accuratetimeremaining < 0 ) accuratetimeremaining = 0;
 					char caption [128];
-					UplinkSnprintf ( caption, sizeof ( caption ), "Trace: %ds (%d)", timeremaining, accuratetimeremaining );
+					UtFormat ( caption, sizeof ( caption ), UT("taskmgr.tracetracker.trace_s", "Trace: {1}s ({2})"), UtArg ( (int) ( timeremaining ) ), UtArg ( (int) ( accuratetimeremaining ) ) );
 					button->SetCaption ( caption );
 
 				}

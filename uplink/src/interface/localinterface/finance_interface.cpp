@@ -416,7 +416,7 @@ void FinanceInterface::Update ()
 		// Update the overall balance
 		
 		char caption [128];
-		UplinkSnprintf ( caption, sizeof ( caption ), "Balance : %d credits", balance );
+		UtFormat ( caption, sizeof ( caption ), UT("localint.finance.balance_credits", "Balance : {1} credits"), UtArg ( (int) ( balance ) ) );
 		EclGetButton ( "finance_balance" )->SetCaption ( caption );
 
 		lastupdate = time(NULL);

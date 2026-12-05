@@ -164,9 +164,9 @@ void EmailInterface::Create ()
 		char *subject = new char [subjectsize];
 		std::ostrstream body;
 
-		UplinkSnprintf ( from, sizeof ( from ), "From : %s", message->from );
-		UplinkSnprintf ( date, sizeof ( date ), "Date : %s", message->date.GetShortString () );
-		UplinkSnprintf ( subject, subjectsize, "Subject : %s", message->GetSubject () );
+		UtFormat ( from, sizeof ( from ), UT("localint.email.from", "From : {1}"), message->from );		// ReImagined (D1-bulk)
+		UtFormat ( date, sizeof ( date ), UT("localint.email.date", "Date : {1}"), message->date.GetShortString () );		// ReImagined (D1-bulk)
+		UtFormat ( subject, subjectsize, UT("localint.email.subject", "Subject : {1}"), message->GetSubject () );		// ReImagined (D1-bulk)
 
 		body << message->GetBody ();
 

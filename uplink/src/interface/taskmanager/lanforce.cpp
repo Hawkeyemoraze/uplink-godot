@@ -296,7 +296,7 @@ void LanForce::CreateInterface ()
 		UplinkSnprintf ( sborder, sizeof ( sborder ), "lanforce_border %d", pid );
 		UplinkSnprintf ( sprogress, sizeof ( sprogress ), "lanforce_progress %d", pid );
 		UplinkSnprintf ( sclose, sizeof ( sclose ), "lanforce_close %d", pid );	
-		UplinkSnprintf ( tooltip, sizeof ( tooltip ), "LAN Force v%1.1f", version );
+		UtFormat ( tooltip, sizeof ( tooltip ), UT("taskmgr.lanforce.lan_force_v", "LAN Force v{1}"), UtArg ( (double) ( version ), 1 ) );		// ReImagined (D1-bulk)
 
 		EclRegisterButton ( 265, 450, 20, 15, "", tooltip, stitle );
 		button_assignbitmap ( stitle, "software/lan.tif" );

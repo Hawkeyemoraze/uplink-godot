@@ -96,9 +96,8 @@ void StatusInterface::Create ()
 
         char urating [256];        
         char nrating [256];
-        UplinkSnprintf ( urating, sizeof ( urating ), "GRADE %d UPLINK AGENT\nRating: %s", NUM_UPLINKRATINGS - game->GetWorld ()->GetPlayer ()->rating.uplinkrating,
-													  game->GetWorld ()->GetPlayer ()->rating.GetUplinkRating () );
-        UplinkSnprintf ( nrating, sizeof ( nrating ), "NEUROMANCER (Unofficial)\nRating: %s", game->GetWorld ()->GetPlayer ()->rating.GetNeuromancerRating () );
+        UtFormat ( urating, sizeof ( urating ), UT("localint.status.grade_uplink_agent_rating", "GRADE {1} UPLINK AGENT\nRating: {2}"), UtArg ( (int) ( NUM_UPLINKRATINGS - game->GetWorld ()->GetPlayer ()->rating.uplinkrating ) ), game->GetWorld ()->GetPlayer ()->rating.GetUplinkRating () );		// ReImagined (D1-bulk)
+        UtFormat ( nrating, sizeof ( nrating ), UT("localint.status.neuromancer_unofficial_rating", "NEUROMANCER (Unofficial)\nRating: {1}"), game->GetWorld ()->GetPlayer ()->rating.GetNeuromancerRating () );
 		EclRegisterCaptionChange ( "status_uplinkrating", urating );
 		EclRegisterCaptionChange ( "status_neuromancerrating", nrating );
 
@@ -134,7 +133,7 @@ void StatusInterface::Create ()
                 char tooltip [128];
                 char filename [256];
                 UplinkSnprintf ( name, sizeof ( name ), "status_award %d", i );
-                UplinkSnprintf ( tooltip, sizeof ( tooltip ), "Completed Special Mission '%s'", game->GetWorld ()->plotgenerator.SpecialMissionTitle (i) );
+                UtFormat ( tooltip, sizeof ( tooltip ), UT("localint.status.completed_special_mission", "Completed Special Mission '{1}'"), game->GetWorld ()->plotgenerator.SpecialMissionTitle (i) );
                 UplinkSnprintf ( filename, sizeof ( filename ), "awards/award%d.tif", i );
 
                 EclRegisterButton ( x, y, 16, 16, " ", tooltip, name );                

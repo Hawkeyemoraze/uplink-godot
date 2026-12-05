@@ -734,10 +734,10 @@ void WorldMapInterface::DrawLocation ( Button *button, bool highlighted, bool cl
 		
 		char msg[256];
 		
-		UplinkSnprintf(msg, sizeof ( msg ), "Owner: %s", comp->companyname);
+		UtFormat ( msg, sizeof ( msg ), UT("localint.worldmap.owner", "Owner: {1}"), comp->companyname );
 		int w1 = GciTextWidth(msg) + 10;
 
-		UplinkSnprintf(msg, sizeof ( msg ), "IP: %s", ip);
+		UtFormat ( msg, sizeof ( msg ), UT("localint.worldmap.ip", "IP: {1}"), ip );
 		int w2 = GciTextWidth(msg) + 10;
 
 		int w = w1 > w2 ? w1 : w2;
@@ -772,8 +772,8 @@ void WorldMapInterface::DrawLocation ( Button *button, bool highlighted, bool cl
 		// Draw the text
 
         char line1 [64], line2 [128];
-        UplinkSnprintf ( line1, sizeof ( line1 ), "IP: %s", ip );
-        UplinkSnprintf ( line2, sizeof ( line2 ), "Owner: %s", comp->companyname );
+        UtFormat ( line1, sizeof ( line1 ), UT("localint.worldmap.ip", "IP: {1}"), ip );
+        UtFormat ( line2, sizeof ( line2 ), UT("localint.worldmap.owner", "Owner: {1}"), comp->companyname );
         glColor3f ( 1.0f, 1.0f, 1.0f );
 		GciDrawText ( x + 5, y + 10, line1 );
         GciDrawText ( x + 5, y + 20, line2 );
@@ -1072,7 +1072,7 @@ void WorldMapInterface::ProgramLayoutEngine()
 					char tooltip [128];
 					UplinkSnprintf ( name, sizeof ( name ), "worldmaptempcon %d", numtempconbutton );
 					UplinkStrncpy ( caption, vl->ip, sizeof ( caption ) );
-					UplinkSnprintf ( tooltip, sizeof ( tooltip ), "Connect to IP address %s", vl->ip );
+					UtFormat ( tooltip, sizeof ( tooltip ), UT("localint.worldmap.connect_to_ip_address", "Connect to IP address {1}"), vl->ip );
 					EclRegisterButton ( GetScaledX ( vl->x, WORLDMAP_LARGE ) + x1 - 3, GetScaledY ( vl->y, WORLDMAP_LARGE ) + y1 - 3, 7, 7, caption, tooltip, name );
 					EclRegisterButtonCallbacks ( name, DrawLocation, LocationClick, button_click, button_highlight );
 				}
@@ -1168,7 +1168,7 @@ void WorldMapInterface::ProgramLayoutEnginePartial()
 				char tooltip [128];
 				UplinkSnprintf ( name, sizeof ( name ), "worldmaptempcon %d", numtempconbutton );
 				UplinkStrncpy ( caption, vl->ip, sizeof ( caption ) );
-				UplinkSnprintf ( tooltip, sizeof ( tooltip ), "Connect to IP address %s", vl->ip );
+				UtFormat ( tooltip, sizeof ( tooltip ), UT("localint.worldmap.connect_to_ip_address", "Connect to IP address {1}"), vl->ip );
 				EclRegisterButton ( GetScaledX ( vl->x, WORLDMAP_LARGE ) + x1 - 3, GetScaledY ( vl->y, WORLDMAP_LARGE ) + y1 - 3, 7, 7, caption, tooltip, name );
 				EclRegisterButtonCallbacks ( name, DrawLocation, LocationClick, button_click, button_highlight );
 
@@ -1336,7 +1336,7 @@ void WorldMapInterface::CreateWorldMapInterface_Large ()
             //UplinkSnprintf ( name, sizeof ( name ), "worldmap %s %d", vl->ip, i );
             UplinkSnprintf ( name, sizeof ( name ), "worldmap %s", vl->ip );
             UplinkStrncpy ( caption, vl->ip, sizeof ( caption ) );
-            UplinkSnprintf ( tooltip, sizeof ( tooltip ), "Connect to IP address %s", vl->ip );
+            UtFormat ( tooltip, sizeof ( tooltip ), UT("localint.worldmap.connect_to_ip_address", "Connect to IP address {1}"), vl->ip );
             EclRegisterButton ( GetScaledX ( vl->x, WORLDMAP_LARGE ) + x1 - 3, GetScaledY ( vl->y, WORLDMAP_LARGE ) + y1 - 3, 7, 7, caption, tooltip, name );
             EclRegisterButtonCallbacks ( name, DrawLocation, LocationClick, button_click, button_highlight );
 

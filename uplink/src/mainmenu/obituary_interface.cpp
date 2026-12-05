@@ -142,10 +142,10 @@ void ObituaryInterface::Create ()
 #endif
 		
 		char finances [32];
-		UplinkSnprintf ( finances, sizeof ( finances ), "%d credits", gob->money );
+		UtFormat ( finances, sizeof ( finances ), UT("mainmenu.obituary.credits", "{1} credits"), UtArg ( (int) ( gob->money ) ) );		// ReImagined (D1-bulk)
 
 		char name [128];
-		UplinkSnprintf ( name, sizeof ( name ), "Agent %s", gob->name );
+		UtFormat ( name, sizeof ( name ), UT("mainmenu.obituary.agent", "Agent {1}"), gob->name );		// ReImagined (D1-bulk)
 
 		EclRegisterButton ( 20, 200, 200, 40, name, "", "obituary_name" );
 		EclRegisterButtonCallbacks ( "obituary_name", LargeTextDraw, NULL, NULL, NULL );
@@ -188,7 +188,7 @@ void ObituaryInterface::Create ()
                 char tooltip [128];
                 char filename [256];
                 UplinkSnprintf ( name, sizeof ( name ), "obituary_award %d", i );
-                UplinkSnprintf ( tooltip, sizeof ( tooltip ), "Completed Special Mission '%s'", PlotGenerator::SpecialMissionTitle (i) );
+                UtFormat ( tooltip, sizeof ( tooltip ), UT("mainmenu.obituary.completed_special_mission", "Completed Special Mission '{1}'"), PlotGenerator::SpecialMissionTitle (i) );		// ReImagined (D1-bulk)
                 UplinkSnprintf ( filename, sizeof ( filename ), "awards/award%d.tif", i );
 
                 EclRegisterButton ( x, y, 16, 16, " ", tooltip, name );                
@@ -202,7 +202,7 @@ void ObituaryInterface::Create ()
         }
 
         char numberoutof[128];
-        UplinkSnprintf ( numberoutof, sizeof ( numberoutof ), "(%d out of %d)", numcompleted, 12 );
+        UtFormat ( numberoutof, sizeof ( numberoutof ), UT("mainmenu.obituary.out_of", "({1} out of {2})"), UtArg ( (int) ( numcompleted ) ), UtArg ( (int) ( 12 ) ) );		// ReImagined (D1-bulk)
         EclRegisterButton ( 190, 400, 120, 15, numberoutof, "", "obituary_numberoutof" );
         EclRegisterButtonCallbacks ( "obituary_numberoutof", textbutton_draw, NULL, NULL, NULL );
 
@@ -213,9 +213,9 @@ void ObituaryInterface::Create ()
 		char livesruined [128];
 		char systemsdestroyed [128];
 		
-		UplinkSnprintf ( highsecurityhacks, sizeof ( highsecurityhacks ), "You compromised %d high security systems", gob->score_highsecurityhacks );
-		UplinkSnprintf ( livesruined, sizeof ( livesruined ), "You ruined the lives of %d people", gob->score_peoplefucked );
-		UplinkSnprintf ( systemsdestroyed, sizeof ( systemsdestroyed ), "You destroyed %d computers", gob->score_systemsfucked );
+		UtFormat ( highsecurityhacks, sizeof ( highsecurityhacks ), UT("mainmenu.obituary.you_compromised_high_security_sy", "You compromised {1} high security systems"), UtArg ( (int) ( gob->score_highsecurityhacks ) ) );		// ReImagined (D1-bulk)
+		UtFormat ( livesruined, sizeof ( livesruined ), UT("mainmenu.obituary.you_ruined_the_lives_of", "You ruined the lives of {1} people"), UtArg ( (int) ( gob->score_peoplefucked ) ) );		// ReImagined (D1-bulk)
+		UtFormat ( systemsdestroyed, sizeof ( systemsdestroyed ), UT("mainmenu.obituary.you_destroyed_computers", "You destroyed {1} computers"), UtArg ( (int) ( gob->score_systemsfucked ) ) );		// ReImagined (D1-bulk)
 
 		EclRegisterButton ( 350, 300, 300, 15, highsecurityhacks, "", "obituary_highsecurityhacks" );		
 		EclRegisterButton ( 350, 320, 300, 15, systemsdestroyed, "", "obituary_systemsdestroyed" );
@@ -226,7 +226,7 @@ void ObituaryInterface::Create ()
 		EclRegisterButtonCallbacks ( "obituary_systemsdestroyed", textbutton_draw, NULL, NULL, NULL );
 
 		char score [64];
-		UplinkSnprintf ( score, sizeof ( score ), "Final Score    %d", gob->score );
+		UtFormat ( score, sizeof ( score ), UT("mainmenu.obituary.final_score", "Final Score    {1}"), UtArg ( (int) ( gob->score ) ) );		// ReImagined (D1-bulk)
 
 		EclRegisterButton ( 360, 410, 200, 25, score, "", "obituary_score" );
 		EclRegisterButtonCallbacks ( "obituary_score", LargeTextDraw, NULL, NULL, NULL );

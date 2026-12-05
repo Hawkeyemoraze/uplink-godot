@@ -132,7 +132,7 @@ void ClosingInterface::Update ()
                 EclRegisterButtonCallbacks ( "closing_time", textbutton_draw, NULL, NULL, NULL );
                 int playtime = int( ((float)(EclGetAccurateTime () - app->starttime)/1000.0)/60.0 );
                 char closingtime[128];
-                UplinkSnprintf ( closingtime, sizeof ( closingtime ), "You've been using Uplink for %d minutes. Visit our web site to buy the full product.", playtime );
+                UtFormat ( closingtime, sizeof ( closingtime ), UT("mainmenu.closing.you_ve_been_using_uplink", "You've been using Uplink for {1} minutes. Visit our web site to buy the full product."), UtArg ( (int) ( playtime ) ) );		// ReImagined (D1-bulk)
                 EclRegisterCaptionChange ( "closing_time", closingtime, 1500 );
 
                 EclButtonBringToFront ( "closing_text" );
