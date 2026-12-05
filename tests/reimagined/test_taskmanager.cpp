@@ -5,6 +5,8 @@
 
 #include "vanbakel/cpumodel.h"
 #include "reimagined/taskmanager/taskmodel.h"
+#include "reimagined/taskmanager/softwarerules.h"
+#include <string.h>
 
 static int failures = 0;
 
@@ -102,8 +104,42 @@ static void TestTiers ()
     CHECK ( RiTaskCanStart ( "Revelation", 0, 20, 5 ) == 0 );            // story tools are never refused
 }
 
+static void TestSoftwareRules ()
+{
+    // Dictionary Hacker speed by version
+    NEAR ( RiDictionaryHackerSpeed ( 1.0f ), 1.0 );
+    NEAR ( RiDictionaryHackerSpeed ( 2.0f ), 1.5 );
+    NEAR ( RiDictionaryHackerSpeed ( 3.0f ), 2.0 );
+    NEAR ( RiDictionaryHackerSpeed ( 4.0f ), 3.0 );
+    NEAR ( RiDictionaryHackerSpeed ( 9.0f ), 3.0 );
+    NEAR ( RiDictionaryHackerSpeed ( 0.0f ), 1.0 );
+    NEAR ( RiDictionaryHackerSpeed ( -3.0f ), 1.0 );
+    NEAR ( RiDictionaryHackerSpeed ( 1.9999f ), 1.5 );             // float noise around V2
+    CHECK ( fabs ( RiDictionaryHackerTicksPerWord ( 0.2f, 2.0f ) - 0.2 / 1.5 ) < 1e-6 );
+    // faster versions always need fewer ticks per word
+    CHECK ( RiDictionaryHackerTicksPerWord ( 0.2f, 4.0f ) < RiDictionaryHackerTicksPerWord ( 0.2f, 3.0f ) );
+    CHECK ( RiDictionaryHackerTicksPerWord ( 0.2f, 3.0f ) < RiDictionaryHackerTicksPerWord ( 0.2f, 2.0f ) );
+    CHECK ( RiDictionaryHackerTicksPerWord ( 0.2f, 2.0f ) < RiDictionaryHackerTicksPerWord ( 0.2f, 1.0f ) );
+
+    // Log text
+    char b [128];
+    RiSecurityToolLogText ( RI_LOGKIND_FIREWALL, b, sizeof ( b ) );
+    CHECK ( strstr ( b, "Firewall" ) != 0 );
+    RiSecurityToolLogText ( RI_LOGKIND_PROXY, b, sizeof ( b ) );
+    CHECK ( strstr ( b, "Proxy" ) != 0 );
+    RiSecurityToolLogText ( RI_LOGKIND_DICTIONARY, b, sizeof ( b ) );
+    CHECK ( strstr ( b, "dictionary" ) != 0 );
+    RiSecurityToolLogText ( 99, b, sizeof ( b ) );
+    CHECK ( strlen ( b ) > 0 );
+    char tiny [4];
+    RiSecurityToolLogText ( RI_LOGKIND_DICTIONARY, tiny, sizeof ( tiny ) );
+    CHECK ( strlen ( tiny ) == 3 );                                 // truncated and terminated
+    RiSecurityToolLogText ( 0, 0, 10 ); RiSecurityToolLogText ( 0, b, 0 );
+}
+
 int main ()
 {
+    TestSoftwareRules ();
     TestSolver ();
     TestTiers ();
     if ( failures ) { printf ( "%d failure(s)\n", failures ); return 1; }
