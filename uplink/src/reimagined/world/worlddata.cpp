@@ -265,7 +265,47 @@ struct PersonContext
     Person *person;      // NULL outside person records
     bool player;
     std::string dob;     // fixed per record so {dob} matches everywhere in it
+    Computer *computer;  // set for computer_records (B1)
 };
+
+std::string Slug ( const std::string &in )
+{
+    std::string out;
+    for ( size_t i = 0; i < in.size (); ++i ) {
+        unsigned char c = (unsigned char) in[i];
+        if ( c >= 'A' && c <= 'Z' ) out += (char) ( c + 32 );
+        else if ( ( c >= 'a' && c <= 'z' ) || ( c >= '0' && c <= '9' ) ) out += (char) c;
+        else if ( ( c == ' ' || c == '-' || c == '_' || c == '.' ) && !out.empty () && out[out.size () - 1] != '-' ) out += '-';
+    }
+    while ( !out.empty () && out[out.size () - 1] == '-' ) out.erase ( out.size () - 1 );
+    return out.empty () ? "host" : out;
+}
+
+}   // namespace
+
+// Host name of a computer for DNS records (B1/B8): <role>.<company>.net, or
+// <name>.gov for Government systems. Stable: depends only on name, type, company.
+std::string RiWorldHostName ( Computer *comp )
+{
+    if ( !comp ) return "";
+    std::string company = comp->companyname;
+    if ( company == "Government" ) return Slug ( comp->name ) + ".gov";
+    const char *role = NULL;
+    switch ( comp->TYPE ) {
+        case COMPUTER_TYPE_PUBLICACCESSSERVER:      role = "www";       break;
+        case COMPUTER_TYPE_INTERNALSERVICESMACHINE: role = "internal";  break;
+        case COMPUTER_TYPE_CENTRALMAINFRAME:        role = "mainframe"; break;
+        case COMPUTER_TYPE_PUBLICBANKSERVER:        role = "bank";      break;
+        case COMPUTER_TYPE_LAN:                     role = "lan";       break;
+    }
+    std::string domain = Slug ( company ) + ".net";
+    if ( role ) return std::string ( role ) + "." + domain;
+    std::string name = Slug ( comp->name ), cslug = Slug ( company );
+    if ( name.compare ( 0, cslug.size (), cslug ) == 0 && name.size () > cslug.size () + 1 ) name = name.substr ( cslug.size () + 1 );
+    return name + "." + domain;
+}
+
+namespace {
 
 std::string RandomPersonName ()
 {
@@ -307,6 +347,10 @@ std::string Expand ( const std::string &in, PersonContext &ctx )
             if ( sscanf ( tok.c_str () + 7, "%d:%d", &lo, &hi ) == 2 && hi >= lo )
                 out += IntStr ( lo + NumberGenerator::RandomNumber ( hi - lo + 1 ) );
         }
+        else if ( tok == "computer" )   out += ctx.computer ? ctx.computer->name : "";
+        else if ( tok == "computerip" ) out += ctx.computer ? ctx.computer->ip : "";
+        else if ( tok == "owner" )      out += ctx.computer ? ctx.computer->companyname : "";
+        else if ( tok == "host" )       out += RiWorldHostName ( ctx.computer );
         else if ( tok == "lb" )        out += "{";
         else if ( tok == "rb" )        out += "}";
         else { out += "{" + tok + "}"; }
@@ -475,7 +519,7 @@ void AddAccounts ( Computer *comp, const RiJson *list, PasswordMap &passwords, c
         rec->AddField ( RECORDBANK_PASSWORD, Ch ( password ) );
         rec->AddField ( RECORDBANK_SECURITY, Ch ( security ) );
         if ( const RiJson *f = a.Get ( "fields" ) ) {
-            PersonContext ctx = { NULL, false, "" };
+            PersonContext ctx = { NULL, false, "", NULL };
             if ( f->IsObject () ) AddRecordFields ( rec, *f, ctx, source );
         }
         comp->recordbank.AddRecord ( rec );
@@ -494,7 +538,7 @@ void AddFiles ( Computer *comp, const RiJson &j, const std::string &source )
             for ( int c = 0; c < count; ++c ) {
                 File file;
                 file.type = Lower ( Str ( f, "type", "data" ) ) == "program" ? DATATYPE_PROGRAM : DATATYPE_DATA;
-                PersonContext ctx = { NULL, false, "" };
+                PersonContext ctx = { NULL, false, "", NULL };
                 file.title = f.Has ( "title" ) ? Generate ( f.Get ( "title" ), ctx, source )
                                                : std::string ( NameGenerator::GenerateDataName ( comp->companyname, file.type ) );
                 file.size = Num ( f, "size", 1 + NumberGenerator::RandomNumber ( 8 ) );
@@ -555,7 +599,7 @@ void AddStaticRecords ( Computer *comp, const RiJson &j, const std::string &sour
     for ( size_t i = 0; i < list->items.size (); ++i ) {
         const RiJson &r = list->items[i];
         if ( !r.IsObject () ) continue;
-        PersonContext ctx = { NULL, false, "" };
+        PersonContext ctx = { NULL, false, "", NULL };
         Record *rec = new Record ();
         std::string name = Generate ( r.Get ( RECORDBANK_NAME ), ctx, source );
         if ( !name.empty () ) rec->AddField ( RECORDBANK_NAME, Ch ( name ) );
@@ -1124,6 +1168,50 @@ void RiWorldAfterGenerateAll ()
         if ( comp && player && !player->HasLink ( comp->ip ) ) player->GiveLink ( comp->ip );
     }
 
+    // computer_records (B1): one record per computer that exists now.
+    for ( size_t i = 0; i < g_servers.entries.size (); ++i ) {
+        const Entry &e = g_servers.entries[i];
+        const RiJson *cr = e.json.Get ( "computer_records" );
+        if ( !cr || !cr->IsObject () ) continue;
+        std::string name = Str ( e.json, "name" );
+        Computer *server = game->GetWorld ()->GetComputer ( Ch ( name ) );
+        if ( !server ) continue;
+        const RiJson *fields = cr->Get ( "fields" );
+        if ( !fields || !fields->IsObject () ) { Warn ( e.source, cr->line, "\"computer_records\" needs a \"fields\" object" ); continue; }
+        int types = 0;
+        const RiJson *t = cr->Get ( "types" );
+        if ( t && t->IsArray () ) for ( size_t k = 0; k < t->items.size (); ++k ) {
+            if ( t->items[k].IsString () && Lower ( t->items[k].string ) == "unknown" ) types |= 0x10000;
+            else types |= Lookup ( kComputerTypes, &t->items[k], 0, e.source, "computer type" );
+        }
+        else types = COMPUTER_TYPE_PUBLICACCESSSERVER | COMPUTER_TYPE_INTERNALSERVICESMACHINE | COMPUTER_TYPE_CENTRALMAINFRAME |
+                     COMPUTER_TYPE_PUBLICBANKSERVER | COMPUTER_TYPE_LAN | 0x10000;
+        bool listedOnly = cr->GetBool ( "listed_only", false );
+        int chance = Num ( *cr, "chance", 100 );
+
+        DArray <Computer *> *comps = game->GetWorld ()->computers.ConvertToDArray ();
+        for ( int k = 0; k < comps->Size (); ++k ) {
+            if ( !comps->ValidIndex ( k ) ) continue;
+            Computer *c = comps->GetData ( k );
+            if ( !c || c == server ) continue;
+            bool match = c->TYPE == COMPUTER_TYPE_UNKNOWN ? ( types & 0x10000 ) != 0 : ( c->TYPE & types ) != 0;
+            if ( !match ) continue;
+            if ( strcmp ( c->companyname, "Player" ) == 0 ) continue;
+            VLocation *vl = game->GetWorld ()->GetVLocation ( c->ip );
+            if ( listedOnly && ( !vl || !vl->listed ) ) continue;
+            if ( NumberGenerator::RandomNumber ( 100 ) >= chance ) continue;
+
+            PersonContext ctx = { NULL, false, "", c };
+            Record *rec = new Record ();
+            std::string first = Generate ( cr->Get ( "name" ), ctx, e.source );
+            if ( first.empty () ) first = RiWorldHostName ( c );
+            rec->AddField ( RECORDBANK_NAME, Ch ( first ) );
+            AddRecordFields ( rec, *fields, ctx, e.source );
+            server->recordbank.AddRecordSorted ( rec );
+        }
+        delete comps;
+    }
+
     const char *dump = getenv ( "UPLINK_DUMP_WORLD" );
     if ( !dump || !*dump ) return;
     FILE *f = fopen ( dump, "w" );
@@ -1167,7 +1255,7 @@ void RiWorldGenerateRecordsForPerson ( const char *personname, bool isplayer )
         const RiJson *fields = isplayer && pr->Has ( "player_fields" ) ? pr->Get ( "player_fields" ) : pr->Get ( "fields" );
         if ( !fields || !fields->IsObject () ) { Warn ( e.source, pr->line, "\"person_records\" needs a \"fields\" object" ); continue; }
 
-        PersonContext ctx = { person, isplayer, "" };
+        PersonContext ctx = { person, isplayer, "", NULL };
         Record *rec = new Record ();
         rec->AddField ( RECORDBANK_NAME, person->name );
         AddRecordFields ( rec, *fields, ctx, e.source );

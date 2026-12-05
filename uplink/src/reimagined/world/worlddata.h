@@ -18,6 +18,10 @@
 #ifndef _included_reimagined_worlddata_h
 #define _included_reimagined_worlddata_h
 
+#include <string>
+
+class Computer;
+
 // Loads the four folders. Called from RiLoadModsAndGameData after the D2-a
 // tables. Problems are warnings (debug.log, "DATA :") and skip the bad entry.
 void RiWorldDataLoad ();
@@ -41,6 +45,9 @@ void RiWorldGenerateRecordsForPerson ( const char *personname, bool isplayer );
 // True for a data company with "mission_target": false. WorldGenerator::
 // GetRandomCompany skips these, like it skips Government and Uplink.
 bool RiWorldIsExcludedCompany ( const char *companyname );
+
+// DNS-style host name of a computer, e.g. "internal.acme-systems.net" (B1/B8).
+std::string RiWorldHostName ( Computer *comp );
 
 // Number of loaded entries, for tests and the dump.
 int  RiWorldDataCount ( const char *kind );     // "companies", "servers", "lans"
