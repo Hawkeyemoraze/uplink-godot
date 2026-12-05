@@ -33,6 +33,7 @@
 #include "reimagined/heat/heat.h"
 #include "reimagined/localization/localization.h"
 #include "reimagined/market/market_game.h"
+#include "reimagined/missions/hubs.h"
 #include "reimagined/ngplus/ngplus.h"
 #include "reimagined/stats/lifestats.h"
 #include "reimagined/world/worldstate.h"
@@ -345,9 +346,35 @@ std::string RiExchangeSell ( const RiExchangeHolding &h, bool *ok )
 
 // ---- the menu option -------------------------------------------------------------------------
 
+// Profiles with contract hubs: the Exchange lives on the black market server (screen 10).
+static int InstallOnBlackMarket ( Computer *bm )
+{
+    ComputerScreen *cs = bm->GetComputerScreen ( RI_HUB_SCREEN_EXCHANGE );
+    if ( !cs ) {
+        GenericScreen *gs = new GenericScreen ();
+        gs->SetMainTitle ( (char *) RI_BLACKMARKET_NAME );
+        gs->SetSubTitle ( (char *) UT ( "reimagined.c8.x_title", "The Exchange" ) );
+        gs->SetScreenType ( SCREEN_RI_C8_EXCHANGE );
+        gs->SetNextPage ( RI_HUB_SCREEN_MENU );
+        bm->AddComputerScreen ( gs, RI_HUB_SCREEN_EXCHANGE );
+        printf ( "C8: Exchange installed on the black market (screen %d)\n", RI_HUB_SCREEN_EXCHANGE );
+    }
+    else if ( cs->GetOBJECTID () != OID_GENERICSCREEN || ((GenericScreen *) cs)->SCREEN_TYPE != SCREEN_RI_C8_EXCHANGE ) {
+        printf ( "C8: black market screen %d is taken by something else\n", RI_HUB_SCREEN_EXCHANGE );
+        return -1;
+    }
+    RiBlackMarketAddService ( UT ( "reimagined.c8.x_menu_bm", "Zero-day exchange" ),
+                              UT ( "reimagined.c8.x_menu_tip", "Buy and sell zero-day exploits and leaked user databases" ), RI_HUB_SCREEN_EXCHANGE );
+    return RI_HUB_SCREEN_EXCHANGE;
+}
+
 int RiExchangeInstall ()
 {
     if ( !game || !game->GetWorld () ) return -1;
+    if ( RiHubsEnabled () ) {
+        Computer *bm = RiBlackMarket ();
+        return bm ? InstallOnBlackMarket ( bm ) : -1;
+    }
     VLocation *vl = game->GetWorld ()->GetVLocation ( (char *) IP_UPLINKINTERNALSERVICES );
     Computer *comp = vl ? vl->GetComputer () : NULL;
     if ( !comp ) return -1;
@@ -423,3 +450,11 @@ static void X_Reset ()
 }
 
 static RiSaveExtRegistrar g_xReg ( "C8.exchange", 1, X_Save, X_Load, X_Reset, NULL );
+
+Computer *RiExchangeComputer ()
+{
+    if ( !game || !game->GetWorld () ) return NULL;
+    if ( RiHubsEnabled () ) return RiBlackMarket ();
+    VLocation *vl = game->GetWorld ()->GetVLocation ( (char *) IP_UPLINKINTERNALSERVICES );
+    return vl ? vl->GetComputer () : NULL;
+}

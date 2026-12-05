@@ -128,12 +128,14 @@ static int s_fwIndex = -1;
 
 static int StageExchangeOpen ( std::string &shot, std::string &error )
 {
-    Reconnect ( IP_UPLINKINTERNALSERVICES );        // the connect hook installs the Exchange
+    Computer *host = RiExchangeComputer ();
+    FAILIF ( !host, "no computer for the Exchange" );
+    RiSmokeLog ( "underground: the Exchange lives on %s", host->name );
+    Reconnect ( host->ip );                         // the connect hook installs the Exchange
     int index = RiExchangeInstall ();
-    FAILIF ( index < 0, "Exchange not installed on Uplink Internal Services" );
+    FAILIF ( index < 0, "Exchange not installed" );
     FAILIF ( RiExchangeInstall () != index, "Exchange installed twice" );
-    VLocation *vl = game->GetWorld ()->GetVLocation ( (char *) IP_UPLINKINTERNALSERVICES );
-    game->GetInterface ()->GetRemoteInterface ()->RunScreen ( index, vl->GetComputer () );
+    game->GetInterface ()->GetRemoteInterface ()->RunScreen ( index, host );
     shot = "exchange.bmp";
     return 500;
 }

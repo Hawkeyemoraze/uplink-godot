@@ -120,7 +120,7 @@ int RiC8PlaceOn ( Computer *comp, bool force )
 
 void RiC8OnPlayerConnect ( Computer *comp )
 {
-    if ( comp && strcmp ( comp->ip, IP_UPLINKINTERNALSERVICES ) == 0 ) RiExchangeInstall ();
+    if ( comp && comp == RiExchangeComputer () ) RiExchangeInstall ();
     RiC8PlaceOn ( comp, false );
 }
 

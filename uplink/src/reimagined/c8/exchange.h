@@ -25,6 +25,8 @@
 
 #include "reimagined/core/ids.h"
 
+class Computer;
+
 #define SCREEN_RI_C8_EXCHANGE   ( RI_REMOTESCREEN_FIRST ( RI_SLOT_C8 ) + 0 )
 
 struct RiExchangeGood
@@ -78,8 +80,10 @@ void RiExchangeHoldings ( std::vector<RiExchangeHolding> &out );
 std::string RiExchangeBuy  ( int offerIndex, bool *ok = NULL );
 std::string RiExchangeSell ( const RiExchangeHolding &h, bool *ok = NULL );
 
-// Adds the Exchange option to the Uplink Internal Services menu (idempotent).
-// Called on every connection to Uplink; returns the screen index or -1.
+// Puts the Exchange on the black market server (profiles with contract hubs, screen 10) or
+// on the Uplink Internal Services menu (older profiles). Idempotent; called on every
+// connection. Returns the screen index on that computer, or -1.
 int RiExchangeInstall ();
+Computer *RiExchangeComputer ();     // where it lives, NULL if nowhere yet
 
 #endif
