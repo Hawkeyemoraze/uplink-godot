@@ -32,7 +32,7 @@ Design: `design/C1_DEFENSIVE.md`. Heat: `HEAT.md`.
 * No threat in an agent's first 7 game days, while the tutorial runs, or after
   Revelation is loose.
 * One active threat; 2 game days of quiet after it ends.
-* Chance per game day = `base_rate` (0.05) x heat curve (0 below 15 notoriety,
+* Chance per game day = `base_rate` (0.15) x heat curve (0 below 15 notoriety,
   1.0 at 60, 1.5 at 100) x `RiDiff("c1_aggression")`.
 * **No strike before two distinct warning signs were shown and the full warning
   time has passed.** If a sign is missing when the time comes, it is shown then
@@ -157,13 +157,14 @@ and fails on any unfair strike. Each threat is one `C1SIM` line in `debug.log`:
 C1SIM day  17  Backtrace by corp:Objective Tech.         notice->strike  22 min (promised  22)  signs 3  fair
 ```
 
-Typical result at the shipped rate: 1 to 3 threats in 42 game days. At eight
-times the rate: 13 to 15 threats, warning 15 to 58 game minutes, never fewer
+Typical result at the shipped rate: 9 to 10 threats in 42 game days (about 2
+per 10 days). At eight times the rate: 14 to 15 threats, warning 15 to 58 game minutes, never fewer
 than 3 signs, 0 unfair. Raids are left out of the simulation because a real
 seizure would end the game it runs in.
 
-**Balance note.** The design's numbers disagree with each other: `base_rate`
-0.05 gives about one threat every two to three game weeks at high heat, while
-its playtest target is 1 to 3 threats in 10 game days (which needs roughly
-0.15 to 0.2). The shipped value is the design's 0.05; change `pacing.base_rate`
-in `data/defense/base.json` to tune it.
+**Balance note.** The design's numbers disagree with each other: its
+`base_rate` of 0.05 gives about one threat every two to three game weeks at
+high heat, while its playtest target is 1 to 3 threats in 10 game days. The
+target is the intent, so the shipped value is 0.15, which the simulation puts
+at about 2 threats per 10 days. Change `pacing.base_rate` in
+`data/defense/base.json` to retune it.

@@ -11,7 +11,7 @@ static const char *kStrikeNames [RI_STRIKE_COUNT] = { "intrusion", "backtrace", 
 RiDefConfig::RiDefConfig ()
 {
     graceDays = 7;
-    baseRate = 0.05;
+    baseRate = 0.15;
     cooldownDays = 2.0;
     warnMin = 15;
     warnMax = 60;

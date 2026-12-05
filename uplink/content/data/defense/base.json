@@ -6,7 +6,7 @@
     // When threats start. Chance per game day = base_rate x heat_curve(notoriety) x difficulty.
     "pacing": {
         "grace_days": 7,
-        "base_rate": 0.05,
+        "base_rate": 0.15,
         "cooldown_days": 2,
         "warning_minutes": [15, 60],
         "heat_curve": [[15, 0], [60, 1.0], [100, 1.5]]

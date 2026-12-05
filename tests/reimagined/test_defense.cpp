@@ -88,8 +88,8 @@ static void TestPacing ()
     CHECK ( Near ( RiDefHeatCurve ( cfg, 0 ), 0.0 ) && Near ( RiDefHeatCurve ( cfg, 14 ), 0.0 ) && Near ( RiDefHeatCurve ( cfg, 15 ), 0.0 ) );
     CHECK ( Near ( RiDefHeatCurve ( cfg, 37.5 ), 0.5 ) && Near ( RiDefHeatCurve ( cfg, 60 ), 1.0 ) );
     CHECK ( Near ( RiDefHeatCurve ( cfg, 80 ), 1.25 ) && Near ( RiDefHeatCurve ( cfg, 100 ), 1.5 ) && Near ( RiDefHeatCurve ( cfg, 400 ), 1.5 ) );
-    CHECK ( Near ( RiDefThreatChance ( cfg, 60, 1.0 ), 0.05 ) && Near ( RiDefThreatChance ( cfg, 10, 1.0 ), 0.0 ) );
-    CHECK ( Near ( RiDefThreatChance ( cfg, 60, 2.0 ), 0.10 ) && Near ( RiDefThreatChance ( cfg, 100, 100.0 ), 1.0 ) );
+    CHECK ( Near ( RiDefThreatChance ( cfg, 60, 1.0 ), 0.15 ) && Near ( RiDefThreatChance ( cfg, 10, 1.0 ), 0.0 ) );
+    CHECK ( Near ( RiDefThreatChance ( cfg, 60, 2.0 ), 0.30 ) && Near ( RiDefThreatChance ( cfg, 100, 100.0 ), 1.0 ) );
 
     RiDefPacing p;
     p.nowMinute = 100LL * 24 * 60;
