@@ -31,6 +31,10 @@
 #include "reimagined/c7/c7game.h"
 #include "reimagined/c7/c7rules.h"
 #include "reimagined/bounce/bounce_game.h"
+#include "interface/localinterface/worldmap/worldmap_interface.h"
+#include "eclipse.h"
+#include "interface/interface.h"
+#include "interface/remoteinterface/remoteinterface.h"
 
 namespace {
 
@@ -143,13 +147,80 @@ int Knowledge ( std::string &shot, std::string &error )
     if ( !RiBounceCheckRoute ( Route ( IP_INTERNIC, NULL, target ), err ) ) { error = "patching closed an open server"; return -1; }
 
     RiSmokeLog ( "bounce: knowledge checks passed (%s, %s)", internal->name, main ? main->name : "-" );
-    return 0;
+    return 500;
+}
+
+int Planner ( std::string &shot, std::string &error )
+{
+    // know a handful of open servers so the planner has a choice
+    DArray <Computer *> *all = game->GetWorld ()->computers.ConvertToDArray ();
+    int given = 0;
+    for ( int i = 0; i < all->Size () && given < 8; ++i ) {
+        if ( !all->ValidIndex ( i ) || !all->GetData ( i ) ) continue;
+        Computer *c = all->GetData ( i );
+        if ( !( c->TYPE & ( COMPUTER_TYPE_PUBLICACCESSSERVER | COMPUTER_TYPE_PUBLICBANKSERVER ) ) || !c->isrunning ) continue;
+        if ( RiBounceGetState ().IsOffline ( c->ip, RiC7MinuteNow () ) ) continue;
+        ThePlayer ()->GiveLink ( c->ip );
+        ++given;
+    }
+    delete all;
+
+    Computer *target = Find ( COMPUTER_TYPE_INTERNALSERVICESMACHINE, s_offlineIp.c_str () );
+    if ( !target ) { error = "no target for the planner"; return -1; }
+    ThePlayer ()->GiveLink ( target->ip );
+    std::vector<std::string> ips;
+    RiBouncePlanResult r;
+    std::string err;
+    const int modes [3] = { RI_BOUNCE_PLAN_TRACE, RI_BOUNCE_PLAN_LOGS, RI_BOUNCE_PLAN_CHEAP };
+    for ( int m = 0; m < 3; ++m ) {
+        if ( !RiBouncePlanRoute ( target->ip, modes [m], 5, ips, r, err ) ) { error = "planner failed: " + err; return -1; }
+        if ( r.hops.empty () || (int) r.hops.size () > 5 ) { error = "the planner picked no hops or too many"; return -1; }
+        if ( ips.front () != ThePlayer ()->localhost || ips.back () != target->ip ) { error = "the planned route has the wrong ends"; return -1; }
+        if ( !RiBounceCheckRoute ( ips, err ) ) { error = "the planner chose an unusable bounce: " + err; return -1; }
+        for ( size_t i = 1; i + 1 < ips.size (); ++i )
+            if ( ips [i] == s_offlineIp ) { error = "the planner used an offline server"; return -1; }
+    }
+    if ( RiBouncePlanRoute ( NULL, RI_BOUNCE_PLAN_TRACE, 5, ips, r, err ) ) { error = "planned without a target"; return -1; }
+
+    // show it: route into the connection, large map with the planner open
+    RiBouncePlanRoute ( target->ip, RI_BOUNCE_PLAN_TRACE, 6, ips, r, err );
+    RiBounceRouteInfo info = RiBounceRouteInfoFor ( ips );
+    RiSmokeLog ( "bounce: planned %d bounces to %s, trace about %s, %d ms", info.hops, target->name,
+                 RiBounceFormatSeconds ( info.traceSeconds ).c_str (), (int) info.latencyMs );
+    if ( info.traceSeconds <= 0 || info.latencyMs <= 0 ) { error = "the route has no trace time or latency"; return -1; }
+    Connection *c = ThePlayer ()->GetConnection ();
+    c->Disconnect ();
+    c->Reset ();
+    game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
+    for ( size_t i = 1; i < ips.size (); ++i ) c->AddVLocation ( (char *) ips [i].c_str () );
+    WorldMapInterface::CreateWorldMapInterface ( WORLDMAP_LARGE );
+    RiBouncePlannerOpen ();
+    if ( !EclGetButton ( "ri_a4_bnc_status" ) || !EclGetButton ( "ri_a4_bnc_row 0" ) ) { error = "the planner panel shows no route"; return -1; }
+    shot = "bounce-planner.bmp";
+    return 1500;
+}
+
+int MapInfo ( std::string &shot, std::string &error )
+{
+    RiBouncePlannerClose ();
+    RiBounceWorldMapUpdate ();
+    Button *info = EclGetButton ( "ri_a4_bnc_info" );
+    if ( !info || !info->caption || !*info->caption ) { error = "the map info line is empty"; return -1; }
+    RiSmokeLog ( "bounce: map line '%s'", info->caption );
+    shot = "bounce-map.bmp";
+    return 1000;
 }
 
 int Stage ( int stage, std::string &shot, std::string &error )
 {
     switch ( stage ) {
-        default: return Knowledge ( shot, error );
+        case 0: return Knowledge ( shot, error );
+        case 1: return Planner ( shot, error );
+        case 2: return MapInfo ( shot, error );
+        default:
+            WorldMapInterface::CreateWorldMapInterface ( WORLDMAP_SMALL );
+            ThePlayer ()->GetConnection ()->Reset ();
+            return 0;
     }
 }
 

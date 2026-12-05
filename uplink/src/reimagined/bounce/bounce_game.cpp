@@ -129,7 +129,7 @@ RiBounceFacts RiBounceFactsFor ( const char *ip, const char *targetIp )
             if ( ss ) f.guard += ss->level;
         }
         Company *co = game->GetWorld ()->GetCompany ( comp->companyname );
-        f.government = co && co->TYPE == COMPANYTYPE_GOVERNMENT;
+        f.government = ( co && co->TYPE == COMPANYTYPE_GOVERNMENT ) || strcmp ( comp->companyname, "Government" ) == 0;
     }
     f.access = player->HasAccount ( (char *) f.ip.c_str () );
     f.remembered = RiCredGet ( f.ip.c_str () ) != NULL;
@@ -175,11 +175,78 @@ bool RiBounceCheckRoute ( const std::vector<std::string> &ips, std::string &err 
     return true;
 }
 
-bool RiBounceCheckPlayerRoute ( std::string &err )
+void RiBouncePlayerRouteIps ( std::vector<std::string> &ips )
 {
-    std::vector<std::string> ips;
+    ips.clear ();
     Connection *c = game->GetWorld ()->GetPlayer ()->GetConnection ();
     for ( int i = 0; i < c->vlocations.Size (); ++i )
         if ( c->vlocations.ValidIndex ( i ) ) ips.push_back ( c->vlocations.GetData ( i ) );
+}
+
+bool RiBounceCheckPlayerRoute ( std::string &err )
+{
+    std::vector<std::string> ips;
+    RiBouncePlayerRouteIps ( ips );
     return RiBounceCheckRoute ( ips, err );
+}
+
+// ---- planner and route facts ------------------------------------------------------------------------
+
+std::string RiBounceFormatSeconds ( double seconds )
+{
+    int s = (int) ( seconds + 0.5 );
+    char buf [32];
+    if ( s >= 60 ) snprintf ( buf, sizeof ( buf ), "%dm %02ds", s / 60, s % 60 );
+    else snprintf ( buf, sizeof ( buf ), "%ds", s );
+    return buf;
+}
+
+bool RiBouncePlanRoute ( const char *targetIp, int mode, int maxHops,
+                         std::vector<std::string> &ips, RiBouncePlanResult &result, std::string &err )
+{
+    ips.clear ();
+    result = RiBouncePlanResult ();
+    Player *player = game->GetWorld ()->GetPlayer ();
+    VLocation *tvl = targetIp ? game->GetWorld ()->GetVLocation ( (char *) targetIp ) : NULL;
+    VLocation *gvl = game->GetWorld ()->GetVLocation ( player->localhost );
+    if ( !tvl || !gvl || strcmp ( targetIp, player->localhost ) == 0 ) {
+        err = UT ( "reimagined.bounce.plan_no_target", "Pick a target first: click it on the map so it is the last server of your route." );
+        return false;
+    }
+    std::vector<RiBounceFacts> cands;
+    for ( int i = 0; i < player->links.Size (); ++i ) {
+        if ( !player->links.ValidIndex ( i ) ) continue;
+        const char *ip = player->links.GetData ( i );
+        if ( !ip || strcmp ( ip, targetIp ) == 0 || strcmp ( ip, player->localhost ) == 0 ) continue;
+        if ( !ComputerAt ( ip ) ) continue;
+        cands.push_back ( RiBounceFactsFor ( ip, targetIp ) );
+    }
+    result = RiBouncePlan ( RiBounceConf (), cands, gvl->x, gvl->y, tvl->x, tvl->y, mode, maxHops, RiBounceEnforced () );
+    ips.push_back ( player->localhost );
+    for ( size_t i = 0; i < result.hops.size (); ++i ) ips.push_back ( cands [result.hops [i]].ip );
+    ips.push_back ( targetIp );
+    return true;
+}
+
+RiBounceRouteInfo RiBounceRouteInfoFor ( const std::vector<std::string> &ips )
+{
+    RiBounceRouteInfo info;
+    if ( ips.size () < 2 ) return info;
+    const char *target = ips.back ().c_str ();
+    const RiBounceConfig &c = RiBounceConf ();
+    std::vector< std::pair<int,int> > pts;
+    std::vector<int> logs;
+    for ( size_t i = 0; i < ips.size (); ++i ) {
+        VLocation *vl = game->GetWorld ()->GetVLocation ( (char *) ips [i].c_str () );
+        if ( vl ) pts.push_back ( std::make_pair ( vl->x, vl->y ) );
+        if ( i + 1 == ips.size () ) continue;
+        if ( vl && ComputerAt ( ips [i].c_str () ) && ComputerAt ( target ) )
+            info.traceSeconds += Player::TimeToTrace ( (char *) target, (char *) ips [i].c_str () );
+        if ( i > 0 ) logs.push_back ( RiBounceLogs ( RiBounceFactsFor ( ips [i].c_str (), NULL ) ) );
+    }
+    info.hops = (int) ips.size () - 2;
+    info.logsBack = RiBounceLogsBack ( logs );
+    info.latencyMs = RiBounceRouteLatency ( c, pts, 0 );
+    info.bandwidth = RiBounceBandwidthFactor ( c, info.latencyMs );
+    return info;
 }

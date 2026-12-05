@@ -75,11 +75,19 @@ static void TestTiers ()
     CHECK ( RiBounceTier ( c, f ) == RI_BOUNCE_TIER_LOGIN );
     f.frontLogin = false;
     CHECK ( RiBounceTier ( c, f ) == RI_BOUNCE_TIER_OPEN );
-    // heavy security or a government owner makes it admin
-    f.guard = 10;
+    // a public front end stays open however guarded, even a government one (InterNIC)
+    f.guard = 10; f.government = true;
+    CHECK ( RiBounceTier ( c, f ) == RI_BOUNCE_TIER_OPEN );
+    f.type = RI_BOUNCE_CT_BANK;
+    CHECK ( RiBounceTier ( c, f ) == RI_BOUNCE_TIER_OPEN );
+    // behind a login, heavy security or a government owner makes it admin
+    f.type = 0; f.frontLogin = true; f.government = false;
     CHECK ( RiBounceTier ( c, f ) == RI_BOUNCE_TIER_ADMIN );
     f.guard = 0; f.government = true;
     CHECK ( RiBounceTier ( c, f ) == RI_BOUNCE_TIER_ADMIN );
+    f.type = RI_BOUNCE_CT_INTERNAL; f.government = false; f.guard = 9;
+    CHECK ( RiBounceTier ( c, f ) == RI_BOUNCE_TIER_LOGIN );
+    f.type = 0;
     c.overrides ["1.1.1.1"] = RI_BOUNCE_TIER_OPEN;
     CHECK ( RiBounceTier ( c, f ) == RI_BOUNCE_TIER_OPEN );
 }

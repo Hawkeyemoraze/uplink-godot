@@ -719,6 +719,8 @@ void WorldMapInterface::DrawLocation ( Button *button, bool highlighted, bool cl
 
     }
 
+    RiBounceDrawMark ( ip, button->x, button->y, button->width, button->height );	// ReImagined (bounce): cross on servers you cannot bounce through
+
     // If the player is highlighting this button, print some text in a box
 
     if ( clicked || highlighted ) {
@@ -1326,6 +1328,7 @@ void WorldMapInterface::CreateWorldMapInterface_Large ()
     EclRegisterButtonCallback ( "worldmap_close", CloseClick );
 
     RiRoutesWorldMapCreate ( x1, y1 );		// ReImagined: A4 named routes + redial
+    RiBounceWorldMapCreate ( x1, y1, fullsizeX, fullsizeY );	// ReImagined: bounce info line + Plan
     EclRegisterButton ( x1 + 138, y1 + 6, 70, 15, UT("localint.worldmap.overlay", "Overlay"), UT("localint.worldmap.show_or_hide_your_saved_tip", "Show or hide your saved routes on the map"), "ri_a12_overlay" );		// ReImagined: A12
     EclRegisterButtonCallbacks ( "ri_a12_overlay", textbutton_draw, OverlayClick, button_click, button_highlight );
     
@@ -1402,6 +1405,7 @@ void WorldMapInterface::RemoveWorldMapInterface ()
             EclRemoveButton ( "worldmap_saveconnection" );
             EclRemoveButton ( "worldmap_loadconnection" );
             RiRoutesWorldMapRemove ();		// ReImagined: A4
+            RiBounceWorldMapRemove ();		// ReImagined: bounce info line + Plan
             EclRemoveButton ( "ri_a12_overlay" );	// ReImagined: A12
             dragging = false;
 
@@ -1903,6 +1907,7 @@ void WorldMapInterface::Update ()
 		}
 
         UpdateMapInput ();		// ReImagined (A12): wheel zoom + drag pan
+        RiBounceWorldMapUpdate ();	// ReImagined (bounce): info line, unusable marks
 
         // Update scrolling
 
