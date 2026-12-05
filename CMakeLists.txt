@@ -139,6 +139,13 @@ add_library(unrar_sha1 STATIC ${CONTRIBDIR}/unrar/sha1.cpp)    # SHA1 for save/c
 target_include_directories(unrar_sha1 PUBLIC ${CONTRIBDIR} ${CONTRIBDIR}/unrar)
 target_link_libraries(unrar_sha1 PUBLIC uplink_build_settings)
 set_target_properties(unrar_sha1 PROPERTIES FOLDER "contrib")
+if(MSVC)
+    # ReImagined: contrib/unrar/raros.h does the VC6 "#define for if (0) ; else for" scoping
+    # hack, which modern MSVC's STL rejects (xkeycheck.h C1189). Allow it here instead of
+    # editing the vendored header; the macro is semantically a no-op on conforming compilers.
+    # PUBLIC because redshirt/uplink include <unrar/sha1.h> -> raros.h too.
+    target_compile_definitions(unrar_sha1 PUBLIC _ALLOW_KEYWORD_MACROS)
+endif()
 
 file(GLOB TCP4U_SOURCES ${CONTRIBDIR}/tcp4u.331/src/*.c)        # multi-monitor networking
 add_library(tcp4u STATIC ${TCP4U_SOURCES})

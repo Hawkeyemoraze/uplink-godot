@@ -65,7 +65,7 @@ int dos2unixbuf::uflow() {
 	int ch = underflow();
 	if (ch != EOF) {
 #ifdef WIN32
-		stossc();
+		gbump(1);	// ReImagined: was stossc(), a non-standard MSVC extension removed from modern MSVC; gbump(1) is the standard equivalent
 		return ch;
 #else
 		return sbumpc();
