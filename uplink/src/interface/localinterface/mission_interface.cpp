@@ -31,6 +31,8 @@
 
 #include "interface/localinterface/mission_interface.h"
 
+#include <string>
+#include "reimagined/notes/notes.h"   // ReImagined: A5
 #include "mmgr.h"
 
 
@@ -157,6 +159,12 @@ void MissionInterface::SetMission ( int newindex )
 	index = newindex;
 	mission = game->GetWorld ()->GetPlayer ()->missions.GetData ( index );
 	UplinkAssert (mission);
+
+	// ReImagined: A5. The Notes button opens on this mission's page.
+	{
+		std::string rikey = RiNotesMissionKey ( mission->employer, mission->contact, mission->description );
+		RiNotesSetFocus ( rikey.c_str () );
+	}
 
 }
 
