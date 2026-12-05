@@ -48,7 +48,7 @@ script only removes `debug.log` and the `SmokeTestAgent` save there. Or by hand:
 |---|---|---|---|
 | Linux build + smoke tests | ubuntu-24.04 | yes | apt packages, ccache cached; both smoke modes under Xvfb (Mesa llvmpipe). |
 | Windows build | windows-2022 | yes | MSVC x64 via the `windows-x64` preset, the runner's vcpkg, vcpkg binaries cached with `actions/cache` (files provider). |
-| Windows smoke tests | same job | **no** (`continue-on-error`) | Hosted runners only have GDI OpenGL 1.1. Make it blocking once it has been green for a while. |
+| Windows smoke tests | same job | yes | Hosted runners only have GDI OpenGL 1.1; green on every recent run, so it is blocking. |
 
 Minute budget (private repo; Windows minutes count double): runs on pushes to
 `main`, on PRs and by hand only; a new push cancels the older run; doc-only

@@ -121,10 +121,8 @@ jobs:
       - name: Build
         run: cmake --build --preset windows-release -- /m /v:minimal
 
-      - name: Smoke tests (experimental on Windows)
-        # Not blocking yet: the first MSVC build (F0-1) is still being verified, and
-        # the hosted runner only offers GDI OpenGL 1.1. Promote once it is green.
-        continue-on-error: true
+      # Blocking since it has been green on every recent main/PR run (Dec 2026).
+      - name: Smoke tests (Windows)
         shell: pwsh
         run: tools/ci/smoke-windows.ps1 -BinDir build\windows-x64\bin\RelWithDebInfo -OutDir build\smoke
 
