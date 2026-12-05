@@ -52,6 +52,20 @@ static std::string PartPrefix ( int part, int of )
 
 static bool StartsWith ( const char *s, const std::string &prefix ) { return strncmp ( s, prefix.c_str (), prefix.size () ) == 0; }
 
+// Some contracts need things a given employer or world may lack (a public
+// server, an unlisted LAN): try many employers so the check doesn't depend on
+// the random world.
+static Mission *GenerateAny ( const char *entry, Company *preferred )
+{
+    for ( int i = 0; i < 40; ++i ) {
+        Company *c = ( i < 5 ) ? preferred : WorldGenerator::GetRandomCompany ();
+        if ( !c || strcmp ( c->name, "Uplink" ) == 0 ) continue;
+        Mission *m = RiMissionGenerateEntry ( entry, c );
+        if ( m ) return m;
+    }
+    return NULL;
+}
+
 static bool TakeFromBBS ( Mission *m )
 {
     CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( (char *) "Uplink" );
@@ -120,7 +134,7 @@ bool RiMissionSmokeRun ( std::string &log, std::string &error )
 
     // 2. Investigation: the trail exists, the time limit starts on acceptance, the name completes it.
     Mission *inv = NULL;
-    for ( int i = 0; i < 5 && !inv; ++i ) inv = RiMissionGenerateEntry ( "investigation", employer );
+    inv = GenerateAny ( "investigation", employer );
     if ( !inv ) FAIL ( "no investigation contract could be generated" );
     if ( inv->TYPE != MISSION_TRACEUSER || inv->links.Size () < 1 ) FAIL ( "investigation contract has type %d, %d links", inv->TYPE, inv->links.Size () );
     Computer *hacked = NULL;
@@ -142,7 +156,7 @@ bool RiMissionSmokeRun ( std::string &log, std::string &error )
 
     // 3. Timed contract that runs out.
     Mission *timed = NULL;
-    for ( int i = 0; i < 10 && !timed; ++i ) timed = RiMissionGenerateEntry ( "stealfile", employer );
+    timed = GenerateAny ( "stealfile", employer );
     if ( !timed ) FAIL ( "no steal-file contract" );
     RiMissionMakeTimed ( timed, "stealfile", 2, 1.5 );
     if ( !StartsWith ( timed->description, UT ( "missions.b6.timed.prefix", "URGENT: " ) ) ) FAIL ( "timed description is '%s'", timed->description );
@@ -187,18 +201,18 @@ bool RiMissionSmokeRun ( std::string &log, std::string &error )
 
     // 5. B8: DNS contracts. Host-name-only briefings carry no link; zone edits complete after the record changes.
     Mission *byname = NULL;
-    for ( int i = 0; i < 10 && !byname; ++i ) byname = RiMissionGenerateEntry ( "dns_steal", employer );
+    byname = GenerateAny ( "dns_steal", employer );
     if ( !byname ) FAIL ( "no dns_steal contract" );
     if ( byname->links.Size () != 0 ) FAIL ( "dns_steal contract hands out %d links", byname->links.Size () );
     if ( !byname->GetFullDetails () || strstr ( byname->GetFullDetails (), byname->completionA ) ) FAIL ( "dns_steal briefing shows the target address" );
     Mission *lan = NULL;
-    for ( int i = 0; i < 10 && !lan; ++i ) lan = RiMissionGenerateEntry ( "dns_lan", employer );
+    lan = GenerateAny ( "dns_lan", employer );
     if ( !lan ) FAIL ( "no dns_lan contract" );
     if ( lan->links.Size () != 0 ) FAIL ( "dns_lan contract hands out %d links", lan->links.Size () );
     const char *zonekinds [2] = { "dns_redirect", "dns_blackout" };
     for ( int z = 0; z < 2; ++z ) {
         Mission *dm = NULL;
-        for ( int i = 0; i < 10 && !dm; ++i ) dm = RiMissionGenerateEntry ( zonekinds [z], employer );
+        dm = GenerateAny ( zonekinds [z], employer );
         if ( !dm ) FAIL ( "no %s contract", zonekinds [z] );
         if ( !TakeFromBBS ( dm ) ) FAIL ( "%s contract was not on the BBS", zonekinds [z] );
         if ( Complete ( dm, "" ) ) FAIL ( "%s completed before the record was changed", zonekinds [z] );
