@@ -13,6 +13,9 @@
 
 #include "options/options.h"
 
+#include "reimagined/localization/localization.h"   // ReImagined: A3
+#include "reimagined/saveslots/profile.h"             // ReImagined: A3
+
 #include "mmgr.h"
 
 
@@ -70,12 +73,17 @@ void DisavowedInterface::Update ()
 
 			if ( strcmp ( EclGetButton ( "disavowed" )->caption, " " ) == 0 ) {
 
-				EclRegisterCaptionChange ( "disavowed", "We have recently been informed by a large corporation that you have \n"
+				// ReImagined: A3. In normal mode the agent is not lost: the last save is still on file.
+				static char ri_disavowed_text [1024];
+				UplinkSnprintf ( ri_disavowed_text, sizeof ( ri_disavowed_text ), "%s%s", 
+					"We have recently been informed by a large corporation that you have \n"
 													 	"been caught hacking into one of their primary computer systems.\n\n"
 														"As such, we have been forced to disavow all knowledge of your actions \n"
 														"and strike you off the active agents list.\n\n"
 														"Your gateway and accounts have already been siezed.\n\n"
-														"Let this be a warning to be more careful next time." );
+														"Let this be a warning to be more careful next time.",
+					RiLastDeathWasSoft () ? UT("reimagined.a3.disavowed_soft", "\n\nYour last saved file is still on record. Log in again to resume from it.") : "" );
+				EclRegisterCaptionChange ( "disavowed", ri_disavowed_text );
 				starttime = time(NULL);				
 
 			}

@@ -30,5 +30,18 @@ else()
     target_compile_options(ri_core_tests PRIVATE -Wall -Wextra)
 endif()
 
+add_executable(ri_a3_tests
+    test_saveslots.cpp
+    ${RI_SRC}/reimagined/saveslots/slotfiles.cpp
+    ${RI_SRC}/reimagined/stats/lifestats.cpp
+)
+target_include_directories(ri_a3_tests PRIVATE ${RI_SRC})
+if(MSVC)
+    target_compile_options(ri_a3_tests PRIVATE /W4)
+else()
+    target_compile_options(ri_a3_tests PRIVATE -Wall -Wextra)
+endif()
+
 enable_testing()
+add_test(NAME ri_a3_tests COMMAND ri_a3_tests)
 add_test(NAME ri_core_tests COMMAND ri_core_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})

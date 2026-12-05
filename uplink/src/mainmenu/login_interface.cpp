@@ -34,6 +34,8 @@
 #include "mainmenu/login_interface.h"
 
 #include "reimagined/localization/localization.h"     // ReImagined: D1-core
+#include "reimagined/saveslots/slotpanel.h"            // ReImagined: A3
+#include "reimagined/saveslots/slotfiles.h"            // ReImagined: A3
 
 #include "mmgr.h"
 
@@ -191,6 +193,43 @@ void LoginInterface::ProceedClick ( Button *button )
         //SgPlaylist_Play ("ambient");
         SgPlaylist_Play ("main");
 	}
+
+}
+
+// ReImagined: A3. Continue with the normal login once a slot/backup has been restored.
+void LoginInterface::SlotLoaded ( const char *handle )
+{
+
+	EclRegisterCaptionChange ( "userid_name", (char *) handle );
+	ProceedClick ( NULL );
+
+}
+
+void LoginInterface::SavesClick ( Button *button )
+{
+
+	UplinkAssert ( EclGetButton ( "userid_name" ) );
+	RiSlotPanelOpen ( false, EclGetButton ( "userid_name" )->caption, SlotLoaded );
+
+}
+
+void LoginInterface::UpdateHardcoreCaption ()
+{
+
+	if ( !EclGetButton ( "ri_a3_hardcore" ) ) return;
+
+	bool on = app->GetOptions ()->GetOptionValue ( "game_hardcore" ) != 0;
+	EclRegisterCaptionChange ( "ri_a3_hardcore", on ? UT("reimagined.a3.hardcore_on",  "Hardcore: ON")
+	                                                : UT("reimagined.a3.hardcore_off", "Hardcore: off") );
+
+}
+
+void LoginInterface::HardcoreClick ( Button *button )
+{
+
+	int on = app->GetOptions ()->GetOptionValue ( "game_hardcore" );
+	app->GetOptions ()->SetOptionValue ( "game_hardcore", on ? 0 : 1 );
+	UpdateHardcoreCaption ();
 
 }
 
@@ -393,6 +432,16 @@ void LoginInterface::Create ()
 		EclRegisterButton ( buttonsX - 68, buttonsY + 45, 50, 20, UT("mainmenu.login.retire", "Retire"), UT("mainmenu.login.retire_tip", "Remove an agent from the roster"), "retireagent_text" );
 		EclRegisterButtonCallbacks ( "retireagent_text", LargeTextBoxDraw, RetireAgentClick, button_click, button_highlight );
 
+		// ReImagined: A3. Hardcore (permadeath) switch for NEW agents, and the saves/backups panel
+
+		EclRegisterButton ( buttonsX - 95, buttonsY - 25, 130, 20, "", UT("reimagined.a3.hardcore_tip", "New agents in Hardcore mode are lost for good when disavowed. Off: you restart from your last save."), "ri_a3_hardcore" );
+		EclRegisterButtonCallbacks ( "ri_a3_hardcore", LargeTextBoxDraw, HardcoreClick, button_click, button_highlight );
+		if ( app->GetNetwork ()->STATUS == NETWORK_CLIENT ) EclRegisterButtonCallbacks ( "ri_a3_hardcore", LargeTextBoxDraw, NULL, NULL, NULL );
+		UpdateHardcoreCaption ();
+
+		EclRegisterButton ( buttonsX - 95, buttonsY + 165, 130, 20, UT("reimagined.a3.saves", "Saves"), UT("reimagined.a3.saves_tip", "Save slots and automatic backups of the agent named above"), "ri_a3_saves" );
+		EclRegisterButtonCallbacks ( "ri_a3_saves", LargeTextBoxDraw, SavesClick, button_click, button_highlight );
+
 		// TODO : Look at this alpha stuff - it don't work no more
 		if ( app->GetNetwork ()->STATUS == NETWORK_CLIENT ) {
 			EclRegisterButtonCallbacks ( "newgame", imagebutton_draw, NULL, NULL, NULL );
@@ -489,6 +538,10 @@ void LoginInterface::Remove ()
 
 		EclRemoveButton ( "retireagent" );
 		EclRemoveButton ( "retireagent_text" );
+
+		EclRemoveButton ( "ri_a3_hardcore" );		// ReImagined: A3
+		EclRemoveButton ( "ri_a3_saves" );
+		RiSlotPanelClose ();
 		
 		EclRemoveButton ( "options" );
 		EclRemoveButton ( "options_text" );

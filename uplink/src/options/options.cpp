@@ -173,6 +173,7 @@ void Options::CreateDefaultOptions ()
 	// Game
 
 	if ( !GetOption ( "game_debugstart" ) )				SetOptionValue ( "game_debugstart", 1, "z", true, false );
+	if ( !GetOption ( "game_hardcore" ) )				SetOptionValue ( "game_hardcore", 0, "ReImagined: new agents are created in Hardcore mode (permadeath)", false, false );	// ReImagined: A3
 
 #ifndef TESTGAME
 	if ( !GetOption ( "game_firsttime" ) ) {
