@@ -68,7 +68,7 @@ bool TitleMatches ( const char *title, const std::string &want, bool prefix )
 
 bool BankHas ( DataBank &bank, const std::string &title, bool prefix )
 {
-    for ( int i = 0; i < bank.NumDataFiles (); ++i ) {
+    for ( int i = 0; i < bank.GetDataSize (); ++i ) {
         Data *d = bank.GetDataFile ( i );
         if ( d && TitleMatches ( d->title, title, prefix ) ) return true;
     }
@@ -175,7 +175,7 @@ struct GameWorld : RiCondWorld
         if ( !p ) return -1.0;
         double best = -1.0;
         DataBank &bank = p->gateway.databank;
-        for ( int i = 0; i < bank.NumDataFiles (); ++i ) {
+        for ( int i = 0; i < bank.GetDataSize (); ++i ) {
             Data *d = bank.GetDataFile ( i );
             if ( d && d->TYPE == DATATYPE_PROGRAM && name == d->title && d->version > best ) best = d->version;
         }

@@ -1,0 +1,363 @@
+// ReImagined (B3): smoke mode "b3": plays both shipped storylines in the real game.
+//
+//   uplink --smoketest=b3
+//
+// Sinkhole from Wren's call to the ending (joining blocks the ARC / Arunmor offers,
+// the outbreak is contained, the archive is burned), then Echoes from the first mail
+// to the ending. Waiting times are skipped by running each beat directly; everything
+// else goes through the same code as play: mail the player sends, files and records on
+// real servers, the phone buttons. State must survive the real save / load.
+
+#include <string.h>
+
+#include <string>
+
+#include "eclipse.h"
+
+#include "app/app.h"
+#include "game/game.h"
+#include "game/data/data.h"
+#include "world/world.h"
+#include "world/player.h"
+#include "world/message.h"
+#include "world/company/mission.h"
+#include "world/computer/computer.h"
+#include "world/computer/databank.h"
+#include "world/computer/recordbank.h"
+#include "world/generator/plotgenerator.h"
+#include "interface/interface.h"
+#include "interface/localinterface/localinterface.h"
+
+#include "reimagined/c3/taprules.h"
+#include "reimagined/cond/cond.h"
+#include "reimagined/cond/cond_game.h"
+#include "reimagined/corresp/corresp.h"
+#include "reimagined/corresp/corresp_ids.h"
+#include "reimagined/corresp/phonecall.h"
+#include "reimagined/smoketest/smoketest.h"
+#include "reimagined/stats/lifestats.h"
+#include "reimagined/story/story.h"
+#include "reimagined/story/story_game.h"
+
+namespace {
+
+std::string g_error;
+
+bool Fail ( const std::string &what ) { if ( g_error.empty () ) g_error = what; return false; }
+#define NEED(cond, what)  do { if ( !(cond) ) return Fail ( what ); } while ( 0 )
+
+World  *W () { return game->GetWorld (); }
+Player *P () { return game->GetWorld ()->GetPlayer (); }
+
+bool Click ( const char *name )
+{
+    Button *b = EclGetButton ( (char *) name );
+    if ( !b || !b->HasMouseUpFunction () ) return false;
+    b->MouseUp ();
+    return true;
+}
+
+bool Ringing ()
+{
+    return game->GetInterface ()->GetLocalInterface ()->InScreen () == SCREEN_RI_CORRESP_PHONE && EclGetButton ( (char *) "ri_corresp_answer" );
+}
+
+// Answers the ringing phone and talks: at each line picks the first choice containing one of
+// the wanted texts, else the first choice. Uses the screen's own buttons.
+bool Talk ( const char *want1, const char *want2 = NULL )
+{
+    NEED ( Ringing () && Click ( "ri_corresp_answer" ) && RiCallActive (), "the phone could not be answered" );
+    for ( int steps = 0; steps < 30 && RiCallActive (); ++steps ) {
+        RiCallView v = RiCallCurrent ();
+        if ( v.choices.empty () ) break;
+        int pick = 0;
+        for ( size_t i = 0; i < v.choices.size (); ++i )
+            if ( ( want1 && v.choices [i].find ( want1 ) != std::string::npos ) || ( want2 && v.choices [i].find ( want2 ) != std::string::npos ) ) { pick = (int) i; break; }
+        char name [64];
+        snprintf ( name, sizeof ( name ), "ri_corresp_choice %d", pick );
+        NEED ( Click ( name ), "a call choice has no button" );
+    }
+    if ( RiCallActive () ) Click ( "ri_corresp_hangup" );
+    NEED ( !RiCallActive (), "the call did not end" );
+    return true;
+}
+
+void Mail ( const std::string &to, const char *body, const char *attachment )
+{
+    Message *msg = new Message ();
+    msg->SetTo ( (char *) to.c_str () );
+    msg->SetFrom ( (char *) "PLAYER" );
+    msg->SetSubject ( (char *) "Report" );
+    msg->SetBody ( (char *) body );
+    if ( attachment ) {
+        Data *data = new Data ();
+        data->SetTitle ( (char *) attachment );
+        data->SetDetails ( DATATYPE_DATA, 1, 0, 0 );
+        msg->AttachData ( data );
+    }
+    msg->Send ();
+    RiStoryUpdateNow ();
+}
+
+bool HasFile ( const std::string &server, const char *title )
+{
+    Computer *c = RiCondFindComputer ( server );
+    if ( !c ) return false;
+    for ( int i = 0; i < c->databank.GetDataSize (); ++i )
+        if ( c->databank.GetDataFile ( i ) && strcmp ( c->databank.GetDataFile ( i )->title, title ) == 0 ) return true;
+    return false;
+}
+
+bool PutFile ( const std::string &server, const char *title )
+{
+    Computer *c = RiCondFindComputer ( server );
+    if ( !c ) return false;
+    Data *data = new Data ();
+    data->SetTitle ( (char *) title );
+    data->SetDetails ( DATATYPE_DATA, 1, 0, 0 );
+    if ( c->databank.PutData ( data ) ) return true;
+    c->databank.SetSize ( c->databank.GetSize () + 16 );
+    return c->databank.PutData ( data ) != 0;
+}
+
+bool DeleteFile ( const std::string &server, const char *title )
+{
+    Computer *c = RiCondFindComputer ( server );
+    if ( !c ) return false;
+    bool found = false;
+    for ( int i = c->databank.GetDataSize () - 1; i >= 0; --i )
+        if ( c->databank.GetDataFile ( i ) && strcmp ( c->databank.GetDataFile ( i )->title, title ) == 0 ) { c->databank.RemoveDataFile ( i ); found = true; }
+    return found;
+}
+
+bool HasMission ( const char *title )
+{
+    for ( int i = 0; i < P ()->missions.Size (); ++i )
+        if ( P ()->missions.ValidIndex ( i ) && strcmp ( P ()->missions.GetData ( i )->description, title ) == 0 ) return true;
+    return false;
+}
+
+bool HasMail ( const char *subject )
+{
+    for ( int i = 0; i < P ()->messages.Size (); ++i )
+        if ( P ()->messages.ValidIndex ( i ) && P ()->messages.GetData ( i )->GetSubject () && strstr ( P ()->messages.GetData ( i )->GetSubject (), subject ) ) return true;
+    return false;
+}
+
+bool Done ( const char *storyline, const char *mission ) { return RiStoryMissionState ( storyline, mission ) == RI_STORY_MISSION_DONE; }
+bool Accepted ( const char *storyline, const char *mission ) { return RiStoryMissionState ( storyline, mission ) == RI_STORY_MISSION_ACCEPTED; }
+std::string Var ( const char *storyline, const char *name ) { return RiStoryVar ( storyline, name ); }
+
+bool Beat ( const char *storyline, const char *beat )
+{
+    NEED ( RiStoryRunBeat ( storyline, beat ), std::string ( "no beat " ) + storyline + ":" + beat );
+    RiStoryUpdateNow ();
+    return true;
+}
+
+// ---- Sinkhole ------------------------------------------------------------------------------
+
+bool SinkholeInvite ()
+{
+    const RiStorylineDef *s = RiStoryFind ( "sinkhole" ), *e = RiStoryFind ( "echoes" );
+    NEED ( s && e, "the shipped storylines did not load" );
+    NEED ( RiStoryValidate ( *s ) == 0 && RiStoryValidate ( *e ) == 0 && RiCorrespValidate () == 0, "the shipped storylines have data problems" );
+    NEED ( !RiStoryStarted ( "sinkhole" ) && !RiStoryStarted ( "echoes" ), "a storyline started in a brand new game" );
+    NEED ( !RiStoryBlocksVanillaOffers (), "vanilla offers are blocked before the player joined" );
+
+    RiStoryStart ( "sinkhole" );
+    NEED ( Beat ( "sinkhole", "invite" ), g_error );
+    NEED ( HasMail ( "Before the others reach you" ) && RiCorrespKnown ( "lattice.wren" ), "no invitation from Wren" );
+    NEED ( Ringing (), "Wren is not ringing" );
+    return true;
+}
+
+bool SinkholeJoin ()
+{
+    NEED ( Talk ( "I'm in.", "I'm listening." ), g_error );
+    NEED ( RiStoryFlag ( "b3.lattice.joined" ) && !RiStoryFlag ( "b3.lattice.closed" ), "accepting Wren's offer did not join the Lattice" );
+    NEED ( RiStoryBlocksVanillaOffers (), "joining the Lattice does not block the ARC / Arunmor offers" );
+    RiJson lattice; std::string e;
+    RiJsonParse ( "{ \"loyalty\": \"lattice\" }", lattice, e );
+    NEED ( RiCondCheck ( lattice, 0, "b3 smoke" ), "loyalty is not 'lattice' after joining" );
+
+    RiStoryUpdateNow ();
+    NEED ( Accepted ( "sinkhole", "s1" ) && HasMission ( "Sinkhole: Dial Tone" ), "S1 was not given" );
+    NEED ( HasFile ( "Meridian Telecom Subscriber Database", "Intercept export log" ), "the export log was not placed" );
+    return true;
+}
+
+bool SinkholeMiddle ()
+{
+    Mail ( "wren@lattice.net", "here", "Intercept export log" );
+    NEED ( Done ( "sinkhole", "s1" ), "S1 did not complete on the mailed log" );
+
+    NEED ( Beat ( "sinkhole", "wrong_number" ), g_error );
+    Computer *dns = RiCondFindComputer ( "DNS Root Server B" );
+    Record *rec = dns ? RiCondFindRecord ( dns, Var ( "sinkhole", "exfil" ) ) : NULL;
+    NEED ( Accepted ( "sinkhole", "s2" ) && rec && !Var ( "sinkhole", "sink.ip" ).empty (), "S2: no DNS entry or no sinkhole" );
+    NEED ( RiCondFindComputer ( "Lattice Sinkhole" ), "the sinkhole server was not created" );
+    RiStoryUpdateNow ();
+    NEED ( Accepted ( "sinkhole", "s2" ), "S2 completed before the record was changed" );
+    rec->ChangeField ( (char *) "Address", (char *) Var ( "sinkhole", "sink.ip" ).c_str () );
+    RiStoryUpdateNow ();
+    NEED ( Done ( "sinkhole", "s2" ), "S2 did not complete on the edited DNS record" );
+
+    NEED ( Beat ( "sinkhole", "switchboard" ), g_error );
+    NEED ( Accepted ( "sinkhole", "s3" ) && HasFile ( Var ( "sinkhole", "switch.ip" ), "Trunk routing table" ), "S3: no switching centre or routing table" );
+    NEED ( P ()->HasLink ( (char *) Var ( "sinkhole", "switch.ip" ).c_str () ), "S3: no link to the switching centre" );
+    Data *copy = new Data ();
+    copy->SetTitle ( (char *) "Trunk routing table" );
+    copy->SetDetails ( DATATYPE_DATA, 1, 0, 0 );
+    NEED ( P ()->gateway.databank.PutData ( copy ), "no room on the gateway" );
+    RiStoryUpdateNow ();
+    NEED ( Done ( "sinkhole", "s3" ), "S3 did not complete on the copied table" );
+
+    NEED ( Beat ( "sinkhole", "night_owl" ), g_error );
+    Computer *owl = RiCondFindComputer ( "Night Owl Exchange" ), *cdr = RiCondFindComputer ( "Meridian Telecom Call Records" );
+    NEED ( Accepted ( "sinkhole", "s4" ) && owl && RiCondFindRecord ( owl, "Night shift, usual terms" ), "S4: no board post" );
+    Record *line = cdr ? RiCondFindRecord ( cdr, "Unregistered line 0733" ) : NULL;
+    std::string mole = RiStoryCast ( "sinkhole", "mole" );
+    NEED ( line && !mole.empty () && line->GetField ( (char *) "Intercept" ) && strstr ( line->GetField ( (char *) "Intercept" ), mole.c_str () ), "S4: the unregistered line does not name the mole" );
+    Mail ( "wren@lattice.net", ( "It is " + mole ).c_str (), NULL );
+    NEED ( RiStoryFlag ( "b3.lattice.mole_named" ) && RiCorrespKnown ( "lattice.mole" ) && Ringing (), "S4: naming the mole did not bring his call" );
+    return true;
+}
+
+bool SinkholeMole ()
+{
+    NEED ( Talk ( "Work for us", "The Lattice has it" ), g_error );
+    NEED ( RiStoryFlag ( "b3.lattice.informant" ) && Done ( "sinkhole", "s4" ) || ( RiStoryUpdateNow (), Done ( "sinkhole", "s4" ) ), "S4 did not complete on turning the mole" );
+    NEED ( RiStatGet ( "b3.lattice.turned_mole" ) == 1, "the turned-mole stat is missing" );
+
+    // The outbreak: the hook in Act 5 Scene 2 hands it to the storyline.
+    NEED ( RiStoryTakesOverOutbreak (), "the Lattice does not take over the outbreak" );
+    NEED ( !RiStoryContainsOutbreak (), "the outbreak is contained before the sinkhole is armed" );
+    RiStoryUpdateNow ();
+    NEED ( Accepted ( "sinkhole", "s5" ) && HasMail ( "CARRIER" ) && Ringing (), "S5 did not start with Wren's call" );
+    return true;
+}
+
+bool SinkholeEnd ()
+{
+    NEED ( Talk ( "I'm on it." ), g_error );
+    const char *nodes [] = { "n1.ip", "n2.ip", "n3.ip" };
+    for ( int i = 0; i < 3; ++i ) {
+        NEED ( Accepted ( "sinkhole", "s5" ), "S5 completed before all three nodes had the route" );
+        NEED ( PutFile ( Var ( "sinkhole", nodes [i] ), "Sinkhole route" ), "S5: a backbone node is missing" );
+        RiStoryUpdateNow ();
+    }
+    NEED ( Done ( "sinkhole", "s5" ) && RiStoryFlag ( "b3.lattice.sinkholed" ), "S5 did not complete" );
+    NEED ( RiStoryContainsOutbreak (), "the armed sinkhole does not contain the outbreak" );
+    NEED ( W ()->plotgenerator.revelation_releasefailed, "the vanilla plot does not know Revelation failed" );
+    NEED ( game->IsRunning () && game->GameSpeed () != GAMESPEED_GAMEOVER, "the game ended although the sinkhole held" );
+
+    NEED ( Beat ( "sinkhole", "hang_up" ), g_error );
+    std::string sw = Var ( "sinkhole", "switch.ip" );
+    NEED ( Accepted ( "sinkhole", "s6" ) && HasFile ( "Meridian Telecom Subscriber Database", "Director export history" ), "S6 was not set up" );
+    Computer *cdr = RiCondFindComputer ( "Meridian Telecom Call Records" );
+    NEED ( cdr && cdr->recordbank.records.Size () > 10, "the call records are empty before the archive burns" );
+    NEED ( DeleteFile ( sw, "CDR archive 1" ) && DeleteFile ( sw, "CDR archive 2" ), "S6: archives missing" );
+    RiStoryUpdateNow ();
+    NEED ( Accepted ( "sinkhole", "s6" ), "S6 completed with one archive left" );
+    NEED ( DeleteFile ( sw, "CDR archive 3" ), "S6: archive 3 missing" );
+    RiStoryUpdateNow ();
+    NEED ( Done ( "sinkhole", "s6" ) && RiStoryFlag ( "b3.lattice.burned_archive" ), "S6 did not complete on the burned archive" );
+    NEED ( cdr->recordbank.records.Size () == 0, "burning the archive left the call records (Device Tracker) intact" );
+
+    NEED ( Beat ( "sinkhole", "epilogue" ), g_error );
+    NEED ( RiStoryFlag ( "b3.ending.sinkhole" ) && RiStoryFlag ( "b3.postgame" ) && HasMail ( "Silence on the line" ), "no Sinkhole ending" );
+    NEED ( RiStatGet ( "b3.ending.sinkhole" ) == 1 && RiStatGet ( "b3.lattice.burned_archive" ) == 1, "ending stats missing" );
+    NEED ( game->GameSpeed () != GAMESPEED_GAMEOVER, "the Sinkhole ending ended the game" );
+    return true;
+}
+
+// ---- Echoes --------------------------------------------------------------------------------
+
+bool Echoes ()
+{
+    RiStoryStart ( "echoes" );
+    NEED ( Beat ( "echoes", "residue" ), g_error );
+    const char *res [] = { "r1.ip", "r2.ip", "r3.ip" };
+    NEED ( Accepted ( "echoes", "e1" ) && HasMission ( "Echoes: clear the Revelation residue" ), "E1 was not given" );
+    NEED ( Var ( "echoes", "r1.ip" ) != Var ( "echoes", "r2.ip" ) && Var ( "echoes", "r2.ip" ) != Var ( "echoes", "r3.ip" ) && Var ( "echoes", "r1.ip" ) != Var ( "echoes", "r3.ip" ), "E1: the three systems are not distinct" );
+    for ( int i = 0; i < 3; ++i ) {
+        NEED ( Accepted ( "echoes", "e1" ), "E1 completed early" );
+        NEED ( DeleteFile ( Var ( "echoes", res [i] ), "Revelation" ), "E1: a system has no residue" );
+        RiStoryUpdateNow ();
+    }
+    NEED ( Done ( "echoes", "e1" ), "E1 did not complete" );
+
+    NEED ( Beat ( "echoes", "ledger" ), g_error );
+    std::string casefile = "IBI case " + RiStoryCast ( "echoes", "arc_cfo" );
+    NEED ( Accepted ( "echoes", "e2" ) && HasFile ( "IBI Case Files Database", casefile.c_str () ), "E2: no case file" );
+    Mail ( "internal@Arunmor.net", "attached", casefile.c_str () );
+    NEED ( Done ( "echoes", "e2" ), "E2 did not complete on the mailed case file" );
+
+    NEED ( Beat ( "echoes", "leak" ), g_error );
+    NEED ( Accepted ( "echoes", "e3" ), "E3 was not given" );
+    RiJson tap; std::string e;
+    RiJsonParse ( "{ \"tap_on\": \"Night Owl Exchange\" }", tap, e );
+    NEED ( !RiCondCheck ( tap, 0, "b3 smoke" ), "tap_on is true without a tap" );
+    Computer *owl = RiCondFindComputer ( "Night Owl Exchange" );
+    NEED ( owl && RiTapInstall ( owl->ip, 1.0f, 1, 3 ) == RI_TAPINSTALL_OK && RiCondCheck ( tap, 0, "b3 smoke" ), "E3: the tap could not be installed" );
+    NEED ( Beat ( "echoes", "capture" ), g_error );
+    NEED ( HasMail ( "FAITH-SRC" ), "E3: no capture mail" );
+    Mail ( "internal@Arunmor.net", "attached", "FAITH-SRC buyer list" );
+    NEED ( RiStoryFlag ( "b3.echoes.loyal" ) && Done ( "echoes", "e3" ) && RiStoryFlag ( "b3.echoes.leak_closed" ), "E3 did not complete on the list sent to Arunmor" );
+
+    NEED ( Beat ( "echoes", "inquiry" ), g_error );
+    NEED ( Accepted ( "echoes", "e4" ), "E4 was not given" );
+    Mail ( "internal@Arunmor.net", ( "The leak was " + RiStoryCast ( "echoes", "mole" ) + "." ).c_str (), NULL );
+    NEED ( Done ( "echoes", "e4" ) && RiStoryFlag ( "b3.echoes.named_mole" ) && !RiStoryFlag ( "b3.echoes.framed_rival" ), "E4 did not complete on the right name" );
+
+    NEED ( Beat ( "echoes", "last_cell" ), g_error );
+    const char *cells [] = { "c1.ip", "c2.ip", "c3.ip" };
+    for ( int i = 0; i < 3; ++i ) {
+        NEED ( Accepted ( "echoes", "e5" ), "E5 is not open" );
+        NEED ( DeleteFile ( Var ( "echoes", cells [i] ), "Andromeda core" ), "E5: a cell server has no core file" );
+        RiStoryUpdateNow ();
+    }
+    NEED ( Done ( "echoes", "e5" ), "E5 did not complete" );
+    NEED ( Beat ( "echoes", "epilogue" ), g_error );
+    NEED ( RiStoryFlag ( "b3.ending.echoes" ) && HasMail ( "Thank you" ), "no Echoes ending" );
+    NEED ( RiStatGet ( "b3.endings_both" ) == 1, "finishing both storylines was not recorded" );
+    return true;
+}
+
+bool AfterLoad ( std::string &error )
+{
+    g_error.clear ();
+    bool ok = RiStoryFlag ( "b3.ending.sinkhole" ) && RiStoryFlag ( "b3.ending.echoes" ) && RiStoryFlag ( "b3.lattice.joined" ) && RiStoryFlag ( "b3.lattice.informant" )
+           && Done ( "sinkhole", "s6" ) && Done ( "echoes", "e5" ) && RiStoryBeatDone ( "echoes", "epilogue" )
+           && RiCorrespKnown ( "lattice.wren" ) && RiCorrespKnown ( "lattice.mole" )
+           && RiCondFindComputer ( "Meridian Switching Centre" ) && RiCondFindComputer ( "Lattice Sinkhole" ) && RiCondFindComputer ( "Osprey Freight Booking System" )
+           && RiStoryCast ( "sinkhole", "mole" ) != "" && RiStoryBlocksVanillaOffers () && RiStoryContainsOutbreak ();
+    if ( !ok ) error = "story state was lost";
+    return ok;
+}
+
+int Stage ( int stage, std::string &shot, std::string &error )
+{
+    g_error.clear ();
+    bool ok = false;
+    LocalInterface *li = game->GetInterface ()->GetLocalInterface ();
+    switch ( stage ) {
+        case 0: ok = SinkholeInvite ();  shot = "b3-wren-ringing.bmp"; break;
+        case 1: ok = SinkholeJoin ();    break;
+        case 2: ok = SinkholeMiddle ();  shot = "b3-mole-ringing.bmp"; break;
+        case 3: ok = SinkholeMole ();    shot = "b3-carrier.bmp"; break;
+        case 4: ok = SinkholeEnd ();     break;
+        case 5: ok = Echoes ();
+                if ( li->InScreen () == SCREEN_RI_CORRESP_PHONE ) li->RunScreen ( SCREEN_NONE );
+                break;
+    }
+    if ( !ok ) { error = g_error.empty () ? "unexpected stage" : g_error; return -1; }
+    RiSmokeLog ( "b3: stage %d passed", stage );
+    return stage == 5 ? 0 : 500;
+}
+
+const RiSmokeMode kMode = { "b3", Stage, AfterLoad };
+RI_REGISTER_SMOKE_MODE ( kMode );
+
+} // namespace

@@ -50,6 +50,7 @@ registered makes the whole condition false and prints one `DATA` warning.
 | `vanilla_act` | `{act, scene}` or `{at_least: [act, scene]}` | where the Revelation plot is |
 | `plot` | `arc_busted`, `release_failed`, `release_uncontrolled` | a plot outcome |
 | `infected_count` | `{min, max}` | number of machines carrying Revelation |
+| `tap_on` | server name or IP | a C3 Route Tap of the player's is installed there |
 
 Text arguments expand `{cast:role}`, `{var:name}`, `{player}`, `{date}`, `{ip:Server Name}`
 and `{money:12000}`. Durations are `+30m`, `+3h`, `+2d` or a number of minutes.
@@ -137,6 +138,7 @@ A new key is one line in its own file: `RI_REGISTER_COND ( "my_key", MyFn );`.
   take them.
 - `cast` roles: `random_person`, `random_agent`, `plot:act1scene3agent`,
   `plot:act1scene4agent`, `plot:act2scene1agent`, `contact:<id>`, `name:<text>`.
+  `{var:<role>.phone}` is the phone number of whoever fills a role.
 
 Actions (`"do"` lists; `{ "if": cond, "then": [...], "else": [...] }` branches):
 
@@ -148,7 +150,7 @@ Actions (`"do"` lists; `{ "if": cond, "then": [...], "else": [...] }` branches):
 | `mail`, `call`, `know_contact`, `hostile` | correspondence |
 | `news` | `{headline, body}` on the news server |
 | `server` | create a lazy server from `data/story/servers/` (D2-b format with `"lazy": true`) |
-| `file`, `record` | add or remove a file, set a record field |
+| `file`, `record` | add or remove a file, set a record field (`{server, remove_all: true}` wipes a server's records) |
 | `person` | `{role / name, do: arrest / kill / release}` |
 | `money`, `rating`, `link` | pay the player, change ratings, add a link |
 | `pick_server`, `pick_person` | choose a server or person and store it in a variable or role |
@@ -161,6 +163,40 @@ Actions (`"do"` lists; `{ "if": cond, "then": [...], "else": [...] }` branches):
 | `game_over` | end the game with a reason |
 
 A new action is one line in its own file: `RI_REGISTER_ACTION ( "my_action", MyFn );`.
+
+## 4. The shipped storylines (B3)
+
+| File | What |
+|---|---|
+| `data/story/echoes.json` | Act 7 "Echoes": five Arunmor missions after the Arunmor victory (or after Revelation fails for an agent with no side). Ending `echoes`. |
+| `data/story/sinkhole.json` | "Sinkhole": six missions for the Lattice, engineers inside Meridian Telecom. Invite one day after Act 1 Scene 8 for an agent with no side and rating Experienced. Joining blocks the ARC and Arunmor offers. Ending `sinkhole`. |
+| `data/contacts/b3.json` | Arunmor Security, Wren, Halfwave (the inside man), the IBI tip line, the buyer |
+| `data/story/servers/b3.json` | Lazy servers: Lattice Sinkhole, Meridian Switching Centre, three backbone nodes, four Andromeda cell servers |
+| `data/achievements/b3.json` | Five achievements |
+
+How each mission completes today:
+
+| Mission | Completion |
+|---|---|
+| E1 Residue | delete `Revelation` from three picked systems |
+| E2 Ledger | mail `IBI case <name>` (IBI evidence store) to Arunmor |
+| E3 Leak | Route Tap on the Night Owl Exchange, then mail `FAITH-SRC buyer list` to Arunmor (loyal) or to the buyer (35,000c, Arunmor heat +40, the Arunmor job fails) |
+| E4 Inquiry | mail Arunmor the mole's name (true) or the rival's (framed, rival arrested). C5 *Log Forensics* will replace this. |
+| E5 Last Cell | delete `Andromeda core` on three servers. C5 *Coordinated Breach* will replace this. |
+| S1 Dial Tone | mail `Intercept export log` (Subscriber Database file server) to Wren |
+| S2 Wrong Number | edit the Address of `cdr-export.meridian-li.net` in DNS Root Server B to the sinkhole IP |
+| S3 Switchboard | copy `Trunk routing table` from the Switching Centre. C5 *Switchboard* will replace this. |
+| S4 Night Owl | board post → unregistered line 0733 in the call records → mail Wren the name → phone call: turn him (informant) or expose him (arrested) |
+| S5 Carrier | starts when the vanilla outbreak begins; copy `Sinkhole route` onto three backbone nodes within two days. Success: Revelation fails, no Game Over. Failure: Game Over. C5 will replace the copy step. |
+| S6 Hang Up | mail `Director export history` to tips@ibi.gov, or delete the three CDR archives (wipes the call records, so Device Tracker finds nobody) |
+
+Differences from the spec, all because of what exists today: S1's log is on the Subscriber
+Database (the Call Records system has no file server); E3 uses a `tap_on` condition instead
+of a capture template inside C3's tap engine; puzzle missions use their fallback until C5
+registers `RiStorySetPuzzleHook`. Each puzzle beat already carries its `puzzle` action.
+
+Owner's choice: `b3.config.burn_disables_tracker` (set to 1 in `sinkhole.json` `on_start`)
+makes burning the archive wipe the call records. Set it to 0 to keep Device Tracker working.
 
 ## Hooks in original files
 
@@ -182,7 +218,7 @@ Plug-in points for later features: `RiStorySetPuzzleHook` (C5), `RiStorySetHeatH
 ```
 cmake -S tests/reimagined -B build/tests-reimagined -G Ninja
 cmake --build build/tests-reimagined --target ri_cond_tests ri_corresp_tests ri_story_tests
-tools/ci/smoke-linux.sh build/linux/bin build/smoke story
+tools/ci/smoke-linux.sh build/linux/bin build/smoke story b3
 ```
 
 A feature can add its own smoke mode without editing the harness:
