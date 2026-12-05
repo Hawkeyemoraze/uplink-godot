@@ -63,8 +63,11 @@ Conditions added for tutorials (besides F-COND's own): `route_length`, `local_sc
 ### Shipped chapters
 `gateway` (hardware, memory, finances, notes, a note, saving), `help` (the manual), and the practice
 chapters `connect`, `route`, `access`, `files` and `logs`, which run against the Training Range.
-Not yet shipped (they need more practice servers): task manager, bank, LAN, security locks,
-DNS and phones, social engineering / route tap, and defence.
+`data/tutorial/advanced.json` adds `taskmanager`, `bank`, `lan`, `locks`, `dns`, `social`, `defence` and
+`underground` (black market, tumbler, white hat audits). They need no practice server. A step the game
+cannot check uses `{ "never": true }` (reading): the agent presses Skip step. Steps that run a tool the
+agent may not own yet (DNS_Lookup, Social_Engineer, Route_Tap, Crypto_Tumbler) are skippable the same way.
+Not yet: live practice for banks, LANs and puzzle locks (they would need their own range servers).
 
 ### The Training Range
 Data: `data/story/servers/c6_training.json` (`c6_training_gate`, `c6_training_relay_a`,

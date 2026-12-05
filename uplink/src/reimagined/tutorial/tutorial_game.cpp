@@ -37,6 +37,8 @@
 #include "world/computer/computer.h"
 #include "world/computer/databank.h"
 #include "world/vlocation.h"
+#include "reimagined/defense/defense_ids.h"
+#include "reimagined/pentest/pentest_ids.h"
 #include "reimagined/tutorial/tutorial_game.h"
 #include "reimagined/tutorial/tutorial_ids.h"
 
@@ -94,6 +96,10 @@ bool C_RouteLength ( const RiJson &a, const RiCondContext * )
 }
 RI_REGISTER_COND ( "route_length", C_RouteLength );
 
+// A step the game cannot check (read this, look at that): never true, the agent presses Skip step when done.
+bool C_Never ( const RiJson &, const RiCondContext * ) { return false; }
+RI_REGISTER_COND ( "never", C_Never );
+
 struct ScreenName { const char *name; int code; };
 
 int ScreenCode ( const std::string &name )
@@ -102,7 +108,7 @@ int ScreenCode ( const std::string &name )
         { "hardware", SCREEN_HW }, { "map", SCREEN_MAP }, { "memory", SCREEN_MEMORY }, { "status", SCREEN_STATUS },
         { "email", SCREEN_EMAIL }, { "finance", SCREEN_FINANCE }, { "mission", SCREEN_MISSION }, { "sendmail", SCREEN_SENDMAIL },
         { "analyser", SCREEN_ANALYSER }, { "gateway", SCREEN_GATEWAY }, { "irc", SCREEN_IRC }, { "lan", SCREEN_LAN },
-        { "notes", SCREEN_RI_NOTEPAD }, { "manual", SCREEN_RI_C6_MANUAL }, { "tutorial", SCREEN_RI_C6_TUTORIAL }, { NULL, 0 } };
+        { "notes", SCREEN_RI_NOTEPAD }, { "monitor", SCREEN_RI_C1_MONITOR }, { "audit", SCREEN_RI_PENTEST_REPORT }, { "manual", SCREEN_RI_C6_MANUAL }, { "tutorial", SCREEN_RI_C6_TUTORIAL }, { NULL, 0 } };
     for ( int i = 0; kNames [i].name; ++i ) if ( name == kNames [i].name ) return kNames [i].code;
     return atoi ( name.c_str () );
 }
