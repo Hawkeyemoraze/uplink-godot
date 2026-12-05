@@ -1,0 +1,34 @@
+// ReImagined C5: software for the one-off puzzle hacks (data/puzzles/).
+// The program itself is registered in code (reimagined/puzzles/dumpanalyser.cpp).
+{
+    "format": 1,
+    "software": [
+        {
+            "name": "Dump_Analyser",
+            "type": "other",
+            "after": "Decypher",
+            "versions": [
+                {
+                    "version": 1, "cost": 1400, "size": 1,
+                    "description": [
+                        "DUMP ANALYSER V1.0",
+                        "TYPE: software.Utility",
+                        "",
+                        "Scans an open core dump and highlights readable strings",
+                        "Run it while a memory dump is on screen. It shows you where the text is; reading it is up to you."
+                    ]
+                },
+                {
+                    "version": 2, "cost": 2900, "size": 1,
+                    "description": [
+                        "DUMP ANALYSER V2.0",
+                        "TYPE: software.Utility",
+                        "",
+                        "Highlights readable strings and marks likely pointers",
+                        "Twice as fast as version 1.0, and boxes every offset that looks like a pointer."
+                    ]
+                }
+            ]
+        }
+    ]
+}

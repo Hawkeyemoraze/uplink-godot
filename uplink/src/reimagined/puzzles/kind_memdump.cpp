@@ -49,7 +49,7 @@
 class MemDumpKind : public RiC5Kind
 {
 public:
-	MemDumpKind () : host ( NULL ), def ( NULL ), top ( 0 ), hit ( -1 ), hitlen ( 0 ), lastsearch ( 0 ), solved ( false ) {}
+	MemDumpKind () : host ( NULL ), def ( NULL ), top ( 0 ), hit ( -1 ), hitlen ( 0 ), lastsearch ( 0 ), solved ( false ), marklevel ( -1 ) {}
 
 	bool Init ( const RiC5PuzzleDef &d, unsigned int seed, int, const std::string &progress, std::string &error )
 	{
@@ -206,11 +206,33 @@ public:
 
 	// ---- callbacks ----
 
+	// Marks from a running Dump_Analyser: 1 = inside a printable run of 4+, 2 = inside a "0xNNNN".
+	void BuildMarks ( int level )
+	{
+		if ( level == marklevel ) return;
+		marklevel = level;
+		marks.assign ( dump.Size (), 0 );
+		if ( level <= 0 ) return;
+		int run = 0;
+		for ( int i = 0; i <= dump.Size (); ++i ) {
+			if ( i < dump.Size () && dump.IsPrintable ( i ) ) { ++run; continue; }
+			if ( run >= 4 ) for ( int k = i - run; k < i; ++k ) marks[k] = 1;
+			run = 0;
+		}
+		if ( level >= 2 ) {
+			std::vector<int> spots = dump.PointerSpots ();
+			for ( size_t s = 0; s < spots.size (); ++s )
+				for ( int k = spots[s]; k < spots[s] + 6 && k < dump.Size (); ++k ) marks[k] = 2;
+		}
+	}
+
 	static void ViewDraw ( Button *button, bool highlighted, bool clicked )
 	{
 		MemDumpKind *k = Current ();
 		RiC5Ui::Panel ( button, highlighted, clicked );
 		if ( !k ) return;
+		PuzzleHackScreenInterface *si = PuzzleHackScreenInterface::Current ();
+		k->BuildMarks ( RiC5DumpAnalyserLevel ( si ? si->GetComputerScreen () : NULL ) );
 		const std::vector<unsigned char> &bytes = k->dump.Bytes ();
 		int x = button->x + 4;
 		for ( int r = 0; r < VIEW_ROWS; ++r ) {
@@ -225,18 +247,27 @@ public:
 				int at = base + c;
 				unsigned char v = bytes[at];
 				bool inhit = k->hit >= 0 && at >= k->hit && at < k->hit + ( k->hitlen > 0 ? k->hitlen : 1 );
+				int mark = at < (int) k->marks.size () ? k->marks[at] : 0;
 				int hx = x + 36 + c * 15, ax = x + 282 + c * 7;
 				if ( inhit ) {
 					RiC5Ui::Box ( hx - 1, y - 10, 14, 12, 0.45f, 0.4f, 0.05f, 1.0f );
 					RiC5Ui::Box ( ax - 1, y - 10, 7, 12, 0.45f, 0.4f, 0.05f, 1.0f );
 				}
+				else if ( mark == 2 ) {
+					RiC5Ui::Frame ( hx - 1, y - 10, 14, 12, 0.9f, 0.5f, 0.9f );
+					RiC5Ui::Frame ( ax - 1, y - 10, 7, 12, 0.9f, 0.5f, 0.9f );
+				}
+				// Without the analyser every byte looks alike; marked strings stand out.
+				float hr = 0.5f, hg = 0.55f, hb = 0.75f;
+				float ar = 0.55f, ag = 0.6f, ab = 0.8f;
+				if ( v == 0 )        { hr = 0.3f; hg = 0.3f; hb = 0.45f; }
+				if ( mark == 1 )     { hr = 0.5f; hg = 1.0f; hb = 0.5f; ar = 0.7f; ag = 1.0f; ab = 0.7f; }
+				else if ( mark == 2 ){ hr = 1.0f; hg = 0.7f; hb = 1.0f; ar = 1.0f; ag = 0.75f; ab = 1.0f; }
 				snprintf ( text, sizeof ( text ), "%02X", v );
-				bool printable = k->dump.IsPrintable ( at );
-				float lum = v == 0 ? 0.3f : 0.6f;
-				RiC5Ui::TextLine ( hx, y, text, printable ? 0.55f : lum * 0.8f, printable ? 0.8f : lum * 0.8f, printable ? 0.55f : lum );
-				text[0] = printable ? (char) v : '.';
+				RiC5Ui::TextLine ( hx, y, text, hr, hg, hb );
+				text[0] = k->dump.IsPrintable ( at ) ? (char) v : '.';
 				text[1] = '\0';
-				RiC5Ui::TextLine ( ax, y, text, printable ? 0.7f : 0.3f, printable ? 1.0f : 0.3f, printable ? 0.7f : 0.45f );
+				RiC5Ui::TextLine ( ax, y, text, ar, ag, ab );
 			}
 		}
 	}
@@ -261,6 +292,8 @@ private:
 	RiC5Dump dump;
 	int top, hit, hitlen, lastsearch;
 	bool solved;
+	int marklevel;
+	std::vector<unsigned char> marks;
 };
 
 RI_REGISTER_C5_KIND ( "memdump", MemDumpKind );

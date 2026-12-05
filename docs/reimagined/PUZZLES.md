@@ -12,6 +12,7 @@ remove puzzles by id).
 | UI | `PuzzleHackScreenInterface` + one kind per puzzle type (`kind_*.cpp`, `RI_REGISTER_C5_KIND`) |
 | State, placement, story API | `c5game.{h,cpp}`, save block `"C5.puzzles"` v1 |
 | Option | `game_c5_classic_story` (default on): copied into the agent at creation |
+| Software | `Dump_Analyser` V1/V2 (`dumpanalyser.cpp`, `data/software/c5.json`) |
 | Tests | `ri_c5_tests` (`tests/reimagined/test_puzzles.cpp`), smoke mode `puzzles` |
 
 ## Shipped puzzles
@@ -116,10 +117,17 @@ Stats: `c5.solved`, `c5.failures`, `c5.hints`, `c5.fallbacks`, `c5.breach_perfec
 *No hints needed* (all five kinds without a hint), *Clockwork* (a breach fired inside half its
 window).
 
+## Dump_Analyser
+
+Software (`data/software/c5.json`, code `puzzles/dumpanalyser.cpp`). Run it while a memory dump
+is on screen: it scans the dump (CPU share and version set the speed), then V1 highlights
+printable strings of 4+ characters and V2 also boxes every `0xNNNN` that looks like a pointer.
+Without it every byte is drawn alike. It never reads the key or follows the chain. Stat
+`c5.dump_analysed`.
+
 ## Not done yet
 
-* `Dump_Analyser` software (highlight strings / pointers) and the C6 knobs (`c5_window`,
-  `c5_budget`, `c5_lockout`).
+* The C6 knobs (`c5_window`, `c5_budget`, `c5_lockout`).
 * F-BEATS `puzzle` action and F-MAIL hints: the story thread calls the API above; hints are plain
   messages until F-MAIL exists. Heat (+10 on an emergency line) waits for F-HEAT.
 * Script Daemon hint voice and schedule executor.

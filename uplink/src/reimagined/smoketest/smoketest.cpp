@@ -866,6 +866,8 @@ int       s_puzzleWaits = 0;
 void StepPuzzleOpen ( int );
 void StepPuzzleShot ( int );
 void StepPuzzleAfter ( int );
+void StepPuzzleAnalyser ( int );
+void StepPuzzleSolve ( int );
 
 void ConnectTo ( Computer *comp )
 {
@@ -968,8 +970,38 @@ void StepPuzzleShot ( int )
 		si->Failure ( NULL );
 		CHECK ( RiC5Failures ( id ) == 2, "failures counted %d, expected 2", RiC5Failures ( id ) );
 		CHECK ( game->GetWorld ()->GetPlayer ()->messages.Size () == before + 1, "no hint mail after two failures" );
-	}
 
+		// Dump_Analyser V2 marks strings and pointers once it has scanned the dump.
+		TaskManager *tm = game->GetInterface ()->GetTaskManager ();
+		CHECK ( RiFindTool ( "Dump_Analyser" ), "Dump_Analyser is not registered" );
+		CHECK ( RiC5DumpAnalyserLevel ( si->GetComputerScreen () ) == 0, "dump marked before the analyser ran" );
+		tm->RunSoftware ( (char *) "Dump_Analyser", 2.0f );
+		s_puzzleWaits = 0;
+		GciTimerFunc ( 500, StepPuzzleAnalyser, 0 );
+		return;
+	}
+	StepPuzzleSolve ( 0 );
+}
+
+void StepPuzzleAnalyser ( int )
+{
+	PuzzleHackScreenInterface *si = PuzzleHackScreenInterface::Current ();
+	CHECK ( si && si->IsPlaying (), "the dump screen went away while the analyser ran" );
+	if ( RiC5DumpAnalyserLevel ( si->GetComputerScreen () ) < 2 && s_puzzleWaits++ < 60 ) {
+		GciTimerFunc ( 250, StepPuzzleAnalyser, 0 );
+		return;
+	}
+	CHECK ( RiC5DumpAnalyserLevel ( si->GetComputerScreen () ) == 2, "Dump_Analyser V2 did not finish its scan" );
+	Log ( "Dump_Analyser marked the dump after %d checks", s_puzzleWaits );
+	CHECK ( CaptureScreen ( "puzzle-memdump-analyser.bmp" ), "analyser screenshot looks blank" );
+	StepPuzzleSolve ( 0 );
+}
+
+void StepPuzzleSolve ( int )
+{
+	const char *id = kSmokePuzzles[s_puzzle].id;
+	PuzzleHackScreenInterface *si = PuzzleHackScreenInterface::Current ();
+	CHECK ( si && si->IsPlaying (), "%s went away", id );
 	si->GetKind ()->AutoSolve ();
 	si->CheckSolved ();
 	CHECK ( RiC5IsSolved ( id ), "the test solver did not solve %s", id );

@@ -96,6 +96,11 @@ namespace RiC5Ui
 }
 
 
+// Dump_Analyser (dumpanalyser.cpp): how much a running copy has marked on this
+// screen. 0 nothing, 1 strings, 2 strings and pointers.
+int RiC5DumpAnalyserLevel ( const void *screen );
+
+
 class PuzzleHackScreenInterface : public RemoteInterfaceScreen, public RiC5Host
 {
 
