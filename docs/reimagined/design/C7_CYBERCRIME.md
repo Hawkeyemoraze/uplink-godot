@@ -51,7 +51,8 @@ company. A **ransom case** opens.
 * After `deadline_hours` (48) the case closes as refused.
 
 **Payout.** `demand = clamp ( demand_base x size_factor x tier_mult, demand_min, demand_max )`,
-then the C6 `payment` knob and NG+. `size_factor = clamp ( size / 20, 0.5, 2.0 )`. Defaults: base 12,000; tier x1.0/1.3/1.6; clamp 3,000 to
+then the C8 valuation factor (`RiUndergroundValuationFactor`: square root of the share price over the
+market median, 0.6x to 2.0x, the same factor that prices stolen user databases), the C6 `payment` knob and NG+. `size_factor = clamp ( size / 20, 0.5, 2.0 )`. Defaults: base 12,000; tier x1.0/1.3/1.6; clamp 3,000 to
 45,000. Simulated (20,000 cases per tier, security 1 to 5, sizes 5 to 40,
 `ri_c7_tests`): V1 pays 30 % of cases, V2 44 %, V3 74 %, after 7 to 20 game hours. See section 11.
 One active case at V1, 2 at V2, 3 at V3.
@@ -172,8 +173,8 @@ the real engine in a new world and checks the three save blocks survive save and
 2. The three tools, their engine files (`c7game.cpp`, `c7botnet.cpp`, `c7implant.cpp`), shop rows,
    achievements, stats labels and smoke mode `c7`. One PR, because the three share the tick,
    the helpers and the tool bar.
-3. Follow-ups: calls into the pentest feature (`RiPentestOnPlayerAttack`) and C8's valuation
-   factor for ransom size once those land.
+3. Ransom demand scaled by C8's valuation factor; every lock, recruit, flood and plant calls the
+   pentest feature's `RiPentestOnPlayerAttack` (compiled in when its header exists).
 
 ## 11. Pacing results (`ri_c7_tests`, Agent difficulty)
 

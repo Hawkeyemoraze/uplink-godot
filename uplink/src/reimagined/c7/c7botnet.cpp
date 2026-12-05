@@ -27,6 +27,17 @@
 #include "reimagined/c7/c7rules.h"
 #include "reimagined/c7/c7game.h"
 
+// Pentest feature: an attack on a company the player recently audited raises its suspicion.
+#if defined(__has_include)
+#if __has_include("reimagined/pentest/pentest.h")
+#include "reimagined/pentest/pentest.h"
+#define RI_C7_PENTEST(company) RiPentestOnPlayerAttack ( company )
+#endif
+#endif
+#ifndef RI_C7_PENTEST
+#define RI_C7_PENTEST(company) ((void) 0)
+#endif
+
 #include "mmgr.h"
 
 #define RI_BOT_LOG_TEXT     "Remote agent installed"       // matched, not translated
@@ -70,6 +81,7 @@ int RiBotRecruit ( float version )
     if ( tier > s.botTier ) s.botTier = tier;
     RiC7LeaveLog ( comp, RI_BOT_LOG_TEXT );
     RiStatAdd ( "c7.botnet_recruited" );
+    RI_C7_PENTEST ( comp->companyname );
     RiStatMax ( "c7.botnet_most_nodes", (long long) s.nodes.size () );
     return RI_C7_OK;
 }
@@ -140,6 +152,7 @@ int RiBotFlood ()
     RiHeatAdd ( "feds", RiC7Tune ().botHeatFloodFeds, "botnet flood" );
     RiMarketGet ().ApplyShock ( comp->companyname, RI_SHOCK_BAD_NEWS, 0.2, true, false );
     RiStatAdd ( "c7.botnet_floods" );
+    RI_C7_PENTEST ( comp->companyname );
 
     // the traffic burst exposes nodes: every node rolls discovery once more, at the flood rate
     int lost = 0, traced = 0;

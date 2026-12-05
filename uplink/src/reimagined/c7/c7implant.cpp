@@ -35,6 +35,17 @@
 #include "reimagined/c7/c7rules.h"
 #include "reimagined/c7/c7game.h"
 
+// Pentest feature: an attack on a company the player recently audited raises its suspicion.
+#if defined(__has_include)
+#if __has_include("reimagined/pentest/pentest.h")
+#include "reimagined/pentest/pentest.h"
+#define RI_C7_PENTEST(company) RiPentestOnPlayerAttack ( company )
+#endif
+#endif
+#ifndef RI_C7_PENTEST
+#define RI_C7_PENTEST(company) ((void) 0)
+#endif
+
 #include "mmgr.h"
 
 #define RI_IMPLANT_LOG_TEXT "Build signed with unknown key"      // matched, not translated
@@ -75,6 +86,7 @@ int RiImplantPlant ( float version )
     RiC7Get ().implants.push_back ( m );
     RiC7LeaveLog ( comp, RI_IMPLANT_LOG_TEXT );
     RiStatAdd ( "c7.implant_planted" );
+    RI_C7_PENTEST ( comp->companyname );
 
     char subject [128], body [512];
     UtFormat ( subject, sizeof ( subject ), UT ( "reimagined.c7.imp_planted_subject", "Implant waiting in {1}'s build" ), m.vendor.c_str () );
