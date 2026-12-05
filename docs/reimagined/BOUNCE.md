@@ -64,6 +64,26 @@ bounce you hold admin on. The first bounce's log names the service instead of yo
 log trace ends there. A rental applies from your next connection. The planner's **Cheapest** mode
 dials without it.
 
+## Routes that change
+
+* Servers go **offline** for 1 to 8 hours now and then (more often for well-guarded ones, rarely for
+  your own nodes). Offline servers can't be dialled through; the planner skips them and the map
+  marks them.
+* Servers on the route you are connected through drop more often. When one does, a message tells
+  you and a **Reroute** button counts down 30 game seconds: click it to swap in the best usable
+  server (trace progress kept). Run out of time and the connection drops.
+* Once a day a server you rely on by login may be **patched**: its passwords change, your
+  remembered logins for it are dropped, and it needs a new login before you can bounce through it.
+* An anonymizer can be down too; dialling with it is refused until it's back or you stop renting.
+* Difficulty knob **Bounce outages** (`bounce_outages`, 0 to 2) scales all of this.
+
+## Latency
+
+Every bounce adds latency (6 ms plus distance on the map), and anonymizers add their own. A route
+keeps less of your bandwidth the more latency it adds over dialling the target directly
+(`1 - extra / 1200`, at least 35 %), so remote file copies take
+longer through a long chain. The map line and the planner show both.
+
 ## For code
 
 `RiBounceCheckRoute ( ips, err )` checks a route (gateway first, target last).

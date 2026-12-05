@@ -36,6 +36,5 @@ one-line registration over editing a hot file.
 |---|---|---|
 | Glasswire restyle | UI renderer files (`lib/gucci`, `lib/eclipse`, `app/opengl*`) | see `reimagined/GLASSWIRE.md` |
 | Hardware overhaul | hardware/gateway data, task manager hardware code | |
-| Bounce routing | `reimagined/bounce/*`; small hooks in `worldmap_interface.cpp` (Connect, info line, Plan), `player.cpp` `TimeToTrace`, `connection.cpp` bounce logs | see `reimagined/design/BOUNCE_ROUTING.md` |
 
 Keep this table current; stale rows are worse than none.

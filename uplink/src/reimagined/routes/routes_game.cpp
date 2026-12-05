@@ -65,6 +65,7 @@ void RiCredsOnLoginSuccess ( const char *ip, const char *user, const char *pass 
         for ( size_t i = 0; i < known->size (); ++i )
             if ( (*known) [i].user == ( user ? user : "" ) && (*known) [i].pass == pass ) isnew = false;
     RiCredRemember ( ip, user, pass );
+    RiBounceOnLogin ( ip );                                  // bounce routing: a patched server counts again
     RiAchievementsOnLogin ( ip, user );                      // ReImagined (A10): place counters
     if ( isnew ) RiStatAdd ( "a4.credentials_remembered", 1 );
 }

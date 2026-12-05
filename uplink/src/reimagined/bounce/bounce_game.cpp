@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <algorithm>
+
 #include <string>
 #include <vector>
 
@@ -15,6 +17,13 @@
 #include "world/player.h"
 #include "world/connection.h"
 #include "world/vlocation.h"
+#include "world/computer/logbank.h"
+#include "world/generator/numbergenerator.h"
+#include "interface/interface.h"
+#include "interface/remoteinterface/remoteinterface.h"
+#include "app/opengl_interface.h"
+#include "eclipse.h"
+#include "reimagined/core/hudbuttons.h"
 #include "world/company/company.h"
 #include "world/computer/computer.h"
 #include "world/computer/computerscreen/computerscreen.h"
@@ -168,6 +177,13 @@ std::string RiBounceReasonText ( int reason, const char *ip )
 bool RiBounceCheckRoute ( const std::vector<std::string> &ips, std::string &err )
 {
     err.clear ();
+    const RiAnonymizer *anon = RiBounceActiveAnonymizer ();
+    if ( anon && !game->GetWorld ()->GetPlayer ()->IsConnected () && g_state.IsOffline ( "anon:" + anon->id, RiC7MinuteNow () ) ) {
+        char buf [200];
+        UtFormat ( buf, sizeof ( buf ), UT ( "reimagined.bounce.anon_down", "Your {1} is down for now. Stop renting it, or wait." ), anon->name.c_str () );
+        err = buf;
+        return false;
+    }
     const RiBounceConfig &c = RiBounceConf ();
     bool enforce = RiBounceEnforced ();
     for ( size_t i = 1; i + 1 < ips.size (); ++i ) {
@@ -254,7 +270,14 @@ RiBounceRouteInfo RiBounceRouteInfoFor ( const std::vector<std::string> &ips )
     info.logsBack = RiBounceLogsBack ( logs );
     const RiAnonymizer *anon = RiBounceActiveAnonymizer ();
     info.latencyMs = RiBounceRouteLatency ( c, pts, anon ? anon->latencyMs : 0 );
-    info.bandwidth = RiBounceBandwidthFactor ( c, info.latencyMs );
+    // bandwidth only pays for what bouncing adds over dialling the target directly
+    double direct = 0;
+    if ( pts.size () >= 2 ) {
+        std::vector< std::pair<int,int> > d;
+        d.push_back ( pts.front () ); d.push_back ( pts.back () );
+        direct = RiBounceRouteLatency ( c, d, 0 );
+    }
+    info.bandwidth = RiBounceBandwidthFactor ( c, info.latencyMs - direct );
     return info;
 }
 
@@ -370,14 +393,202 @@ int RiBounceInstallAnonymizerService ()
 static void InstallOnNewBlackMarket ( Computer * ) { RiBounceInstallAnonymizerService (); }
 static struct BounceBmReg { BounceBmReg () { RiBlackMarketRegisterExtension ( InstallOnNewBlackMarket ); } } g_bounceBmReg;
 
-// Daily rent, once the game day changes.
+// ---- routes that change -----------------------------------------------------------------------------
+
+long long RiBounceSecondNow () { return RiC7MinuteNow () * 60 + game->GetWorld ()->date.GetSecond (); }
+
+double RiBounceBandwidthNow ()
+{
+    Player *player = game ? ( game->GetWorld () ? game->GetWorld ()->GetPlayer () : NULL ) : NULL;
+    if ( !player || !player->IsConnected () ) return 1.0;
+    static std::string lastKey;
+    static double lastFactor = 1.0;
+    std::vector<std::string> ips;
+    RiBouncePlayerRouteIps ( ips );
+    std::string key = g_state.liveAnon;
+    for ( size_t i = 0; i < ips.size (); ++i ) key += "|" + ips [i];
+    if ( key != lastKey ) { lastKey = key; lastFactor = RiBounceRouteInfoFor ( ips ).bandwidth; }
+    return lastFactor;
+}
+
+void RiBounceOnLogin ( const char *ip )
+{
+    if ( ip ) g_state.SetPatched ( ip, false );
+}
+
+static double Knob () { return RiDiff ( "bounce_outages" ); }
+static bool   Roll ( double p ) { return p > 0 && NumberGenerator::RandomUniformNumber () < p; }
+
+void RiBounceDropHop ( const char *ip )
+{
+    if ( !ip || !g_state.droppedIp.empty () ) return;
+    g_state.droppedIp = ip;
+    g_state.rerouteDeadline = RiBounceSecondNow () + RiBounceConf ().rerouteSeconds;
+    Computer *comp = ComputerAt ( ip );
+    char msg [300];
+    UtFormat ( msg, sizeof ( msg ), UT ( "reimagined.bounce.dropped", "{1} went offline. Reroute within {2} seconds (Reroute button) or you lose the connection." ),
+               comp ? comp->name : ip, UtArg ( RiBounceConf ().rerouteSeconds ) );
+    create_msgbox ( UT ( "reimagined.bounce.title", "Bounce route" ), msg );
+}
+
+void RiBounceHourly ( bool live )
+{
+    const RiBounceConfig &c = RiBounceConf ();
+    Player *player = game->GetWorld ()->GetPlayer ();
+    long long now = RiC7MinuteNow ();
+    g_state.Expire ( now );
+    double knob = Knob ();
+    if ( knob <= 0 ) return;
+
+    std::vector<std::string> route;
+    RiBouncePlayerRouteIps ( route );
+    bool connected = player->IsConnected ();
+
+    for ( int i = 0; i < player->links.Size (); ++i ) {
+        if ( !player->links.ValidIndex ( i ) ) continue;
+        const char *ip = player->links.GetData ( i );
+        if ( !ip || !ComputerAt ( ip ) || strcmp ( ip, player->localhost ) == 0 ) continue;
+        if ( g_state.IsOffline ( ip, now ) ) continue;
+        bool onRoute = false, isTarget = false;
+        for ( size_t k = 1; k < route.size (); ++k )
+            if ( route [k] == ip ) { onRoute = k + 1 < route.size (); isTarget = k + 1 == route.size (); }
+        if ( isTarget && connected ) continue;                 // the target never drops this way
+        RiBounceFacts f = RiBounceFactsFor ( ip, NULL );
+        double p = RiBounceOutageChance ( c, RiBounceTier ( c, f ), f.owned, live && connected && onRoute, knob );
+        if ( !Roll ( p ) ) continue;
+        int hours = RiBounceOutageHours ( c, NumberGenerator::RandomNumber ( 1000 ) );
+        g_state.offlineUntil [ip] = now + hours * 60;
+        if ( connected && onRoute ) RiBounceDropHop ( ip );
+    }
+    if ( !g_state.anonymizer.empty () && !( connected && !g_state.liveAnon.empty () ) ) {
+        std::string key = "anon:" + g_state.anonymizer;
+        if ( !g_state.IsOffline ( key, now ) && Roll ( c.outageAnon * knob ) )
+            g_state.offlineUntil [key] = now + RiBounceOutageHours ( c, NumberGenerator::RandomNumber ( 1000 ) ) * 60;
+    }
+}
+
+void RiBounceDailyPatch ()
+{
+    const RiBounceConfig &c = RiBounceConf ();
+    double p = c.patchDaily * Knob ();
+    if ( p <= 0 ) return;
+    Player *player = game->GetWorld ()->GetPlayer ();
+    std::vector<std::string> route;
+    RiBouncePlayerRouteIps ( route );
+    for ( int i = 0; i < player->links.Size (); ++i ) {
+        if ( !player->links.ValidIndex ( i ) ) continue;
+        const char *ip = player->links.GetData ( i );
+        Computer *comp = ip ? ComputerAt ( ip ) : NULL;
+        if ( !comp || strcmp ( ip, player->localhost ) == 0 || g_state.IsPatched ( ip ) ) continue;
+        if ( player->IsConnected () && std::find ( route.begin (), route.end (), std::string ( ip ) ) != route.end () ) continue;
+        RiBounceFacts f = RiBounceFactsFor ( ip, NULL );
+        if ( f.owned != RI_BOUNCE_OWN_NONE || RiBounceTier ( c, f ) == RI_BOUNCE_TIER_OPEN || !RiBounceHasLogin ( f ) ) continue;
+        if ( !Roll ( p ) ) continue;
+        comp->ChangeSecurityCodes ();
+        while ( RiCredGet ( ip ) && RiCredForget ( ip, 0 ) ) {}
+        g_state.SetPatched ( ip, true );
+    }
+}
+
+static void DropConnection ()
+{
+    Player *player = game->GetWorld ()->GetPlayer ();
+    Computer *comp = ComputerAt ( g_state.droppedIp.c_str () );
+    char msg [300];
+    UtFormat ( msg, sizeof ( msg ), UT ( "reimagined.bounce.lost", "Your bounce through {1} went down and the connection dropped." ),
+               comp ? comp->name : g_state.droppedIp.c_str () );
+    g_state.droppedIp.clear ();
+    g_state.rerouteDeadline = 0;
+    player->GetConnection ()->Disconnect ();
+    player->GetConnection ()->Reset ();
+    game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
+    game->GetInterface ()->GetRemoteInterface ()->RunScreen ( 1 );
+    create_msgbox ( UT ( "reimagined.bounce.title", "Bounce route" ), msg );
+}
+
+bool RiBounceReroute ( std::string &err )
+{
+    Player *player = game->GetWorld ()->GetPlayer ();
+    Connection *conn = player->GetConnection ();
+    if ( g_state.droppedIp.empty () || !player->IsConnected () ) { err = UT ( "reimagined.bounce.nothing_to_reroute", "Nothing to reroute." ); return false; }
+    int at = -1;
+    for ( int i = 1; i + 1 < conn->vlocations.Size (); ++i )
+        if ( conn->vlocations.ValidIndex ( i ) && g_state.droppedIp == conn->vlocations.GetData ( i ) ) at = i;
+    if ( at < 0 ) { g_state.droppedIp.clear (); return true; }
+
+    // best usable substitute that is not on the route yet
+    const RiBounceConfig &c = RiBounceConf ();
+    const char *target = conn->GetTarget ();
+    std::string best;
+    double bestTrace = -1;
+    for ( int i = 0; i < player->links.Size (); ++i ) {
+        if ( !player->links.ValidIndex ( i ) ) continue;
+        const char *ip = player->links.GetData ( i );
+        if ( !ip || !ComputerAt ( ip ) || conn->LocationIncluded ( (char *) ip ) ) continue;
+        RiBounceFacts f = RiBounceFactsFor ( ip, target );
+        if ( RiBounceCheck ( c, f, RiBounceEnforced () ) != RI_BOUNCE_OK ) continue;
+        if ( f.traceSeconds > bestTrace ) { bestTrace = f.traceSeconds; best = ip; }
+    }
+    if ( best.empty () ) { err = UT ( "reimagined.bounce.no_substitute", "No server you can use is left to reroute through." ); return false; }
+
+    char *slot = conn->vlocations.GetData ( at );
+    UplinkStrncpy ( slot, best.c_str (), SIZE_VLOCATION_IP );
+    Computer *nc = ComputerAt ( best.c_str () );
+    if ( nc && RiBounceOwned ( best.c_str () ) == RI_BOUNCE_OWN_NONE ) {
+        AccessLog *log = new AccessLog ();
+        log->SetProperties ( &(game->GetWorld ()->date), conn->vlocations.GetData ( at - 1 ), (char *) "PLAYER", LOG_NOTSUSPICIOUS, LOG_TYPE_BOUNCE );
+        log->SetData1 ( conn->vlocations.GetData ( at + 1 ) );
+        nc->logbank.AddLog ( log );
+    }
+    g_state.droppedIp.clear ();
+    g_state.rerouteDeadline = 0;
+    return true;
+}
+
+// HUD: Reroute with a countdown while a hop is down.
+static void RerouteClick ( Button * )
+{
+    std::string err;
+    if ( !RiBounceReroute ( err ) ) create_msgbox ( UT ( "reimagined.bounce.title", "Bounce route" ), (char *) err.c_str () );
+}
+static bool RerouteVisible () { return !g_state.droppedIp.empty (); }
+static const RiHudButton kReroute = {
+    "ri_a4_bnc_reroute", "Reroute", "A bounce went down: replace it before the connection drops",
+    NULL, NULL, NULL, 0, RerouteClick, RerouteVisible, 21
+};
+RI_REGISTER_HUD_BUTTON ( kReroute );
+
+// Daily rent, hourly outages, daily patches, the reroute countdown.
 static void Bounce_Tick ()
 {
     if ( !game || !game->GetWorld () || !game->GetWorld ()->GetPlayer () ) return;
-    if ( g_state.anonymizer.empty () ) return;
-    int today = RiC7DayNow ();
-    if ( g_state.anonPaidDay >= today ) return;
     Player *player = game->GetWorld ()->GetPlayer ();
+
+    static long long lastHour = -1;
+    static int lastDay = -1;
+    long long hour = RiC7MinuteNow () / 60;
+    int today = RiC7DayNow ();
+    if ( lastHour < 0 || hour < lastHour || hour - lastHour > 48 ) lastHour = hour;       // new game / load / big jump
+    if ( lastDay < 0 || today < lastDay ) lastDay = today;
+    while ( lastHour < hour ) { ++lastHour; RiBounceHourly ( lastHour == hour ); }
+    if ( lastDay < today ) { lastDay = today; RiBounceDailyPatch (); }
+
+    if ( !g_state.droppedIp.empty () ) {
+        if ( !player->IsConnected () ) { g_state.droppedIp.clear (); g_state.rerouteDeadline = 0; }
+        else {
+            long long left = g_state.rerouteDeadline - RiBounceSecondNow ();
+            if ( left <= 0 ) DropConnection ();
+            else {
+                Button *b = EclGetButton ( (char *) "ri_a4_bnc_reroute" );
+                char cap [32];
+                snprintf ( cap, sizeof ( cap ), "%s %d", UT ( "reimagined.bounce.reroute", "Reroute" ), (int) left );
+                if ( b && strcmp ( b->caption, cap ) != 0 ) b->SetCaption ( cap );
+            }
+        }
+    }
+
+    if ( g_state.anonymizer.empty () ) return;
+    if ( g_state.anonPaidDay >= today ) return;
     const RiAnonymizer *a = RiBounceConf ().FindAnonymizer ( g_state.anonymizer );
     if ( a && player->GetBalance () >= a->dailyCost ) {
         player->ChangeBalance ( -a->dailyCost, (char *) UT ( "reimagined.bounce.anon_fee", "Anonymizer rental" ) );

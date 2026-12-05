@@ -108,8 +108,8 @@ dropped, and it needs a new login before it counts again (any successful login t
 
 * An offline server cannot be dialled through; saved routes and the planner say which hop is down.
   Offline is a ReImagined table, not `Computer::isrunning`, so no vanilla system is affected.
-* **Mid-hack**: if a hop on your live route drops, a toolbar button `Reroute 30` counts down
-  (30 game seconds). Click it to replace the hop with the planner's best usable substitute
+* **Mid-hack**: if a hop on your live route drops, a message says so and a toolbar button
+  `Reroute 30` counts down (30 game seconds). Click it to replace the hop with the planner's best usable substitute
   (same position, trace progress kept; the new hop writes its log). If time runs out, or no
   substitute exists, the connection drops (as if you disconnected).
 * The target itself never drops this way (missions stay possible).
@@ -119,11 +119,12 @@ dropped, and it needs a new login before it counts again (any successful login t
 
 * Each hop adds `base_ms (6) + distance x ms_per_unit (0.25)` (map units between consecutive hops;
   the map is about 600 units wide), plus the anonymizer's latency.
-* Effective bandwidth = gateway bandwidth x `max ( 0.35, 1 - latency / 1200 )`. A short local route
-  (40 ms) keeps 97 %, a world-spanning 8-hop route (600 ms) keeps 50 %.
-* Hooked through `RiBounceBandwidthFactor ()`, which the hardware overhaul's bandwidth users (file
-  copies, C7 flood/exfil) multiply in. The hardware thread owns those call sites; this feature
-  only provides the factor and adds it where the hardware code reads bandwidth once that lands.
+* Effective bandwidth = gateway bandwidth x `max ( 0.35, 1 - extra / 1200 )`, where `extra` is the
+  latency the route adds over dialling the target directly. A direct connection keeps 100 %, a
+  short detour (40 ms extra) 97 %, a world-spanning 8-hop chain (600 ms extra) 50 %.
+* Applied through `RiBounceBandwidthNow ()` (the live connection's factor) in the hardware
+  overhaul's `RiHwCopyTicks` for remote copies (File Copier, voice samples): ticks / factor.
+  C7 floods are not routed through you and keep their own bandwidth rule.
 
 ## 7. Auto-route planner
 
