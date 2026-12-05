@@ -16,6 +16,14 @@ struct RiActionContext;
 
 void RiStoryInit ();                    // load data/contacts and data/story; after the D2 world data
 void RiStoryUpdate ();                  // poll storylines and queued mail (throttled to every 2 real seconds)
+// story_delay.cpp: option "game_story_delay_days", the main plot runs that many days later.
+#define RI_STORY_DELAY_OPTION   "game_story_delay_days"
+#define RI_STORY_DELAY_MAX      365
+int  RiStoryDelayWanted  ();            // the option, 0 to RI_STORY_DELAY_MAX
+int  RiStoryDelayApplied ();            // days already applied to this agent (saved)
+int  RiStoryDelayShift   ( int days );  // moves every waiting plot scene; returns how many
+void RiStoryDelayUpdate  ();            // applies wanted - applied once a plot scene is waiting
+
 void RiStoryPuzzlesUpdate ();           // story_puzzles.cpp: puzzles that reset some time after a failure
 void RiStoryUpdateNow ();               // the same without the throttle (smoke tests, after loading)
 bool RiStoryRunScene ( int act, int scene );            // scheduler entry; true if the act is ours (>= 100)

@@ -266,3 +266,22 @@ tools/ci/smoke-linux.sh build/linux/bin build/smoke story b3 ngplus
 A feature can add its own smoke mode without editing the harness:
 `RI_REGISTER_SMOKE_MODE ( kMode );` (see `smoketest/smoketest.h`, example in
 `story/story_smoke.cpp`).
+
+## Story delay option
+
+Option `game_story_delay_days` (Options, Game, shown as **story_delay_days**; 0 to 365, default 0)
+makes the main plot, and with it the Revelation outbreak, run that many days later
+(`story/story_delay.cpp`).
+
+* The value is the **total** delay an agent should have. Each agent remembers how many days it
+  already received (save block `"B3.storydelay"` v1); only the difference is applied.
+* A new agent's plot starts that many days later. An agent already in play gets the difference
+  when it is next loaded: 0 to 30 moves the waiting plot events 30 days on, 30 to 10 brings them
+  20 days back (never into the past, at the earliest one hour from now).
+* It works by moving the plot scenes waiting in the scheduler. Every scene schedules the next one
+  from the day it runs, so the rest of the plot follows. Sinkhole and Echoes start from the
+  vanilla acts and their own missions, so they follow too. Mission deadlines, C6 difficulty and
+  New Game+ are not touched.
+* If no plot scene is waiting (the plot waits for the player, or is over), the change is kept and
+  applied to the next scene that is scheduled.
+* The option is global: every agent loaded while it is set receives it.

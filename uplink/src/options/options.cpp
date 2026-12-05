@@ -175,6 +175,7 @@ void Options::CreateDefaultOptions ()
 	if ( !GetOption ( "game_debugstart" ) )				SetOptionValue ( "game_debugstart", 1, "z", true, false );
 	if ( !GetOption ( "game_hardcore" ) )				SetOptionValue ( "game_hardcore", 0, "ReImagined: new agents are created in Hardcore mode (permadeath)", false, false );	// ReImagined: A3
 	if ( !GetOption ( "game_difficulty" ) )				SetOptionValue ( "game_difficulty", 1, "ReImagined: difficulty of new agents (position in the list on the login screen, 1 = Agent)", false, false );	// ReImagined: C6
+	if ( !GetOption ( "game_story_delay_days" ) )		SetOptionValue ( "game_story_delay_days", 0, "ReImagined: the main plot (Revelation) runs this many days later (0 to 365)", false, true );	// ReImagined: B3
 	if ( !GetOption ( "game_c5_classic_story" ) )		SetOptionValue ( "game_c5_classic_story", 1, "ReImagined: new agents get puzzle hacks in the ARC Infiltration and Darwin missions", true, true );	// ReImagined: C5
 
 #ifndef TESTGAME
