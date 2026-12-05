@@ -97,7 +97,7 @@ static int Pick ( int n )
     return NumberGenerator::RandomNumber ( n );
 }
 
-static void PostNews ( int newstype, const char *company, const std::string &headline, const std::string &body )
+void RiMarketPostNews ( int newstype, const char *company, const std::string &headline, const std::string &body )
 {
     CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
     if ( !cu ) return;
@@ -356,7 +356,7 @@ static void ReportHackFollowup ( const RiMarketEvent &e )
             break;
     }
 
-    PostNews ( RI_NEWS_MARKET_COMPANY, n, h, b );
+    RiMarketPostNews ( RI_NEWS_MARKET_COMPANY, n, h, b );
 }
 
 static const char *SectorLabel ( int sector )
@@ -460,14 +460,14 @@ static void ReportEvent ( const RiMarketEvent &e, DayDigest &digest )
         case RI_MEV_BIG_MOVE:
             if ( fabs ( e.value ) < 11.0 || !digest.Allow ( e, 2 ) ) break;
             if ( e.value > 0 )
-                PostNews ( RI_NEWS_MARKET_COMPANY, n,
+                RiMarketPostNews ( RI_NEWS_MARKET_COMPANY, n,
                     F ( UT ( "market.news.surge.h", "{1} surges {2}% in heavy trading" ), n, pct.c_str () ),
                     F ( UT ( "market.news.surge.b",
                              "{1} was the talk of the exchange today, closing {2}% higher.\n\nDealers could not point "
                              "to a single reason for the rise, but several said buyers seemed very sure of themselves." ),
                         n, pct.c_str () ) );
             else
-                PostNews ( RI_NEWS_MARKET_COMPANY, n,
+                RiMarketPostNews ( RI_NEWS_MARKET_COMPANY, n,
                     F ( UT ( "market.news.slump.h", "{1} slumps {2}% as sellers pile in" ), n, pct.c_str () ),
                     F ( UT ( "market.news.slump.b",
                              "{1} closed {2}% lower after a day of relentless selling.\n\nThe company made no "
@@ -480,7 +480,7 @@ static void ReportEvent ( const RiMarketEvent &e, DayDigest &digest )
             if ( fabs ( e.value ) >= 8.0 && e.value > 0 && Pick ( 2 ) == 0 ) RiContractsOnRivalSuccess ( n );
             if ( fabs ( e.value ) < 6.0 || !digest.Allow ( e ) ) break;
             if ( e.value > 0 )
-                PostNews ( RI_NEWS_MARKET_COMPANY, n,
+                RiMarketPostNews ( RI_NEWS_MARKET_COMPANY, n,
                     F ( UT ( "market.news.beat.h", "{1} beats forecasts, shares up {2}%" ), n, pct.c_str () ),
                     F ( UT ( "market.news.beat.b",
                              "{1} reported results well ahead of expectations and its shares rose {2}%.\n\n"
@@ -488,7 +488,7 @@ static void ReportEvent ( const RiMarketEvent &e, DayDigest &digest )
                              "Competitors will be studying how it was done." ),
                         n, pct.c_str () ) );
             else
-                PostNews ( RI_NEWS_MARKET_COMPANY, n,
+                RiMarketPostNews ( RI_NEWS_MARKET_COMPANY, n,
                     F ( UT ( "market.news.miss.h", "{1} misses forecasts, shares fall {2}%" ), n, pct.c_str () ),
                     F ( UT ( "market.news.miss.b",
                              "{1} disappointed investors with results below expectations. The shares fell {2}%.\n\n"
@@ -510,21 +510,21 @@ static void ReportEvent ( const RiMarketEvent &e, DayDigest &digest )
             if ( e.kind == RI_LIFE_DISTRESSED && !digest.Allow ( e, 6 ) ) break;
             if ( e.kind == RI_LIFE_RUTHLESS && ( Pick ( 2 ) != 0 || !digest.Allow ( e ) ) ) break;
             if ( e.kind == RI_LIFE_EXPANDING )
-                PostNews ( RI_NEWS_MARKET_COMPANY, n,
+                RiMarketPostNews ( RI_NEWS_MARKET_COMPANY, n,
                     F ( UT ( "market.news.expanding.h", "{1} announces expansion plans" ), n ),
                     F ( UT ( "market.news.expanding.b",
                              "Buoyed by a rising share price, {1} has announced plans to expand.\n\nThe company is "
                              "recruiting, opening new facilities and is said to be paying well for anything that keeps "
                              "it ahead of its competitors." ), n ) );
             else if ( e.kind == RI_LIFE_DISTRESSED )
-                PostNews ( RI_NEWS_MARKET_COMPANY, n,
+                RiMarketPostNews ( RI_NEWS_MARKET_COMPANY, n,
                     F ( UT ( "market.news.distressed.h", "{1} cuts costs as cash runs short" ), n ),
                     F ( UT ( "market.news.distressed.b",
                              "{1} has frozen spending and begun laying off staff.\n\nPeople close to the company "
                              "describe a board prepared to consider almost anything to survive. Rivals are watching "
                              "closely." ), n ) );
             else if ( e.kind == RI_LIFE_RUTHLESS )
-                PostNews ( RI_NEWS_MARKET_COMPANY, n,
+                RiMarketPostNews ( RI_NEWS_MARKET_COMPANY, n,
                     F ( UT ( "market.news.ruthless.h", "{1} accused of dirty tactics" ), n ),
                     F ( UT ( "market.news.ruthless.b",
                              "Competitors have accused {1} of going beyond fair competition in its fight for market "
@@ -534,7 +534,7 @@ static void ReportEvent ( const RiMarketEvent &e, DayDigest &digest )
 
         case RI_MEV_PROFIT_WARNING:
             if ( fabs ( e.value ) < 8.0 || !digest.Allow ( e ) ) break;
-            PostNews ( RI_NEWS_MARKET_COMPANY, n,
+            RiMarketPostNews ( RI_NEWS_MARKET_COMPANY, n,
                 F ( UT ( "market.news.warning.h", "{1} issues profit warning, shares down {2}%" ), n, pct.c_str () ),
                 F ( UT ( "market.news.warning.b",
                          "{1} warned that profits will fall short this quarter. The shares lost {2}%.\n\n"
@@ -543,7 +543,7 @@ static void ReportEvent ( const RiMarketEvent &e, DayDigest &digest )
 
         case RI_MEV_PRODUCT_LAUNCH:
             if ( fabs ( e.value ) < 7.0 || !digest.Allow ( e ) ) break;
-            PostNews ( RI_NEWS_MARKET_COMPANY, n,
+            RiMarketPostNews ( RI_NEWS_MARKET_COMPANY, n,
                 F ( UT ( "market.news.launch.h", "{1} unveils new product, shares gain {2}%" ), n, pct.c_str () ),
                 F ( UT ( "market.news.launch.b",
                          "{1} shares gained {2}% after the company unveiled the result of a long research "
@@ -553,7 +553,7 @@ static void ReportEvent ( const RiMarketEvent &e, DayDigest &digest )
 
         case RI_MEV_REGULATOR_PROBE:
             digest.Note ( e );
-            PostNews ( RI_NEWS_MARKET_COMPANY, n,
+            RiMarketPostNews ( RI_NEWS_MARKET_COMPANY, n,
                 F ( UT ( "market.news.probe.h", "Regulators open inquiry into {1}" ), n ),
                 F ( UT ( "market.news.probe.b",
                          "Financial regulators have opened an inquiry into the affairs of {1}. The shares fell {2}%.\n\n"
@@ -562,7 +562,7 @@ static void ReportEvent ( const RiMarketEvent &e, DayDigest &digest )
             break;
 
         case RI_MEV_TAKEOVER_APPROACH:
-            PostNews ( RI_NEWS_MARKET_COMPANY, n,
+            RiMarketPostNews ( RI_NEWS_MARKET_COMPANY, n,
                 F ( UT ( "market.news.bid.h", "{1} makes takeover approach for {2}" ), o, n ),
                 F ( UT ( "market.news.bid.b",
                          "{1} has made an approach to buy its struggling competitor {2}, at a premium of {3}% to "
@@ -573,7 +573,7 @@ static void ReportEvent ( const RiMarketEvent &e, DayDigest &digest )
             break;
 
         case RI_MEV_TAKEOVER_COMPLETED:
-            PostNews ( RI_NEWS_MARKET_COMPANY, n,
+            RiMarketPostNews ( RI_NEWS_MARKET_COMPANY, n,
                 F ( UT ( "market.news.biddone.h", "{1} completes takeover of {2}" ), o, n ),
                 F ( UT ( "market.news.biddone.b",
                          "Shareholders in {2} have accepted the offer from {1}.\n\n{2} will keep its name and "
@@ -581,7 +581,7 @@ static void ReportEvent ( const RiMarketEvent &e, DayDigest &digest )
             break;
 
         case RI_MEV_TAKEOVER_FAILED:
-            PostNews ( RI_NEWS_MARKET_COMPANY, n,
+            RiMarketPostNews ( RI_NEWS_MARKET_COMPANY, n,
                 F ( UT ( "market.news.bidfail.h", "{1} walks away from {2} deal" ), o, n ),
                 F ( UT ( "market.news.bidfail.b",
                          "{1} has withdrawn its offer for {2}, whose shares fell sharply.\n\nNo reason was given, "
@@ -590,7 +590,7 @@ static void ReportEvent ( const RiMarketEvent &e, DayDigest &digest )
 
         case RI_MEV_ADMINISTRATION:
             digest.Note ( e );
-            PostNews ( RI_NEWS_MARKET_FAILURE, n,
+            RiMarketPostNews ( RI_NEWS_MARKET_FAILURE, n,
                 F ( UT ( "market.news.admin.h", "{1} collapses into administration, shares suspended" ), n ),
                 F ( UT ( "market.news.admin.b",
                          "Trading in {1} was suspended today after the company admitted it can no longer pay its "
@@ -602,14 +602,14 @@ static void ReportEvent ( const RiMarketEvent &e, DayDigest &digest )
 
         case RI_MEV_RESCUED:
             if ( e.other.empty () )
-                PostNews ( RI_NEWS_MARKET_FAILURE, n,
+                RiMarketPostNews ( RI_NEWS_MARKET_FAILURE, n,
                     F ( UT ( "market.news.rescued.h", "{1} saved by emergency funding" ), n ),
                     F ( UT ( "market.news.rescued.b",
                              "{1} has been pulled back from the brink by an emergency funding deal.\n\nThe shares "
                              "return to the exchange at a fraction of their former price. The company that emerges "
                              "is smaller, poorer and short of friends." ), n ) );
             else
-                PostNews ( RI_NEWS_MARKET_FAILURE, n,
+                RiMarketPostNews ( RI_NEWS_MARKET_FAILURE, n,
                     F ( UT ( "market.news.rescuedby.h", "{1} rescued by {2}" ), n, o ),
                     F ( UT ( "market.news.rescuedby.b",
                              "{2} has stepped in to rescue {1} from administration.\n\nThe shares return to the "
@@ -617,7 +617,7 @@ static void ReportEvent ( const RiMarketEvent &e, DayDigest &digest )
             break;
 
         case RI_MEV_LIQUIDATED:
-            PostNews ( RI_NEWS_MARKET_FAILURE, n,
+            RiMarketPostNews ( RI_NEWS_MARKET_FAILURE, n,
                 F ( UT ( "market.news.liquidated.h", "{1} to be liquidated: no buyer found" ), n ),
                 F ( UT ( "market.news.liquidated.b",
                          "Administrators have failed to find a buyer for {1}. The company will be wound up and "
@@ -653,27 +653,27 @@ static void ReportEvent ( const RiMarketEvent &e, DayDigest &digest )
                 "Shortages are disrupting production across the {1} sector. Companies warn of a difficult quarter." };
             int k = e.kind & 3;
             if ( e.value > 0 )
-                PostNews ( RI_NEWS_MARKET, NULL, F ( UT ( "market.news.sector.goodh", "{1} shares rally" ), s ),
+                RiMarketPostNews ( RI_NEWS_MARKET, NULL, F ( UT ( "market.news.sector.goodh", "{1} shares rally" ), s ),
                            F ( UT ( goodKey [k], goodTxt [k] ), s ) );
             else
-                PostNews ( RI_NEWS_MARKET, NULL, F ( UT ( "market.news.sector.badh", "{1} shares under pressure" ), s ),
+                RiMarketPostNews ( RI_NEWS_MARKET, NULL, F ( UT ( "market.news.sector.badh", "{1} shares under pressure" ), s ),
                            F ( UT ( badKey [k], badTxt [k] ), s ) );
             break;
         }
 
         case RI_MEV_REGIME_CHANGE:
             if ( e.kind > 0 )
-                PostNews ( RI_NEWS_MARKET, NULL, UT ( "market.news.bull.h", "Optimism returns to the markets" ),
+                RiMarketPostNews ( RI_NEWS_MARKET, NULL, UT ( "market.news.bull.h", "Optimism returns to the markets" ),
                            UT ( "market.news.bull.b", "Confidence is back. Brokers report steady buying across the exchange, and companies are "
                                 "talking about growth again. Expect them to spend." ) );
             else if ( e.kind < 0 )
-                PostNews ( RI_NEWS_MARKET, NULL, UT ( "market.news.bear.h", "Markets turn gloomy" ),
+                RiMarketPostNews ( RI_NEWS_MARKET, NULL, UT ( "market.news.bear.h", "Markets turn gloomy" ),
                            UT ( "market.news.bear.b", "The mood on the exchange has darkened. Sellers outnumber buyers, weaker companies are "
                                 "finding it hard to raise money, and boards are looking for ways to cut costs." ) );
             break;
 
         case RI_MEV_PANIC:
-            PostNews ( RI_NEWS_MARKET, NULL, UT ( "market.news.panic.h", "Panic selling grips the exchange" ),
+            RiMarketPostNews ( RI_NEWS_MARKET, NULL, UT ( "market.news.panic.h", "Panic selling grips the exchange" ),
                        UT ( "market.news.panic.b", "Share prices are falling across every sector as reports spread of computer systems failing "
                             "around the world.\n\nNobody seems to know how far the damage goes. Investors are not waiting to find out." ) );
             break;
@@ -706,7 +706,7 @@ static void ReportEvent ( const RiMarketEvent &e, DayDigest &digest )
                 for ( size_t i = from; i < digest.ratings.size (); ++i ) body += "\n  " + digest.ratings [i];
             }
 
-            PostNews ( RI_NEWS_MARKET, NULL,
+            RiMarketPostNews ( RI_NEWS_MARKET, NULL,
                        F ( e.value >= 0 ? UT ( "market.news.wrap.huph", "Market report: UPLX up {1}%" )
                                         : UT ( "market.news.wrap.hdownh", "Market report: UPLX down {1}%" ),
                            UtArg ( fabs ( e.value ), 1 ) ),
