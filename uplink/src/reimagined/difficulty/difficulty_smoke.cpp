@@ -19,6 +19,7 @@
 #include "game/game.h"
 #include "world/world.h"
 #include "world/player.h"
+#include "world/rating.h"
 #include "world/computer/computer.h"
 
 #include "reimagined/cond/cond.h"
@@ -102,6 +103,18 @@ int Stage ( int, std::string &shot, std::string &error )
     RiSmokeLog ( "C6 hop time: agent %d s, elite %d s", agent, elite );
     double ratio = (double) elite / (double) agent;
     if ( agent <= 0 || ratio < 0.62 || ratio > 0.71 ) { error = "hop time on Elite is not about 1/1.5 of Agent"; return -1; }
+
+    // rating_gain: the player's score gain follows the knob (and nobody else's)
+    {
+        Rating &rating = game->GetWorld ()->GetPlayer ()->rating;
+        float oldGain = RiDiff ( "rating_gain" );
+        RiDiffSet ( "rating_gain", 2.0f );
+        int before = rating.uplinkscore;
+        rating.ChangeUplinkScore ( 10 );
+        int gained = rating.uplinkscore - before;
+        RiDiffSet ( "rating_gain", oldGain );
+        if ( gained != 20 ) { error = "rating_gain 2.0 did not double a rating gain"; return -1; }
+    }
 
     // lowering: one step at a time, never up
     if ( RiDiffLowerTargetId () != "veteran" ) { error = "Elite does not lower to Veteran"; return -1; }

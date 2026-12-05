@@ -35,6 +35,7 @@
 #include "app/opengl_interface.h"
 
 #include "reimagined/localization/localization.h"
+#include "reimagined/difficulty/difficulty.h"
 #include "reimagined/puzzles/c5game.h"
 #include "reimagined/puzzles/c5logic.h"
 #include "reimagined/puzzles/c5screen_interface.h"
@@ -54,6 +55,10 @@ public:
 		def = &d;
 		RiRng rng ( seed );
 		if ( !maze.Load ( *d.layout, rng, error ) ) return false;
+		{	// C6: the move budget follows the difficulty, but never drops below the shortest solution
+			int need = (int) maze.Solve ().size (), budget = RiDiffI ( "c5_budget", maze.Budget () );
+			maze.SetBudget ( budget < need ? need : budget );
+		}
 		if ( !progress.empty () ) maze.LoadProgress ( progress );
 		return true;
 	}

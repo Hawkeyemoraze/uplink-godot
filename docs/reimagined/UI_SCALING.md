@@ -22,8 +22,14 @@ game's drawing code changed, so `glScissor`, `glReadPixels`, `glBitmap` and
 
 Automatic size (`uiscale 0`): a window grows to fill most of the desktop
 (1024x768 becomes about 180% on a 1440p display); fullscreen aims for a logical
-screen about 800 lines high and uses a whole multiple when one is close (1440p and
-4K become exactly 2x and 3x of 1280x720; 1080p becomes 135%).
+screen about 720 lines high and uses a whole multiple when one is close (1440p and
+4K become exactly 2x and 3x of 1280x720; 1080p becomes 150%, also 1280x720).
+
+The game starts in borderless desktop fullscreen (`graphics_fullscreen 1`,
+`graphics_borderless 1`), so the first launch already fills the display at its own
+aspect ratio with the automatic size. Options files from before this default are
+switched to it once (marker option `graphics_displaysetup`); after that the player's
+choice on the options screen is kept. Start windowed with `uplink.exe -graphics_fullscreen`.
 
 All three need a restart. Examples:
 

@@ -27,6 +27,7 @@
 #include "world/generator/numbergenerator.h"
 #include "world/generator/plotgenerator.h"
 
+#include "reimagined/difficulty/difficulty.h"
 #include "reimagined/core/saveext.h"
 #include "reimagined/core/notifyregistry.h"
 #include "reimagined/localization/localization.h"
@@ -850,7 +851,10 @@ static bool Recently ( const char *company, const char *group, int hours )
 
 static double Severity ()
 {
-    return 0.2 + 0.6 * ( NumberGenerator::RandomNumber ( 1000 ) / 1000.0 );
+    double severity = 0.2 + 0.6 * ( NumberGenerator::RandomNumber ( 1000 ) / 1000.0 );
+    float scale = RiDiff ( "b5_consequence" );                       // C6: World reaction knob (1.0 on Agent)
+    if ( scale != 1.0f ) { severity *= scale; if ( severity > 1.0 ) severity = 1.0; }
+    return severity;
 }
 
 static bool Ready ()
