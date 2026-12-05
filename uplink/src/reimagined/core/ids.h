@@ -67,6 +67,7 @@
 #define RI_SLOT_MODS        26      // Ids handed out to data-driven mods by the D2 loader
 #define RI_SLOT_CORRESP     27      // F-MAIL: contacts, scripted mail with replies, phone calls
 #define RI_SLOT_HEAT        28      // F-HEAT: per-faction notoriety (reserved by the design spec, built with C1 or B5)
+#define RI_SLOT_C8          30      // Credential stuffing, crypto tumbler, zero-day exchange (design/C8_UNDERGROUND.md)
 //                          29..63  free, append here
 
 #define RI_SLOT_COUNT       64
