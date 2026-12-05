@@ -26,6 +26,10 @@
 #include "world/computer/databank.h"
 #include "world/computer/recordbank.h"
 #include "world/generator/plotgenerator.h"
+#include "world/scheduler/eventscheduler.h"
+#include "world/scheduler/runplotsceneevent.h"
+#include "options/options.h"
+#include "app/serialise.h"
 #include "interface/interface.h"
 #include "interface/localinterface/localinterface.h"
 
@@ -183,6 +187,53 @@ void FailPuzzle ( const char *puzzle, const std::string &server )
     RiStoryUpdateNow ();
 }
 
+// ---- Story delay option ----------------------------------------------------------------------
+
+// The next waiting scene of the main plot.
+UplinkEvent *PlotScene ()
+{
+    EventScheduler &sch = W ()->scheduler;
+    for ( int i = 0; i < sch.events.Size (); ++i ) {
+        UplinkEvent *e = sch.events.GetData ( i );
+        if ( e && e->GetOBJECTID () == OID_RUNPLOTSCENEEVENT && ( (RunPlotSceneEvent *) e )->act >= 1 && ( (RunPlotSceneEvent *) e )->act <= 6 ) return e;
+    }
+    return NULL;
+}
+
+bool SameTime ( Date &a, Date &b )
+{
+    return a.GetYear () == b.GetYear () && a.GetMonth () == b.GetMonth () && a.GetDay () == b.GetDay () && a.GetHour () == b.GetHour () && a.GetMinute () == b.GetMinute ();
+}
+
+void SetDelay ( int days )
+{
+    app->GetOptions ()->SetOptionValue ( (char *) RI_STORY_DELAY_OPTION, days );
+    RiStoryUpdateNow ();
+}
+
+bool StoryDelay ()
+{
+    NEED ( app->GetOptions ()->GetOption ( (char *) RI_STORY_DELAY_OPTION ), "the story delay option does not exist" );
+    SetDelay ( 0 );
+    NEED ( PlotScene () && RiStoryDelayApplied () == 0, "no plot scene is waiting in a new game" );
+    Date base; base.SetDate ( &PlotScene ()->rundate );
+    int events = W ()->scheduler.events.Size ();
+
+    SetDelay ( 10 );
+    Date want; want.SetDate ( &base ); want.AdvanceDay ( 10 );
+    NEED ( RiStoryDelayApplied () == 10 && PlotScene () && SameTime ( PlotScene ()->rundate, want ), "a 10 day delay did not move the plot 10 days" );
+    NEED ( W ()->scheduler.events.Size () == events, "delaying the plot lost or added events" );
+    RiStoryUpdateNow ();
+    NEED ( SameTime ( PlotScene ()->rundate, want ), "the delay was applied twice" );
+
+    SetDelay ( 5 );             // lowering it brings the plot back by the difference
+    want.SetDate ( &base ); want.AdvanceDay ( 5 );
+    NEED ( RiStoryDelayApplied () == 5 && SameTime ( PlotScene ()->rundate, want ), "lowering the delay to 5 days did not move the plot back" );
+    for ( int i = 1; i < W ()->scheduler.events.Size (); ++i )
+        NEED ( !W ()->scheduler.events.GetData ( i )->rundate.Before ( &W ()->scheduler.events.GetData ( i - 1 )->rundate ), "the event queue is out of order after a delay" );
+    return true;                // 5 days stay applied: the save must remember them
+}
+
 // ---- Sinkhole ------------------------------------------------------------------------------
 
 bool SinkholeInvite ()
@@ -191,6 +242,7 @@ bool SinkholeInvite ()
     NEED ( s && e, "the shipped storylines did not load" );
     NEED ( RiStoryValidate ( *s ) == 0 && RiStoryValidate ( *e ) == 0 && RiCorrespValidate () == 0, "the shipped storylines have data problems" );
     NEED ( !RiStoryStarted ( "sinkhole" ) && !RiStoryStarted ( "echoes" ), "a storyline started in a brand new game" );
+    NEED ( StoryDelay (), g_error );
     NEED ( !RiStoryBlocksVanillaOffers (), "vanilla offers are blocked before the player joined" );
 
     RiStoryStart ( "sinkhole" );
@@ -405,7 +457,9 @@ bool AfterLoad ( std::string &error )
            && RiCorrespKnown ( "lattice.wren" ) && RiCorrespKnown ( "lattice.mole" )
            && RiCondFindComputer ( "Meridian Switching Centre" ) && RiCondFindComputer ( "Lattice Sinkhole" ) && RiCondFindComputer ( "Osprey Freight Booking System" )
            && RiStoryCast ( "sinkhole", "mole" ) != "" && RiStoryBlocksVanillaOffers () && RiStoryContainsOutbreak ();
-    if ( !ok ) error = "story state was lost";
+    if ( ok && RiStoryDelayApplied () != 5 ) { ok = false; error = "the applied story delay was not saved"; }
+    else if ( !ok ) error = "story state was lost";
+    SetDelay ( 0 );             // leave the option as shipped for the next run
     return ok;
 }
 
