@@ -706,6 +706,15 @@ bool RiDefenseHasCaseNotes ( int index )
     return TheGateway ().databank.ContainsData ( (char *) CaseNotesTitle ( st.rivals [index] ).c_str () );
 }
 
+std::string RiDefenseLearnRivalIp ( const char *agentName )
+{
+    if ( !agentName || !GameReady () ) return "";
+    RiRival *r = RiDefStateGet ().FindRival ( RiHeatKey ( RI_HEAT_KIND_AGENT, agentName ).c_str () );
+    if ( !r || r->jailed || r->feudOver ) return "";
+    RevealRivalGateway ( *r );
+    return r->ip;
+}
+
 static void StandDown ( const RiRival &r, long long now )
 {
     RiDefState &st = RiDefStateGet ();

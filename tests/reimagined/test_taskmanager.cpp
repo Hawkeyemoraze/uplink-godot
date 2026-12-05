@@ -1,6 +1,7 @@
 // ReImagined (A7): tests for the CPU share model and the Task Manager tier rules.
 
 #include <stdio.h>
+#include <stdint.h>
 #include <math.h>
 
 #include "vanbakel/cpumodel.h"
@@ -193,6 +194,9 @@ static void TestSocial ()
     CHECK ( RiSeSuspicion ( "ACME", d + 1 ) == 2 );
     CHECK ( RiSeSuspicion ( "Acme", d + 2 ) == 1 );
     CHECK ( RiSeSuspicion ( "Acme", d + 4 ) == 0 );
+    // C6 knob: decay twice as fast / not at all
+    CHECK ( RiSeSuspicion ( "Acme", d + 1, 2.0f ) == 1 && RiSeSuspicion ( "Acme", d + 2, 2.0f ) == 0 );
+    CHECK ( RiSeSuspicion ( "Acme", d + 4, 0.0f ) == 2 );
     RiSeAddSuspicion ( "Globex", d );
     FILE *f = tmpfile ();
     CHECK ( f != 0 );
@@ -252,6 +256,37 @@ static void TestTaps ()
     RiTapRemove ( 0 );
     CHECK ( RiTapCount () == 1 );
     RiTapClear ();
+
+    // scripted captures: ordered per tap, saved, refused when malformed
+    CHECK ( !RiTapAddCapture ( "", "s", "b" ) && !RiTapAddCapture ( "1.1.1.1", "", "b" ) );
+    CHECK ( RiTapAddCapture ( "1.1.1.1", "first", "body one" ) && RiTapAddCapture ( "2.2.2.2", "other", "x" ) && RiTapAddCapture ( "1.1.1.1", "second", "body two" ) );
+    FILE *g = tmpfile ();
+    CHECK ( g != 0 );
+    if ( g ) {
+        RiTapSave ( g );
+        RiTapClear ();
+        CHECK ( RiTapScriptedCount () == 0 );
+        rewind ( g );
+        CHECK ( RiTapLoad ( g, 2 ) && RiTapScriptedCount () == 3 );
+        fclose ( g );
+    }
+    std::string subj, body;
+    CHECK ( RiTapTakeScripted ( "1.1.1.1", &subj, &body ) && subj == "first" && body == "body one" );
+    CHECK ( RiTapTakeScripted ( "1.1.1.1", &subj, &body ) && subj == "second" );
+    CHECK ( !RiTapTakeScripted ( "1.1.1.1", &subj, &body ) && RiTapScriptedCount () == 1 );
+    RiTapClear ();
+    for ( int i = 0; i < 40; ++i ) RiTapAddCapture ( "9.9.9.9", "s", "b" );
+    CHECK ( RiTapScriptedCount () == 32 );
+    RiTapClear ();
+    // a version 1 chunk (no scripted block) still loads
+    FILE *h = tmpfile ();
+    if ( h ) {
+        int32_t zero = 0;
+        fwrite ( &zero, 4, 1, h ); fwrite ( &zero, 4, 1, h );
+        rewind ( h );
+        CHECK ( RiTapLoad ( h, 1 ) && RiTapScriptedCount () == 0 );
+        fclose ( h );
+    }
 }
 
 static void TestDnsAndPhone ()

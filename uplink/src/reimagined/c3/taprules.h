@@ -51,11 +51,17 @@ void RiTapRemove  ( int index );
 void RiTapAgeAll  ();                                                // +1 day for every tap
 void RiTapClear   ();
 
+// Scripted captures (B3): the next capture on this tap carries this mail instead of a random
+// one. Several can wait on the same tap; they are used in the order added.
+bool RiTapAddCapture  ( const char *ip, const char *subject, const char *body );   // false: refused (empty or too long, queue full)
+bool RiTapTakeScripted ( const char *ip, std::string *subject, std::string *body );  // pops the oldest for ip
+int  RiTapScriptedCount ();
+
 bool RiTapSweepScheduled ();
 void RiTapSetSweepScheduled ( bool scheduled );
 
 // save extension payload
 void RiTapSave ( FILE *f );
-bool RiTapLoad ( FILE *f );
+bool RiTapLoad ( FILE *f, int version = 2 );    // chunk version 1 has no scripted captures
 
 #endif
