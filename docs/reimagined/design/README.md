@@ -15,6 +15,7 @@ Read these first: `../ARCHITECTURE.md` (engine map, hotspots), `../WORK_ORDER.md
 | [C5_PUZZLE_HACKS.md](C5_PUZZLE_HACKS.md) | Hand-made one-off hacks for key story missions | Wave 4, beside B3 | B2 puzzle kinds, F-COND |
 | [C6_DIFFICULTY_TUTORIAL.md](C6_DIFFICULTY_TUTORIAL.md) | Difficulty presets, interactive data-driven tutorial, in-game manual | Wave 5 (knobs can land earlier) | F-DIFF, F-COND |
 | [PENTEST.md](PENTEST.md) | White hat contracts: authorised pentests, findings, a report where you choose what to disclose, backdoors and the risk of being caught | Now (after B6, B2, F-HEAT) | D2-c, B2, F-HEAT, C8 |
+| [HW_HARDWARE_OVERHAUL.md](HW_HARDWARE_OVERHAUL.md) | Modern hardware: multi-core CPUs, GPUs for cracking, DDR3 to DDR5 RAM, gateway platforms, storage tiers, bandwidth, running costs and heat, CPU presets | Now | A7, C1, C6, C7 |
 | [FOLLOWUPS.md](FOLLOWUPS.md) | Short notes on what is still open for the already-built C3, B7, B8 and A10 | Any time | D2-c for mission hooks |
 
 Suggested build order: F-COND and F-MAIL first (small, used by everything), then F-DIFF (C6
