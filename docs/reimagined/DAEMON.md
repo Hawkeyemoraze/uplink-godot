@@ -61,6 +61,7 @@ run <program> [vN] [, <program> ...]
 stop <program> | stop all
 monitor trace [on|off]            (needs Trace Tracker installed)
 cpu <program> <percent> [, <program> <percent> ...]     cpu off
+cpu preset <name>                                       cpu presets
 reconnect                         disconnect
 note <text>                       hint
 name <new name>                   quiet | chatty

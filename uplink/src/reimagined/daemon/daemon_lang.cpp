@@ -14,6 +14,7 @@ void DaemonOrder::Clear ()
     progs.clear ();
     all = false;
     off = false;
+    preset = false;
     number = 0;
     event = DEV_NONE;
     eventArg = 0;
@@ -315,6 +316,16 @@ bool DaemonParse ( const std::string &order, DaemonOrder &out )
             }
             std::string lb = LowerStr ( body );
             if ( lb == "off" || lb == "release" || lb == "clear" || lb == "none" ) { out.off = true; return true; }
+            {
+                // (HW) "cpu preset cracking": a split saved in the CPU presets panel; "cpu presets" lists them
+                std::vector<std::string> bw = Words ( body );
+                std::string f = bw.empty () ? "" : LowerStr ( bw [0] );
+                if ( f == "preset" || f == "presets" ) {
+                    out.preset = true;
+                    out.text = AfterWords ( body, 1 );
+                    return true;
+                }
+            }
             std::vector<std::string> items = ListItems ( body );
             if ( items.empty () ) return Usage ( out );
             for ( size_t i = 0; i < items.size (); ++i ) {

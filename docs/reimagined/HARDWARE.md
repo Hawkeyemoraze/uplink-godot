@@ -67,6 +67,20 @@ when idle, all of it under load, plus 15 W for the rest of the gateway.
 * The Gateway panel shows `Power: 470 W max, supply 650 W, cooling 500 W` and the last bill.
 * Agents from before this change get the supply and cooler their gateway needs, once, free.
 
+**CPU presets.** With a Task Manager Scheduler fitted, the toolbar gets a **CPU** button. Set
+the CPU bar the way you like it for a job (say Password Breaker 80%, Trace Tracker 20%), type
+a name and press *Save current split*. One click on the preset brings that split back later.
+Up to six presets are kept with the agent.
+
+* A preset holds each tool it names at its share (the Scheduler's pins). If only some of its
+  tools are running they use the whole CPU in the same proportion; tools it does not name
+  share what is left, and always get at least 6% each.
+* It stays active: start or stop a program and the split is worked out again. *Preset off*
+  takes the pins off.
+* The Script Daemon takes `cpu preset <name>` (or its number) and lists them with
+  `cpu presets`, so a macro or a `when trace 50` rule can switch split for you. Dictating a
+  split to the daemon (`cpu breaker 60`) or `cpu off` ends the active preset.
+
 **Gateways are platforms.**
 
 | Gateway | CPU sockets | RAM | RAM slots | Graphics slots |
@@ -151,6 +165,10 @@ The dream rig on the stock cooler runs at 40% speed.
   `RiHwFindPlacement` / `RiHwAfterLocalDelete` (auto-arrange, `DataBank::Compact`),
   `RiHwFloodFactor` (C7 flood length). The network share of a download is
   `rules.copy_network_share` in `hwmodel/base.json`.
+* CPU presets: `reimagined/hardware/hwpresets.*` (pure store, capture and plan, in
+  `ri_hw_tests`) and `hwpresets_game.cpp` (save block `"HW.presets"`, a tick that re-plans
+  when the task list changes, the panel, HUD button). The daemon reaches it through
+  `DaemonHost::CpuPreset` / `CpuPresetOff`.
 * A tool added by a mod is `light` and uses no GPU until a `hwmodel` file lists it:
   `{ "tools": [ { "name": "My_Cracker", "class": "heavy", "gpu": true } ] }`.
 * To retune: prices and specs in `modern.json` (keep CPU `value` equal to the computed rating;

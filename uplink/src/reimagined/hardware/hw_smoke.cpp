@@ -10,6 +10,7 @@
 // rules do not hold. The stage ends by putting the original hardware names back in the
 // gateway, so the harness's real save and load exercises the old-save migration.
 
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -37,6 +38,7 @@
 
 #include "reimagined/hardware/hwgame.h"
 #include "reimagined/hardware/hwmodel.h"
+#include "reimagined/hardware/hwpresets.h"
 #include "reimagined/smoketest/smoketest.h"
 
 namespace {
@@ -150,13 +152,17 @@ int Stage ( int stage, std::string &shot, std::string &error )
         shot = "hardware-market.bmp";
         return 1500;
     }
-    if ( stage > 2 ) {
+    if ( stage == 3 ) {         // the CPU presets panel (screenshot)
+        Connection *c = game->GetWorld ()->GetPlayer ()->GetConnection ();
+        c->Disconnect (); c->Reset ();
+        game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
+        RiHwPresetPanelToggle ();
+        shot = "hardware-presets.bmp";
+        return 1500;
+    }
+    if ( stage > 3 ) {
         // ---- an old save: original names, no RAM. The harness now saves and loads for real. ----
-        {
-            Connection *c = game->GetWorld ()->GetPlayer ()->GetConnection ();
-            c->Disconnect (); c->Reset ();
-            game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
-        }
+        RiHwPresetPanelToggle ();       // closed
         game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
         SetGateway ( "The ZION" );
         SetHardware ( std::vector<std::string> ( 3, "CPU ( Turbo 200 Ghz )" ) );
@@ -243,6 +249,47 @@ int Stage ( int stage, std::string &shot, std::string &error )
             if ( d && strncmp ( d->title, "hwsim_frag_", 11 ) == 0 ) bank.RemoveData ( m );
         }
         RiHwSetAutoArrange ( false );       // saved below; the load must bring it back as saved
+    }
+
+    // ---- CPU presets (they need a Task Manager Scheduler) -----------------------------------
+    {
+        static long s1 = 0, s2 = 0, s3 = 0;
+        int pb = SvbRegisterTask ( (char *) "Password_Breaker", new CountTask ( &s1 ) );
+        int ld = SvbRegisterTask ( (char *) "Log_Deleter", new CountTask ( &s2 ) );
+        FAILIF ( RiHwPresetsAllowed () || RiHwPresetSave ( "cracking", &why ), "CPU presets work without a Task Manager Scheduler" );
+        G ().GiveHardware ( (char *) "Task Manager Scheduler" );
+        FAILIF ( !RiHwPresetsAllowed (), "CPU presets are locked with a Task Manager Scheduler fitted" );
+
+        SvbHoldShare ( pb, 0.8 );
+        SvbHoldShare ( ld, 0.2 );
+        FAILIF ( !RiHwPresetSave ( "Cracking", &why ) || RiHwPresets ().list.size () != 1 || RiHwPresets ().list [0].name != "cracking", "the CPU split was not saved as a preset" );
+        SvbHoldShare ( pb, 0.3 );           // the player moves the split somewhere else, pins off
+        SvbHoldShare ( ld, 0.7 );
+        SvbClearLimits ( pb );
+        SvbClearLimits ( ld );
+        FAILIF ( fabs ( SvbGetShare ( pb ) - 0.8 ) < 0.05, "the split did not move away from the preset (the test proves nothing)" );
+
+        FAILIF ( !RiHwPresetApply ( "cracking", &why ), "the preset was not applied" );
+        FAILIF ( fabs ( SvbGetShare ( pb ) - 0.8 ) > 0.01 || fabs ( SvbGetShare ( ld ) - 0.2 ) > 0.01, "the preset did not restore the 80 / 20 split" );
+
+        int fc = SvbRegisterTask ( (char *) "File_Copier", new CountTask ( &s3 ) );     // a tool the preset does not name
+        FAILIF ( !RiHwPresetApply ( "1", &why ), "the preset was not applied by number" );
+        FAILIF ( fabs ( SvbGetShare ( pb ) - 0.8 * 0.94 ) > 0.01 || SvbGetShare ( fc ) < 0.05, "a tool outside the preset was not given room" );
+        RiSmokeLog ( "HWSIM preset cracking: breaker %.0f%%, log deleter %.0f%%, file copier (not in it) %.0f%%",
+                     SvbGetShare ( pb ) * 100, SvbGetShare ( ld ) * 100, SvbGetShare ( fc ) * 100 );
+        FAILIF ( RiHwPresetApply ( "nope", &why ) || why.empty (), "an unknown preset was applied" );
+
+        RiHwPresetOff ();
+        FAILIF ( SvbGetFloor ( pb ) != 0.0 || SvbGetCeiling ( pb ) != 1.0, "switching the preset off left the pins on" );
+        SvbRemoveTask ( pb ); SvbRemoveTask ( ld ); SvbRemoveTask ( fc );
+
+        // the Scheduler comes out again: the ladder below counts programs without one
+        {
+            Gateway &g = G ();
+            for ( int i = g.hardware.Size () - 1; i >= 0; --i )
+                if ( strcmp ( g.hardware.GetData ( i ), "Task Manager Scheduler" ) == 0 ) { delete [] g.hardware.GetData ( i ); g.hardware.RemoveData ( i ); }
+        }
+        FAILIF ( RiHwPresetsAllowed (), "the Scheduler was not removed" );
     }
 
     // ---- the ladder --------------------------------------------------------------------
@@ -373,6 +420,7 @@ bool AfterLoad ( std::string &error )
     if ( RiHw ().FullDraw ( rig ) > rig.cooling || RiHw ().FullDraw ( rig ) > rig.psu ) { error = "the migrated gateway was not fitted with the power supply and cooling it needs"; return false; }
     if ( Count ( "Coreline Tower Air Cooler" ) != 1 ) { error = "three K7 2750s did not get the tower cooler"; return false; }
     if ( RiHwThrottle () != 1.0 || RiHwPowerDebt () != 0 ) { error = "the loaded gateway is throttled or in debt"; return false; }
+    if ( RiHwPresets ().list.size () != 1 || RiHwPresets ().list [0].name != "cracking" || RiHwPresets ().list [0].entries.size () != 2 || RiHwPresets ().active != -1 ) { error = "the CPU preset did not survive the load"; return false; }
     if ( FindSale ( "CPU ( Turbo 200 Ghz )" ) || !FindSale ( "Kestrel K9 7970" ) ) { error = "the hardware market was not resynced"; return false; }
     RiSmokeLog ( "HWSIM old save: 3 x Turbo 200 -> 3 x K7 2750, %d GB RAM, cpu %d", rig.ramgb, (int) ( rig.cputotal + 0.5 ) );
     return true;

@@ -7,6 +7,7 @@
 
 #include "reimagined/data/rijson.h"
 #include "reimagined/hardware/hwmodel.h"
+#include "reimagined/hardware/hwpresets.h"
 
 static int failures = 0;
 
@@ -357,6 +358,109 @@ static void TestPower ()
     CHECK ( Count ( r.installed, "Coreline Chilled Rack" ) == 1 && Count ( r.installed, "Valkyr 2000W Titanium Power Supply" ) == 1 );
 }
 
+static RiCpuTaskView TV ( int pid, const char *tool, double share )
+{
+    RiCpuTaskView v; v.pid = pid; v.tool = tool; v.share = share;
+    return v;
+}
+
+static double Hold ( const std::vector<RiCpuTaskOrder> &plan, int pid )
+{
+    for ( size_t i = 0; i < plan.size (); ++i ) if ( plan[i].pid == pid ) return plan[i].clear ? -1.0 : plan[i].hold;
+    return -2.0;
+}
+
+static void TestPresets ()
+{
+    // Names
+    CHECK ( RiCpuPresetCleanName ( "  Cracking Run! " ) == "cracking-run" );
+    CHECK ( RiCpuPresetCleanName ( "a_very_long_name_that_goes_on" ).size () == RI_CPU_PRESET_NAMELEN );
+    CHECK ( RiCpuPresetCleanName ( "!!!" ).empty () && RiCpuPresetCleanName ( " - " ).empty () );
+
+    // Capture: copies of one tool are added up
+    std::vector<RiCpuTaskView> run;
+    run.push_back ( TV ( 1, "Password_Breaker", 0.6 ) );
+    run.push_back ( TV ( 2, "Trace_Tracker", 0.2 ) );
+    run.push_back ( TV ( 3, "Log_Deleter", 0.1 ) );
+    run.push_back ( TV ( 4, "Log_Deleter", 0.1 ) );
+    RiCpuPreset p = RiCpuPresetCapture ( "cracking", run );
+    CHECK ( p.entries.size () == 3 );
+    CLOSE ( p.Find ( "Password_Breaker" )->share, 0.6, 1e-9 );
+    CLOSE ( p.Find ( "Log_Deleter" )->share, 0.2, 1e-9 );
+    CHECK ( RiCpuPresetSummary ( p, 2 ) == "Password Breaker 60%, Log Deleter 20%, ..." );
+
+    // Plan, same tasks: every task held at what it had
+    std::vector<RiCpuTaskOrder> plan = RiCpuPresetPlan ( p, run );
+    CLOSE ( Hold ( plan, 1 ), 0.6, 1e-4 );
+    CLOSE ( Hold ( plan, 2 ), 0.2, 1e-4 );
+    CLOSE ( Hold ( plan, 3 ), 0.1, 1e-4 );
+    double sum = 0;
+    for ( size_t i = 0; i < plan.size (); ++i ) sum += plan[i].hold;
+    CHECK ( sum <= 1.0 && sum > 0.9999 );
+
+    // Only some of its tools running: they use the whole CPU in the same proportion
+    std::vector<RiCpuTaskView> two;
+    two.push_back ( TV ( 7, "Password_Breaker", 0.5 ) );
+    two.push_back ( TV ( 8, "Trace_Tracker", 0.5 ) );
+    plan = RiCpuPresetPlan ( p, two );
+    CLOSE ( Hold ( plan, 7 ), 0.75, 1e-4 );
+    CLOSE ( Hold ( plan, 8 ), 0.25, 1e-4 );
+
+    // A tool the preset does not name: it is left free and room is kept for it
+    two.push_back ( TV ( 9, "File_Copier", 0.0 ) );
+    plan = RiCpuPresetPlan ( p, two );
+    CHECK ( Hold ( plan, 9 ) == -1.0 );
+    CLOSE ( Hold ( plan, 7 ), 0.6, 1e-4 );              // the preset leaves 20%: nothing to scale
+    CLOSE ( Hold ( plan, 8 ), 0.2, 1e-4 );
+    run.push_back ( TV ( 9, "File_Copier", 0.0 ) );     // all of the preset's tools and one more: 6% is kept
+    plan = RiCpuPresetPlan ( p, run );
+    CLOSE ( Hold ( plan, 1 ), 0.6 * 0.94, 1e-4 );
+    CLOSE ( Hold ( plan, 3 ), 0.1 * 0.94, 1e-4 );
+
+    // Nothing of the preset running: everything is left alone
+    std::vector<RiCpuTaskView> other ( 1, TV ( 5, "IP_Probe", 1.0 ) );
+    plan = RiCpuPresetPlan ( p, other );
+    CHECK ( plan.size () == 1 && plan[0].clear );
+
+    // The store: six slots, replace by name, find by name or number, active follows deletes
+    RiCpuPresetStore s;
+    std::string err;
+    CHECK ( !s.Put ( RiCpuPreset (), &err ) && !err.empty () );
+    for ( int i = 0; i < RI_CPU_PRESET_MAX; ++i ) {
+        RiCpuPreset q = p;
+        q.name = s.FreeName ();
+        CHECK ( s.Put ( q, NULL ) );
+    }
+    CHECK ( (int) s.list.size () == RI_CPU_PRESET_MAX && s.list[0].name == "preset-1" );
+    RiCpuPreset extra = p; extra.name = "one-too-many";
+    CHECK ( !s.Put ( extra, &err ) );
+    extra.name = "Preset 3";                             // same name after cleaning: replaces
+    extra.entries.resize ( 1 );
+    CHECK ( s.Put ( extra, NULL ) && (int) s.list.size () == RI_CPU_PRESET_MAX && s.list[2].entries.size () == 1 );
+    CHECK ( s.Find ( "PRESET-4" ) == 3 && s.Find ( "2" ) == 1 && s.Find ( "nope" ) == -1 && s.Find ( "9" ) == -1 );
+    s.active = 4;
+    CHECK ( s.Remove ( 1 ) && s.active == 3 && s.list[3].name == "preset-5" );
+    CHECK ( s.Remove ( 3 ) && s.active == -1 );
+    CHECK ( s.FreeName () == "preset-2" );
+
+    // Save and load
+    s.active = 1;
+    FILE *f = tmpfile ();
+    CHECK ( f != NULL );
+    if ( f ) {
+        s.Save ( f );
+        rewind ( f );
+        RiCpuPresetStore t;
+        CHECK ( t.Load ( f ) );
+        CHECK ( t.list.size () == s.list.size () && t.active == 1 && t.list[1].name == s.list[1].name );
+        CHECK ( t.list[0].entries.size () == 3 );
+        CLOSE ( t.list[0].Find ( "Password_Breaker" )->share, 0.6, 1e-6 );
+        RiCpuPresetStore u;
+        CHECK ( !u.Load ( f ) && u.list.empty () );         // end of file: refused, left empty
+        fclose ( f );
+    }
+}
+
 int main ()
 {
     LoadFile ( "data/hardware/base.json", false );
@@ -370,6 +474,7 @@ int main ()
     TestStorage ();
     TestFix ();
     TestPower ();
+    TestPresets ();
 
     if ( failures ) { printf ( "%d failure(s)\n", failures ); return 1; }
     printf ( "ri_hw_tests: all passed\n" );

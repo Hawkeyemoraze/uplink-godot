@@ -58,6 +58,11 @@ struct DaemonHost
     virtual bool HoldCpu    ( int pid, double share ) = 0;
     virtual void ReleaseCpu ( int pid ) = 0;
 
+    // (HW) CPU presets saved in the game's presets panel. name "" lists them. 'said' is
+    // what the daemon should say (in its voice); false if the preset could not be applied.
+    virtual bool CpuPreset    ( const char *name, std::string &said ) { (void) name; said.clear (); return false; }
+    virtual void CpuPresetOff () {}
+
     virtual bool Connected () = 0;
     virtual bool ReconnectLast ( std::string &err ) = 0;                    // the player's last route
     virtual bool ConnectRoute  ( const char *name, std::string &err ) = 0;  // a route the player saved

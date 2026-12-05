@@ -90,7 +90,9 @@ static void TestLanguage ()
     CHECK ( DaemonParse ( "cpu password breaker 60, trace tracker 20%", o ) && o.verb == DV_CPU && o.progs.size () == 2 );
     CHECK ( o.progs [0].query == "password breaker" && o.progs [0].percent == 60 && o.progs [1].percent == 20 );
     CHECK ( DaemonParse ( "maintain cpu split decrypter 50", o ) && o.verb == DV_CPU && o.progs.size () == 1 && o.progs [0].percent == 50 );
-    CHECK ( DaemonParse ( "cpu off", o ) && o.off );
+    CHECK ( DaemonParse ( "cpu off", o ) && o.off && !o.preset );
+    CHECK ( DaemonParse ( "cpu preset cracking", o ) && o.verb == DV_CPU && o.preset && o.text == "cracking" && o.progs.empty () );
+    CHECK ( DaemonParse ( "cpu presets", o ) && o.preset && o.text.empty () );
     CHECK ( !DaemonParse ( "cpu decrypter", o ) && !DaemonParse ( "cpu decrypter 0", o ) && !DaemonParse ( "cpu decrypter 140", o ) );
     CHECK ( DaemonParse ( "note  call Bob back ", o ) && o.verb == DV_NOTE && o.text == "call Bob back" );
     CHECK ( DaemonParse ( "reconnect", o ) && o.verb == DV_RECONNECT && DaemonParse ( "redial", o ) && o.verb == DV_RECONNECT );

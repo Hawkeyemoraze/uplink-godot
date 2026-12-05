@@ -41,6 +41,7 @@
 #include "world/generator/missiongenerator.h"
 
 #include "reimagined/core/hooks.h"
+#include "reimagined/hardware/hwpresets.h"       // (HW) cpu preset <name>
 #include "reimagined/core/hudbuttons.h"
 #include "reimagined/core/saveext.h"
 #include "reimagined/core/toolregistry.h"
@@ -152,6 +153,33 @@ struct GameHost : DaemonHost
 
     bool HoldCpu ( int pid, double share ) { return SvbHoldShare ( pid, share ); }
     void ReleaseCpu ( int pid ) { SvbClearLimits ( pid ); }
+
+    bool CpuPreset ( const char *name, std::string &said )       // (HW) reimagined/hardware/hwpresets.h
+    {
+        const RiCpuPresetStore &store = RiHwPresets ();
+        char buf [256];
+        if ( !name || !*name ) {
+            if ( store.list.empty () ) { said = UT ( "reimagined.hw.daemon_no_presets", "no cpu presets saved. make one with the CPU button." ); return true; }
+            std::string list;
+            for ( size_t i = 0; i < store.list.size (); ++i ) { if ( i ) list += ", "; list += store.list [i].name; }
+            UtFormat ( buf, sizeof ( buf ), UT ( "reimagined.hw.daemon_presets", "cpu presets: {1}." ), list.c_str () );
+            said = buf;
+            return true;
+        }
+        std::string error;
+        if ( !RiHwPresetApply ( name, &error ) ) {
+            for ( size_t i = 0; i < error.size (); ++i ) if ( error [i] >= 'A' && error [i] <= 'Z' ) error [i] = (char) ( error [i] - 'A' + 'a' );
+            said = error;
+            return false;
+        }
+        int i = store.Find ( name );
+        UtFormat ( buf, sizeof ( buf ), UT ( "reimagined.hw.daemon_preset_on", "cpu preset {1}: {2}." ),
+                   store.list [i].name.c_str (), RiCpuPresetSummary ( store.list [i], 3 ).c_str () );
+        said = buf;
+        for ( size_t k = 0; k < said.size (); ++k ) if ( said [k] >= 'A' && said [k] <= 'Z' ) said [k] = (char) ( said [k] - 'A' + 'a' );
+        return true;
+    }
+    void CpuPresetOff () { RiHwPresetOff (); }
 
     bool Connected () { return ThePlayer ()->IsConnected (); }
 
