@@ -1,0 +1,167 @@
+// B3: servers that only exist once a storyline needs them ("lazy": true). A "server"
+// action in data/story/*.json creates one, so they also appear in older saves.
+{
+    "format": 1,
+    "servers": [
+        {
+            "id": "lattice_sinkhole", "lazy": true,
+            "name": "Lattice Sinkhole", "company": "Lattice Collective", "listed": false,
+            "trace_speed": 0, "trace_action": [ "disconnect" ],
+            "screens": [
+                { "id": "welcome", "type": "message", "subtitle": "Null route",
+                  "text": [ "0 packets forwarded.", "", "Everything that arrives here stops here." ] }
+            ]
+        },
+        {
+            "id": "meridian_switching", "lazy": true,
+            "name": "Meridian Switching Centre", "title": "Meridian Telecom", "company": "Meridian Telecom", "listed": false,
+            "trace_speed": 14, "trace_action": [ "disconnect", "fine" ],
+            "security": [ { "type": "proxy", "level": 3 }, { "type": "firewall", "level": 3 }, { "type": "monitor", "level": 3 } ],
+            "accounts": [ { "name": "admin", "password": "complex", "security": 1 }, { "name": "trunkops", "password": "random", "security": 2 } ],
+            "screens": [
+                { "id": "welcome", "type": "message", "subtitle": "Inter-region switching",
+                  "text": [ "MERIDIAN TELECOM - SWITCHING CENTRE", "", "Trunk groups between regions are patched here.", "Changes take effect on the live network." ],
+                  "button": "Log in", "next": "login" },
+                { "id": "login", "type": "userid", "subtitle": "Log in", "difficulty": 220, "next": "menu" },
+                { "id": "menu", "type": "menu", "subtitle": "Switching",
+                  "options": [
+                      { "caption": "Trunk files", "tooltip": "Routing tables and call record archives", "next": "files",    "security": 2 },
+                      { "caption": "View Logs",   "tooltip": "Access logs",                              "next": "logs",     "security": 1 },
+                      { "caption": "Security",    "tooltip": "Security systems",                         "next": "security", "security": 1 }
+                  ] },
+                { "id": "files",    "type": "files",    "subtitle": "Trunk files", "next": "menu" },
+                { "id": "logs",     "type": "logs",     "subtitle": "Access logs", "next": "menu" },
+                { "id": "security", "type": "security", "subtitle": "Security",    "next": "menu" }
+            ],
+            "files": [
+                { "title": "Trunk routing table", "size": 3, "type": "data" },
+                { "title": "CDR archive 1", "size": 6, "type": "data" },
+                { "title": "CDR archive 2", "size": 6, "type": "data" },
+                { "title": "CDR archive 3", "size": 6, "type": "data" }
+            ],
+            "random_logs": [ 3, 6 ]
+        },
+        {
+            "id": "backbone_node_1", "lazy": true,
+            "name": "Meridian Backbone Node North", "title": "Meridian Telecom", "company": "Meridian Telecom", "listed": false,
+            "trace_speed": 16, "trace_action": [ "disconnect", "fine" ],
+            "security": [ { "type": "proxy", "level": 2 }, { "type": "monitor", "level": 3 } ],
+            "accounts": [ { "name": "admin", "password": "complex", "security": 1 } ],
+            "screens": [
+                { "id": "welcome", "type": "message", "subtitle": "Backbone node", "text": [ "MERIDIAN BACKBONE - NORTH", "", "Carrier equipment. Engineers only." ], "button": "Log in", "next": "login" },
+                { "id": "login", "type": "userid", "subtitle": "Log in", "difficulty": 200, "next": "menu" },
+                { "id": "menu", "type": "menu", "subtitle": "Node maintenance",
+                  "options": [ { "caption": "Loaders", "tooltip": "Route loaders on this node", "next": "files", "security": 2 },
+                               { "caption": "View Logs", "tooltip": "Access logs", "next": "logs", "security": 1 } ] },
+                { "id": "files", "type": "files", "subtitle": "Loaders", "next": "menu" },
+                { "id": "logs",  "type": "logs",  "subtitle": "Access logs", "next": "menu" }
+            ],
+            "files": [ { "title": "Carrier route loader", "size": 2, "type": "data" } ],
+            "random_logs": [ 2, 4 ]
+        },
+        {
+            "id": "backbone_node_2", "lazy": true,
+            "name": "Meridian Backbone Node East", "title": "Meridian Telecom", "company": "Meridian Telecom", "listed": false,
+            "trace_speed": 14, "trace_action": [ "disconnect", "fine" ],
+            "security": [ { "type": "firewall", "level": 3 }, { "type": "monitor", "level": 3 } ],
+            "accounts": [ { "name": "admin", "password": "complex", "security": 1 } ],
+            "screens": [
+                { "id": "welcome", "type": "message", "subtitle": "Backbone node", "text": [ "MERIDIAN BACKBONE - EAST", "", "Carrier equipment. Engineers only." ], "button": "Log in", "next": "login" },
+                { "id": "login", "type": "userid", "subtitle": "Log in", "difficulty": 200, "next": "menu" },
+                { "id": "menu", "type": "menu", "subtitle": "Node maintenance",
+                  "options": [ { "caption": "Loaders", "tooltip": "Route loaders on this node", "next": "files", "security": 2 },
+                               { "caption": "View Logs", "tooltip": "Access logs", "next": "logs", "security": 1 } ] },
+                { "id": "files", "type": "files", "subtitle": "Loaders", "next": "menu" },
+                { "id": "logs",  "type": "logs",  "subtitle": "Access logs", "next": "menu" }
+            ],
+            "files": [ { "title": "Carrier route loader", "size": 2, "type": "data" } ],
+            "random_logs": [ 2, 4 ]
+        },
+        {
+            "id": "backbone_node_3", "lazy": true,
+            "name": "Meridian Backbone Node South", "title": "Meridian Telecom", "company": "Meridian Telecom", "listed": false,
+            "trace_speed": 12, "trace_action": [ "disconnect", "fine" ],
+            "security": [ { "type": "proxy", "level": 3 }, { "type": "firewall", "level": 2 }, { "type": "monitor", "level": 3 } ],
+            "accounts": [ { "name": "admin", "password": "complex", "security": 1 } ],
+            "screens": [
+                { "id": "welcome", "type": "message", "subtitle": "Backbone node", "text": [ "MERIDIAN BACKBONE - SOUTH", "", "Carrier equipment. Engineers only." ], "button": "Log in", "next": "login" },
+                { "id": "login", "type": "userid", "subtitle": "Log in", "difficulty": 200, "next": "menu" },
+                { "id": "menu", "type": "menu", "subtitle": "Node maintenance",
+                  "options": [ { "caption": "Loaders", "tooltip": "Route loaders on this node", "next": "files", "security": 2 },
+                               { "caption": "View Logs", "tooltip": "Access logs", "next": "logs", "security": 1 } ] },
+                { "id": "files", "type": "files", "subtitle": "Loaders", "next": "menu" },
+                { "id": "logs",  "type": "logs",  "subtitle": "Access logs", "next": "menu" }
+            ],
+            "files": [ { "title": "Carrier route loader", "size": 2, "type": "data" } ],
+            "random_logs": [ 2, 4 ]
+        },
+        {
+            "id": "andromeda_cell_1", "lazy": true,
+            "name": "Tern Logistics Dispatch Server", "company": "Tern Logistics", "listed": false,
+            "trace_speed": 12, "trace_action": [ "disconnect" ],
+            "security": [ { "type": "proxy", "level": 3 }, { "type": "monitor", "level": 3 } ],
+            "accounts": [ { "name": "admin", "password": "complex", "security": 1 } ],
+            "screens": [
+                { "id": "welcome", "type": "message", "subtitle": "Dispatch", "text": [ "TERN LOGISTICS", "", "Dispatch and manifests. Staff only." ], "button": "Log in", "next": "login" },
+                { "id": "login", "type": "userid", "subtitle": "Log in", "difficulty": 240, "next": "menu" },
+                { "id": "menu", "type": "menu", "subtitle": "Dispatch",
+                  "options": [ { "caption": "Manifests", "tooltip": "Files", "next": "files", "security": 2 }, { "caption": "View Logs", "tooltip": "Access logs", "next": "logs", "security": 1 } ] },
+                { "id": "files", "type": "files", "subtitle": "Manifests", "next": "menu" },
+                { "id": "logs",  "type": "logs",  "subtitle": "Access logs", "next": "menu" }
+            ],
+            "files": [ { "title": "Andromeda core", "size": 4, "type": "data" }, { "title": "Manifest {random:100:999}", "size": [ 1, 3 ], "count": [ 2, 4 ] } ],
+            "random_logs": [ 2, 5 ]
+        },
+        {
+            "id": "andromeda_cell_2", "lazy": true,
+            "name": "Kite Data Services Archive", "company": "Kite Data Services", "listed": false,
+            "trace_speed": 11, "trace_action": [ "disconnect" ],
+            "security": [ { "type": "firewall", "level": 3 }, { "type": "monitor", "level": 3 } ],
+            "accounts": [ { "name": "admin", "password": "complex", "security": 1 } ],
+            "screens": [
+                { "id": "welcome", "type": "message", "subtitle": "Archive", "text": [ "KITE DATA SERVICES", "", "Off-site archive. Clients only." ], "button": "Log in", "next": "login" },
+                { "id": "login", "type": "userid", "subtitle": "Log in", "difficulty": 240, "next": "menu" },
+                { "id": "menu", "type": "menu", "subtitle": "Archive",
+                  "options": [ { "caption": "Stored sets", "tooltip": "Files", "next": "files", "security": 2 }, { "caption": "View Logs", "tooltip": "Access logs", "next": "logs", "security": 1 } ] },
+                { "id": "files", "type": "files", "subtitle": "Stored sets", "next": "menu" },
+                { "id": "logs",  "type": "logs",  "subtitle": "Access logs", "next": "menu" }
+            ],
+            "files": [ { "title": "Andromeda core", "size": 4, "type": "data" }, { "title": "Client set {random:100:999}", "size": [ 1, 3 ], "count": [ 2, 4 ] } ],
+            "random_logs": [ 2, 5 ]
+        },
+        {
+            "id": "andromeda_cell_3", "lazy": true,
+            "name": "Osprey Freight Booking System", "company": "Osprey Freight", "listed": false,
+            "trace_speed": 10, "trace_action": [ "disconnect" ],
+            "security": [ { "type": "proxy", "level": 3 }, { "type": "firewall", "level": 3 }, { "type": "monitor", "level": 3 } ],
+            "accounts": [ { "name": "admin", "password": "complex", "security": 1 } ],
+            "screens": [
+                { "id": "welcome", "type": "message", "subtitle": "Bookings", "text": [ "OSPREY FREIGHT", "", "Booking system. Agents only." ], "button": "Log in", "next": "login" },
+                { "id": "login", "type": "userid", "subtitle": "Log in", "difficulty": 240, "next": "menu" },
+                { "id": "menu", "type": "menu", "subtitle": "Bookings",
+                  "options": [ { "caption": "Bookings", "tooltip": "Files", "next": "files", "security": 2 }, { "caption": "View Logs", "tooltip": "Access logs", "next": "logs", "security": 1 } ] },
+                { "id": "files", "type": "files", "subtitle": "Bookings", "next": "menu" },
+                { "id": "logs",  "type": "logs",  "subtitle": "Access logs", "next": "menu" }
+            ],
+            "files": [ { "title": "Andromeda core", "size": 4, "type": "data" }, { "title": "Booking {random:100:999}", "size": [ 1, 3 ], "count": [ 2, 4 ] } ],
+            "random_logs": [ 2, 5 ]
+        },
+        {
+            "id": "andromeda_cell_4", "lazy": true,
+            "name": "Heron Storage Vault", "company": "Heron Storage", "listed": false,
+            "trace_speed": 9, "trace_action": [ "disconnect" ],
+            "security": [ { "type": "proxy", "level": 3 }, { "type": "firewall", "level": 3 }, { "type": "monitor", "level": 3 } ],
+            "accounts": [ { "name": "admin", "password": "complex", "security": 1 } ],
+            "screens": [
+                { "id": "welcome", "type": "message", "subtitle": "Vault", "text": [ "HERON STORAGE", "", "Vault access. Key holders only." ], "button": "Log in", "next": "login" },
+                { "id": "login", "type": "userid", "subtitle": "Log in", "difficulty": 260, "next": "menu" },
+                { "id": "menu", "type": "menu", "subtitle": "Vault",
+                  "options": [ { "caption": "Vault", "tooltip": "Files", "next": "files", "security": 2 }, { "caption": "View Logs", "tooltip": "Access logs", "next": "logs", "security": 1 } ] },
+                { "id": "files", "type": "files", "subtitle": "Vault", "next": "menu" },
+                { "id": "logs",  "type": "logs",  "subtitle": "Access logs", "next": "menu" }
+            ],
+            "files": [ { "title": "Andromeda core", "size": 4, "type": "data" }, { "title": "Vault item {random:100:999}", "size": [ 1, 3 ], "count": [ 2, 4 ] } ],
+            "random_logs": [ 2, 5 ]
+        }
+    ]
+}

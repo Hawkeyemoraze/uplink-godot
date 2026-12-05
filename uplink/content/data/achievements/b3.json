@@ -1,0 +1,12 @@
+// B3: achievements for the two new storylines. All are lifetime-stat rows (A10), so
+// "Both sides of the wire" can be earned across two agents.
+{
+    "format": 1,
+    "achievements": [
+        { "id": "b3.sinkhole",  "stat": "b3.ending.sinkhole",        "min": 1, "title": "Off the hook",            "description": "Finish the Sinkhole storyline with the Lattice." },
+        { "id": "b3.echoes",    "stat": "b3.ending.echoes",          "min": 1, "title": "Echo location",           "description": "Finish Act 7, Echoes." },
+        { "id": "b3.both",      "stat": "b3.endings_both",           "min": 1, "title": "Both sides of the wire",  "description": "Finish both Echoes and Sinkhole, with any of your agents." },
+        { "id": "b3.burned",    "stat": "b3.lattice.burned_archive", "min": 1, "title": "Scorched earth",          "description": "Burn Meridian's call record archive." },
+        { "id": "b3.turned",    "stat": "b3.lattice.turned_mole",    "min": 1, "title": "Double agent",            "description": "Turn the intercept division's inside man." }
+    ]
+}

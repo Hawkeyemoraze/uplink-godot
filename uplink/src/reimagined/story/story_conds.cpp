@@ -14,7 +14,11 @@
 #include "world/world.h"
 #include "world/generator/plotgenerator.h"
 
+#include "world/computer/computer.h"
+
+#include "reimagined/c3/taprules.h"
 #include "reimagined/cond/cond.h"
+#include "reimagined/cond/cond_game.h"
 
 #include "mmgr.h"
 
@@ -57,6 +61,17 @@ static bool C_InfectedCount ( const RiJson &a, const RiCondContext * )
     return !a.IsObject () || !a.Has ( "max" ) || n <= RiCondNum ( a, "max", 0 );
 }
 
+// { "tap_on": "Night Owl Exchange" }: a C3 Route Tap of the player's is installed on that server.
+static bool C_TapOn ( const RiJson &a, const RiCondContext *ctx )
+{
+    Computer *comp = RiCondFindComputer ( RiCondArg ( a, "server", ctx ) );
+    if ( !comp ) return false;
+    for ( int i = 0; i < RiTapCount (); ++i )
+        if ( RiTapAt ( i ) && RiTapAt ( i )->ip == comp->ip ) return true;
+    return false;
+}
+
 RI_REGISTER_COND ( "vanilla_act", C_VanillaAct );
+RI_REGISTER_COND ( "tap_on", C_TapOn );
 RI_REGISTER_COND ( "plot", C_Plot );
 RI_REGISTER_COND ( "infected_count", C_InfectedCount );
