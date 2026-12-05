@@ -16,6 +16,7 @@
 #include "interface/remoteinterface/companyinfoscreen_interface.h"
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
+#include "reimagined/industry/industry.h"	// ReImagined (parody companies)
 #include "mmgr.h"
 
 
@@ -194,6 +195,14 @@ void CompanyInfoScreenInterface::Create ( ComputerScreen *newcs )
 		EclRegisterButtonCallbacks ( "companyscreen_adminemail", textbutton_draw, NULL, NULL, NULL );
 		EclRegisterButtonCallbacks ( "companyscreen_admintel", textbutton_draw, NULL, NULL, NULL );
 
+        // ReImagined (parody companies): what the company does
+        if ( RiIndustryNameOf ( companyname ) [0] ) {
+            char industryline [128];
+            UtFormat ( industryline, sizeof ( industryline ), UT("remote.companyinfoscreen.industry", "INDUSTRY: {1}"), RiIndustryNameOf ( companyname ) );
+            EclRegisterButton ( 50, 235, 330, 15, industryline, RiIndustryAboutOf ( companyname ), "companyscreen_industry" );
+            EclRegisterButtonCallbacks ( "companyscreen_industry", textbutton_draw, NULL, NULL, NULL );
+        }
+
         if ( GetComputerScreen ()->nextpage != -1 ) {
 
             EclRegisterButton ( 300, 250, 60, 15, UT("remote.companyinfoscreen.back", "Back"), UT("remote.companyinfoscreen.return_to_the_main_menu_tip", "Return to the main menu"), "companyscreen_back" );		// ReImagined (D1-bulk)
@@ -226,6 +235,7 @@ void CompanyInfoScreenInterface::Remove ()
 		EclRemoveButton ( "companyscreen_adminemail" );
 		EclRemoveButton ( "companyscreen_admintel" );
 		EclRemoveButton ( "companyscreen_adminadd" );
+		EclRemoveButton ( "companyscreen_industry" );		// ReImagined (parody companies)
 
         EclRemoveButton ( "companyscreen_back" );
 

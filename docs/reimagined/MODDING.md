@@ -235,6 +235,12 @@ it is a claim about a real company. A company's `industry` decides what it does 
 | `assets` | What the company's servers hold that rivals want. A steal/destroy contract against it is titled "Steal <text> from <company>" and the file gets the themed name. |
 | `client` | Lines in the employer's voice added to its contracts. |
 | `news` | Satirical news items; `{company}` and `{industry}` are filled in. |
+| `scandals` | Multi-day stories about the company's (generated, fictional) chief executive: `[{ "shock": 0.5, "stages": [{ "headline", "body" }, ...] }]`. One stage every 2 to 5 days; early stages knock the share price, the last one recovers a little. Tokens: `{company}`, `{ceo}`, `{industry}`. |
+| `aftermath` | Stories posted a day or two after the player completes a contract against the company, keyed by contract kind (`stealfile`, `destroyfile`, `changedata`, `finddata`, `removecomputer`, `changeaccount`, `frameuser`, `default`). `{asset}` is what was taken. |
+
+A top-level `"common": { "scandals": [...], "aftermath": {...} }` holds stories any company can get.
+About every third game day one company makes everyday satire, and about every eight days a scandal starts (two at most at once).
+Stories still waiting are saved in the `IND.news` extension block.
 
 Text is translatable: keys are `industry.<id>.client.<n>`, `.asset.<n>`, `.news.headline.<n>`, `.news.body.<n>`, `.name.0`, `.about.0`.
 Nothing is saved: a company's industry is looked up by name in the data, so old saves work.
