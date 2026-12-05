@@ -120,16 +120,20 @@ directly. That is one version.
 {
     "format": 1,
     "hardware": [
-        { "name": "CPU ( 175 Ghz )", "type": "cpu", "value": 175, "cost": 10000, "size": 0,
-          "after": "CPU ( 150 Ghz )", "description": [ "CPU ( 175 Ghz )", "", "..." ] }
+        { "name": "Kestrel K7 2790 Grey", "type": "cpu", "value": 233, "cost": 12500, "size": 0,
+          "after": "Kestrel K7 2750",
+          "spec": { "socket": "KS4", "cores": 8, "threads": 16, "ghz": 4.6, "ipc": 1.15 },
+          "description": [ "Kestrel K7 2790 Grey", "", "..." ] }
     ]
 }
 ```
 
 | Field | Meaning |
 |---|---|
-| `type` | `cpu`, `modem`, `memory`, `security`, `cooling`, `power`, `taskmgr` (or the number). `taskmgr` rows are Task Manager Scheduler tiers, `value` = tier (see TASKMANAGER.md). |
-| `value` | CPU speed (Ghz), modem speed (Gq/s), memory size (Gq). The gateway uses it directly, so new CPUs, modems and memory work without code. |
+| `type` | `cpu`, `gpu`, `ram`, `modem`, `memory`, `security`, `cooling`, `power`, `taskmgr` (or the number). `taskmgr` rows are Task Manager Scheduler tiers, `value` = tier (see TASKMANAGER.md). |
+| `value` | CPU rating, GPU cracking power, GB of one RAM stick, modem speed (Gq/s), memory size (Gq). |
+| `spec` | CPUs: `socket`, `cores`, `threads`, `ghz`, `ipc`. RAM: `gen` (3, 4, 5) and `mts`. GPUs: `vram`. All may add `watts`. A CPU without a `spec` fits every gateway and counts as four cores. Rules, tool classes and gateway platforms are in `data/hwmodel/*.json`. See HARDWARE.md. |
+| `legacy` | `true` hides the row from the shop; an installed one is replaced with the closest modern CPU. Used for the original `CPU ( n Ghz )` rows so old saves load. |
 
 Hardware may also use `versions` like software. In that case `value` plays the part of `version`.
 

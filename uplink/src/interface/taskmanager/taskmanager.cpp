@@ -51,6 +51,7 @@
 #include "reimagined/taskmanager/taskmodel.h"	// ReImagined: A7 task manager rules
 #include "reimagined/localization/localization.h"
 #include "reimagined/defense/defense_game.h"		// ReImagined (C1): corrupted software
+#include "reimagined/hardware/hwgame.h"		// ReImagined (HW): modern hardware
 #include "app/opengl_interface.h"
 
 #include "mmgr.h"
@@ -112,7 +113,8 @@ int TaskManager::GetTier ()
 int TaskManager::CheckCanRun ( char *name )
 {
 
-	return RiTaskCanStart ( name, GetTier (), SvbNumTasks (), SvbCountTasks ( name ) );
+	// ReImagined (HW): RAM adds program slots, so the count is offset by the RAM bonus
+	return RiTaskCanStart ( name, GetTier (), SvbNumTasks () - RiHwProgramBonus (), SvbCountTasks ( name ) );
 
 }
 
@@ -297,8 +299,9 @@ void TaskManager::Update ()
 
 	if ( timesincelastcycle >= 1000 / numcyclespersecond ) {
 
-		int cpuspeed = game->GetWorld ()->GetPlayer ()->gateway.GetCPUSpeed ();
-		cpuspeed /= numcyclespersecond;
+		// ReImagined (HW): the CPU rating (with RAM speed), each tool capped by the cores it can
+		// use, graphics cards adding ticks to the crackers. Was GetCPUSpeed () / numcyclespersecond.
+		int cpuspeed = RiHwTaskCycle ( numcyclespersecond );
 		
 		SvbSetLimitControls ( RiTaskTierInfo ( GetTier () ).limitcontrols );		// ReImagined (A7)
 

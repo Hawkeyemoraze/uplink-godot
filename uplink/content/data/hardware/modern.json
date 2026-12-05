@@ -1,0 +1,1016 @@
+// ReImagined (HW): modern hardware. CPUs, graphics cards and RAM kits. The "spec" objects
+// drive reimagined/hardware/hwmodel.cpp; see docs/reimagined/HARDWARE.md. CPU "value" is the
+// CPU rating (computed from the spec), GPU "value" the cracking power, RAM "value" the size of one stick in GB.
+{
+    "format": 1,
+    "hardware": [
+        {
+            "name": "Halcyon Celer G1830",
+            "type": "cpu",
+            "value": 22,
+            "cost": 250,
+            "size": 0,
+            "spec": {
+                "socket": "H11",
+                "cores": 2,
+                "threads": 2,
+                "ghz": 2.8,
+                "ipc": 0.9,
+                "watts": 35
+            },
+            "description": [
+                "Halcyon Celer G1830",
+                "",
+                "2 cores / 2 threads, 2.8 GHz, socket H11. Rating 22.",
+                "",
+                "A bare-bones dual-core from the DDR3 era. Cheap, cool and slow."
+            ]
+        },
+        {
+            "name": "Kestrel K3 1300",
+            "type": "cpu",
+            "value": 60,
+            "cost": 1000,
+            "size": 0,
+            "spec": {
+                "socket": "KS1",
+                "cores": 4,
+                "threads": 4,
+                "ghz": 3.4,
+                "ipc": 1.0,
+                "watts": 65
+            },
+            "description": [
+                "Kestrel K3 1300",
+                "",
+                "4 cores / 4 threads, 3.4 GHz, socket KS1. Rating 60.",
+                "",
+                "An entry level quad-core, fitted as standard to all agent gateways."
+            ]
+        },
+        {
+            "name": "Halcyon h5-4670",
+            "type": "cpu",
+            "value": 76,
+            "cost": 2200,
+            "size": 0,
+            "spec": {
+                "socket": "H11",
+                "cores": 4,
+                "threads": 4,
+                "ghz": 3.9,
+                "ipc": 1.1,
+                "watts": 84
+            },
+            "description": [
+                "Halcyon h5-4670",
+                "",
+                "4 cores / 4 threads, 3.9 GHz, socket H11. Rating 76.",
+                "",
+                "A popular mid-range quad-core with strong single-core speed for its day."
+            ]
+        },
+        {
+            "name": "Kestrel FX-8370 Octo",
+            "type": "cpu",
+            "value": 96,
+            "cost": 3500,
+            "size": 0,
+            "spec": {
+                "socket": "KS1",
+                "cores": 8,
+                "threads": 8,
+                "ghz": 4.2,
+                "ipc": 0.65,
+                "watts": 125
+            },
+            "description": [
+                "Kestrel FX-8370 Octo",
+                "",
+                "8 cores / 8 threads, 4.2 GHz, socket KS1. Rating 96.",
+                "",
+                "Eight slow cores that run hot. Good when many small programs run at once."
+            ]
+        },
+        {
+            "name": "Halcyon h7-4770",
+            "type": "cpu",
+            "value": 107,
+            "cost": 5000,
+            "size": 0,
+            "spec": {
+                "socket": "H11",
+                "cores": 4,
+                "threads": 8,
+                "ghz": 4.4,
+                "ipc": 1.1,
+                "watts": 84
+            },
+            "description": [
+                "Halcyon h7-4770",
+                "",
+                "4 cores / 8 threads, 4.4 GHz, socket H11. Rating 107.",
+                "",
+                "The last great quad-core: high clocks and hyper-threading."
+            ]
+        },
+        {
+            "name": "Kestrel K5 2650",
+            "type": "cpu",
+            "value": 148,
+            "cost": 7000,
+            "size": 0,
+            "spec": {
+                "socket": "KS4",
+                "cores": 6,
+                "threads": 12,
+                "ghz": 3.9,
+                "ipc": 1.15,
+                "watts": 65
+            },
+            "description": [
+                "Kestrel K5 2650",
+                "",
+                "6 cores / 12 threads, 3.9 GHz, socket KS4. Rating 148.",
+                "",
+                "Six cores and twelve threads on the DDR4 platform. The sensible upgrade for a growing agent."
+            ]
+        },
+        {
+            "name": "Kestrel K7 2750",
+            "type": "cpu",
+            "value": 218,
+            "cost": 11000,
+            "size": 0,
+            "spec": {
+                "socket": "KS4",
+                "cores": 8,
+                "threads": 16,
+                "ghz": 4.3,
+                "ipc": 1.15,
+                "watts": 105
+            },
+            "description": [
+                "Kestrel K7 2750",
+                "",
+                "8 cores / 16 threads, 4.3 GHz, socket KS4. Rating 218.",
+                "",
+                "Eight cores, sixteen threads. Runs several tools at full speed at once."
+            ]
+        },
+        {
+            "name": "Halcyon h9-9950",
+            "type": "cpu",
+            "value": 265,
+            "cost": 16000,
+            "size": 0,
+            "spec": {
+                "socket": "H14",
+                "cores": 8,
+                "threads": 16,
+                "ghz": 5.0,
+                "ipc": 1.2,
+                "watts": 125
+            },
+            "description": [
+                "Halcyon h9-9950",
+                "",
+                "8 cores / 16 threads, 5.0 GHz, socket H14. Rating 265.",
+                "",
+                "Eight very fast cores. The best DDR4 chip for one program at a time."
+            ]
+        },
+        {
+            "name": "Kestrel K5 7650",
+            "type": "cpu",
+            "value": 263,
+            "cost": 22000,
+            "size": 0,
+            "spec": {
+                "socket": "KS5",
+                "cores": 6,
+                "threads": 12,
+                "ghz": 5.3,
+                "ipc": 1.5,
+                "watts": 105
+            },
+            "description": [
+                "Kestrel K5 7650",
+                "",
+                "6 cores / 12 threads, 5.3 GHz, socket KS5. Rating 263.",
+                "",
+                "A modern six-core on DDR5. Small, but each core is very fast."
+            ]
+        },
+        {
+            "name": "Kestrel K9 3970",
+            "type": "cpu",
+            "value": 539,
+            "cost": 30000,
+            "size": 0,
+            "spec": {
+                "socket": "KS4",
+                "cores": 16,
+                "threads": 32,
+                "ghz": 4.7,
+                "ipc": 1.3,
+                "watts": 105
+            },
+            "description": [
+                "Kestrel K9 3970",
+                "",
+                "16 cores / 32 threads, 4.7 GHz, socket KS4. Rating 539.",
+                "",
+                "Sixteen cores on a desktop socket. Workstation power at a desktop price."
+            ]
+        },
+        {
+            "name": "Kestrel K7 7850 Cache",
+            "type": "cpu",
+            "value": 364,
+            "cost": 38000,
+            "size": 0,
+            "spec": {
+                "socket": "KS5",
+                "cores": 8,
+                "threads": 16,
+                "ghz": 5.0,
+                "ipc": 1.65,
+                "watts": 120
+            },
+            "description": [
+                "Kestrel K7 7850 Cache",
+                "",
+                "8 cores / 16 threads, 5.0 GHz, socket KS5. Rating 364.",
+                "",
+                "Eight cores with a huge stacked cache. Outstanding single-program speed."
+            ]
+        },
+        {
+            "name": "Halcyon h9-13950",
+            "type": "cpu",
+            "value": 865,
+            "cost": 55000,
+            "size": 0,
+            "spec": {
+                "socket": "H17",
+                "cores": 24,
+                "threads": 32,
+                "ghz": 5.8,
+                "ipc": 1.3,
+                "watts": 253
+            },
+            "description": [
+                "Halcyon h9-13950",
+                "",
+                "24 cores / 32 threads, 5.8 GHz, socket H17. Rating 865.",
+                "",
+                "Twenty-four mixed cores at very high clocks. Hungry for power."
+            ]
+        },
+        {
+            "name": "Kestrel K9 7970",
+            "type": "cpu",
+            "value": 805,
+            "cost": 70000,
+            "size": 0,
+            "spec": {
+                "socket": "KS5",
+                "cores": 16,
+                "threads": 32,
+                "ghz": 5.7,
+                "ipc": 1.6,
+                "watts": 170
+            },
+            "description": [
+                "Kestrel K9 7970",
+                "",
+                "16 cores / 32 threads, 5.7 GHz, socket KS5. Rating 805.",
+                "",
+                "The fastest desktop processor money can buy: sixteen cores near 6 GHz."
+            ]
+        },
+        {
+            "name": "Kestrel Forge 2970",
+            "type": "cpu",
+            "value": 852,
+            "cost": 90000,
+            "size": 0,
+            "spec": {
+                "socket": "KX4",
+                "cores": 32,
+                "threads": 64,
+                "ghz": 4.2,
+                "ipc": 1.15,
+                "watts": 250
+            },
+            "description": [
+                "Kestrel Forge 2970",
+                "",
+                "32 cores / 64 threads, 4.2 GHz, socket KX4. Rating 852.",
+                "",
+                "A thirty-two core workstation chip. Slower per core than a desktop part, but it runs a whole toolkit at once."
+            ]
+        },
+        {
+            "name": "Halcyon Bastion 8290",
+            "type": "cpu",
+            "value": 710,
+            "cost": 110000,
+            "size": 0,
+            "spec": {
+                "socket": "HS3",
+                "cores": 28,
+                "threads": 56,
+                "ghz": 4.0,
+                "ipc": 1.15,
+                "watts": 205
+            },
+            "description": [
+                "Halcyon Bastion 8290",
+                "",
+                "28 cores / 56 threads, 4.0 GHz, socket HS3. Rating 710.",
+                "",
+                "A twenty-eight core server processor built for racks of identical machines."
+            ]
+        },
+        {
+            "name": "Kestrel Forge 3980",
+            "type": "cpu",
+            "value": 1973,
+            "cost": 220000,
+            "size": 0,
+            "spec": {
+                "socket": "KX4",
+                "cores": 64,
+                "threads": 128,
+                "ghz": 4.3,
+                "ipc": 1.3,
+                "watts": 280
+            },
+            "description": [
+                "Kestrel Forge 3980",
+                "",
+                "64 cores / 128 threads, 4.3 GHz, socket KX4. Rating 1973.",
+                "",
+                "Sixty-four cores. Nothing you run will ever wait for a core again."
+            ]
+        },
+        {
+            "name": "Halcyon Bastion 8495",
+            "type": "cpu",
+            "value": 1679,
+            "cost": 400000,
+            "size": 0,
+            "spec": {
+                "socket": "HS3",
+                "cores": 60,
+                "threads": 120,
+                "ghz": 3.5,
+                "ipc": 1.45,
+                "watts": 350
+            },
+            "description": [
+                "Halcyon Bastion 8495",
+                "",
+                "60 cores / 120 threads, 3.5 GHz, socket HS3. Rating 1679.",
+                "",
+                "A sixty-core flagship server chip, normally sold only to governments and hyperscalers."
+            ]
+        },
+        {
+            "name": "Kestrel Forge Pro 7980",
+            "type": "cpu",
+            "value": 4320,
+            "cost": 750000,
+            "size": 0,
+            "spec": {
+                "socket": "KX5",
+                "cores": 96,
+                "threads": 192,
+                "ghz": 5.1,
+                "ipc": 1.6,
+                "watts": 350
+            },
+            "description": [
+                "Kestrel Forge Pro 7980",
+                "",
+                "96 cores / 192 threads, 5.1 GHz, socket KX5. Rating 4320.",
+                "",
+                "Ninety-six cores on DDR5. Rarely seen outside research labs; almost impossible to obtain."
+            ]
+        },
+        {
+            "name": "Vertex GT 720",
+            "type": "gpu",
+            "value": 40,
+            "cost": 1200,
+            "size": 0,
+            "spec": {
+                "vram": 1,
+                "watts": 20
+            },
+            "description": [
+                "Vertex GT 720",
+                "",
+                "1 GB graphics card. Cracking power 40.",
+                "",
+                "A passively cooled office card. Barely a graphics card, but it can run a password list."
+            ]
+        },
+        {
+            "name": "Kestrel Radiant R7 360",
+            "type": "gpu",
+            "value": 90,
+            "cost": 2500,
+            "size": 0,
+            "spec": {
+                "vram": 2,
+                "watts": 100
+            },
+            "description": [
+                "Kestrel Radiant R7 360",
+                "",
+                "2 GB graphics card. Cracking power 90.",
+                "",
+                "An entry level gaming card. Doubles a new agent's cracking speed."
+            ]
+        },
+        {
+            "name": "Vertex GTR 950",
+            "type": "gpu",
+            "value": 150,
+            "cost": 4000,
+            "size": 0,
+            "spec": {
+                "vram": 2,
+                "watts": 90
+            },
+            "description": [
+                "Vertex GTR 950",
+                "",
+                "2 GB graphics card. Cracking power 150.",
+                "",
+                "A mid-range card that made GPU cracking popular among agents."
+            ]
+        },
+        {
+            "name": "Kestrel Radiant RX 580",
+            "type": "gpu",
+            "value": 320,
+            "cost": 7000,
+            "size": 0,
+            "spec": {
+                "vram": 8,
+                "watts": 185
+            },
+            "description": [
+                "Kestrel Radiant RX 580",
+                "",
+                "8 GB graphics card. Cracking power 320.",
+                "",
+                "Eight gigabytes and a lot of compute for the money. A favourite of crypto miners."
+            ]
+        },
+        {
+            "name": "Vertex GTR 1070",
+            "type": "gpu",
+            "value": 420,
+            "cost": 10000,
+            "size": 0,
+            "spec": {
+                "vram": 8,
+                "watts": 150
+            },
+            "description": [
+                "Vertex GTR 1070",
+                "",
+                "8 GB graphics card. Cracking power 420.",
+                "",
+                "Efficient and fast. The card most working agents own."
+            ]
+        },
+        {
+            "name": "Vertex GTR 1080 Ultra",
+            "type": "gpu",
+            "value": 650,
+            "cost": 16000,
+            "size": 0,
+            "spec": {
+                "vram": 11,
+                "watts": 250
+            },
+            "description": [
+                "Vertex GTR 1080 Ultra",
+                "",
+                "11 GB graphics card. Cracking power 650.",
+                "",
+                "A former flagship with eleven gigabytes of fast memory."
+            ]
+        },
+        {
+            "name": "Vertex RTR 2080",
+            "type": "gpu",
+            "value": 900,
+            "cost": 24000,
+            "size": 0,
+            "spec": {
+                "vram": 8,
+                "watts": 225
+            },
+            "description": [
+                "Vertex RTR 2080",
+                "",
+                "8 GB graphics card. Cracking power 900.",
+                "",
+                "A new architecture with dedicated tensor units. Hashes fly."
+            ]
+        },
+        {
+            "name": "Kestrel Radiant RX 6900",
+            "type": "gpu",
+            "value": 1500,
+            "cost": 40000,
+            "size": 0,
+            "spec": {
+                "vram": 16,
+                "watts": 300
+            },
+            "description": [
+                "Kestrel Radiant RX 6900",
+                "",
+                "16 GB graphics card. Cracking power 1500.",
+                "",
+                "Kestrel's top card: huge cache and sixteen gigabytes of memory."
+            ]
+        },
+        {
+            "name": "Vertex RTR 3090",
+            "type": "gpu",
+            "value": 2400,
+            "cost": 70000,
+            "size": 0,
+            "spec": {
+                "vram": 24,
+                "watts": 350
+            },
+            "description": [
+                "Vertex RTR 3090",
+                "",
+                "24 GB graphics card. Cracking power 2400.",
+                "",
+                "Twenty-four gigabytes. Most passwords fall before you can read them."
+            ]
+        },
+        {
+            "name": "Vertex RTR 4090",
+            "type": "gpu",
+            "value": 5200,
+            "cost": 160000,
+            "size": 0,
+            "spec": {
+                "vram": 24,
+                "watts": 450
+            },
+            "description": [
+                "Vertex RTR 4090",
+                "",
+                "24 GB graphics card. Cracking power 5200.",
+                "",
+                "The fastest consumer card ever made. Very hard to find in stock."
+            ]
+        },
+        {
+            "name": "Vertex Titanus H100",
+            "type": "gpu",
+            "value": 12000,
+            "cost": 900000,
+            "size": 0,
+            "spec": {
+                "vram": 80,
+                "watts": 700
+            },
+            "description": [
+                "Vertex Titanus H100",
+                "",
+                "80 GB graphics card. Cracking power 12000.",
+                "",
+                "A datacenter accelerator with eighty gigabytes of memory. Export controlled; agents only ever hear rumours of one."
+            ]
+        },
+        {
+            "name": "Coreline 4 GB DDR3-1333",
+            "type": "ram",
+            "value": 4,
+            "cost": 200,
+            "size": 0,
+            "spec": {
+                "gen": 3,
+                "mts": 1333
+            },
+            "description": [
+                "Coreline 4 GB DDR3-1333",
+                "",
+                "One 4 GB stick of DDR3 at 1333 MT/s. All sticks in a gateway must be the same type and speed: fitting a stick of another speed removes the installed sticks.",
+                "",
+                "A plain 4 GB stick of DDR3. Two of these are standard in every new agent gateway."
+            ]
+        },
+        {
+            "name": "Coreline 8 GB DDR3-1333",
+            "type": "ram",
+            "value": 8,
+            "cost": 900,
+            "size": 0,
+            "spec": {
+                "gen": 3,
+                "mts": 1333
+            },
+            "description": [
+                "Coreline 8 GB DDR3-1333",
+                "",
+                "One 8 GB stick of DDR3 at 1333 MT/s. All sticks in a gateway must be the same type and speed: fitting a stick of another speed removes the installed sticks.",
+                "",
+                "An 8 GB stick of basic DDR3."
+            ]
+        },
+        {
+            "name": "Coreline 4 GB DDR3-1600",
+            "type": "ram",
+            "value": 4,
+            "cost": 500,
+            "size": 0,
+            "spec": {
+                "gen": 3,
+                "mts": 1600
+            },
+            "description": [
+                "Coreline 4 GB DDR3-1600",
+                "",
+                "One 4 GB stick of DDR3 at 1600 MT/s. All sticks in a gateway must be the same type and speed: fitting a stick of another speed removes the installed sticks.",
+                "",
+                "A 4 GB stick of faster DDR3."
+            ]
+        },
+        {
+            "name": "Coreline 8 GB DDR3-1600",
+            "type": "ram",
+            "value": 8,
+            "cost": 1500,
+            "size": 0,
+            "spec": {
+                "gen": 3,
+                "mts": 1600
+            },
+            "description": [
+                "Coreline 8 GB DDR3-1600",
+                "",
+                "One 8 GB stick of DDR3 at 1600 MT/s. All sticks in a gateway must be the same type and speed: fitting a stick of another speed removes the installed sticks.",
+                "",
+                "An 8 GB stick of DDR3-1600. Two of these, 16 GB, was a luxury not long ago."
+            ]
+        },
+        {
+            "name": "Valkyr 8 GB DDR3-1866",
+            "type": "ram",
+            "value": 8,
+            "cost": 3000,
+            "size": 0,
+            "spec": {
+                "gen": 3,
+                "mts": 1866
+            },
+            "description": [
+                "Valkyr 8 GB DDR3-1866",
+                "",
+                "One 8 GB stick of DDR3 at 1866 MT/s. All sticks in a gateway must be the same type and speed: fitting a stick of another speed removes the installed sticks.",
+                "",
+                "The fastest DDR3 made, in the largest stick a DDR3 gateway will take."
+            ]
+        },
+        {
+            "name": "Coreline 8 GB DDR4-2400",
+            "type": "ram",
+            "value": 8,
+            "cost": 1500,
+            "size": 0,
+            "spec": {
+                "gen": 4,
+                "mts": 2400
+            },
+            "description": [
+                "Coreline 8 GB DDR4-2400",
+                "",
+                "One 8 GB stick of DDR4 at 2400 MT/s. All sticks in a gateway must be the same type and speed: fitting a stick of another speed removes the installed sticks.",
+                "",
+                "Entry level DDR4."
+            ]
+        },
+        {
+            "name": "Coreline 16 GB DDR4-2400",
+            "type": "ram",
+            "value": 16,
+            "cost": 3200,
+            "size": 0,
+            "spec": {
+                "gen": 4,
+                "mts": 2400
+            },
+            "description": [
+                "Coreline 16 GB DDR4-2400",
+                "",
+                "One 16 GB stick of DDR4 at 2400 MT/s. All sticks in a gateway must be the same type and speed: fitting a stick of another speed removes the installed sticks.",
+                "",
+                "A 16 GB stick of entry level DDR4."
+            ]
+        },
+        {
+            "name": "Valkyr 8 GB DDR4-3200",
+            "type": "ram",
+            "value": 8,
+            "cost": 2200,
+            "size": 0,
+            "spec": {
+                "gen": 4,
+                "mts": 3200
+            },
+            "description": [
+                "Valkyr 8 GB DDR4-3200",
+                "",
+                "One 8 GB stick of DDR4 at 3200 MT/s. All sticks in a gateway must be the same type and speed: fitting a stick of another speed removes the installed sticks.",
+                "",
+                "Fast DDR4 in a small stick."
+            ]
+        },
+        {
+            "name": "Valkyr 16 GB DDR4-3200",
+            "type": "ram",
+            "value": 16,
+            "cost": 4500,
+            "size": 0,
+            "spec": {
+                "gen": 4,
+                "mts": 3200
+            },
+            "description": [
+                "Valkyr 16 GB DDR4-3200",
+                "",
+                "One 16 GB stick of DDR4 at 3200 MT/s. All sticks in a gateway must be the same type and speed: fitting a stick of another speed removes the installed sticks.",
+                "",
+                "Fast DDR4. The stick most working agents buy in pairs."
+            ]
+        },
+        {
+            "name": "Valkyr 32 GB DDR4-3200",
+            "type": "ram",
+            "value": 32,
+            "cost": 9500,
+            "size": 0,
+            "spec": {
+                "gen": 4,
+                "mts": 3200
+            },
+            "description": [
+                "Valkyr 32 GB DDR4-3200",
+                "",
+                "One 32 GB stick of DDR4 at 3200 MT/s. All sticks in a gateway must be the same type and speed: fitting a stick of another speed removes the installed sticks.",
+                "",
+                "A dense 32 GB stick of fast DDR4."
+            ]
+        },
+        {
+            "name": "Valkyr 16 GB DDR4-3600",
+            "type": "ram",
+            "value": 16,
+            "cost": 7000,
+            "size": 0,
+            "spec": {
+                "gen": 4,
+                "mts": 3600
+            },
+            "description": [
+                "Valkyr 16 GB DDR4-3600",
+                "",
+                "One 16 GB stick of DDR4 at 3600 MT/s. All sticks in a gateway must be the same type and speed: fitting a stick of another speed removes the installed sticks.",
+                "",
+                "High-speed DDR4."
+            ]
+        },
+        {
+            "name": "Valkyr 32 GB DDR4-3600",
+            "type": "ram",
+            "value": 32,
+            "cost": 14000,
+            "size": 0,
+            "spec": {
+                "gen": 4,
+                "mts": 3600
+            },
+            "description": [
+                "Valkyr 32 GB DDR4-3600",
+                "",
+                "One 32 GB stick of DDR4 at 3600 MT/s. All sticks in a gateway must be the same type and speed: fitting a stick of another speed removes the installed sticks.",
+                "",
+                "High-speed DDR4 in a dense stick."
+            ]
+        },
+        {
+            "name": "Coreline 64 GB DDR4-2933 ECC",
+            "type": "ram",
+            "value": 64,
+            "cost": 20000,
+            "size": 0,
+            "spec": {
+                "gen": 4,
+                "mts": 2933
+            },
+            "description": [
+                "Coreline 64 GB DDR4-2933 ECC",
+                "",
+                "One 64 GB stick of DDR4 at 2933 MT/s. All sticks in a gateway must be the same type and speed: fitting a stick of another speed removes the installed sticks.",
+                "",
+                "Error-correcting server memory. Huge, but not quick."
+            ]
+        },
+        {
+            "name": "Coreline 16 GB DDR5-4800",
+            "type": "ram",
+            "value": 16,
+            "cost": 6000,
+            "size": 0,
+            "spec": {
+                "gen": 5,
+                "mts": 4800
+            },
+            "description": [
+                "Coreline 16 GB DDR5-4800",
+                "",
+                "One 16 GB stick of DDR5 at 4800 MT/s. All sticks in a gateway must be the same type and speed: fitting a stick of another speed removes the installed sticks.",
+                "",
+                "Entry level DDR5."
+            ]
+        },
+        {
+            "name": "Coreline 32 GB DDR5-4800",
+            "type": "ram",
+            "value": 32,
+            "cost": 13000,
+            "size": 0,
+            "spec": {
+                "gen": 5,
+                "mts": 4800
+            },
+            "description": [
+                "Coreline 32 GB DDR5-4800",
+                "",
+                "One 32 GB stick of DDR5 at 4800 MT/s. All sticks in a gateway must be the same type and speed: fitting a stick of another speed removes the installed sticks.",
+                "",
+                "A 32 GB stick of entry level DDR5."
+            ]
+        },
+        {
+            "name": "Valkyr 16 GB DDR5-6000",
+            "type": "ram",
+            "value": 16,
+            "cost": 10000,
+            "size": 0,
+            "spec": {
+                "gen": 5,
+                "mts": 6000
+            },
+            "description": [
+                "Valkyr 16 GB DDR5-6000",
+                "",
+                "One 16 GB stick of DDR5 at 6000 MT/s. All sticks in a gateway must be the same type and speed: fitting a stick of another speed removes the installed sticks.",
+                "",
+                "Fast DDR5, the sweet spot for a modern gateway."
+            ]
+        },
+        {
+            "name": "Valkyr 32 GB DDR5-6000",
+            "type": "ram",
+            "value": 32,
+            "cost": 21000,
+            "size": 0,
+            "spec": {
+                "gen": 5,
+                "mts": 6000
+            },
+            "description": [
+                "Valkyr 32 GB DDR5-6000",
+                "",
+                "One 32 GB stick of DDR5 at 6000 MT/s. All sticks in a gateway must be the same type and speed: fitting a stick of another speed removes the installed sticks.",
+                "",
+                "Fast DDR5 in a dense stick."
+            ]
+        },
+        {
+            "name": "Valkyr 32 GB DDR5-6400",
+            "type": "ram",
+            "value": 32,
+            "cost": 30000,
+            "size": 0,
+            "spec": {
+                "gen": 5,
+                "mts": 6400
+            },
+            "description": [
+                "Valkyr 32 GB DDR5-6400",
+                "",
+                "One 32 GB stick of DDR5 at 6400 MT/s. All sticks in a gateway must be the same type and speed: fitting a stick of another speed removes the installed sticks.",
+                "",
+                "Very fast DDR5."
+            ]
+        },
+        {
+            "name": "Valkyr 48 GB DDR5-6400",
+            "type": "ram",
+            "value": 48,
+            "cost": 48000,
+            "size": 0,
+            "spec": {
+                "gen": 5,
+                "mts": 6400
+            },
+            "description": [
+                "Valkyr 48 GB DDR5-6400",
+                "",
+                "One 48 GB stick of DDR5 at 6400 MT/s. All sticks in a gateway must be the same type and speed: fitting a stick of another speed removes the installed sticks.",
+                "",
+                "Very fast DDR5 in an unusual 48 GB stick."
+            ]
+        },
+        {
+            "name": "Coreline 64 GB DDR5-5600 ECC",
+            "type": "ram",
+            "value": 64,
+            "cost": 55000,
+            "size": 0,
+            "spec": {
+                "gen": 5,
+                "mts": 5600
+            },
+            "description": [
+                "Coreline 64 GB DDR5-5600 ECC",
+                "",
+                "One 64 GB stick of DDR5 at 5600 MT/s. All sticks in a gateway must be the same type and speed: fitting a stick of another speed removes the installed sticks.",
+                "",
+                "Server DDR5 with error correction."
+            ]
+        },
+        {
+            "name": "Coreline 128 GB DDR5-5600 ECC",
+            "type": "ram",
+            "value": 128,
+            "cost": 120000,
+            "size": 0,
+            "spec": {
+                "gen": 5,
+                "mts": 5600
+            },
+            "description": [
+                "Coreline 128 GB DDR5-5600 ECC",
+                "",
+                "One 128 GB stick of DDR5 at 5600 MT/s. All sticks in a gateway must be the same type and speed: fitting a stick of another speed removes the installed sticks.",
+                "",
+                "The largest stick made. Fill a server gateway with these for a terabyte of RAM."
+            ]
+        },
+        {
+            "name": "Valkyr Apex 24 GB DDR5-8600",
+            "type": "ram",
+            "value": 24,
+            "cost": 150000,
+            "size": 0,
+            "spec": {
+                "gen": 5,
+                "mts": 8600
+            },
+            "description": [
+                "Valkyr Apex 24 GB DDR5-8600",
+                "",
+                "One 24 GB stick of DDR5 at 8600 MT/s. All sticks in a gateway must be the same type and speed: fitting a stick of another speed removes the installed sticks.",
+                "",
+                "Hand-binned DDR5 at 8600 MT/s. Only a few exist; owning one is a status symbol."
+            ]
+        },
+        {
+            "name": "Valkyr Apex 48 GB DDR5-8600",
+            "type": "ram",
+            "value": 48,
+            "cost": 320000,
+            "size": 0,
+            "spec": {
+                "gen": 5,
+                "mts": 8600
+            },
+            "description": [
+                "Valkyr Apex 48 GB DDR5-8600",
+                "",
+                "One 48 GB stick of DDR5 at 8600 MT/s. All sticks in a gateway must be the same type and speed: fitting a stick of another speed removes the installed sticks.",
+                "",
+                "The fastest memory ever sold, in its largest stick. Almost impossible to obtain."
+            ]
+        }
+    ]
+}

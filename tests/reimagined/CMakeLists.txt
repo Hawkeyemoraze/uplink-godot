@@ -326,6 +326,21 @@ else()
 endif()
 add_test(NAME ri_c8_tests COMMAND ri_c8_tests)
 
+# HW: modern hardware model (CPUs, GPUs, RAM, gateway platforms) and the shipped hardware data
+add_executable(ri_hw_tests
+    test_hardware.cpp
+    ${RI_SRC}/reimagined/hardware/hwmodel.cpp
+    ${RI_SRC}/reimagined/data/rijson.cpp
+)
+target_include_directories(ri_hw_tests PRIVATE ${RI_SRC})
+target_compile_definitions(ri_hw_tests PRIVATE RI_CONTENT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../uplink/content")
+if(MSVC)
+    target_compile_options(ri_hw_tests PRIVATE /W4)
+else()
+    target_compile_options(ri_hw_tests PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME ri_hw_tests COMMAND ri_hw_tests)
+
 # GW-2: theme fonts (theme.txt "Font" lines)
 add_executable(ri_gw2_tests
     test_themefonts.cpp

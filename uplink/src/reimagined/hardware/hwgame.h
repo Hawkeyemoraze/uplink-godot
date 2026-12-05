@@ -1,0 +1,49 @@
+// ReImagined (HW): modern hardware, game side. Rules are in hwmodel.h (pure, tested).
+//
+// Hooks in original code (one line each, marked "ReImagined (HW)"):
+//   TaskManager::Update          RiHwTaskCycle         CPU rate, per-tool core caps, GPU ticks
+//   TaskManager::CheckCanRun     RiHwProgramBonus      RAM adds program slots
+//   InstallHardwareEvent::Run    RiHwInstall           GPU / RAM install, CPU socket check
+//   HWSalesScreenInterface       RiHwCanBuy            dims and refuses parts that do not fit
+//   Gateway::ExchangeGateway...  RiHwOnGatewayChanged  parts that do not fit the new gateway
+//   Game::Load / Game::NewGame   RiHwOnGameLoaded / RiHwOnNewGame  migration, shop resync
+
+#ifndef _included_reimagined_hwgame_h
+#define _included_reimagined_hwgame_h
+
+#include <stddef.h>
+#include <string>
+
+class Gateway;
+class Sale;
+class RiHwModel;
+struct RiHwRig;
+
+const RiHwModel &RiHw ();                         // loaded on first use (base data + mods)
+RiHwRig          RiHwPlayerRig ();                // what the player's gateway adds up to
+
+// Task manager: sets every running task's hardware ceiling and GPU bonus, returns the CPU
+// ticks to hand out this cycle (SvbCycle). cyclespersecond as in TaskManager::Update.
+int  RiHwTaskCycle ( int cyclespersecond );
+int  RiHwProgramBonus ();                         // extra programs from RAM (can be negative)
+
+// Shop. false + a reason if the part does not fit the player's gateway (or no room).
+bool RiHwCanBuy ( const Sale *sale, std::string *reason );
+
+// Install event for hardware types this module owns (CPU check, GPU, RAM). Returns true if it
+// handled the sale; 'success' and 'failure' are then set like the original code expects
+// (a refused part is refunded 'cost').
+bool RiHwInstall ( const Sale *sale, int cost, bool &success, char *failure, size_t failuresize );
+
+void RiHwOnGatewayChanged ( Gateway *gateway );   // after ExchangeGatewayComplete
+void RiHwOnGameLoaded ();
+void RiHwOnNewGame ();
+
+// HW screen: the CPU line ("CPU rating: 218 (8C / 16T)") and the parts block
+// (processors, graphics cards, RAM) shown above the devices list.
+std::string RiHwCpuLine ();
+std::string RiHwPartsText ();
+// Platform line for the gateway purchase screen.
+std::string RiHwPlatformText ( const char *gatewayname, int maxcpus );
+
+#endif

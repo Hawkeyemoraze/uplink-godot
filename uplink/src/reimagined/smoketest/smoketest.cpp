@@ -1113,7 +1113,7 @@ void StepLoad ( int )
 	CHECK ( before.locations == after.locations, "location count changed: %d -> %d", before.locations, after.locations );
 	CHECK ( before.missions  == after.missions,  "mission count changed: %d -> %d", before.missions, after.missions );
 	CHECK ( before.defense   == after.defense,   "C1 threat, monitor log or heat changed: %d -> %d", before.defense, after.defense );
-	CHECK ( before.messages  == after.messages,  "message count changed: %d -> %d", before.messages, after.messages );
+	CHECK ( before.messages + ( s_mode == MODE_EXTERNAL && s_ext ? s_ext->mailOnLoad : 0 ) == after.messages,  "message count changed: %d -> %d", before.messages, after.messages );
 	CHECK ( before.links     == after.links,     "link count changed: %d -> %d", before.links, after.links );
 	if ( s_mode == MODE_FEATURES ) CHECK ( CheckFeaturesAfterLoad (), "feature data did not survive the real save/load" );
 	if ( s_mode == MODE_MISSIONS ) {

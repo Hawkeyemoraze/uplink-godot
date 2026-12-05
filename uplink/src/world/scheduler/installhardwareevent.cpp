@@ -18,6 +18,7 @@
 
 #include "mmgr.h"
 #include "reimagined/localization/localization.h"		// ReImagined (D1-bulk part 2): generated text through UT()
+#include "reimagined/hardware/hwgame.h"		// ReImagined (HW): modern hardware
 
 
 InstallHardwareEvent::InstallHardwareEvent ()
@@ -64,7 +65,12 @@ void InstallHardwareEvent::Run ()
 	// CPU   - Change the player's gateway's processor speed
 	//
 
-	if ( hwsale->swhwTYPE == GATEWAYUPGRADETYPE_CPU )
+	// ReImagined (HW): graphics cards and RAM are installed by RiHwInstall, which also refuses
+	// (and refunds) a processor or RAM kit that does not fit the gateway's platform.
+
+	bool hwhandled = RiHwInstall ( hwsale, sv->cost, success, failure, sizeof ( failure ) );
+
+	if ( !hwhandled && hwsale->swhwTYPE == GATEWAYUPGRADETYPE_CPU )
 		game->GetWorld ()->GetPlayer ()->gateway.GiveCPU ( hwsale->title );
 
 	//

@@ -32,6 +32,7 @@
 #include "world/player.h"
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
+#include "reimagined/hardware/hwgame.h"		// ReImagined (HW): modern hardware
 #include "mmgr.h"
 
 
@@ -90,7 +91,7 @@ void HWInterface::CreateHWInterface ()
 
 		char cpustats [64];
 		UtFormat ( cpustats, sizeof ( cpustats ), UT("localint.hw.total_cpu_speed_ghz", "Total CPU speed: {1} Ghz"), UtArg ( (int) ( gateway->GetCPUSpeed () ) ) );		// ReImagined (D1-bulk)
-		EclRegisterCaptionChange ( "hw_cpu",   cpustats );
+		EclRegisterCaptionChange ( "hw_cpu",   (char *) RiHwCpuLine ().c_str () );		// ReImagined (HW): rating, cores and threads (was cpustats)
 	
 		// Bandwidth
 
@@ -107,6 +108,7 @@ void HWInterface::CreateHWInterface ()
 		// Hardware devices
 
 		std::ostrstream hardware;	
+		hardware << RiHwPartsText ().c_str ();		// ReImagined (HW): processors, graphics cards, RAM
 		hardware << "DEVICES\n";
         LList <char *> *security = gateway->GetSecurity ();
         if ( security->Size () == 0 ) 

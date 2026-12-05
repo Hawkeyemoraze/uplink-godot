@@ -31,6 +31,9 @@
 #define GATEWAYUPGRADETYPE_SECURITY			5
 #define GATEWAYUPGRADETYPE_POWER			6
 #define GATEWAYUPGRADETYPE_TASKMGR			7			// ReImagined (A7): value = Task Manager tier
+//      8 = C1 gateway hardening (reimagined/defense/defense_ids.h)
+#define GATEWAYUPGRADETYPE_GPU				9			// ReImagined (HW): graphics card, value = cracking power
+#define GATEWAYUPGRADETYPE_RAM				10			// ReImagined (HW): RAM kit, value = GB
 
 // ============================================================================
 

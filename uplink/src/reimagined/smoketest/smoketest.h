@@ -41,6 +41,7 @@ struct RiSmokeMode
     int  (*stage)     ( int stage, std::string &shot, std::string &error );
     bool (*afterLoad) ( std::string &error );                // may be NULL
     bool (*atMenu)    ( std::string &error );                // may be NULL: at the login menu, before the new game
+    int  mailOnLoad;                                         // mails the load itself is expected to send (HW old-save refit); usually 0
 };
 
 void RiSmokeRegisterMode ( const RiSmokeMode &mode );

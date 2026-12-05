@@ -1,0 +1,234 @@
+// ReImagined (HW): the "hardware" smoke mode (tools/ci/smoke-linux.sh ... hardware).
+//
+// Drives the real task manager core (vanbakel + RiHwTaskCycle) headless and times a fixed
+// workload on a ladder of rigs. Each rung is one HWSIM line in debug.log:
+//
+//   HWSIM start       cpu    60  one tool    60/s  cracker     60/s  8 tools    60/s  programs  8
+//
+// Fails if a new agent's gateway is not at the original pace (60 ticks a second for any one
+// tool), if a rung is slower than the one before it, or if the shop / install / old-save
+// rules do not hold. The stage ends by putting the original hardware names back in the
+// gateway, so the harness's real save and load exercises the old-save migration.
+
+#include <stdio.h>
+#include <string.h>
+
+#include <string>
+#include <vector>
+
+#include "vanbakel.h"
+#include "task.h"
+
+#include "app/app.h"
+#include "game/game.h"
+#include "interface/interface.h"
+#include "interface/localinterface/localinterface.h"
+#include "interface/taskmanager/taskmanager.h"
+#include "world/world.h"
+#include "world/player.h"
+#include "world/company/companyuplink.h"
+#include "world/company/sale.h"
+#include "world/computer/gateway.h"
+#include "world/computer/gatewaydef.h"
+
+#include "reimagined/hardware/hwgame.h"
+#include "reimagined/hardware/hwmodel.h"
+#include "reimagined/smoketest/smoketest.h"
+
+namespace {
+
+class CountTask : public Task
+{
+public:
+    long *ticks;
+    CountTask ( long *t ) : ticks ( t ) {}
+    void Initialise () {}
+    void Tick ( int n ) { *ticks += n; }
+    void CreateInterface () {}
+    void RemoveInterface () {}
+    void ShowInterface () {}
+    bool IsInterfaceVisible () { return false; }
+};
+
+Gateway &G () { return game->GetWorld ()->GetPlayer ()->gateway; }
+
+void SetHardware ( const std::vector<std::string> &names )
+{
+    Gateway &g = G ();
+    std::vector<std::string> keep;
+    for ( int i = 0; i < g.hardware.Size (); ++i ) {
+        const RiHwPart *p = RiHw ().FindPart ( g.hardware.GetData ( i ) );
+        if ( !p || p->kind == RI_HW_OTHER ) keep.push_back ( g.hardware.GetData ( i ) );
+        delete [] g.hardware.GetData ( i );
+    }
+    g.hardware.Empty ();
+    for ( size_t i = 0; i < names.size () + keep.size (); ++i ) {
+        const std::string &n = i < names.size () ? names[i] : keep[i - names.size ()];
+        char *c = new char [n.size () + 1];
+        memcpy ( c, n.c_str (), n.size () + 1 );
+        g.hardware.PutData ( c );
+    }
+}
+
+int Count ( const char *name )
+{
+    int n = 0;
+    for ( int i = 0; i < G ().hardware.Size (); ++i ) if ( strcmp ( G ().hardware.GetData ( i ), name ) == 0 ) ++n;
+    return n;
+}
+
+void SetGateway ( const char *prefix )
+{
+    DArray <GatewayDef *> &defs = game->GetWorld ()->gatewaydefs;
+    for ( int i = 0; i < defs.Size (); ++i )
+        if ( defs.ValidIndex ( i ) && strncmp ( defs.GetData ( i )->name, prefix, strlen ( prefix ) ) == 0 ) {
+            delete G ().curgatewaydef;
+            G ().SetGateway ( defs.GetData ( i ) );
+            return;
+        }
+}
+
+// Ticks per game second for 'copies' copies of one tool, over 20 seconds of task cycles.
+double Rate ( const char *tool, int copies )
+{
+    std::vector<long> ticks ( copies, 0 );
+    std::vector<int> pids;
+    for ( int i = 0; i < copies; ++i ) pids.push_back ( SvbRegisterTask ( (char *) tool, new CountTask ( &ticks[i] ) ) );
+    const int cps = 10, seconds = 20;
+    for ( int c = 0; c < cps * seconds; ++c ) SvbCycle ( RiHwTaskCycle ( cps ) );
+    for ( int i = 0; i < copies; ++i ) SvbRemoveTask ( pids[i] );
+    long total = 0;
+    for ( int i = 0; i < copies; ++i ) total += ticks[i];
+    return (double) total / seconds;
+}
+
+struct Rung
+{
+    const char *label, *gateway;
+    const char *parts [12];
+};
+
+const Rung LADDER [] = {
+    { "start",       "Gateway ALPHA",   { "Kestrel K3 1300", "Coreline 4 GB DDR3-1333", "Coreline 4 GB DDR3-1333", NULL } },
+    { "first-gpu",   "Gateway ALPHA",   { "Kestrel K3 1300", "Coreline 4 GB DDR3-1333", "Coreline 4 GB DDR3-1333", "Kestrel Radiant R7 360", NULL } },
+    { "alpha-max",   "Gateway ALPHA",   { "Halcyon h7-4770", "Valkyr 8 GB DDR3-1866", "Valkyr 8 GB DDR3-1866", "Vertex GTR 950", NULL } },
+    { "kronos-mid",  "The KRONOS",      { "Kestrel K7 2750", "Kestrel K5 2650", "Valkyr 16 GB DDR4-3200", "Valkyr 16 GB DDR4-3200", "Vertex GTR 1070", NULL } },
+    { "zion",        "The ZION",        { "Kestrel K9 3970", "Halcyon h9-9950", "Valkyr 16 GB DDR4-3600", "Valkyr 16 GB DDR4-3600", "Valkyr 16 GB DDR4-3600", "Valkyr 16 GB DDR4-3600", "Vertex RTR 2080", NULL } },
+    { "unity-ddr5",  "The UNITY",       { "Kestrel K9 7970", "Kestrel K7 7850 Cache", "Valkyr 32 GB DDR5-6000", "Valkyr 32 GB DDR5-6000", "Valkyr 32 GB DDR5-6000", "Valkyr 32 GB DDR5-6000", "Vertex RTR 3090", NULL } },
+    { "trinity",     "The TRINITY",     { "Kestrel K9 7970", "Kestrel K9 7970", "Halcyon Bastion 8495", "Valkyr 48 GB DDR5-6400", "Valkyr 48 GB DDR5-6400", "Valkyr 48 GB DDR5-6400", "Valkyr 48 GB DDR5-6400", "Vertex RTR 4090", "Vertex RTR 4090", NULL } },
+    { "dream",       "The TRINITY",     { "Kestrel K9 7970", "Kestrel Forge Pro 7980", "Kestrel Forge Pro 7980", "Valkyr Apex 48 GB DDR5-8600", "Valkyr Apex 48 GB DDR5-8600", "Valkyr Apex 48 GB DDR5-8600", "Valkyr Apex 48 GB DDR5-8600",
+                                          "Vertex Titanus H100", "Vertex Titanus H100", "Vertex RTR 4090", "Vertex RTR 4090", NULL } },
+};
+
+Sale *FindSale ( const char *title )
+{
+    CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( (char *) "Uplink" );
+    for ( int i = 0; cu && i < cu->hw_sales.Size (); ++i )
+        if ( strcmp ( cu->hw_sales.GetData ( i )->title, title ) == 0 ) return cu->hw_sales.GetData ( i );
+    return NULL;
+}
+
+#define FAILIF(cond, msg) do { if ( cond ) { error = msg; return -1; } } while (0)
+
+int Stage ( int stage, std::string &shot, std::string &error )
+{
+    if ( stage > 0 ) {
+        // ---- an old save: original names, no RAM. The harness now saves and loads for real. ----
+        game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
+        SetGateway ( "The ZION" );
+        SetHardware ( std::vector<std::string> ( 3, "CPU ( Turbo 200 Ghz )" ) );
+        return 0;
+    }
+
+    // ---- a new agent --------------------------------------------------------------
+    FAILIF ( Count ( "Kestrel K3 1300" ) != 1 || Count ( "Coreline 4 GB DDR3-1333" ) != 2, "a new agent does not start with the K3 1300 and 2 x 4 GB" );
+    FAILIF ( FindSale ( "CPU ( 60 Ghz )" ) != NULL, "a discontinued processor is on sale" );
+    FAILIF ( !FindSale ( "Kestrel K7 2750" ) || !FindSale ( "Vertex GTR 1070" ) || !FindSale ( "Valkyr 16 GB DDR4-3200" ), "the hardware market lacks the modern parts" );
+    FAILIF ( SvbNumTasks () != 0, "tasks were already running" );
+    FAILIF ( game->GetInterface ()->GetTaskManager ()->CheckCanRun ( (char *) "File_Copier" ) != 0, "a new agent cannot start a program" );
+
+    // ---- shop rules on the starting gateway ------------------------------------------
+    std::string why;
+    FAILIF ( RiHwCanBuy ( FindSale ( "Kestrel K7 2750" ), &why ) || why.empty (), "a KS4 processor was allowed in the ALPHA" );
+    FAILIF ( RiHwCanBuy ( FindSale ( "Valkyr 16 GB DDR4-3200" ), &why ), "DDR4 was allowed in the ALPHA" );
+    FAILIF ( RiHwCanBuy ( FindSale ( "Coreline 4 GB DDR3-1333" ), &why ), "a third stick was allowed in two slots" );
+    FAILIF ( !RiHwCanBuy ( FindSale ( "Halcyon h7-4770" ), &why ) || !RiHwCanBuy ( FindSale ( "Coreline 8 GB DDR3-1333" ), &why )
+             || !RiHwCanBuy ( FindSale ( "Vertex GT 720" ), &why ), "a part that fits the ALPHA was refused" );
+
+    bool ok = false; char failure [128] = "";
+    FAILIF ( !RiHwInstall ( FindSale ( "Vertex GT 720" ), 0, ok, failure, sizeof ( failure ) ) || !ok || Count ( "Vertex GT 720" ) != 1, "the graphics card was not installed" );
+    FAILIF ( !RiHwInstall ( FindSale ( "Vertex GTR 950" ), 0, ok, failure, sizeof ( failure ) ) || !ok || Count ( "Vertex GT 720" ) != 0 || Count ( "Vertex GTR 950" ) != 1,
+             "a better card did not replace the only card" );
+    FAILIF ( !RiHwInstall ( FindSale ( "Coreline 8 GB DDR3-1333" ), 0, ok, failure, sizeof ( failure ) ) || !ok || RiHwPlayerRig ().ramgb != 12, "an 8 GB stick did not replace a 4 GB stick" );
+    FAILIF ( !RiHwInstall ( FindSale ( "Coreline 8 GB DDR3-1600" ), 0, ok, failure, sizeof ( failure ) ) || !ok || RiHwPlayerRig ().ramgb != 8 || RiHwPlayerRig ().rammts != 1600,
+             "a stick of another speed did not replace the set" );
+    int balance = game->GetWorld ()->GetPlayer ()->GetBalance ();
+    FAILIF ( !RiHwInstall ( FindSale ( "Valkyr 16 GB DDR4-3200" ), 777, ok, failure, sizeof ( failure ) ) || ok || game->GetWorld ()->GetPlayer ()->GetBalance () != balance + 777,
+             "DDR4 arriving at a DDR3 gateway was not refused and refunded" );
+
+    // ---- the ladder --------------------------------------------------------------------
+    double lastone = 0, lastcrack = 0, lastmany = 0;
+    for ( size_t r = 0; r < sizeof ( LADDER ) / sizeof ( LADDER [0] ); ++r ) {
+        const Rung &rung = LADDER [r];
+        SetGateway ( rung.gateway );
+        std::vector<std::string> parts;
+        for ( int i = 0; rung.parts [i]; ++i ) {
+            const RiHwPart *p = RiHw ().FindPart ( rung.parts [i] );
+            if ( !p ) { error = std::string ( "no such part: " ) + rung.parts [i]; return -1; }
+            if ( !RiHw ().Fits ( *p, RiHw ().PlatformFor ( G ().curgatewaydef->name ), NULL ) ) { error = std::string ( rung.label ) + ": part does not fit: " + rung.parts [i]; return -1; }
+            parts.push_back ( rung.parts [i] );
+        }
+        SetHardware ( parts );
+        RiHwOnGatewayChanged ( &G () );
+        for ( size_t i = 0; i < parts.size (); ++i )
+            if ( Count ( parts[i].c_str () ) == 0 ) { error = std::string ( rung.label ) + ": the gateway rejected " + parts[i]; return -1; }
+
+        RiHwRig rig = RiHwPlayerRig ();
+        double one = Rate ( "Log_Deleter", 1 ), crack = Rate ( "Password_Breaker", 1 ), many = Rate ( "Log_Deleter", 8 );
+        int programs = 0;
+        while ( programs < 64 && game->GetInterface ()->GetTaskManager ()->CheckCanRun ( (char *) "Some_Mod_Tool" ) == 0 ) {
+            static long sink = 0;
+            SvbRegisterTask ( (char *) "Filler", new CountTask ( &sink ) );
+            ++programs;
+        }
+        while ( SvbNumTasks () > 0 ) SvbRemoveTask ( SvbGetTaskWrapperAtIndex ( 0 )->pid );
+
+        RiSmokeLog ( "HWSIM %-11s cpu %5d  one tool %6.0f/s  cracker %7.0f/s  8 tools %6.0f/s  programs %2d  (%d cores, %d GB, gpu %d)",
+                     rung.label, (int) ( rig.cputotal + 0.5 ), one, crack, many, programs, rig.cores, rig.ramgb, (int) rig.gputotal );
+
+        if ( r == 0 ) {
+            FAILIF ( one < 57 || one > 63 || crack < 57 || crack > 63 || many < 57 || many > 63, "the starting gateway is not at the original pace (60 ticks a second)" );
+            FAILIF ( programs != 8, "the starting gateway does not run 8 programs" );
+        }
+        FAILIF ( one < lastone * 0.999 || crack < lastcrack * 0.999 || many < lastmany * 0.999, "a better rig is slower than the one before it" );
+        lastone = one; lastcrack = crack; lastmany = many;
+    }
+    FAILIF ( lastone < 60 * 8, "the top rig runs one tool less than 8 times faster than the start" );
+    FAILIF ( lastcrack < 60 * 100, "the top rig cracks less than 100 times faster than the start" );
+
+    // ---- the Gateway panel for a mid-game rig (screenshot) ------------------------------
+    const Rung &show = LADDER [4];
+    SetGateway ( show.gateway );
+    std::vector<std::string> parts;
+    for ( int i = 0; show.parts [i]; ++i ) parts.push_back ( show.parts [i] );
+    SetHardware ( parts );
+    game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_HW );
+    shot = "hardware-panel.bmp";
+    return 1500;
+}
+
+bool AfterLoad ( std::string &error )
+{
+    if ( Count ( "CPU ( Turbo 200 Ghz )" ) != 0 ) { error = "the old processors survived the load"; return false; }
+    if ( Count ( "Kestrel K7 2750" ) != 3 ) { error = "three Turbo 200s did not become three K7 2750s"; return false; }
+    RiHwRig rig = RiHwPlayerRig ();
+    if ( rig.ramgb <= 0 || rig.ramsticks != 2 ) { error = "the migrated gateway was not fitted with RAM"; return false; }
+    if ( FindSale ( "CPU ( Turbo 200 Ghz )" ) || !FindSale ( "Kestrel K9 7970" ) ) { error = "the hardware market was not resynced"; return false; }
+    RiSmokeLog ( "HWSIM old save: 3 x Turbo 200 -> 3 x K7 2750, %d GB RAM, cpu %d", rig.ramgb, (int) ( rig.cputotal + 0.5 ) );
+    return true;
+}
+
+const RiSmokeMode kMode = { "hardware", Stage, AfterLoad, NULL, 1 };       // 1: the refit mail sent by the load
+RI_REGISTER_SMOKE_MODE ( kMode );
+
+} // namespace

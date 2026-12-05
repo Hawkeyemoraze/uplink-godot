@@ -23,6 +23,8 @@ TaskWrapper::TaskWrapper()
 	floor = 0.0;			// ReImagined (A7)
 	ceiling = 1.0;
 	starved = false;
+	hwceiling = 1.0;		// ReImagined (HW)
+	bonus = 0.0;
 
 }
 

@@ -25,6 +25,9 @@ Pins need a **Task Manager Scheduler** (hardware market, "Task Manager" category
 | 2 | Task Manager Realtime Scheduler | 12000 | 13 | +2 | yes |
 | 3 | Task Manager Quantum Scheduler | 30000 | 16 | +3 | yes |
 
+Since the hardware overhaul, RAM adds to "Programs at once" (+2 for every doubling above 8 GB),
+and a program's CPU share is capped by the cores it can use. See HARDWARE.md.
+
 Copies of one app: one-shot utilities (IP Lookup, Trace Tracker, IP Probe, Defrag, LAN Scan,
 Proxy/Firewall Disable, ...) are limited to **1**. Crackers, bypassers and LAN tools start at
 **2**. File and log tools, and any tool a mod adds, start at **3**. The tier adds to the last two.

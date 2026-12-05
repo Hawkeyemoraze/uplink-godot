@@ -27,6 +27,10 @@ public:
 	double ceiling;		  // maximum share, 1 = none
 	bool   starved;		  // set by SvbApplyLimits: below its floor or nearly no CPU
 
+	// ReImagined (HW): hardware limits, set every cycle by the game (reimagined/hardware)
+	double hwceiling;	  // most of the CPU one copy of this tool can use (core count), 1 = none
+	double bonus;		  // extra ticks per cycle from outside the CPU (graphics cards)
+
 public:
 
 	TaskWrapper();

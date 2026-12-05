@@ -17,6 +17,7 @@
 #include "world/computer/gatewaydef.h"
 
 #include "reimagined/defense/defense_game.h"		// ReImagined (C1): flood bandwidth factor
+#include "reimagined/hardware/hwgame.h"				// ReImagined (HW): modern hardware
 
 #include "mmgr.h"
 
@@ -181,6 +182,8 @@ void Gateway::ExchangeGatewayComplete ()
 	UplinkAssert (newgateway);
 
 	LList <char *> removedItems;
+
+	RiHwOnGatewayChanged ( this );			// ReImagined (HW): parts that do not fit the new platform (own mail)
 
 
 	//
@@ -623,7 +626,7 @@ void Gateway::GiveAllHardware ()
 	// Some big CPUs
 
 	for ( int i = 0; i < 4; ++i )
-		GiveCPU ( "CPU ( 150 Ghz )" );
+		GiveCPU ( "Kestrel K9 7970" );		// ReImagined (HW): was "CPU ( 150 Ghz )"
 
 
 	// Max all stats

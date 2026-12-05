@@ -85,6 +85,13 @@ int    SvbCountTasks   ( const char *name );              // running instances o
 
 void   SvbApplyLimits  ();                                // re-solves every share; called for you
 
+// ReImagined (HW): limits that come from the gateway's hardware, set by the game every
+// cycle. hwceiling caps the share like a ceiling (a tool cannot use more cores than it has
+// threads); bonus adds ticks per cycle that do not come from the CPU (graphics cards).
+// Returns true if the ceiling changed (call SvbApplyLimits then).
+bool   SvbSetHardwareLimits  ( int pid, double hwceiling, double bonus );
+double SvbGetHardwareCeiling ( int pid );                 // -1 if no such task
+
 // Whether the player's Task Manager hardware lets them set floors and ceilings
 // from the CPU bar. The API above is not gated: it is for code, not the player.
 void   SvbSetLimitControls ( bool enabled );

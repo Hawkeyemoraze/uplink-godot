@@ -233,6 +233,8 @@ void SvbApplyLimits ()
 		entries [i].weight  = tw->priority;
 		entries [i].floor   = tw->floor;
 		entries [i].ceiling = tw->ceiling;
+		if ( tw->hwceiling < entries [i].ceiling ) entries [i].ceiling = tw->hwceiling;		// ReImagined (HW): core count
+		if ( entries [i].floor > entries [i].ceiling ) entries [i].floor = entries [i].ceiling;
 		entries [i].share   = 0.0;
 		entries [i].starved = false;
 	}
@@ -308,7 +310,7 @@ void SvbCycle ( int n )
 		TaskWrapper *tw = tasklist [t];
 		assert (tw);
 
-		tw->progress += ( n * tw->priority );
+		tw->progress += ( n * tw->priority ) + tw->bonus;		// ReImagined (HW): + graphics cards
 
 		if ( tw->progress > 1.0 ) {
 			
@@ -320,6 +322,26 @@ void SvbCycle ( int n )
 
 	}
 
+}
+
+// ReImagined (HW): hardware limits ==========================================
+
+bool SvbSetHardwareLimits ( int pid, double hwceiling, double bonus )
+{
+	TaskWrapper *tw = SvbGetTaskWrapper ( pid );
+	if ( !tw ) return false;
+	if ( !( hwceiling > 0.0 ) ) hwceiling = 0.0;
+	if ( hwceiling > 1.0 ) hwceiling = 1.0;
+	tw->bonus = ( bonus > 0.0 ) ? bonus : 0.0;
+	double old = tw->hwceiling;
+	tw->hwceiling = hwceiling;
+	return ( old - hwceiling > 1e-6 || hwceiling - old > 1e-6 );
+}
+
+double SvbGetHardwareCeiling ( int pid )
+{
+	TaskWrapper *tw = SvbGetTaskWrapper ( pid );
+	return tw ? tw->hwceiling : -1.0;
 }
 
 // ReImagined (A7): public CPU limit API ======================================
