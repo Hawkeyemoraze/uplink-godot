@@ -56,3 +56,12 @@ button colours when missing). Drawing primitives are plain OpenGL 1.x quads with
 blending in `uplink/src/reimagined/ui/themedraw.*`; `button_draw` and `textbox_draw`
 in `opengl_interface.cpp` call them only when the theme asks. Parsing:
 `reimagined/ui/themestyle.*` (tests: `ri_gw3_tests`).
+
+## GW-4 The Glasswire theme folder
+
+`uplink/content/glasswire/` ships next to the exe (staged with the other loose content)
+and appears in Options → Theme as **Glasswire Classic**. It sets the fonts (Exo 2 for
+text, JetBrains Mono for data, Michroma for display titles; all SIL Open Font License,
+licences in `fonts/`), glass buttons with glow, and a deeper blue palette. Images not in
+the folder come from the original `graphics/`, so the theme can grow screen by screen.
+The original theme stays the default until GW-8.
