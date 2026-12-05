@@ -35,6 +35,12 @@
 #include "reimagined/security/puzzlescreen_interface.h"
 #include "reimagined/security/securityv2_ids.h"
 #include <string>
+#include "reimagined/routes/routes.h"
+#include "reimagined/routes/routes_game.h"
+#include "reimagined/notes/notes.h"
+#include "reimagined/notes/notes_ids.h"
+#include "reimagined/saveslots/slotpanel.h"
+#include "interface/localinterface/localinterface.h"
 
 #include "reimagined/smoketest/smoketest.h"
 
@@ -42,7 +48,7 @@
 
 namespace {
 
-enum Mode { MODE_NONE, MODE_MENU, MODE_SAVELOAD, MODE_SERVERS, MODE_SECURITY };   // MODE_SERVERS: D2-b/B1
+enum Mode { MODE_NONE, MODE_MENU, MODE_SAVELOAD, MODE_SERVERS, MODE_SECURITY, MODE_FEATURES };   // MODE_SERVERS: D2-b/B1
 
 Mode  s_mode       = MODE_NONE;
 char  s_outdir [512] = ".";
@@ -228,6 +234,9 @@ void StepSave ( int );
 void StepLoad ( int );
 void StepRegister ( int );
 void StepSecurityBank ( int );
+void StepFeatures ( int );
+void StepMusicScreen ( int );
+void StepNewGame ( int );
 void StepServers ( int );
 
 // ---- servers mode (D2-b/B1): visit data-defined servers and screenshot them --
@@ -300,6 +309,92 @@ void StepServerCapture ( int )
 	GciTimerFunc ( 200, StepServers, 0 );
 }
 
+
+// ---- features mode: A4 routes/logins, A5 notes, A3 slot panel, A9 music screen --
+// Seeds data through the real APIs, opens the panels (screenshots must not be
+// blank), then the normal save -> log out -> load round trip runs and
+// CheckFeaturesAfterLoad verifies everything came back via the extension chunk.
+
+void StepFeatures2 ( int );
+
+void StepFeatures ( int )
+{
+	// A4: connecting records the route; named routes and remembered logins.
+	Computer *bank = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_PUBLICBANKSERVER );
+	CHECK ( bank, "no bank in the generated world" );
+	Connection *c = game->GetWorld ()->GetPlayer ()->GetConnection ();
+	c->Disconnect (); c->Reset (); c->AddVLocation ( bank->ip ); c->Connect ();
+	game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
+	CHECK ( RiRouteLast ().size () >= 1 && RiRouteLast ().back () == bank->ip,
+	        "connecting did not record the last route (size %d)", (int) RiRouteLast ().size () );
+	CHECK ( !RiRouteReconnectLast (), "redial while connected should be refused" );
+	size_t hopsBefore = RiRouteLast ().size ();
+	c->Disconnect ();
+	CHECK ( RiRouteReconnectLast (), "one-click reconnect to the last route failed" );
+	CHECK ( (size_t) c->vlocations.Size () == hopsBefore, "redial rebuilt a route of %d hops, recorded %d", c->vlocations.Size (), (int) hopsBefore );
+
+	std::vector<std::string> hops;
+	hops.push_back ( "1.2.3.4" ); hops.push_back ( bank->ip );
+	CHECK ( RiRouteSave ( "SmokeRoute", hops ), "could not save a route" );
+	RiCredRemember ( bank->ip, "smokeuser", "smokepass" );
+	RiCredRemember ( bank->ip, "smokeuser", "smokepass" );     // duplicate must not stack
+	const std::vector<RiCred> *cr = RiCredGet ( bank->ip );
+	CHECK ( cr && cr->size () == 1, "remembered logins: %d entries after a duplicate remember, expected 1", cr ? (int) cr->size () : 0 );
+
+	// A5: general page, a mission page, pasted lines.
+	RiNotePage *gp = RiNotesGetPage ( RI_NOTES_GENERAL_KEY, "General" );
+	CHECK ( gp, "no general notes page" );
+	CHECK ( RiNotesAddItem ( gp, "smoke note one" ) && RiNotesAddItem ( gp, "smoke note two", true ), "could not add notes" );
+	CHECK ( RiNotesAddPasted ( gp, "pasted a\r\npasted b\n\npasted c" ) == 3, "pasting 3 lines (CRLF, LF, blank line between) added a different count" );
+	std::string mk = RiNotesMissionKey ( "Emp", "Con", "Desc" );
+	RiNotePage *mp = RiNotesGetPage ( mk.c_str (), "Emp: Desc" );
+	CHECK ( mp && RiNotesAddItem ( mp, "mission step" ), "could not add a mission note" );
+	CHECK ( RiNotesOpenCount ( gp ) == 4, "open count is %d, expected 4", RiNotesOpenCount ( gp ) );
+
+	// A5 screen + A4 routes panel + A3 slot panel must draw.
+	game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_RI_NOTEPAD );
+	GciTimerFunc ( 800, StepFeatures2, 0 );
+}
+
+int s_featStage = 0;
+
+void StepFeatures2 ( int )
+{
+	if ( s_featStage == 0 ) {
+		CHECK ( CaptureScreen ( "feat-notes.bmp" ), "notes screen looks blank" );
+		RiRoutesPanelOpen ();
+	} else if ( s_featStage == 1 ) {
+		CHECK ( CaptureScreen ( "feat-routes.bmp" ), "routes panel looks blank" );
+		RiRoutesPanelClose ();
+		RiSlotPanelOpen ( true, game->GetWorld ()->GetPlayer ()->handle, NULL );
+		CHECK ( RiSlotPanelIsOpen (), "slot panel did not open" );
+	} else {
+		CHECK ( CaptureScreen ( "feat-slots.bmp" ), "slot panel looks blank" );
+		RiSlotPanelClose ();
+		CHECK ( !RiSlotPanelIsOpen (), "slot panel did not close" );
+		GciTimerFunc ( 300, StepSave, 0 );
+		return;
+	}
+	++s_featStage;
+	GciTimerFunc ( 800, StepFeatures2, 0 );
+}
+
+// Called after the real load; returns false (after logging) on a mismatch.
+bool CheckFeaturesAfterLoad ()
+{
+	const RiRoute *r = RiRouteFind ( "smokeroute" );
+	if ( !r || r->ips.size () != 2 || r->ips[0] != "1.2.3.4" ) { Log ( "named route lost or changed across save/load" ); return false; }
+	if ( RiRouteLast ().empty () ) { Log ( "last route lost across save/load" ); return false; }
+	const std::vector<RiCred> *cr = RiCredGet ( r->ips[1].c_str () );
+	if ( !cr || cr->size () != 1 || (*cr)[0].user != "smokeuser" || (*cr)[0].pass != "smokepass" ) { Log ( "remembered login lost across save/load" ); return false; }
+	RiNotePage *gp = RiNotesFind ( RI_NOTES_GENERAL_KEY );
+	if ( !gp || gp->items.size () != 5 || !gp->items[1].done || gp->items[0].done ) { Log ( "general notes lost or ticks changed (%d items)", gp ? (int) gp->items.size () : -1 ); return false; }
+	RiNotePage *mp = RiNotesFind ( RiNotesMissionKey ( "Emp", "Con", "Desc" ).c_str () );
+	if ( !mp || mp->items.size () != 1 || mp->items[0].text != "mission step" ) { Log ( "mission notes page lost across save/load" ); return false; }
+	Log ( "A4 routes/logins and A5 notes survived save/load" );
+	return true;
+}
+
 void StepMenu ( int )
 {
 	int screen = app->GetMainMenu ()->InScreen ();
@@ -312,6 +407,24 @@ void StepMenu ( int )
 
 	if ( s_mode == MODE_MENU ) { Finish ( 0 ); return; }
 
+	if ( s_mode == MODE_FEATURES ) {      // A9/D4 music & sound screen, then on to the game
+		app->GetMainMenu ()->RunScreen ( MAINMENU_MUSICOPTIONS );
+		GciTimerFunc ( 1000, StepMusicScreen, 0 );
+		return;
+	}
+	StepNewGame ( 0 );
+}
+
+void StepMusicScreen ( int )
+{
+	CHECK ( app->GetMainMenu ()->InScreen () == MAINMENU_MUSICOPTIONS, "music screen did not open" );
+	CHECK ( CaptureScreen ( "feat-music.bmp" ), "music screen looks blank" );
+	app->GetMainMenu ()->RunScreen ( MAINMENU_LOGIN );
+	GciTimerFunc ( 1000, StepNewGame, 0 );
+}
+
+void StepNewGame ( int )
+{
 	// New game exactly as the login screen does it in TESTGAME builds (script 90),
 	// skipping the long intro animation.
 	Log ( "starting a new game (world generation)" );
@@ -344,7 +457,7 @@ void StepRegister ( int )
 	Log ( "registered agent %s", AGENT_NAME );
 
 	if ( s_mode == MODE_SERVERS ) { GciTimerFunc ( 1000, StepServers, 0 ); return; }
-	GciTimerFunc ( 1500, s_mode == MODE_SECURITY ? StepSecurityBank : StepSave, 0 );
+	GciTimerFunc ( 1500, s_mode == MODE_SECURITY ? StepSecurityBank : s_mode == MODE_FEATURES ? StepFeatures : StepSave, 0 );
 }
 
 WorldFacts s_beforeSave;
@@ -544,6 +657,7 @@ void StepLoad ( int )
 	CHECK ( before.missions  == after.missions,  "mission count changed: %d -> %d", before.missions, after.missions );
 	CHECK ( before.messages  == after.messages,  "message count changed: %d -> %d", before.messages, after.messages );
 	CHECK ( before.links     == after.links,     "link count changed: %d -> %d", before.links, after.links );
+	if ( s_mode == MODE_FEATURES ) CHECK ( CheckFeaturesAfterLoad (), "feature data did not survive the real save/load" );
 	Log ( "real save -> log out -> load round trip OK" );
 
 	// Let the loaded game run for a couple of seconds (catches crashes in the
@@ -624,6 +738,7 @@ bool ReSmokeTest_Init ( int argc, char **argv )
 			else if ( strcmp ( m, "saveload" ) == 0 ) s_mode = MODE_SAVELOAD;
 			else if ( strcmp ( m, "servers" ) == 0 )  { s_mode = MODE_SERVERS; ParseServerShots (); }
 			else if ( strcmp ( m, "security" ) == 0 ) s_mode = MODE_SECURITY;
+			else if ( strcmp ( m, "features" ) == 0 ) s_mode = MODE_FEATURES;
 			else { Log ( "unknown mode '%s' (use menu, saveload, servers or security)", m ); exit ( 1 ); }
 		}
 		else if ( strncmp ( arg, "--smoketest-out=", 16 ) == 0 ) {
@@ -637,7 +752,7 @@ bool ReSmokeTest_Init ( int argc, char **argv )
 	if ( s_mode == MODE_NONE ) return false;
 
 	Log ( "mode=%s out=%s timeout=%ds userpath=%s",
-	      s_mode == MODE_MENU ? "menu" : s_mode == MODE_SERVERS ? "servers" : s_mode == MODE_SECURITY ? "security" : "saveload", s_outdir, s_timeoutSec, app->userpath );
+	      s_mode == MODE_MENU ? "menu" : s_mode == MODE_SERVERS ? "servers" : s_mode == MODE_SECURITY ? "security" : s_mode == MODE_FEATURES ? "features" : "saveload", s_outdir, s_timeoutSec, app->userpath );
 
 	// Always start at the login menu: skip the first-run intro and the
 	// "new patch installed" screen, both of which depend on the options file.
