@@ -1,0 +1,191 @@
+// ReImagined (D2-c/B6): in-game checks for the smoke test's "missions" mode
+// (reimagined/smoketest/smoketest.cpp). Runs on a freshly registered agent.
+
+#include <stdio.h>
+#include <string.h>
+
+#include <string>
+
+#include "app/globals.h"
+
+#include "game/game.h"
+
+#include "world/world.h"
+#include "world/player.h"
+#include "world/message.h"
+#include "world/computer/computer.h"
+#include "world/computer/logbank.h"
+#include "world/company/company.h"
+#include "world/company/companyuplink.h"
+#include "world/company/mission.h"
+#include "world/generator/missiongenerator.h"
+#include "world/generator/worldgenerator.h"
+
+#include "reimagined/missions/missiondata.h"
+#include "reimagined/missions/missionhooks.h"
+#include "reimagined/missions/missionregistry.h"
+#include "reimagined/missions/missionsmoke.h"
+#include "reimagined/missions/missiontwists.h"
+
+#include "mmgr.h"
+
+static int s_events [8];
+static bool s_observing = false;
+
+static void Observe ( const RiMissionEventInfo &e, void * )
+{
+    if ( s_observing && e.event >= 0 && e.event < 8 ) s_events [e.event]++;
+}
+static RiMissionObserverRegistrar s_obs ( "smoke.missions", Observe, NULL );
+
+#define FAIL(...) do { char b_ [512]; snprintf ( b_, sizeof ( b_ ), __VA_ARGS__ ); error = b_; return false; } while ( 0 )
+
+static bool TakeFromBBS ( Mission *m )
+{
+    CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( (char *) "Uplink" );
+    for ( int i = 0; i < cu->missions.Size (); ++i )
+        if ( cu->missions.GetData ( i ) == m ) {
+            cu->missions.RemoveData ( i );
+            game->GetWorld ()->GetPlayer ()->GiveMission ( m );
+            return true;
+        }
+    return false;
+}
+
+static int PlayerIndex ( Mission *m )
+{
+    LList <Mission *> &l = game->GetWorld ()->GetPlayer ()->missions;
+    for ( int i = 0; i < l.Size (); ++i ) if ( l.GetData ( i ) == m ) return i;
+    return -1;
+}
+
+// Completes a player mission the way Person::Update does after a mail.
+static bool Complete ( Mission *m, const char *bodyextra )
+{
+    Message *msg = new Message ();
+    msg->SetTo ( m->contact );
+    msg->SetFrom ( (char *) "PLAYER" );
+    msg->SetSubject ( (char *) "done" );
+    std::string body = std::string ( m->description ) + "\n" + ( bodyextra ? bodyextra : "" );
+    msg->SetBody ( (char *) body.c_str () );
+    bool ok = MissionGenerator::IsMissionComplete ( m, game->GetWorld ()->GetPlayer (), msg );
+    delete msg;
+    if ( ok ) {
+        int i = PlayerIndex ( m );
+        if ( i >= 0 ) game->GetWorld ()->GetPlayer ()->missions.RemoveData ( i );
+        delete m;
+    }
+    return ok;
+}
+
+bool RiMissionSmokeRun ( std::string &log, std::string &error )
+{
+    char line [256];
+    memset ( s_events, 0, sizeof ( s_events ) );
+    s_observing = true;
+
+    if ( RiMissionDataLoad () < 8 ) FAIL ( "only %d mission entries loaded", RiMissionDataLoad () );
+    if ( !RiMissionTwistsEnabled () ) FAIL ( "B6 is off for a new profile" );
+    Player *player = game->GetWorld ()->GetPlayer ();
+
+    // 1. Random contracts across all ratings.
+    int made = 0, oldrating = player->rating.uplinkrating;
+    for ( int r = 0; r < RI_MISSION_RATINGS; ++r ) {
+        player->rating.uplinkrating = r;
+        for ( int i = 0; i < 6; ++i ) if ( MissionGenerator::GenerateMission () ) ++made;
+    }
+    player->rating.uplinkrating = oldrating;
+    if ( made < 40 ) FAIL ( "only %d of %d random contracts were generated", made, RI_MISSION_RATINGS * 6 );
+    snprintf ( line, sizeof ( line ), "%d random contracts, %d tracked, %d chains open. ", made, RiMissionTrackedCount (), RiMissionChainCount () );
+    log += line;
+
+    Company *employer = NULL;
+    for ( int i = 0; i < 20 && !employer; ++i ) {
+        Company *c = WorldGenerator::GetRandomCompany ();
+        if ( c && strcmp ( c->name, "Uplink" ) != 0 ) employer = c;
+    }
+    if ( !employer ) FAIL ( "no employer" );
+
+    // 2. Investigation: the trail exists, the time limit starts on acceptance, the name completes it.
+    Mission *inv = NULL;
+    for ( int i = 0; i < 5 && !inv; ++i ) inv = RiMissionGenerateEntry ( "investigation", employer );
+    if ( !inv ) FAIL ( "no investigation contract could be generated" );
+    if ( inv->TYPE != MISSION_TRACEUSER || inv->links.Size () < 1 ) FAIL ( "investigation contract has type %d, %d links", inv->TYPE, inv->links.Size () );
+    Computer *hacked = NULL;
+    {
+        VLocation *vl = game->GetWorld ()->GetVLocation ( inv->links.GetData ( 0 ) );
+        hacked = vl ? vl->GetComputer () : NULL;
+    }
+    if ( !hacked ) FAIL ( "investigation target is not a computer" );
+    bool trail = false;
+    for ( int i = 0; i < hacked->logbank.logs.Size (); ++i )
+        if ( hacked->logbank.logs.ValidIndex ( i ) && strcmp ( hacked->logbank.logs.GetData ( i )->fromname, inv->completionA ) == 0 ) trail = true;
+    if ( !trail ) FAIL ( "no log by %s on %s", inv->completionA, hacked->name );
+    std::string hacker = inv->completionA;
+    if ( !TakeFromBBS ( inv ) ) FAIL ( "investigation contract was not on the BBS" );
+    RiMissionsUpdate ();
+    if ( !inv->GetDueDate () ) FAIL ( "investigation contract got no deadline on acceptance" );
+    if ( !Complete ( inv, hacker.c_str () ) ) FAIL ( "naming the hacker did not complete the investigation" );
+    log += "investigation OK. ";
+
+    // 3. Timed contract that runs out.
+    Mission *timed = NULL;
+    for ( int i = 0; i < 10 && !timed; ++i ) timed = RiMissionGenerateEntry ( "stealfile", employer );
+    if ( !timed ) FAIL ( "no steal-file contract" );
+    RiMissionMakeTimed ( timed, "stealfile", 2, 1.5 );
+    if ( strncmp ( timed->description, "URGENT", 6 ) != 0 ) FAIL ( "timed description is '%s'", timed->description );
+    if ( !TakeFromBBS ( timed ) ) FAIL ( "timed contract was not on the BBS" );
+    RiMissionsUpdate ();
+    if ( !timed->GetDueDate () ) FAIL ( "timed contract got no deadline" );
+    int failedBefore = s_events [RI_MISSION_FAILED];
+    game->GetWorld ()->date.AdvanceHour ( 3 );
+    RiMissionsUpdate ();
+    if ( PlayerIndex ( timed ) >= 0 ) FAIL ( "expired contract is still in the mission list" );
+    if ( s_events [RI_MISSION_FAILED] != failedBefore + 1 ) FAIL ( "no FAILED event for the expired contract" );
+    log += "time limit OK. ";
+
+    // 4. Chain: stage 1 completes, stage 2 arrives by mail and stays open for the save/load check.
+    const RiMissionChainDef *def = RiMissionGetTables ().FindChain ( "takedown" );
+    if ( !def ) FAIL ( "chain 'takedown' missing from base data" );
+    Mission *s1 = NULL;
+    for ( int i = 0; i < 10 && !s1; ++i ) s1 = RiMissionStartChain ( *def, employer, 1.0 );
+    if ( !s1 ) FAIL ( "could not start a takedown chain" );
+    if ( strncmp ( s1->description, "Part 1 of 2", 11 ) != 0 ) FAIL ( "chain description is '%s'", s1->description );
+    if ( !TakeFromBBS ( s1 ) ) FAIL ( "chain stage 1 was not on the BBS" );
+    int chains = RiMissionChainCount ();
+    {
+        Message done;
+        done.SetTo ( s1->contact );
+        done.SetFrom ( (char *) "PLAYER" );
+        done.SetSubject ( (char *) "done" );
+        done.SetBody ( s1->description );
+        MissionGenerator::MissionCompleted ( s1, player, &done );
+    }
+    int i1 = PlayerIndex ( s1 );
+    if ( i1 >= 0 ) player->missions.RemoveData ( i1 );
+    delete s1;
+    RiMissionsUpdate ();
+    Mission *s2 = NULL;
+    for ( int i = 0; i < player->missions.Size (); ++i )
+        if ( strncmp ( player->missions.GetData ( i )->description, "Part 2 of 2", 11 ) == 0 ) s2 = player->missions.GetData ( i );
+    if ( !s2 ) FAIL ( "chain stage 2 was not handed to the player" );
+    if ( RiMissionChainCount () != chains ) FAIL ( "chain count changed from %d to %d while stage 2 is open", chains, RiMissionChainCount () );
+    if ( s_events [RI_MISSION_STAGE_ISSUED] < 1 ) FAIL ( "no STAGE_ISSUED event" );
+    log += "chain stage 2 issued. ";
+
+    s_observing = false;
+    return true;
+}
+
+bool RiMissionSmokeCheckAfterLoad ( std::string &error )
+{
+    if ( RiMissionChainCount () < 1 ) FAIL ( "open chain lost across save/load" );
+    Player *player = game->GetWorld ()->GetPlayer ();
+    Mission *s2 = NULL;
+    for ( int i = 0; i < player->missions.Size (); ++i )
+        if ( strncmp ( player->missions.GetData ( i )->description, "Part 2 of 2", 11 ) == 0 ) s2 = player->missions.GetData ( i );
+    if ( !s2 ) FAIL ( "chain stage 2 missing after load" );
+    if ( RiMissionTrackedCount () < 1 ) FAIL ( "no tracked contracts after load" );
+    if ( !RiMissionTwistsEnabled () ) FAIL ( "B6 flag lost across save/load" );
+    return true;
+}

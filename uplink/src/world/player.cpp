@@ -23,6 +23,8 @@
 #include "world/generator/numbergenerator.h"
 #include "world/generator/consequencegenerator.h"
 
+#include "reimagined/missions/missiontwists.h"	// ReImagined (B6)
+
 #include "mmgr.h"
 
 Player::Player () : Agent ()
@@ -312,6 +314,8 @@ void Player::Update ()
 {
 
 	Agent::Update ();
+
+	RiMissionsUpdate ();								// ReImagined (B6): time limits, multi-stage contracts
 
 	//
 	// Update the remote monitors watching the hack on the

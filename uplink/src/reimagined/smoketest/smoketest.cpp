@@ -50,12 +50,13 @@
 #include "interface/localinterface/localinterface.h"
 
 #include "reimagined/smoketest/smoketest.h"
+#include "reimagined/missions/missionsmoke.h"
 
 // ---------------------------------------------------------------------------
 
 namespace {
 
-enum Mode { MODE_NONE, MODE_MENU, MODE_SAVELOAD, MODE_SERVERS, MODE_SECURITY, MODE_FEATURES };   // MODE_SERVERS: D2-b/B1
+enum Mode { MODE_NONE, MODE_MENU, MODE_SAVELOAD, MODE_SERVERS, MODE_SECURITY, MODE_FEATURES, MODE_MISSIONS };   // MODE_MISSIONS: D2-c/B6   // MODE_SERVERS: D2-b/B1
 
 Mode  s_mode       = MODE_NONE;
 char  s_outdir [512] = ".";
@@ -529,6 +530,11 @@ void StepRegister ( int )
 	Log ( "registered agent %s", AGENT_NAME );
 
 	if ( s_mode == MODE_SERVERS ) { GciTimerFunc ( 1000, StepServers, 0 ); return; }
+	if ( s_mode == MODE_MISSIONS ) {          // D2-c/B6: contracts, investigation, time limit, chain
+		std::string mlog, merr;
+		CHECK ( RiMissionSmokeRun ( mlog, merr ), "missions: %s", merr.c_str () );
+		Log ( "missions: %s", mlog.c_str () );
+	}
 	GciTimerFunc ( 1500, s_mode == MODE_SECURITY ? StepSecurityBank : s_mode == MODE_FEATURES ? StepFeatures : StepSave, 0 );
 }
 
@@ -730,6 +736,11 @@ void StepLoad ( int )
 	CHECK ( before.messages  == after.messages,  "message count changed: %d -> %d", before.messages, after.messages );
 	CHECK ( before.links     == after.links,     "link count changed: %d -> %d", before.links, after.links );
 	if ( s_mode == MODE_FEATURES ) CHECK ( CheckFeaturesAfterLoad (), "feature data did not survive the real save/load" );
+	if ( s_mode == MODE_MISSIONS ) {
+		std::string merr;
+		CHECK ( RiMissionSmokeCheckAfterLoad ( merr ), "missions after load: %s", merr.c_str () );
+		Log ( "missions: open chain survived save/load" );
+	}
 	Log ( "real save -> log out -> load round trip OK" );
 
 	// Let the loaded game run for a couple of seconds (catches crashes in the
@@ -811,6 +822,7 @@ bool ReSmokeTest_Init ( int argc, char **argv )
 			else if ( strcmp ( m, "servers" ) == 0 )  { s_mode = MODE_SERVERS; ParseServerShots (); }
 			else if ( strcmp ( m, "security" ) == 0 ) s_mode = MODE_SECURITY;
 			else if ( strcmp ( m, "features" ) == 0 ) s_mode = MODE_FEATURES;
+			else if ( strcmp ( m, "missions" ) == 0 ) s_mode = MODE_MISSIONS;
 			else { Log ( "unknown mode '%s' (use menu, saveload, servers or security)", m ); exit ( 1 ); }
 		}
 		else if ( strncmp ( arg, "--smoketest-out=", 16 ) == 0 ) {
@@ -824,7 +836,7 @@ bool ReSmokeTest_Init ( int argc, char **argv )
 	if ( s_mode == MODE_NONE ) return false;
 
 	Log ( "mode=%s out=%s timeout=%ds userpath=%s",
-	      s_mode == MODE_MENU ? "menu" : s_mode == MODE_SERVERS ? "servers" : s_mode == MODE_SECURITY ? "security" : s_mode == MODE_FEATURES ? "features" : "saveload", s_outdir, s_timeoutSec, app->userpath );
+	      s_mode == MODE_MENU ? "menu" : s_mode == MODE_SERVERS ? "servers" : s_mode == MODE_SECURITY ? "security" : s_mode == MODE_FEATURES ? "features" : s_mode == MODE_MISSIONS ? "missions" : "saveload", s_outdir, s_timeoutSec, app->userpath );
 
 	// Always start at the login menu: skip the first-run intro and the
 	// "new patch installed" screen, both of which depend on the options file.
