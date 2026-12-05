@@ -480,6 +480,45 @@
             ]
         },
         {
+            "name": "Route_Tap",
+            "type": "other",
+            "versions": [
+                {
+                    "version": 1,
+                    "cost": 8000,
+                    "size": 3,
+                    "description": [
+                        "ROUTE TAP V1.0",
+                        "TYPE: software.Other",
+                        "",
+                        "Mirrors the traffic of one bounce server in your route and mails you the emails it catches. Leaves a log, and the owner may find it"
+                    ]
+                },
+                {
+                    "version": 2,
+                    "cost": 16000,
+                    "size": 3,
+                    "description": [
+                        "ROUTE TAP V2.0",
+                        "TYPE: software.Other",
+                        "",
+                        "Two taps at once, harder to find. Also captures logins passing through"
+                    ]
+                },
+                {
+                    "version": 3,
+                    "cost": 30000,
+                    "size": 3,
+                    "description": [
+                        "ROUTE TAP V3.0",
+                        "TYPE: software.Other",
+                        "",
+                        "Three taps at once, hardest to find. Also captures file transfers and rival agent traffic"
+                    ]
+                }
+            ]
+        },
+        {
             "name": "IP_Probe",
             "type": "other",
             "versions": [
