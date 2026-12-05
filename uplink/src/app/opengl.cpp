@@ -932,3 +932,8 @@ void setcallbacks ()
 	GciIdleFunc (idle);
 	GciReshapeFunc(resize);  
 }
+
+// ReImagined: the smoke test mode "ui" feeds mouse events through the real handlers
+void RiSmokeMouse ( int button, int state, int x, int y ) { mouse ( button, state, x, y ); }
+void RiSmokeMouseMove ( int x, int y ) { mousemove ( x, y ); }
+void RiSmokePassiveMouse ( int x, int y ) { passivemouse ( x, y ); }
