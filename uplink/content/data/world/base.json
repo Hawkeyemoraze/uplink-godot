@@ -2,8 +2,8 @@
 {
     "format": 1,
     "world": {
-        "random_companies": 30,
-        "random_banks": 7,
+        "random_companies": 6,
+        "random_banks": 2,
         "people": 50,
         "agents": 30,
         "missions": 20

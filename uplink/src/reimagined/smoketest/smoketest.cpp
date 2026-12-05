@@ -71,6 +71,7 @@
 
 #include "reimagined/smoketest/smoketest.h"
 #include "reimagined/tutorial/tutorial_game.h"
+#include "reimagined/industry/industry.h"
 #include "reimagined/missions/missionsmoke.h"
 
 // ---------------------------------------------------------------------------
@@ -659,6 +660,9 @@ void StepRegister ( int )
 		std::string mlog, merr;
 		CHECK ( RiMissionSmokeRun ( mlog, merr ), "missions: %s", merr.c_str () );
 		Log ( "missions: %s", mlog.c_str () );
+		std::string ireport;
+		CHECK ( RiIndustrySelfTest ( ireport ), "industries: %s", ireport.c_str () );      // parody companies
+		Log ( "industries: %s", ireport.c_str () );
 	}
 	if ( s_mode == MODE_PACING ) {            // B4/B5: months of market and world events, rates logged
 		std::vector<std::string> report;

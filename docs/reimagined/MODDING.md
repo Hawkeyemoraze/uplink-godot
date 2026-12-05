@@ -207,9 +207,38 @@ world gets. Values merge key by key, so a mod can change just one.
 | `size`, `growth`, `alignment` | As for random companies. Left out: random like a random company. |
 | `servers` | Left out: the vanilla set (public access server, internal services machine, central mainframe, LAN, access terminals, contact address). Given: only these templates: `publicaccess`, `internal`, `mainframe`, `bank`, `terminal`, `lan` (with optional `difficulty` 0 to 4), each a string or `{ "template": ..., "count": N }`. Add fixed servers with `data/servers/`. |
 | `mission_target` | `false` keeps random missions away from the company, like Government and Uplink. |
+| `industry` | Id from `data/industries/*.json` (below). Optional. Drives the company's contracts, news and market sector. |
 
 The company gets a CEO and an administrator from the generated people, like
 every other company.
+
+### Industries: `data/industries/*.json`
+
+The game's companies are parodies of well-known real ones (Novidia Graphics, Fizzer
+Pharmaceuticals, Bitumen Petroleum, ...). Names are altered and all text is satire; none of
+it is a claim about a real company. A company's `industry` decides what it does in the game.
+
+```json
+{ "format": 1, "industries": [
+    { "id": "chips", "name": "Semiconductors", "sector": "technology",
+      "bias":   { "stealfile": 2.5, "changedata": 0.6 },
+      "assets": [ { "file": "GPU_DieLayouts", "text": "unreleased graphics chip die layouts" } ],
+      "client": [ "Our rival has been bragging about their new chip again." ],
+      "about":  "Designs very small, very hot things.",
+      "news":   [ { "headline": "{company} chip runs hot", "body": "..." } ] } ] }
+```
+
+| Field | Meaning |
+|---|---|
+| `sector` | Market sector the company trades in: technology, finance, biotech, industrial, defence, media, energy, consumer. |
+| `bias` | Weight multiplier per contract id (`data/missions/*.json`) when a company of this industry is the **employer**: a chipmaker posts more `stealfile`, a bank more `changeaccount`. Missing = 1. |
+| `assets` | What the company's servers hold that rivals want. A steal/destroy contract against it is titled "Steal <text> from <company>" and the file gets the themed name. |
+| `client` | Lines in the employer's voice added to its contracts. |
+| `news` | Satirical news items; `{company}` and `{industry}` are filled in. |
+
+Text is translatable: keys are `industry.<id>.client.<n>`, `.asset.<n>`, `.news.headline.<n>`, `.news.body.<n>`, `.name.0`, `.about.0`.
+Nothing is saved: a company's industry is looked up by name in the data, so old saves work.
+Code: `uplink/src/reimagined/industry/`. Other features ask `RiIndustryOf ( company )` / `RiIndustrySectorOf ( company )`.
 
 ### Servers: `data/servers/*.json`
 

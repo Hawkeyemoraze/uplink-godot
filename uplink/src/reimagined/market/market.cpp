@@ -195,10 +195,15 @@ const char *RiMarket::LifestyleName ( int life )
     return ( life >= 0 && life < RI_LIFE_COUNT ) ? names [life] : "Unknown";
 }
 
+// Set by reimagined/industry (parody companies): the sector a company's industry names, or -1.
+int ( *g_riIndustrySectorHook ) ( const char *name ) = NULL;
+
 int RiMarket::GuessSector ( const char *name, bool isBank )
 {
     if ( isBank ) return RI_SECTOR_FINANCE;
     if ( !name ) return RI_SECTOR_TECH;
+    int fromindustry = g_riIndustrySectorHook ? g_riIndustrySectorHook ( name ) : -1;     // ReImagined: parody companies name their sector
+    if ( fromindustry >= 0 ) return fromindustry;
 
     std::string lower;
     for ( const char *p = name; *p; ++p ) lower += (char) tolower ( (unsigned char) *p );
