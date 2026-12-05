@@ -26,6 +26,7 @@
 #include "app/miscutils.h"
 
 #include "options/options.h"
+#include "reimagined/platform/userpaths.h"   // ReImagined: F0-2 user data folder
 
 #include "game/game.h"
 #include "game/data/data.h"
@@ -118,6 +119,17 @@ void App :: Set ( char *newpath, char *newversion, char *newtype, char *newdate,
     UplinkStrncpy ( date, newdate, sizeof ( date ) );
     UplinkStrncpy ( title, newtitle, sizeof ( title ) );
     UplinkSnprintf ( release, sizeof ( release ), "Version %s (%s)\nCompiled on %s\n", version, type, date );    
+
+	// ReImagined: user data lives in %APPDATA%\UplinkReImagined\ (Windows) or
+	// $XDG_DATA_HOME/uplink-reimagined/ (Linux), see reimagined/platform/userpaths.h.
+	// The original locations below are only used when that fails or in portable mode.
+	char riuserdir [SIZE_APP_PATH];
+	if ( RiResolveUserDataDir ( path, riuserdir, sizeof ( riuserdir ) ) ) {
+		UplinkSnprintf( userpath, sizeof ( userpath ), "%s", riuserdir );
+		UplinkSnprintf( usertmppath, sizeof ( usertmppath ), "%suserstmp/", riuserdir );
+		UplinkSnprintf( userretirepath, sizeof ( userretirepath ), "%susersold/", riuserdir );
+		return;
+	}
 
 #ifdef WIN32
 	// Under Windows, the user-path is %app-path%/users

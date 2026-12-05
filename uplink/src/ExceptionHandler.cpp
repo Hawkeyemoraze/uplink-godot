@@ -53,6 +53,8 @@
 	#define XCRASHREPORT_REGISTRY_DUMP_FILE	"REGISTRY.TXT"
 #endif
 
+#include "reimagined/platform/userpaths.h"   // ReImagined: crash report folder
+
 #include "mmgr.h"
 
 #ifndef _countof
@@ -656,6 +658,17 @@ int __cdecl RecordExceptionInfo(PEXCEPTION_POINTERS pExceptPtrs,
 	TCHAR *lastperiod = lstrrchr(szFileName, _T('.'));
 	if (lastperiod)
 		lastperiod[0] = 0;
+
+	// ReImagined: write ERRORLOG.TXT / CRASH.DMP to the user data folder; the exe
+	// folder (e.g. Program Files) is usually not writable on Windows 11.
+	{
+		const char *crashDir = RiGetCrashReportDir ();
+		size_t crashDirLen = crashDir ? (size_t) lstrlenA ( crashDir ) : 0;
+		if ( crashDirLen > 0 && crashDirLen + 16 < _countof(szModuleName) ) {
+			lstrcpyA ( szModuleName, crashDir );
+			pszFilePart = szModuleName + crashDirLen;
+		}
+	}
 
 	// Replace the executable filename with our error log file name
 	lstrcpy(pszFilePart, XCRASHREPORT_ERROR_LOG_FILE);

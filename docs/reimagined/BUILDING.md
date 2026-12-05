@@ -45,7 +45,7 @@ for VS**:
 cd "C:\Documents\Uplink Project\uplink-reimagined"
 cmake --preset windows-x64            # VS 2026 users: --preset windows-x64-vs2026
 cmake --build --preset windows-release
-.\build\windows-x64\bin\RelWithDebInfo\uplink.exe -graphics_fullscreen
+.\build\windows-x64\bin\RelWithDebInfo\uplink.exe
 ```
 
 The first configure builds SDL2, SDL2_mixer, FreeType, FTGL, libtiff and libmikmod
@@ -53,7 +53,7 @@ through vcpkg. That takes roughly 10 to 20 minutes once, then it's cached.
 
 **In the Visual Studio IDE instead:** *File → Open → Folder…*, pick the tree, choose
 the `windows-x64` configure preset in the toolbar, select `uplink.exe` as the startup
-item and press F5. F5 runs windowed (`-graphics_fullscreen` turns fullscreen off).
+item and press F5. The game starts windowed by default.
 Or generate a classic solution: after `cmake --preset windows-x64`, open
 `build\windows-x64\UplinkReImagined.sln`.
 
@@ -75,14 +75,26 @@ Uplink's own option syntax: `-name` turns an option off, `+name` turns it on,
 `!name value` sets a number.
 
 ```
-uplink.exe -graphics_fullscreen                     # windowed
+uplink.exe +graphics_fullscreen                     # fullscreen (borderless, desktop size)
+uplink.exe +graphics_fullscreen -graphics_borderless # exclusive fullscreen (display mode switch)
 uplink.exe !graphics_screenwidth 1280 !graphics_screenheight 1024
 uplink.exe +graphics_safemode                        # troubleshooting
 ```
 
-Saves, options and `debug.log` go to `users\` next to the exe on Windows (that is
-original behaviour; moving them to `%APPDATA%` is a planned early fix, see
-`WORK_ORDER.md`).
+### Where your data lives
+
+Saves (`*.usr`), retired agents (`usersold\`), `options`, `debug.log`, screenshots and
+crash reports (`ERRORLOG.TXT`, `CRASH.DMP`) go to `%APPDATA%\UplinkReImagined\`
+(Linux: `$XDG_DATA_HOME/uplink-reimagined/`, default `~/.local/share/uplink-reimagined/`).
+
+On the first start, saves and options from an older install are **copied** in from
+`<exe folder>\users\` (and `%LOCALAPPDATA%\VirtualStore\...` on Windows, `~/.uplink/` on
+Linux). Originals are never moved or deleted and existing files in the new folder are never
+overwritten. `migration.txt` in the new folder lists what was copied; delete it to run the
+copy again.
+
+Overrides: set `UPLINK_USER_DIR` to use another folder, or put an empty `portable.txt`
+next to `uplink.exe` to keep the original `users\` folder next to the exe.
 
 ### Build options
 
@@ -100,7 +112,7 @@ original behaviour; moving them to `%APPDATA%` is a planned early fix, see
 sudo apt install build-essential cmake ninja-build libsdl2-dev libsdl2-mixer-dev \
      libfreetype-dev libftgl-dev libtiff-dev libmikmod-dev libgl-dev libglu1-mesa-dev
 cmake --preset linux && cmake --build --preset linux
-./build/linux/bin/uplink -graphics_fullscreen
+./build/linux/bin/uplink
 ```
 
 ## What has been verified, and what hasn't

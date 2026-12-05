@@ -84,9 +84,15 @@ void opengl_initialise (int argc, char **argv)
 	int screenDepth = app->GetOptions ()->GetOptionValue ( "graphics_screendepth" );
     int screenRefresh = app->GetOptions ()->GetOptionValue ( "graphics_screenrefresh" );
 
+	// ReImagined: borderless desktop fullscreen (F0-2)
+	bool runBorderless = runFullScreen &&
+						 app->GetOptions ()->GetOption ( "graphics_borderless" ) &&
+						 app->GetOptions ()->IsOptionEqualTo ( "graphics_borderless", 1 );
+
 	int graphics_flags = GCI_DOUBLE | 
 	                     GCI_RGB | 
 	                     (runFullScreen ? GCI_FULLSCREEN : 0) |
+	                     (runBorderless ? GCI_BORDERLESS : 0) |
 	                     (debugging ? GCI_DEBUGSTART : 0);
 
 	char *errorMessageInitLib = GciInitGraphicsLibrary ( graphics_flags );
@@ -94,14 +100,45 @@ void opengl_initialise (int argc, char **argv)
 		UplinkAbort ( errorMessageInitLib );
 	}
 
-	GciScreenMode *mode = GciGetClosestScreenMode ( screenWidth, screenHeight );
-	if ( mode->w != screenWidth || mode->h != screenHeight ) {
-		app->GetOptions ()->SetOptionValue ( "graphics_screenwidth", mode->w );
-		app->GetOptions ()->SetOptionValue ( "graphics_screenheight", mode->h );
-		screenWidth = mode->w;
-		screenHeight = mode->h;
+	// ReImagined: the game draws in window pixels, so borderless fullscreen runs at the
+	// desktop size for this session. The configured resolution is put back when the game
+	// closes, so switching back to windowed/exclusive later still uses it. Windowed mode
+	// is also kept smaller than the desktop (title bar and taskbar must fit).
+	int desktopW = 0, desktopH = 0;
+	bool haveDesktop = GciGetDesktopSize ( &desktopW, &desktopH );
+	bool sessionOnlySize = false;
+	int configuredW = screenWidth, configuredH = screenHeight;
+
+	if ( runBorderless && haveDesktop ) {
+		screenWidth = desktopW;
+		screenHeight = desktopH;
+		sessionOnlySize = true;
 	}
-	delete mode;
+	else {
+		GciScreenMode *mode = GciGetClosestScreenMode ( screenWidth, screenHeight );
+		if ( mode->w != screenWidth || mode->h != screenHeight ) {
+			app->GetOptions ()->SetOptionValue ( "graphics_screenwidth", mode->w );
+			app->GetOptions ()->SetOptionValue ( "graphics_screenheight", mode->h );
+			screenWidth = mode->w;
+			screenHeight = mode->h;
+			configuredW = screenWidth;
+			configuredH = screenHeight;
+		}
+		delete mode;
+
+		if ( !runFullScreen && haveDesktop && ( screenWidth >= desktopW || screenHeight >= desktopH ) ) {
+			screenWidth = ( desktopW > 1024 && desktopH >= 768 + 80 ) ? 1024 : 800;
+			screenHeight = ( screenWidth == 1024 ) ? 768 : 600;
+			sessionOnlySize = true;
+		}
+	}
+
+	if ( sessionOnlySize && ( screenWidth != configuredW || screenHeight != configuredH ) ) {
+		app->GetOptions ()->SetOptionValue ( "graphics_screenwidth", screenWidth );
+		app->GetOptions ()->SetOptionValue ( "graphics_screenheight", screenHeight );
+		app->GetOptions ()->RequestShutdownChange ( "graphics_screenwidth", configuredW );
+		app->GetOptions ()->RequestShutdownChange ( "graphics_screenheight", configuredH );
+	}
 
 	char *errorMessageInit = GciInitGraphics( "uplink",
 			 graphics_flags, 

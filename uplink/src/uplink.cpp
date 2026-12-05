@@ -69,6 +69,7 @@
 
 #include "game/scriptlibrary.h"
 #include "game/game.h"
+#include "reimagined/platform/userpaths.h"   // ReImagined: F0-2 user data folder
 
 #include "mmgr.h"
 
@@ -551,6 +552,16 @@ void Init_App ( char *argv0 )
     printf ( "%s\n", app->release );
 
 #endif
+
+	// ReImagined: make sure the user data folders exist even without DEBUGLOG_ENABLED,
+	// copy saves/options from an older install once (never deletes anything), and
+	// send crash reports to the user data folder instead of the exe folder.
+	RiMakeDirectories ( app->userpath );
+	RiMakeDirectories ( app->usertmppath );
+	RiMakeDirectories ( app->userretirepath );
+	RiMigrateLegacyUserData ( app->path, app->userpath );
+	RiSetCrashReportDir ( app->userpath );
+	printf ( "User data folder : %s\n", app->userpath );
 
     RsInitialise ( app->path );
 

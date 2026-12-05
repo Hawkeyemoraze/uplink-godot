@@ -12,7 +12,7 @@ Uplink Developer CD source (v10.0).
 # Developer PowerShell for VS 2022/2026, with VCPKG_ROOT set
 cmake --preset windows-x64
 cmake --build --preset windows-release
-.\build\windows-x64\bin\RelWithDebInfo\uplink.exe -graphics_fullscreen
+.\build\windows-x64\bin\RelWithDebInfo\uplink.exe
 ```
 
 Full instructions, including pushing to a private GitHub repo:
