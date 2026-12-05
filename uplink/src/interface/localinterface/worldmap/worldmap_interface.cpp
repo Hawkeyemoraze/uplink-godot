@@ -39,6 +39,7 @@
 
 #include "options/options.h"
 
+#include "reimagined/routes/routes_game.h"   // ReImagined: A4
 #include "mmgr.h"
 
 
@@ -1203,6 +1204,8 @@ void WorldMapInterface::CreateWorldMapInterface_Large ()
     EclRegisterButton ( 605, y1 + fullsizeY + 6, 13, 13, "", "Close the World Map screen", "worldmap_close" );
     button_assignbitmaps ( "worldmap_close", "close.tif", "close_h.tif", "close_c.tif" );
     EclRegisterButtonCallback ( "worldmap_close", CloseClick );
+
+    RiRoutesWorldMapCreate ( x1, y1 );		// ReImagined: A4 named routes + redial
     
     // Create all known links
     
@@ -1276,6 +1279,7 @@ void WorldMapInterface::RemoveWorldMapInterface ()
 
             EclRemoveButton ( "worldmap_saveconnection" );
             EclRemoveButton ( "worldmap_loadconnection" );
+            RiRoutesWorldMapRemove ();		// ReImagined: A4
 
             EclRemoveButton ( "worldmap_zoomout" );
             EclRemoveButton ( "worldmap_zoom" );

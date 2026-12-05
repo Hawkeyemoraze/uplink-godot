@@ -33,6 +33,7 @@
 #include "world/computer/logbank.h"
 #include "world/computer/computerscreen/passwordscreen.h"
 
+#include "reimagined/routes/routes_game.h"   // ReImagined: A4
 #include "mmgr.h"
 
 
@@ -207,6 +208,8 @@ void PasswordScreenInterface::Create ( ComputerScreen *newcs )
 
 		}
 
+		RiCredsCreateButtons ( cs->GetComputer ()->ip, 200, 360, 250, false );		// ReImagined: A4 remembered logins
+
 #ifdef CHEATMODES_ENABLED
 		// Create a symbol for quick entry into this screen
 		EclRegisterButton ( 3, 20, 30, 15, "#", "Click here to bypass this screen (DEBUG MODE ONLY)", "passwordscreen_bypass" );
@@ -228,6 +231,7 @@ void PasswordScreenInterface::Remove ()
 		EclRemoveButton ( "passwordscreen_password" );
 		EclRemoveButton ( "passwordscreen_codestitle" );
 		EclRemoveButton ( "passwordscreen_codes" );
+		RiCredsRemoveButtons ();		// ReImagined: A4
 	
 #ifdef CHEATMODES_ENABLED
 		EclRemoveButton ( "passwordscreen_bypass" );
@@ -244,6 +248,7 @@ void PasswordScreenInterface::Update ()
 	     strcmp ( EclGetButton ( "passwordscreen_password" )->caption, GetComputerScreen ()->password ) == 0 ) {
 
 		SgPlaySound ( RsArchiveFileOpen ( "sounds/login.wav" ), "sounds/login.wav" );
+		RiCredsOnLoginSuccess ( cs->GetComputer ()->ip, "", GetComputerScreen ()->password );		// ReImagined: A4 remember it
 		NextPage ();
 
 	}

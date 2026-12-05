@@ -20,6 +20,7 @@
 #include "world/computer/lanmonitor.h"
 #include "world/computer/computerscreen/disconnectedscreen.h"
 
+#include "reimagined/routes/routes_game.h"   // ReImagined: A4
 #include "mmgr.h"
 
 //////////////////////////////////////////////////////////////////////
@@ -210,6 +211,8 @@ void Connection::Connect ()
     //
 
 	if ( strcmp ( owner, "PLAYER" ) == 0 ) {
+
+		RiRoutesOnPlayerConnect ( this );		// ReImagined: A4 remember the last route
 
 		SecurityMonitor::BeginAttack ();
         LanMonitor::BeginAttack ();
