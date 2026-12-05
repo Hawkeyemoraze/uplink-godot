@@ -18,6 +18,7 @@
 #include "app/opengl.h"
 
 #include "interface/scrollbox.h"
+#include "reimagined/ui/themedraw.h"     // ReImagined (GW-7): glass panels
 
 #include "mmgr.h"
 
@@ -94,12 +95,17 @@ void ScrollBox::DrawScrollBar ( Button *button, bool highlighted, bool clicked )
     //
     // Draw the background
 
+	bool glassPanel = RiGlassPanelBox ( button->x, button->y, button->width, button->height );   // ReImagined (GW-7)
+	if ( !glassPanel ) {
+
 	glBegin ( GL_QUADS );		
 		SetColour ( "PanelBackgroundA" );       glVertex2i ( button->x, button->y + button->height );
 		SetColour ( "PanelBackgroundB" );       glVertex2i ( button->x, button->y );
 		SetColour ( "PanelBackgroundA" );       glVertex2i ( button->x + button->width, button->y );
 		SetColour ( "PanelBackgroundB" );       glVertex2i ( button->x + button->width, button->y + button->height );
 	glEnd ();
+
+	}
 
     //
     // Draw the selecter, when the crowd say bo
@@ -130,7 +136,7 @@ void ScrollBox::DrawScrollBar ( Button *button, bool highlighted, bool clicked )
     // Draw the border
 
 	SetColour ( "PanelBorder" );
-	border_draw ( button );
+	if ( !glassPanel ) border_draw ( button );   // ReImagined (GW-7)
     
 }
 

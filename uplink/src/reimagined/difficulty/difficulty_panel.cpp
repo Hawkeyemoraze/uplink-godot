@@ -27,6 +27,7 @@
 #include "reimagined/difficulty/difficulty.h"
 #include "reimagined/difficulty/difficulty_game.h"
 #include "reimagined/localization/localization.h"
+#include "reimagined/ui/themedraw.h"     // ReImagined (GW-7): glass panels
 
 #include "mmgr.h"
 
@@ -40,14 +41,19 @@ namespace {
 
 void PanelDraw ( Button *button, bool, bool )
 {
+    bool glassPanel = RiGlassPanelBox ( button->x, button->y, button->width, button->height );   // ReImagined (GW-7)
+    if ( !glassPanel ) {
+
     glBegin ( GL_QUADS );
         SetColour ( "PanelBackgroundA" );  glVertex2i ( button->x, button->y + button->height );
         SetColour ( "PanelBackgroundB" );  glVertex2i ( button->x, button->y );
         SetColour ( "PanelBackgroundA" );  glVertex2i ( button->x + button->width, button->y );
         SetColour ( "PanelBackgroundB" );  glVertex2i ( button->x + button->width, button->y + button->height );
     glEnd ();
+
+    }
     SetColour ( "PanelBorder" );
-    border_draw ( button );
+    if ( !glassPanel ) border_draw ( button );   // ReImagined (GW-7)
 }
 
 int ScreenW () { return app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" ); }

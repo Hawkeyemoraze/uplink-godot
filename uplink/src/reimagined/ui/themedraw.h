@@ -50,4 +50,9 @@ bool RiGlassTaskBar ( int x, int y, int w, int h, bool highlighted );
 // original look whenever the theme has no glass buttons.
 void RiInstallCpuBarTheme ();
 
+// ReImagined (GW-7): the PanelBackground box many screens draw behind their text
+// (BBS, news, sales lists, local screens, scroll bars, ...). Draws a glass panel
+// and returns true when the theme has glass buttons, else returns false.
+bool RiGlassPanelBox ( int x, int y, int w, int h );
+
 #endif
