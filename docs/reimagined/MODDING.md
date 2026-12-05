@@ -156,6 +156,11 @@ standard coordinates are used. Entries are matched by `city`.
 `data/lans/<name>.txt` adds a LAN layout. Both use the original Uplink text
 formats.
 
+### Security systems: `data/security/*.json`
+
+Non-password puzzles (VDPIN lattice, progression lock) and where they appear.
+Full format: [SECURITY_V2.md](SECURITY_V2.md).
+
 ## Saves
 
 * The **software shop** is rebuilt from the data every time a save loads, so
