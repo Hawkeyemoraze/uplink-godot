@@ -197,6 +197,18 @@ endif()
 add_test(NAME ri_pentest_tests COMMAND ri_pentest_tests)
 
 # C5 one-off puzzle hacks: rules and shipped layouts
+add_executable(ri_trading_tests
+    test_trading.cpp
+    ${RI_SRC}/reimagined/market/trading.cpp
+    ${RI_SRC}/reimagined/market/market.cpp
+)
+target_include_directories(ri_trading_tests PRIVATE ${RI_SRC})
+if(MSVC)
+    target_compile_options(ri_trading_tests PRIVATE /W4)
+else()
+    target_compile_options(ri_trading_tests PRIVATE -Wall -Wextra)
+endif()
+
 add_executable(ri_c5_tests
     test_puzzles.cpp
     ${RI_SRC}/reimagined/puzzles/c5logic.cpp
@@ -214,6 +226,7 @@ endif()
 enable_testing()
 add_test(NAME ri_c1_tests COMMAND ri_c1_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 add_test(NAME ri_b5_tests COMMAND ri_b5_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+add_test(NAME ri_trading_tests COMMAND ri_trading_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 add_test(NAME ri_c3ai_tests COMMAND ri_c3ai_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 add_test(NAME ri_a7_tests COMMAND ri_a7_tests)
 add_test(NAME ri_a5_tests COMMAND ri_a5_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})

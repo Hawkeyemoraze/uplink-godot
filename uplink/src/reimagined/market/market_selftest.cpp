@@ -26,6 +26,7 @@
 #include "reimagined/market/market_selftest.h"
 #include "reimagined/market/market_monitor.h"
 #include "reimagined/market/contracts.h"
+#include "reimagined/market/trading_selftest.h"
 #include "reimagined/events/worldevents.h"
 
 #define FAIL(...) do { char b [256]; snprintf ( b, sizeof ( b ), __VA_ARGS__ ); report = b; ok = false; } while (0)
@@ -58,6 +59,12 @@ bool RiMarketSelfTest ( std::string &report )
     int live = 0;
     if ( !company || !RiMarketLivePrice ( company->name, &live ) || company->GetSharePrice () != live || live < 1 )
         FAIL ( "Company::GetSharePrice does not follow the market (%d)", live );
+
+    // Player trading and the regulator, before the soak wears the companies down.
+    if ( ok ) {
+        std::string tradingReport;
+        if ( !RiTradingSelfTest ( tradingReport ) ) FAIL ( "trading: %s", tradingReport.c_str () );
+    }
 
     // Three game weeks, hour by hour.
     double indexStart = market.Index ();
