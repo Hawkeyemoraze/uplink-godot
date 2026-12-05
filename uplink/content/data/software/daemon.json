@@ -5,6 +5,7 @@
     "software": [
         {
             "name": "Script_Daemon",
+            "manual": ["A resident program that obeys typed orders: start programs, hold a CPU split, redial a saved route.", "It never picks targets for you. Higher versions add loadouts and hold more orders."],
             "type": "other",
             "versions": [
                 {

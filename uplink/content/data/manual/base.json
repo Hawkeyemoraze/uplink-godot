@@ -1,0 +1,91 @@
+// C6-b: the in-game manual. Software rows carry their own "manual" lines (data/software/*.json);
+// this file covers hardware, screens and systems. Keep lines short; the manual wraps them.
+// A mod adds a topic with a new id, replaces one by reusing it, or removes one with "remove": true.
+{
+    "format": 1,
+    "topics": [
+        { "id": "hw.cpu", "category": "hardware", "title": "CPU", "lines": [
+            "The processor sets how fast your programs run. Every running program shares it, so a faster CPU makes crackers, deleters and copiers finish sooner.",
+            "Upgrade it in the hardware shop. The Task Manager bar in the HUD shows how the CPU is split." ] },
+        { "id": "hw.modem", "category": "hardware", "title": "Modem", "lines": [
+            "The modem sets your bandwidth. Copying and downloading files is faster with a better one.",
+            "A flood attack halves it for a while." ] },
+        { "id": "hw.memory", "category": "hardware", "title": "Memory", "lines": [
+            "Memory holds your programs and the files you steal. When it is full you must delete something or buy more.",
+            "Defrag packs your files together so free space becomes one block." ] },
+        { "id": "hw.security", "category": "hardware", "title": "Gateway security", "lines": [
+            "Self Destruct wipes your gateway if it is about to be seized. Motion Sensor warns you when someone enters the building.",
+            "The gateway defence hardware (firewalls, Intrusion Monitor, Backup Array) is covered under Defence." ] },
+        { "id": "hw.taskmgr", "category": "hardware", "title": "Task Manager Scheduler", "lines": [
+            "Three tiers of scheduler let you run more programs at once and unlock pins on the CPU bar.",
+            "See Task Manager under Systems." ] },
+
+        { "id": "screen.map", "category": "screen", "title": "World map", "lines": [
+            "Click servers to build a route. Your connection bounces through each one in order and ends at the last. More hops mean a longer trace.",
+            "Use Connect to dial. Routes you like can be saved by name and redialled in one click." ] },
+        { "id": "screen.password", "category": "screen", "title": "Password screen", "lines": [
+            "Type the password, or run Password Breaker or Dictionary Hacker on it.",
+            "A list of remembered logins sits under the box: one click fills it in." ] },
+        { "id": "screen.userid", "category": "screen", "title": "User id screen", "lines": [
+            "Needs a name and a code. Codes arrive in missions or from your links, and remembered logins are listed for you." ] },
+        { "id": "screen.files", "category": "screen", "title": "File server", "lines": [
+            "Lists the files on a server. Use File Copier to take a copy to your gateway, and File Deleter to destroy one.",
+            "Every action leaves a log on the server." ] },
+        { "id": "screen.logs", "category": "screen", "title": "Access logs", "lines": [
+            "Every connection leaves a line here. Delete yours with Log Deleter before the trace completes.",
+            "Log Modifier edits a line, Log UnDeleter brings back wiped ones." ] },
+        { "id": "screen.bbs", "category": "screen", "title": "Bulletin board (missions)", "lines": [
+            "Uplink Internal Services posts contracts. Accept one to add it to your missions; the Notes screen tracks them for you.",
+            "Pay depends on difficulty and on the difficulty setting of your agent." ] },
+        { "id": "screen.bank", "category": "screen", "title": "Bank accounts", "lines": [
+            "Every account has a balance and a loan. Use a transfer to move money. Stolen money is traced, so move it through other accounts.",
+            "The Finances screen in the HUD lists your own accounts." ] },
+        { "id": "screen.security", "category": "screen", "title": "Security panel", "lines": [
+            "Shows the proxy, firewall and monitor of the system. With Connection Analysis you can launch a bypass or a disable at each one.",
+            "A monitor starts the trace when it sees you." ] },
+        { "id": "screen.locks", "category": "screen", "title": "Lock puzzles", "lines": [
+            "Some systems are guarded by a vault door lattice or a pattern lock instead of a password.",
+            "VDPIN Breaker opens lattices and Sequence Analyser opens pattern locks. Opening one may start a trace." ] },
+        { "id": "screen.lan", "category": "screen", "title": "Local area networks", "lines": [
+            "A LAN is a set of systems behind one gateway. LAN View shows them. Scan, probe, spoof and force open as needed.",
+            "Some LANs are unlisted: find them with DNS Lookup version 2." ] },
+        { "id": "screen.voice", "category": "screen", "title": "Voice screens", "lines": [
+            "A voice screen asks for a spoken password. Voice Analyser records and replays a voice." ] },
+        { "id": "screen.records", "category": "screen", "title": "Records", "lines": [
+            "Social security, academic, criminal and medical records. Change a record to help or ruin someone.",
+            "Phone records and cell data are on the telecom system." ] },
+        { "id": "screen.shop", "category": "screen", "title": "Software and hardware shops", "lines": [
+            "Buy tools and upgrades from Uplink Internal Services. Click an item to read its description, and the manual entry for it, if there is one.",
+            "Software arrives in your memory banks and costs memory." ] },
+        { "id": "screen.monitor", "category": "screen", "title": "Gateway Monitor", "lines": [
+            "Shows threats to your gateway, the damage you must repair, and lets you disconnect an intruder.",
+            "See Defence under Systems." ] },
+
+        { "id": "sys.trace", "category": "system", "title": "Traces", "lines": [
+            "When you connect to a system with a monitor, a trace starts. It moves back along your route one server at a time, and it is complete when it reaches your gateway.",
+            "Trace Tracker shows the time left. Disconnect, or delete your logs along the route, to stop it. A system's trace action decides what happens if it completes: a fine, disconnection, or arrest.",
+            "Difficulty settings change how fast traces move." ] },
+        { "id": "sys.routes", "category": "system", "title": "Bounce routes", "lines": [
+            "A longer route means a slower trace, but you must delete a log on every server you passed.",
+            "Save a route by name on the map and redial it later. The Redial button remembers your last route." ] },
+        { "id": "sys.taskmanager", "category": "system", "title": "Task Manager", "lines": [
+            "The CPU bar in the HUD lists every running program. Use < and > to ask for less or more CPU.",
+            "The pin cycles auto, minimum, maximum and hold. A red row is starved of CPU. Pins need a Task Manager Scheduler." ] },
+        { "id": "sys.notes", "category": "system", "title": "Notes", "lines": [
+            "One page per mission and a general page. Add lines, tick them off, paste text, and add the server you are on with + Server." ] },
+        { "id": "sys.saving", "category": "system", "title": "Saving", "lines": [
+            "The game saves automatically. The Save button stores a named slot, and the menu can restore slots and backups.",
+            "Hardcore agents have no slots, and are lost for good when disavowed." ] },
+        { "id": "sys.difficulty", "category": "system", "title": "Difficulty", "lines": [
+            "Choose Story, Agent, Veteran, Elite or Custom when you create an agent. Agent is the original game.",
+            "It scales trace speed, pay, cracking time, fines, security and rivals. You can lower it one step at a time from the Level button, but never raise it." ] },
+        { "id": "sys.security", "category": "system", "title": "Security systems", "lines": [
+            "Proxy: must be bypassed or disabled before you get further. Firewall: blocks files and screens. Monitor: starts the trace.",
+            "A bypass is quiet and needs Connection Analysis. A disable is loud. Either must match or beat the system's level." ] },
+        { "id": "sys.defence", "category": "system", "title": "Defence", "lines": [
+            "Rival agents and companies you cross may attack your gateway. You get warning signs first: a port scan in the monitor log, a mail from an informant, an inbound trace alert.",
+            "Harden the gateway with firewalls, keep Trace Tracker and Counter Trace handy, and repair damage from the Gateway Monitor." ] },
+        { "id": "sys.records", "category": "system", "title": "Finding people", "lines": [
+            "IP Lookup and DNS Lookup find systems. Device Tracker finds a phone. Social Engineer gets logins from staff. Route Tap catches traffic on a server you route through." ] }
+    ]
+}
