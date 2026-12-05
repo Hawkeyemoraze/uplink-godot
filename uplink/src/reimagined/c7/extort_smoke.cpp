@@ -42,6 +42,7 @@
 #include "reimagined/c7/c7game.h"
 #include "reimagined/c7/extortion.h"
 #include "reimagined/c7/extortgame.h"
+#include "reimagined/c8/exchange.h"
 
 namespace {
 
@@ -146,7 +147,10 @@ int ReconAndLock ( std::string &shot, std::string &error )
     if ( RiExtCheckTarget ( 3.0f, &stolen ) != RI_C7_OK ) { error = "target refused after the theft"; return -1; }
     if ( stolen.filesTaken != 2 || stolen.leverage <= 0.2f ) { error = "stolen files do not count as leverage"; return -1; }
     RiSmokeLog ( "case file after recon: estimate %d to %d, demand %d", after.low, after.high, after.demand );
-    if ( stolen.low <= after.low || stolen.high < after.high || stolen.demand < after.demand ) { error = "leverage did not raise the estimate"; return -1; }
+    // the estimate may already sit at the demand cap for a rich company (world dependent), so only
+    // require that leverage never lowers it and raises it whenever there was room
+    bool capped = after.low >= RiExtTune ().demandCap;
+    if ( stolen.low < after.low || stolen.high < after.high || stolen.demand < after.demand || ( !capped && stolen.low <= after.low ) ) { error = "leverage did not raise the estimate"; return -1; }
     RiSmokeLog ( "case file after theft: %d/%d files, leverage %.2f, estimate %d to %d, demand %d",
                  stolen.filesTaken, stolen.filesTotal, stolen.leverage, stolen.low, stolen.high, stolen.demand );
 
@@ -202,16 +206,111 @@ int Negotiate ( std::string &shot, std::string &error )
     // unpaid cases keep their stolen data for the leak stage; paid ones too (leaking then costs credibility)
     if ( RiExtGet ().cases.empty () || !RiExtCanLeak ( RiExtGet ().cases.back () ) ) { error = "the stolen data was forgotten when the case closed"; return -1; }
 
+    shot = "ransom-closed.bmp";
+    return 500;
+}
+
+bool DeskClick ( const char *what )
+{
+    int pid = -1;
+    Button *bar = Bar ();
+    if ( !bar || sscanf ( bar->name, "ri_c7_tool %d", &pid ) != 1 ) return false;
+    char name [64];
+    UplinkSnprintf ( name, sizeof ( name ), "ri_c7_desk_%s %d", what, pid );
+    Button *b = EclGetButton ( name );
+    if ( !b || !b->HasMouseUpFunction () ) return false;
+    b->MouseUp ();
+    return true;
+}
+
+std::string DeskBody ()
+{
+    int pid = -1;
+    Button *bar = Bar ();
+    if ( !bar || sscanf ( bar->name, "ri_c7_tool %d", &pid ) != 1 ) return "";
+    char name [64];
+    UplinkSnprintf ( name, sizeof ( name ), "ri_c7_desk_body %d", pid );
+    Button *b = EclGetButton ( name );
+    return b && b->caption ? b->caption : "";
+}
+
+// The Ransom Desk: open it from the tool, threaten, then get rid of the data.
+int Desk ( std::string &shot, std::string &error )
+{
+    // a fresh tool, away from the target: a click opens the desk
+    Button *bar = Bar ();
+    if ( bar ) bar->MouseUp ();                                    // the finished tool closes on a click
+    ThePlayer ()->GetConnection ()->Disconnect ();
+    ThePlayer ()->GetConnection ()->Reset ();
+    game->GetInterface ()->GetTaskManager ()->RunSoftware ( (char *) "Ransomware", 3.0f );
+    bar = Bar ();
+    UplinkTask *task = BarTask ();
+    if ( !bar || !task ) { error = "the Ransomware bar did not reopen"; return -1; }
+    task->Tick ( 1 );
+    if ( !strstr ( bar->caption, "desk" ) ) { error = std::string ( "the bar does not offer the desk: " ) + bar->caption; return -1; }
+    bar->MouseUp ();
+    if ( DeskBody ().empty () ) { error = "the Ransom Desk did not open"; return -1; }
+    if ( DeskBody ().find ( "Leverage" ) == std::string::npos ) { error = "the desk does not show the case: " + DeskBody (); return -1; }
+    RiSmokeLog ( "desk: %s | %s", RiExtDeskTitle ( 0 ).c_str (), DeskBody ().c_str () );
+
+    std::vector<RiExtCase> &cases = RiExtGet ().cases;
+    if ( RiExtHeld ( cases [0] ) != 2 ) { error = "the stolen files are not held"; return -1; }
+
+    // the Exchange lists the data while the case is closed
+    std::vector<RiExchangeHolding> holdings;
+    RiExchangeHoldings ( holdings );
+    bool listed = false;
+    for ( size_t i = 0; i < holdings.size (); ++i ) if ( holdings [i].label.find ( s_company ) != std::string::npos ) listed = true;
+    if ( !listed ) { error = "the Exchange does not list the stolen data"; return -1; }
+
+    // an unpaid case can be reopened once with a threat
+    if ( cases [0].state != RI_EXT_PAID ) {
+        if ( !RiExtDeskCanMove ( 0, RI_MOVE_THREATEN ) ) { error = "cannot threaten after a refusal"; return -1; }
+        if ( !DeskClick ( "threat" ) || !RiExtActive ( cases [0] ) ) { error = "the threat did not reopen the case"; return -1; }
+        if ( RiExtDeskCanLeak ( 0 ) ) { error = "data can be sold while the talks are on"; return -1; }
+        int mails = ThePlayer ()->messages.Size ();
+        if ( RiExtDeskCanMove ( 0, RI_MOVE_PROOF ) && !DeskClick ( "proof" ) ) { error = "could not send proof"; return -1; }
+        int guard = 0, balance = ThePlayer ()->GetBalance ();
+        while ( RiExtCountActive () > 0 && ++guard < 100 ) Tick ( 1 );
+        if ( RiExtCountActive () != 0 || cases.empty () ) { error = "the threat round never closed"; return -1; }
+        if ( ThePlayer ()->messages.Size () <= mails ) { error = "the threat round sent no mail"; return -1; }
+        if ( RiExtDeskCanMove ( 0, RI_MOVE_THREATEN ) ) { error = "a second threat is allowed"; return -1; }
+        RiSmokeLog ( "threat round closed after %d hours: state %d, balance %d -> %d", guard, cases [0].state, balance, ThePlayer ()->GetBalance () );
+    }
+
+    // sell to the rival (twice clicked), or publish when the company paid
+    task->Tick ( 1 );
+    bool paid = cases [0].state == RI_EXT_PAID;
+    int balance = ThePlayer ()->GetBalance (), cred = RiExtCredibility ();
+    int price = RiExtSalePrice ( cases [0], true );
+    const char *outlet = paid ? "publish" : "rival";
+    if ( !DeskClick ( outlet ) ) { error = "no leak button on the desk"; return -1; }
+    if ( cases [0].leaked || cases [0].sold ) { error = "the leak did not ask for confirmation"; return -1; }
+    DeskClick ( outlet );
+    if ( paid ) {
+        if ( !cases [0].leaked ) { error = "publishing did nothing"; return -1; }
+        if ( RiExtCredibility () >= cred ) { error = "leaking after being paid cost no credibility"; return -1; }
+    }
+    else {
+        if ( !cases [0].sold || price <= 0 ) { error = "the rival did not buy: " + DeskBody (); return -1; }
+        if ( ThePlayer ()->GetBalance () != balance + price ) { error = "the rival's money did not arrive"; return -1; }
+        if ( RiExtCredibility () != cred ) { error = "selling unpaid data cost credibility"; return -1; }
+    }
+    if ( RiExtHeld ( cases [0] ) != 0 ) { error = "the files stayed in memory after the leak"; return -1; }
+    if ( RiExtDeskCanLeak ( 0 ) ) { error = "the same data can be leaked twice"; return -1; }
+    RiSmokeLog ( "data %s: balance %d -> %d, credibility %d -> %d", paid ? "published" : "sold to a rival", balance, ThePlayer ()->GetBalance (), cred, RiExtCredibility () );
+    task->Tick ( 1 );
+
     s_known = RiExtKnown ( s_company.c_str () );
     s_credibility = RiExtCredibility ();
     s_cases = RiExtGet ().cases.size ();
-    shot = "ransom-closed.bmp";
+    shot = "ransom-desk.bmp";
     return 0;
 }
 
 int Stage ( int stage, std::string &shot, std::string &error )
 {
-    return stage == 0 ? ReconAndLock ( shot, error ) : Negotiate ( shot, error );
+    return stage == 0 ? ReconAndLock ( shot, error ) : stage == 1 ? Negotiate ( shot, error ) : Desk ( shot, error );
 }
 
 bool AfterLoad ( std::string &error )
