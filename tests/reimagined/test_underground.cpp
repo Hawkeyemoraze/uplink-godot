@@ -202,6 +202,65 @@ static void TestStuffing ()
     CHECK ( RiUserDbMatches ( title.c_str (), longname.c_str () ) );
 }
 
+// Balance simulation: a player taking a 20,000 ransom every 3 days for 90 days.
+// mode 0: never launders; 1: V1 tumbler, launders everything it may each day; 2: V2 auto mode.
+struct SimResult { double peak; int dayOver60; long long fees; };
+
+static SimResult Simulate ( const RiC8Tuning &t, int mode, int amount, int every, int days )
+{
+    SimResult r = { 0.0, -1, 0 };
+    RiDirtyLedger l;
+    double heat = 0.0;
+    for ( int day = 0; day < days; ++day ) {
+        long long hour = day * 24LL;
+        if ( day % every == 0 ) {
+            long long rest = amount;
+            if ( mode == 2 ) {
+                long long a = RiTumblerAllowance ( t, l, 2, amount, day );
+                l.dirty += a;
+                RiTumblerLaunder ( t, l, 2, a, hour, day );
+                r.fees += RiTumblerFee ( t, 2, a );
+                rest -= a;
+            }
+            l.dirty += rest;
+            heat += RiDirtyReceiptHeat ( t, rest, 1.0 );
+        }
+        if ( mode == 1 ) {
+            long long a = RiTumblerAllowance ( t, l, 1, l.dirty, day );
+            r.fees += RiTumblerFee ( t, 1, a );
+            RiTumblerLaunder ( t, l, 1, a, hour + 1, day );
+        }
+        RiTumblerSettle ( l, hour + 23, NULL );
+        heat += RiDirtyDailyHeat ( t, l.Exposure (), 1.0 );
+        heat -= 2.0;                        // F-HEAT decay per day
+        if ( heat < 0 ) heat = 0;
+        if ( heat > 100 ) heat = 100;
+        if ( heat > r.peak ) r.peak = heat;
+        if ( heat >= 60 && r.dayOver60 < 0 ) r.dayOver60 = day;
+    }
+    return r;
+}
+
+static void TestBalanceSim ()
+{
+    RiC8Tuning t;
+    SimResult none = Simulate ( t, 0, 20000, 3, 90 );
+    SimResult v1   = Simulate ( t, 1, 20000, 3, 90 );
+    SimResult v2   = Simulate ( t, 2, 20000, 3, 90 );
+    printf ( "  balance sim, 20,000 every 3 days for 90 days (fed heat; backtraces from 60, raid at 90):\n" );
+    printf ( "    never launder : peak %5.1f, over 60 on day %d\n", none.peak, none.dayOver60 );
+    printf ( "    V1 by hand    : peak %5.1f, over 60 on day %d, fees %lld\n", v1.peak, v1.dayOver60, v1.fees );
+    printf ( "    V2 auto       : peak %5.1f, over 60 on day %d, fees %lld\n", v2.peak, v2.dayOver60, v2.fees );
+    // Hoarding dirty money must get the feds interested within about a month, but not in the first week.
+    CHECK ( none.dayOver60 >= 10 && none.dayOver60 <= 40 );
+    // Laundering by hand keeps you out of backtrace range; auto mode keeps you cold.
+    CHECK ( v1.peak < 30 );
+    CHECK ( v2.peak < 5 );
+    // and costs about the advertised share of the income
+    CHECK ( v1.fees <= 600000 * 0.12 + 1 && v1.fees >= 600000 * 0.10 );
+    CHECK ( v2.fees <= 600000 * 0.08 + 1 );
+}
+
 // Highest cost of a software row in the shipped shop data (all files), 0 if absent.
 static double ShopCost ( const char *name, int version )
 {
@@ -308,6 +367,7 @@ int main ()
     TestStuffing ();
     TestExchange ();
     TestShopRows ();
+    TestBalanceSim ();
     if ( failures ) { printf ( "%d failure(s)\n", failures ); return 1; }
     printf ( "ri_c8_tests: all passed\n" );
     return 0;
