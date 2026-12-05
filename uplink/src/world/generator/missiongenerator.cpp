@@ -45,6 +45,7 @@
 
 #include "reimagined/missions/missionregistry.h"		// ReImagined (D2-c): mission kinds from data
 #include "reimagined/missions/missiontwists.h"		// ReImagined (B6): timed / multi-stage contracts
+#include "reimagined/localization/localization.h"		// ReImagined (D1-bulk part 2): generated mission text through UT()
 
 #include "mmgr.h"
 
@@ -310,36 +311,36 @@ Mission *MissionGenerator::Generate_StealSingleFile ( Company *employer, Compute
 
 	switch ( NumberGenerator::RandomNumber ( 3 ) + 1 ) {
 
-		case 1 :		UplinkStrncpy ( description,  "Steal important data from a rival company's file server", sizeof ( description ) );		break;
-		case 2 :		UplinkStrncpy ( description,  "Access a remote system and copy important data files", sizeof ( description ) );			break;
-		case 3 :		UplinkStrncpy ( description,  "Gain access to a rival system and steal research files", sizeof ( description ) );			break;
+		case 1 :		UplinkStrncpy ( description,  UT ( "missions.gen.steal_important_data_from_a_rival", "Steal important data from a rival company's file server" ), sizeof ( description ) );		break;		// ReImagined (D1-bulk)
+		case 2 :		UplinkStrncpy ( description,  UT ( "missions.gen.access_a_remote_system_and_copy", "Access a remote system and copy important data files" ), sizeof ( description ) );			break;		// ReImagined (D1-bulk)
+		case 3 :		UplinkStrncpy ( description,  UT ( "missions.gen.gain_access_to_a_rival_system", "Gain access to a rival system and steal research files" ), sizeof ( description ) );			break;		// ReImagined (D1-bulk)
 
 	}
 
-	details << "Payment for this job is " << payment << " credits.\n"
-			<< "You will require " << datasize << " GigaQuads of storage space.\n"
-			<< "This job has been assigned an Uplink difficulty of " << difficulty << ".\n"
-			<< "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating ) << " or above will be sufficient for automatic acceptance.\n\n"
+	details << UT ( "missions.gen.payment_for_this_job_is", "Payment for this job is " ) << payment << UT ( "missions.gen.credits", " credits.\n" )		// ReImagined (D1-bulk)
+			<< UT ( "missions.gen.you_will_require", "You will require " ) << datasize << UT ( "missions.gen.gigaquads_of_storage_space", " GigaQuads of storage space.\n" )		// ReImagined (D1-bulk)
+			<< UT ( "missions.gen.this_job_has_been_assigned_an", "This job has been assigned an Uplink difficulty of " ) << difficulty << ".\n"		// ReImagined (D1-bulk)
+			<< UT ( "missions.gen.an_uplinkrating_of", "An UplinkRating of " ) << Rating::GetUplinkRatingString ( acceptrating ) << UT ( "missions.gen.or_above_will_be_sufficient_for", " or above will be sufficient for automatic acceptance.\n\n" )		// ReImagined (D1-bulk)
 			<< '\x0';
 
 
-	fulldetails << "Thankyou for working for " << employer->name << ".\n"
+	fulldetails << UT ( "missions.gen.thankyou_for_working_for", "Thankyou for working for " ) << employer->name << ".\n"		// ReImagined (D1-bulk)
 				<< "\n"
-				<< "TARGET COMPUTER DATA :\n"
-				<< "   LOCATION: " << target->name << "\n"
-				<< "   IP      : " << target->ip << "\n"
-				<< "   FILENAME: " << datatitle << "\n"
-				<< "   FILESIZE: " << datasize << " GigaQuads\n"
+				<< UT ( "missions.gen.target_computer_data", "TARGET COMPUTER DATA :\n" )		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.location", "   LOCATION: " ) << target->name << "\n"		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.ip", "   IP      : " ) << target->ip << "\n"		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.filename", "   FILENAME: " ) << datatitle << "\n"		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.filesize", "   FILESIZE: " ) << datasize << UT ( "missions.gen.gigaquads", " GigaQuads\n" )		// ReImagined (D1-bulk)
 				<< "\n";
 
-	if ( encrypted > 0 && encrypted < 5 )	fulldetails << "\nThe file will be encrypted.\n";
-	else if ( encrypted >= 5 )				fulldetails << "\nThe file will be heavily encrypted.\n";
+	if ( encrypted > 0 && encrypted < 5 )	fulldetails << UT ( "missions.gen.the_file_will_be_encrypted", "\nThe file will be encrypted.\n" );		// ReImagined (D1-bulk)
+	else if ( encrypted >= 5 )				fulldetails << UT ( "missions.gen.the_file_will_be_heavily_encrypted", "\nThe file will be heavily encrypted.\n" );		// ReImagined (D1-bulk)
 
-	if ( compressed > 0 && compressed < 5 )	fulldetails << "\nThe file will be compressed.\n";
-	else if ( compressed >= 5 )				fulldetails << "\nThe file will be heavily compressed.\n";
+	if ( compressed > 0 && compressed < 5 )	fulldetails << UT ( "missions.gen.the_file_will_be_compressed", "\nThe file will be compressed.\n" );		// ReImagined (D1-bulk)
+	else if ( compressed >= 5 )				fulldetails << UT ( "missions.gen.the_file_will_be_heavily_compressed", "\nThe file will be heavily compressed.\n" );		// ReImagined (D1-bulk)
 
 
-	fulldetails	<< "\nReturn the file via email to\n"
+	fulldetails	<< UT ( "missions.gen.return_the_file_via_email_to", "\nReturn the file via email to\n" )		// ReImagined (D1-bulk)
 				<< personname << "\n"
 				<< "\n"
 				<< "END"
@@ -363,7 +364,7 @@ Mission *MissionGenerator::Generate_StealSingleFile ( Company *employer, Compute
 	mission->SetDescription  ( description );
 	mission->SetDetails		 ( details.str () );
 	mission->SetFullDetails  ( fulldetails.str () );
-	if ( difficulty > 3 )		mission->SetWhySoMuchMoney ( "The files contain sensitive data." );
+	if ( difficulty > 3 )		mission->SetWhySoMuchMoney ( UT ( "missions.gen.the_files_contain_sensitive_data", "The files contain sensitive data." ) );		// ReImagined (D1-bulk)
 	if ( !game->IsRunning () )	mission->SetCreateDate   ( &postdate );
 	mission->GiveLink ( target->ip );
 
@@ -503,14 +504,14 @@ Mission *MissionGenerator::Generate_StealAllFiles ( Company *employer, Computer 
 	std::ostrstream fulldetails;
 
 
-	details << "Payment for this job is " << payment << " credits.\n"
-			<< "This job has been assigned an Uplink difficulty of " << difficulty << ".\n"
-			<< "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating )
-			<< " or above will be sufficient for automatic acceptance.\n"
-			<< "You will need around " << 10 * int (totalsize / 10) << " gigaquads of space.";
+	details << UT ( "missions.gen.payment_for_this_job_is", "Payment for this job is " ) << payment << UT ( "missions.gen.credits", " credits.\n" )		// ReImagined (D1-bulk)
+			<< UT ( "missions.gen.this_job_has_been_assigned_an", "This job has been assigned an Uplink difficulty of " ) << difficulty << ".\n"		// ReImagined (D1-bulk)
+			<< UT ( "missions.gen.an_uplinkrating_of", "An UplinkRating of " ) << Rating::GetUplinkRatingString ( acceptrating )		// ReImagined (D1-bulk)
+			<< UT ( "missions.gen.or_above_will_be_sufficient_for_2", " or above will be sufficient for automatic acceptance.\n" )		// ReImagined (D1-bulk)
+			<< UT ( "missions.gen.you_will_need_around", "You will need around " ) << 10 * int (totalsize / 10) << UT ( "missions.gen.gigaquads_of_space", " gigaquads of space." );		// ReImagined (D1-bulk)
 
     if ( target->TYPE == COMPUTER_TYPE_LAN )
-        details << "\nThe data is stored on a LAN.\n";
+        details << UT ( "missions.gen.the_data_is_stored_on_a", "\nThe data is stored on a LAN.\n" );		// ReImagined (D1-bulk)
 
     details << '\x0';
 
@@ -531,30 +532,30 @@ Mission *MissionGenerator::Generate_StealAllFiles ( Company *employer, Computer 
 
 	if ( missiontype == 1 ) {
 
-		UplinkStrncpy ( description, "Steal valuable scientific research documents", sizeof ( description ) );
+		UplinkStrncpy ( description, UT ( "missions.gen.steal_valuable_scientific_research_documents", "Steal valuable scientific research documents" ), sizeof ( description ) );		// ReImagined (D1-bulk)
 
 		UplinkStrncpy ( completionE, "SCIENTIFIC", sizeof ( completionE ) );
 
-		fulldetails << "Due to a lack of enthusiasm on the part of our recruitment department, "
+		fulldetails << UT ( "missions.gen.due_to_a_lack_of_enthusiasm", "Due to a lack of enthusiasm on the part of our recruitment department, "		// ReImagined (D1-bulk)
 					   "one of our market competitors has pulled several months ahead with "
 					   "their research program.  Given our current situation, we have concluded "
 					   "that the best way to close this gap is for us to steal the research data "
 					   "they have gathered.  This will be your mission.\n\n"
 					   "Their research files are stored on the system below, and will be "
 					   "heavily protected.  You will need to copy the files, break the security "
-					   "on them in any way you see fit, then copy the files onto our own fileserver.\n\n";
+					   "on them in any way you see fit, then copy the files onto our own fileserver.\n\n" );
 
 	}
 	else if ( missiontype == 2 ) {
 
-		UplinkStrncpy ( description, "Copy large and secure corporate database", sizeof ( description ) );
+		UplinkStrncpy ( description, UT ( "missions.gen.copy_large_and_secure_corporate_database", "Copy large and secure corporate database" ), sizeof ( description ) );		// ReImagined (D1-bulk)
 
-		fulldetails << "Our establishment is very anxious to find out more about the inner workings "
+		fulldetails << UT ( "missions.gen.our_establishment_is_very_anxious_to", "Our establishment is very anxious to find out more about the inner workings "		// ReImagined (D1-bulk)
 					   "of one of our rivals, and we have determined after several weeks of investigation "
 					   "that their primary corporate database is stored at the location shown below.  We "
 					   "want you to enter this system and steal all of the data files.\n\n"
 					   "These files will be well protected and encrypted - you will need to break this "
-					   "security, before copying the stolen database to our own fileserver, location below.\n\n";
+					   "security, before copying the stolen database to our own fileserver, location below.\n\n" );
 
 		UplinkStrncpy ( completionE, "CORPORATE", sizeof ( completionE ) );
 
@@ -563,37 +564,37 @@ Mission *MissionGenerator::Generate_StealAllFiles ( Company *employer, Computer 
 
 		UplinkStrncpy ( completionE, "CUSTOMER", sizeof ( completionE ) );
 
-		UplinkStrncpy ( description, "Break into High Security System and steal customer records", sizeof ( description ) );
+		UplinkStrncpy ( description, UT ( "missions.gen.break_into_high_security_system_and", "Break into High Security System and steal customer records" ), sizeof ( description ) );		// ReImagined (D1-bulk)
 
-		fulldetails << "It has come to our attention that one of our competitors has amassed an extensive "
+		fulldetails << UT ( "missions.gen.it_has_come_to_our_attention", "It has come to our attention that one of our competitors has amassed an extensive "		// ReImagined (D1-bulk)
 					   "customer database which would prove to be of great help to our market research team.  "
 					   "We want you to compromise the security of the system below, copy all of the customer data "
-					   "and decrypt it.  Then copy the files onto our own temporary file server.\n\n";
+					   "and decrypt it.  Then copy the files onto our own temporary file server.\n\n" );
 
 	}
 	else if ( missiontype == 4 ) {
 
 		UplinkStrncpy ( completionE, "SOFTWARE", sizeof ( completionE ) );
 
-		UplinkStrncpy ( description, "Copy proprietary source code database", sizeof ( description ) );
+		UplinkStrncpy ( description, UT ( "missions.gen.copy_proprietary_source_code_database", "Copy proprietary source code database" ), sizeof ( description ) );		// ReImagined (D1-bulk)
 
-		fulldetails << "As you may be aware we are currently in direct competition with another rival corporation "
+		fulldetails << UT ( "missions.gen.as_you_may_be_aware_we", "As you may be aware we are currently in direct competition with another rival corporation "		// ReImagined (D1-bulk)
 					   "to develop a software product which will no doubt dominate the market once released.  "
 					   "Unfortunately, due to circumstances beyond our control, they have managed to pull several months "
 					   "ahead.  We believe the best course of action is for us to copy their program source code and use "
 					   "it to help our product provide adequate competition.\n"
 					   "Break into the computer system below, copy anything that looks like source code and break any "
-					   "security systems in place on the data files.  Then copy those files onto our own file server.\n\n";
+					   "security systems in place on the data files.  Then copy those files onto our own file server.\n\n" );
 
 	}
 
-	fulldetails << "Target computer : " << target->name << "\n"
-				<< "IP : " << target->ip << "\n\n"
-				<< "Once complete, dump the files you have to this computer:\n"
+	fulldetails << UT ( "missions.gen.target_computer", "Target computer : " ) << target->name << "\n"		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.ip_2", "IP : " ) << target->ip << "\n\n"		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.once_complete_dump_the_files_you", "Once complete, dump the files you have to this computer:\n" )		// ReImagined (D1-bulk)
 				<< ourcomp->name << "\n"
-				<< "IP : " << ourcomp->ip << "\n\n"
-				<< "USERNAME : " << username << "\n"
-				<< "PASSWORD : " << password << "\n\n"
+				<< UT ( "missions.gen.ip_2", "IP : " ) << ourcomp->ip << "\n\n"		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.username", "USERNAME : " ) << username << "\n"		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.password", "PASSWORD : " ) << password << "\n\n"		// ReImagined (D1-bulk)
 				<< "END"
 				<< '\x0';
 
@@ -616,7 +617,7 @@ Mission *MissionGenerator::Generate_StealAllFiles ( Company *employer, Computer 
 	mission->SetDescription  ( description );
 	mission->SetDetails		 ( details.str () );
 	mission->SetFullDetails  ( fulldetails.str () );
-	mission->SetWhySoMuchMoney ( "There will be a lot of data to copy" );
+	mission->SetWhySoMuchMoney ( UT ( "missions.gen.there_will_be_a_lot_of", "There will be a lot of data to copy" ) );		// ReImagined (D1-bulk)
 	if ( !game->IsRunning () )	mission->SetCreateDate   ( &postdate );
 	mission->SetWhoIsTheTarget ( whoisthetarget );
 	mission->GiveLink ( target->ip );
@@ -733,28 +734,28 @@ Mission *MissionGenerator::Generate_DestroySingleFile ( Company *employer, Compu
 
 	switch ( NumberGenerator::RandomNumber ( 3 ) + 1 ) {
 
-		case 1 :		UplinkStrncpy ( description, "Find and destroy crucial data on a mainframe", sizeof ( description ) );				break;
-		case 2 :		UplinkStrncpy ( description, "Break into a rival computer system and sabotage files", sizeof ( description ) );		break;
-		case 3 :		UplinkStrncpy ( description, "Hack into a computer and delete key files", sizeof ( description ) );					break;
+		case 1 :		UplinkStrncpy ( description, UT ( "missions.gen.find_and_destroy_crucial_data_on", "Find and destroy crucial data on a mainframe" ), sizeof ( description ) );				break;		// ReImagined (D1-bulk)
+		case 2 :		UplinkStrncpy ( description, UT ( "missions.gen.break_into_a_rival_computer_system", "Break into a rival computer system and sabotage files" ), sizeof ( description ) );		break;		// ReImagined (D1-bulk)
+		case 3 :		UplinkStrncpy ( description, UT ( "missions.gen.hack_into_a_computer_and_delete", "Hack into a computer and delete key files" ), sizeof ( description ) );					break;		// ReImagined (D1-bulk)
 
 	}
 
-	details << "Payment for this job is " << payment << " credits.\n"
-			<< "This job has been assigned an Uplink difficulty of " << difficulty << ".\n"
-			<< "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating ) << " or above will be sufficient for automatic acceptance.\n\n"
+	details << UT ( "missions.gen.payment_for_this_job_is", "Payment for this job is " ) << payment << UT ( "missions.gen.credits", " credits.\n" )		// ReImagined (D1-bulk)
+			<< UT ( "missions.gen.this_job_has_been_assigned_an", "This job has been assigned an Uplink difficulty of " ) << difficulty << ".\n"		// ReImagined (D1-bulk)
+			<< UT ( "missions.gen.an_uplinkrating_of", "An UplinkRating of " ) << Rating::GetUplinkRatingString ( acceptrating ) << UT ( "missions.gen.or_above_will_be_sufficient_for", " or above will be sufficient for automatic acceptance.\n\n" )		// ReImagined (D1-bulk)
 			<< '\x0';
 
 
-	fulldetails << "Thankyou for working for " << employer->name << ".\n"
+	fulldetails << UT ( "missions.gen.thankyou_for_working_for", "Thankyou for working for " ) << employer->name << ".\n"		// ReImagined (D1-bulk)
 				<< "\n"
-				<< "TARGET COMPUTER DATA :\n"
-				<< "   LOCATION: " << target->name << "\n"
-				<< "   IP      : " << target->ip << "\n"
-				<< "   FILENAME: " << datatitle << "\n"
-				<< "   FILESIZE: " << datasize << " GigaQuads\n"
+				<< UT ( "missions.gen.target_computer_data", "TARGET COMPUTER DATA :\n" )		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.location", "   LOCATION: " ) << target->name << "\n"		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.ip", "   IP      : " ) << target->ip << "\n"		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.filename", "   FILENAME: " ) << datatitle << "\n"		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.filesize", "   FILESIZE: " ) << datasize << UT ( "missions.gen.gigaquads", " GigaQuads\n" )		// ReImagined (D1-bulk)
 				<< "\n"
-				<< "Destroy this data and all backups.\n"
-				<< "Send a notice of completion to\n"
+				<< UT ( "missions.gen.destroy_this_data_and_all_backups", "Destroy this data and all backups.\n" )		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.send_a_notice_of_completion_to", "Send a notice of completion to\n" )		// ReImagined (D1-bulk)
 				<< personname << "\n"
 				<< "\n"
 				<< "END"
@@ -783,7 +784,7 @@ Mission *MissionGenerator::Generate_DestroySingleFile ( Company *employer, Compu
 	mission->SetDescription  ( description );
 	mission->SetDetails		 ( details.str () );
 	mission->SetFullDetails  ( fulldetails.str () );
-	if ( difficulty > 4 )		mission->SetWhySoMuchMoney ( "The data will be well protected." );
+	if ( difficulty > 4 )		mission->SetWhySoMuchMoney ( UT ( "missions.gen.the_data_will_be_well_protected", "The data will be well protected." ) );		// ReImagined (D1-bulk)
 	if ( !game->IsRunning () )	mission->SetCreateDate   ( &postdate );
 	mission->GiveLink ( target->ip );
 
@@ -841,12 +842,12 @@ Mission *MissionGenerator::Generate_DestroyAllFiles ( Company *employer, Compute
 	std::ostrstream fulldetails;
 
 
-	details << "Payment for this job is " << payment << " credits.\n"
-			<< "This job has been assigned an Uplink difficulty of " << difficulty << ".\n"
-			<< "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating ) << " or above will be sufficient for automatic acceptance.\n\n";
+	details << UT ( "missions.gen.payment_for_this_job_is", "Payment for this job is " ) << payment << UT ( "missions.gen.credits", " credits.\n" )		// ReImagined (D1-bulk)
+			<< UT ( "missions.gen.this_job_has_been_assigned_an", "This job has been assigned an Uplink difficulty of " ) << difficulty << ".\n"		// ReImagined (D1-bulk)
+			<< UT ( "missions.gen.an_uplinkrating_of", "An UplinkRating of " ) << Rating::GetUplinkRatingString ( acceptrating ) << UT ( "missions.gen.or_above_will_be_sufficient_for", " or above will be sufficient for automatic acceptance.\n\n" );		// ReImagined (D1-bulk)
 
     if ( target->TYPE == COMPUTER_TYPE_LAN )
-        details << "\nThe data is stored on a LAN.\n";
+        details << UT ( "missions.gen.the_data_is_stored_on_a", "\nThe data is stored on a LAN.\n" );		// ReImagined (D1-bulk)
 
 	details	<< '\x0';
 
@@ -907,63 +908,63 @@ Mission *MissionGenerator::Generate_DestroyAllFiles ( Company *employer, Compute
 
 	if ( type == 1 ) {
 
-		UplinkStrncpy ( description, "Destroy scientific research currently in progress", sizeof ( description ) );
+		UplinkStrncpy ( description, UT ( "missions.gen.destroy_scientific_research_currently_in_progress", "Destroy scientific research currently in progress" ), sizeof ( description ) );		// ReImagined (D1-bulk)
 
-		fulldetails << "One of our competitors has unfortunately gained a lead "
+		fulldetails << UT ( "missions.gen.one_of_our_competitors_has_unfortunately", "One of our competitors has unfortunately gained a lead "		// ReImagined (D1-bulk)
 					   "and has nearly completed some scientific research which will "
 					   "be damaging to our corporate agenda.\n"
 					   "Break into the computer system below and destroy ALL files "
 					   "you find on their file server.  You must also ensure all backups "
-					   "are totally wiped out.\n";
+					   "are totally wiped out.\n" );
 
 		UplinkStrncpy ( completionC, "SCIENTIFIC", sizeof ( completionC ) );
 
 	}
 	else if ( type == 2 ) {
 
-		UplinkStrncpy ( description, "Destroy corporate data of a rival company", sizeof ( description ) );
+		UplinkStrncpy ( description, UT ( "missions.gen.destroy_corporate_data_of_a_rival", "Destroy corporate data of a rival company" ), sizeof ( description ) );		// ReImagined (D1-bulk)
 
-		fulldetails << "We are becoming tired of the competition provided by a "
+		fulldetails << UT ( "missions.gen.we_are_becoming_tired_of_the", "We are becoming tired of the competition provided by a "		// ReImagined (D1-bulk)
 					   "rival firm and we have decided to put an end to their activities.\n"
 					   "Break into their main computer system (ip below) and destroy ALL files "
-					   "on their system.\n";
+					   "on their system.\n" );
 
 		UplinkStrncpy ( completionC, "CORPORATE", sizeof ( completionC ) );
 
 	}
 	else if ( type == 3 ) {
 
-		UplinkStrncpy ( description, "Destroy customer records on a sales system", sizeof ( description ) );
+		UplinkStrncpy ( description, UT ( "missions.gen.destroy_customer_records_on_a_sales", "Destroy customer records on a sales system" ), sizeof ( description ) );		// ReImagined (D1-bulk)
 
-		fulldetails << "We are in direct competition with another rival sales system and "
+		fulldetails << UT ( "missions.gen.we_are_in_direct_competition_with", "We are in direct competition with another rival sales system and "		// ReImagined (D1-bulk)
 					   "wish to bring our conflict to a quick end.  Break into their primary "
-					   "sales system shown below and delete all files on their computer.\n";
+					   "sales system shown below and delete all files on their computer.\n" );
 
 		UplinkStrncpy ( completionC, "CUSTOMER", sizeof ( completionC ) );
 
 	}
 	else if ( type == 4 ) {
 
-		UplinkStrncpy ( description, "Destroy rival software in development", sizeof ( description ) );
+		UplinkStrncpy ( description, UT ( "missions.gen.destroy_rival_software_in_development", "Destroy rival software in development" ), sizeof ( description ) );		// ReImagined (D1-bulk)
 
-		fulldetails << "As you may be aware we are trying to promote our new software system "
+		fulldetails << UT ( "missions.gen.as_you_may_be_aware_we_2", "As you may be aware we are trying to promote our new software system "		// ReImagined (D1-bulk)
 					   "but another corporation has developed a rival tool which we feel may "
 					   "harm our sales.  Gain access to their main development server (below) "
 					   "and destroy ALL files you find.  You must also ensure all backups are "
-					   "totally destroyed.\n";
+					   "totally destroyed.\n" );
 
 		UplinkStrncpy ( completionC, "SOFTWARE", sizeof ( completionC ) );
 
 	}
 
-	fulldetails <<	"It would be in your interests to remove any traces of your actions, "
+	fulldetails <<	UT ( "missions.gen.it_would_be_in_your_interests", "It would be in your interests to remove any traces of your actions, "		// ReImagined (D1-bulk)
 					"as the company will not be pleased when they discover what you have done."
 					"\n\n"
-					"TARGET COMPUTER : \n"
-				 << "LOCATION: " << target->name << "\n"
-				 << "IP      : " << target->ip << "\n"
+					"TARGET COMPUTER : \n" )
+				 << UT ( "missions.gen.location_2", "LOCATION: " ) << target->name << "\n"		// ReImagined (D1-bulk)
+				 << UT ( "missions.gen.ip_3", "IP      : " ) << target->ip << "\n"		// ReImagined (D1-bulk)
 				 << "\n"
-				 << "Send a notice of completion to\n"
+				 << UT ( "missions.gen.send_a_notice_of_completion_to", "Send a notice of completion to\n" )		// ReImagined (D1-bulk)
 				 << personname << "\n"
 				 << "\n"
 				 << "END"
@@ -988,7 +989,7 @@ Mission *MissionGenerator::Generate_DestroyAllFiles ( Company *employer, Compute
 	mission->SetDescription  ( description );
 	mission->SetDetails		 ( details.str () );
 	mission->SetFullDetails  ( fulldetails.str () );
-	mission->SetWhySoMuchMoney ( "The data will be well protected." );
+	mission->SetWhySoMuchMoney ( UT ( "missions.gen.the_data_will_be_well_protected", "The data will be well protected." ) );		// ReImagined (D1-bulk)
 	if ( !game->IsRunning () )	mission->SetCreateDate   ( &postdate );
 	mission->SetWhoIsTheTarget ( whoisthetarget );
 	mission->GiveLink ( target->ip );
@@ -1082,15 +1083,15 @@ Mission *MissionGenerator::Generate_FindData_FinancialRecord ( Company *employer
 	std::ostrstream details;
 	std::ostrstream fulldetails;
 
-	details << "Payment for this job is " << payment << " credits.\n"
-			<< "This job has been assigned an Uplink difficulty of " << difficulty << ".\n"
-			<< "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating ) << " or above will be sufficient for automatic acceptance.\n\n"
+	details << UT ( "missions.gen.payment_for_this_job_is", "Payment for this job is " ) << payment << UT ( "missions.gen.credits", " credits.\n" )		// ReImagined (D1-bulk)
+			<< UT ( "missions.gen.this_job_has_been_assigned_an", "This job has been assigned an Uplink difficulty of " ) << difficulty << ".\n"		// ReImagined (D1-bulk)
+			<< UT ( "missions.gen.an_uplinkrating_of", "An UplinkRating of " ) << Rating::GetUplinkRatingString ( acceptrating ) << UT ( "missions.gen.or_above_will_be_sufficient_for", " or above will be sufficient for automatic acceptance.\n\n" )		// ReImagined (D1-bulk)
 			<< '\x0';
 
-	fulldetails << "Break into the following well known financial institute:\n"
-				<< "TARGET COMPUTER DATA :\n"
-				<< "   LOCATION: " << target->name << "\n"
-				<< "   IP      : " << target->ip << "\n"
+	fulldetails << UT ( "missions.gen.break_into_the_following_well_known", "Break into the following well known financial institute:\n" )		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.target_computer_data", "TARGET COMPUTER DATA :\n" )		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.location", "   LOCATION: " ) << target->name << "\n"		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.ip", "   IP      : " ) << target->ip << "\n"		// ReImagined (D1-bulk)
 				<< "\n\n";
 
 	int missiontype = NumberGenerator::RandomNumber ( 3 ) + 1;
@@ -1103,12 +1104,12 @@ Mission *MissionGenerator::Generate_FindData_FinancialRecord ( Company *employer
 
 	if ( missiontype == 1 ) {
 
-		UplinkStrncpy ( description, "Find financial details of one of our associates", sizeof ( description ) );
+		UplinkStrncpy ( description, UT ( "missions.gen.find_financial_details_of_one_of", "Find financial details of one of our associates" ), sizeof ( description ) );		// ReImagined (D1-bulk)
 
-		fulldetails << "We are interested in this man's bank balance.\n"
-					<< "Open his account and send his balance to us.\n"
-					<< "NAME : " << taccount->name << "\n"
-					<< "ACCNO: " << taccount->accountnumber << "\n";
+		fulldetails << UT ( "missions.gen.we_are_interested_in_this_man", "We are interested in this man's bank balance.\n" )		// ReImagined (D1-bulk)
+					<< UT ( "missions.gen.open_his_account_and_send_his", "Open his account and send his balance to us.\n" )		// ReImagined (D1-bulk)
+					<< UT ( "missions.gen.name", "NAME : " ) << taccount->name << "\n"		// ReImagined (D1-bulk)
+					<< UT ( "missions.gen.accno", "ACCNO: " ) << taccount->accountnumber << "\n";		// ReImagined (D1-bulk)
 
 //		char *balance = NULL;
 //		balance = rec->GetField ( "Balance" );
@@ -1119,12 +1120,12 @@ Mission *MissionGenerator::Generate_FindData_FinancialRecord ( Company *employer
 	}
 	else if ( missiontype == 2 ) {
 
-		UplinkStrncpy ( description, "Client interested in financial data on an enemy", sizeof ( description ) );
+		UplinkStrncpy ( description, UT ( "missions.gen.client_interested_in_financial_data_on", "Client interested in financial data on an enemy" ), sizeof ( description ) );		// ReImagined (D1-bulk)
 
-		fulldetails << "We are interested in this man's financial situation.\n"
-					<< "Open his account and determine the size of his loan. Send this information to us.\n"
-					<< "NAME : " << taccount->name << "\n"
-					<< "ACCNO: " << taccount->accountnumber << "\n";
+		fulldetails << UT ( "missions.gen.we_are_interested_in_this_man_2", "We are interested in this man's financial situation.\n" )		// ReImagined (D1-bulk)
+					<< UT ( "missions.gen.open_his_account_and_determine_the", "Open his account and determine the size of his loan. Send this information to us.\n" )		// ReImagined (D1-bulk)
+					<< UT ( "missions.gen.name", "NAME : " ) << taccount->name << "\n"		// ReImagined (D1-bulk)
+					<< UT ( "missions.gen.accno", "ACCNO: " ) << taccount->accountnumber << "\n";		// ReImagined (D1-bulk)
 
 //		char *loan = NULL;
 //		loan = rec->GetField ( "Loan" );
@@ -1160,13 +1161,13 @@ Mission *MissionGenerator::Generate_FindData_FinancialRecord ( Company *employer
 
 		bool success = taccount->TransferMoney ( target->ip, taccountno, receiver->ip, raccountno, amount, transferer );
 
-		UplinkStrncpy ( description, "Trace a recent balance transfer", sizeof ( description ) );
+		UplinkStrncpy ( description, UT ( "missions.gen.trace_a_recent_balance_transfer", "Trace a recent balance transfer" ), sizeof ( description ) );		// ReImagined (D1-bulk)
 
-		fulldetails << "This individual is the subject of an internal investigation into corruption:\n"
-					<< "NAME : " << taccount->name << "\n"
-					<< "ACCNO: " << taccount->accountnumber << "\n"
-					<< "He recently transfered a sizable amount of money to another account."
-					<< "Trace this account and find the name of the receiver of this money.";
+		fulldetails << UT ( "missions.gen.this_individual_is_the_subject_of", "This individual is the subject of an internal investigation into corruption:\n" )		// ReImagined (D1-bulk)
+					<< UT ( "missions.gen.name", "NAME : " ) << taccount->name << "\n"		// ReImagined (D1-bulk)
+					<< UT ( "missions.gen.accno", "ACCNO: " ) << taccount->accountnumber << "\n"		// ReImagined (D1-bulk)
+					<< UT ( "missions.gen.he_recently_transfered_a_sizable_amount", "He recently transfered a sizable amount of money to another account." )		// ReImagined (D1-bulk)
+					<< UT ( "missions.gen.trace_this_account_and_find_the", "Trace this account and find the name of the receiver of this money." );		// ReImagined (D1-bulk)
 
         UplinkStrncpy ( completionB, "TraceTransfer", sizeof ( completionB ) );
 		UplinkStrncpy ( completionC, raccount->name, sizeof ( completionC ) );
@@ -1182,14 +1183,14 @@ Mission *MissionGenerator::Generate_FindData_FinancialRecord ( Company *employer
 	// Generate the remaining fields of the mission
 	//
 
-	fulldetails	<< "\nSend a notice of completion to\n"
+	fulldetails	<< UT ( "missions.gen.send_a_notice_of_completion_to_2", "\nSend a notice of completion to\n" )		// ReImagined (D1-bulk)
 				<< personname << "\n"
 				<< "\n"
 				<< "END"
 				<< '\x0';
 
 	char whoisthetarget [128];
-	UplinkStrncpy ( whoisthetarget, "Nobody you would know.", sizeof ( whoisthetarget ) );
+	UplinkStrncpy ( whoisthetarget, UT ( "missions.gen.nobody_you_would_know", "Nobody you would know." ), sizeof ( whoisthetarget ) );		// ReImagined (D1-bulk)
 
 	Date postdate;
 	postdate.SetDate ( &(game->GetWorld ()->date) );
@@ -1212,7 +1213,7 @@ Mission *MissionGenerator::Generate_FindData_FinancialRecord ( Company *employer
 	mission->SetDescription  ( description );
 	mission->SetDetails		 ( details.str () );
 	mission->SetFullDetails  ( fulldetails.str () );
-	mission->SetWhySoMuchMoney ( "The data is highly personal, and well protected" );
+	mission->SetWhySoMuchMoney ( UT ( "missions.gen.the_data_is_highly_personal_and", "The data is highly personal, and well protected" ) );		// ReImagined (D1-bulk)
 	if ( !game->IsRunning () ) mission->SetCreateDate   ( &postdate );
 	mission->SetWhoIsTheTarget ( whoisthetarget );
 	mission->GiveLink ( target->ip );
@@ -1284,15 +1285,15 @@ Mission *MissionGenerator::Generate_ChangeData_AcademicRecord ( Company *employe
 	std::ostrstream details;
 	std::ostrstream fulldetails;
 
-	details << "Payment for this job is " << payment << " credits.\n"
-			<< "This job has been assigned an Uplink difficulty of " << difficulty << ".\n"
-			<< "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating ) << " or above will be sufficient for automatic acceptance.\n\n"
+	details << UT ( "missions.gen.payment_for_this_job_is", "Payment for this job is " ) << payment << UT ( "missions.gen.credits", " credits.\n" )		// ReImagined (D1-bulk)
+			<< UT ( "missions.gen.this_job_has_been_assigned_an", "This job has been assigned an Uplink difficulty of " ) << difficulty << ".\n"		// ReImagined (D1-bulk)
+			<< UT ( "missions.gen.an_uplinkrating_of", "An UplinkRating of " ) << Rating::GetUplinkRatingString ( acceptrating ) << UT ( "missions.gen.or_above_will_be_sufficient_for", " or above will be sufficient for automatic acceptance.\n\n" )		// ReImagined (D1-bulk)
 			<< '\x0';
 
-	fulldetails << "Gain access to the International Academic Database:\n"
-				<< "TARGET COMPUTER DATA :\n"
-				<< "   LOCATION: " << target->name << "\n"
-				<< "   IP      : " << target->ip << "\n"
+	fulldetails << UT ( "missions.gen.gain_access_to_the_international_academic", "Gain access to the International Academic Database:\n" )		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.target_computer_data", "TARGET COMPUTER DATA :\n" )		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.location", "   LOCATION: " ) << target->name << "\n"		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.ip", "   IP      : " ) << target->ip << "\n"		// ReImagined (D1-bulk)
 				<< "\n\n";
 
 	Person *person = NULL;							// Person whom mission affects
@@ -1352,12 +1353,12 @@ Mission *MissionGenerator::Generate_ChangeData_AcademicRecord ( Company *employe
 
 		}
 
-		UplinkStrncpy ( description, "Generate a University Degree for a friend", sizeof ( description ) );
+		UplinkStrncpy ( description, UT ( "missions.gen.generate_a_university_degree_for_a", "Generate a University Degree for a friend" ), sizeof ( description ) );		// ReImagined (D1-bulk)
 
-		fulldetails	<< "Provide this person with the following University Degree:\n"
-					<< "UNIVERSITY DEGREE :\n"
-					<< "   SUBJECT : " << degreesubject << "\n"
-					<< "   CLASS   : " << degreelevel << "\n";
+		fulldetails	<< UT ( "missions.gen.provide_this_person_with_the_following", "Provide this person with the following University Degree:\n" )		// ReImagined (D1-bulk)
+					<< UT ( "missions.gen.university_degree", "UNIVERSITY DEGREE :\n" )		// ReImagined (D1-bulk)
+					<< UT ( "missions.gen.subject", "   SUBJECT : " ) << degreesubject << "\n"		// ReImagined (D1-bulk)
+					<< UT ( "missions.gen.class", "   CLASS   : " ) << degreelevel << "\n";		// ReImagined (D1-bulk)
 		UplinkStrncpy ( completionC, "University", sizeof ( completionC ) );
 		UplinkStrncpy ( completionD, degreesubject, sizeof ( completionD ) );
 		UplinkSnprintf ( completionE, sizeof ( completionE ), "%d", degreelevel );
@@ -1380,8 +1381,8 @@ Mission *MissionGenerator::Generate_ChangeData_AcademicRecord ( Company *employe
 		person = game->GetWorld ()->GetPerson ( personname );
 		UplinkAssert (person);
 
-		UplinkStrncpy ( description, "Improve our associates' academic standing", sizeof ( description ) );
-		fulldetails << "This person requires a first class degree.\n";
+		UplinkStrncpy ( description, UT ( "missions.gen.improve_our_associates_academic_standing", "Improve our associates' academic standing" ), sizeof ( description ) );		// ReImagined (D1-bulk)
+		fulldetails << UT ( "missions.gen.this_person_requires_a_first_class", "This person requires a first class degree.\n" );		// ReImagined (D1-bulk)
 		UplinkStrncpy ( completionC, "University", sizeof ( completionC ) );
 		UplinkSnprintf ( completionD, sizeof ( completionD ), "%d", 1 );
 		UplinkSnprintf ( completionE, sizeof ( completionE ), "%d", 1 );						// Always needs a 1st
@@ -1404,9 +1405,9 @@ Mission *MissionGenerator::Generate_ChangeData_AcademicRecord ( Company *employe
 		person = game->GetWorld ()->GetPerson ( personname );
 		UplinkAssert (person);
 
-		UplinkStrncpy ( description, "Help us prove a fellow employee is over-rated", sizeof ( description ) );
-		fulldetails << "We feel this person scored slightly too highly at his degree."
-					<< "Give him a 3rd class replacement.\n";
+		UplinkStrncpy ( description, UT ( "missions.gen.help_us_prove_a_fellow_employee", "Help us prove a fellow employee is over-rated" ), sizeof ( description ) );		// ReImagined (D1-bulk)
+		fulldetails << UT ( "missions.gen.we_feel_this_person_scored_slightly", "We feel this person scored slightly too highly at his degree." )		// ReImagined (D1-bulk)
+					<< UT ( "missions.gen.give_him_a_3rd_class_replacement", "Give him a 3rd class replacement.\n" );		// ReImagined (D1-bulk)
 		UplinkStrncpy ( completionC, "University", sizeof ( completionC ) );
 		UplinkSnprintf ( completionD, sizeof ( completionD ), "%d", 3 );
 		UplinkSnprintf ( completionE, sizeof ( completionE ), "%d", 3 );						// Always needs a 3rd
@@ -1446,9 +1447,9 @@ Mission *MissionGenerator::Generate_ChangeData_AcademicRecord ( Company *employe
 		person = game->GetWorld ()->GetPerson ( personname );
 		UplinkAssert (person);
 
-		UplinkStrncpy ( description, "Qualifications required for wealthy professional", sizeof ( description ) );
-		fulldetails << "This individual urgently requires a \n"
-					<< "'" << qualification << "' Qualification adding to his record.";
+		UplinkStrncpy ( description, UT ( "missions.gen.qualifications_required_for_wealthy_professional", "Qualifications required for wealthy professional" ), sizeof ( description ) );		// ReImagined (D1-bulk)
+		fulldetails << UT ( "missions.gen.this_individual_urgently_requires_a", "This individual urgently requires a \n" )		// ReImagined (D1-bulk)
+					<< "'" << qualification << UT ( "missions.gen.qualification_adding_to_his_record", "' Qualification adding to his record." );		// ReImagined (D1-bulk)
 		UplinkStrncpy ( completionC, "Other", sizeof ( completionC ) );
 		UplinkStrncpy ( completionD, qualification, sizeof ( completionD ) );
 		UplinkStrncpy ( completionE, qualification, sizeof ( completionE ) );
@@ -1470,17 +1471,17 @@ Mission *MissionGenerator::Generate_ChangeData_AcademicRecord ( Company *employe
 	UplinkStrncpy ( completionA, target->ip, sizeof ( completionA ) );
 	UplinkStrncpy ( completionB, person->name, sizeof ( completionB ) );
 
-	fulldetails	<< "\nTARGET INDIVIDUAL :\n"
-				<< "   NAME    : " << person->name << "\n"
+	fulldetails	<< UT ( "missions.gen.target_individual", "\nTARGET INDIVIDUAL :\n" )		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.name_2", "   NAME    : " ) << person->name << "\n"		// ReImagined (D1-bulk)
 				<< "\n\n"
-				<< "Send a notice of completion to\n"
+				<< UT ( "missions.gen.send_a_notice_of_completion_to", "Send a notice of completion to\n" )		// ReImagined (D1-bulk)
 				<< personname << "\n"
 				<< "\n"
 				<< "END"
 				<< '\x0';
 
 	char whoisthetarget [128];
-	UplinkStrncpy ( whoisthetarget, "He's just a friend of ours.", sizeof ( whoisthetarget ) );
+	UplinkStrncpy ( whoisthetarget, UT ( "missions.gen.he_s_just_a_friend_of", "He's just a friend of ours." ), sizeof ( whoisthetarget ) );		// ReImagined (D1-bulk)
 
 	Date postdate;
 	postdate.SetDate ( &(game->GetWorld ()->date) );
@@ -1556,15 +1557,15 @@ Mission *MissionGenerator::Generate_ChangeData_SocialSecurity ( Company *employe
 	std::ostrstream details;
 	std::ostrstream fulldetails;
 
-	details << "Payment for this job is " << payment << " credits.\n"
-			<< "This job has been assigned an Uplink difficulty of " << difficulty << ".\n"
-			<< "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating ) << " or above will be sufficient for automatic acceptance.\n\n"
+	details << UT ( "missions.gen.payment_for_this_job_is", "Payment for this job is " ) << payment << UT ( "missions.gen.credits", " credits.\n" )		// ReImagined (D1-bulk)
+			<< UT ( "missions.gen.this_job_has_been_assigned_an", "This job has been assigned an Uplink difficulty of " ) << difficulty << ".\n"		// ReImagined (D1-bulk)
+			<< UT ( "missions.gen.an_uplinkrating_of", "An UplinkRating of " ) << Rating::GetUplinkRatingString ( acceptrating ) << UT ( "missions.gen.or_above_will_be_sufficient_for", " or above will be sufficient for automatic acceptance.\n\n" )		// ReImagined (D1-bulk)
 			<< '\x0';
 
-	fulldetails << "Break into the International Social Security Database:\n"
-				<< "TARGET COMPUTER DATA :\n"
-				<< "   LOCATION: " << target->name << "\n"
-				<< "   IP      : " << target->ip << "\n"
+	fulldetails << UT ( "missions.gen.break_into_the_international_social_security", "Break into the International Social Security Database:\n" )		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.target_computer_data", "TARGET COMPUTER DATA :\n" )		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.location", "   LOCATION: " ) << target->name << "\n"		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.ip", "   IP      : " ) << target->ip << "\n"		// ReImagined (D1-bulk)
 				<< "\n\n";
 
 	Person *person = NULL;							// Person whom mission affects
@@ -1598,8 +1599,8 @@ Mission *MissionGenerator::Generate_ChangeData_SocialSecurity ( Company *employe
 		person = game->GetWorld ()->GetPerson ( personname );
 		UplinkAssert (person);
 
-		UplinkStrncpy ( description, "Falsify a Social Security document", sizeof ( description ) );
-		fulldetails << "The man below is living too easily.  Change his Personal Status to read 'Deceased'.\n";
+		UplinkStrncpy ( description, UT ( "missions.gen.falsify_a_social_security_document", "Falsify a Social Security document" ), sizeof ( description ) );		// ReImagined (D1-bulk)
+		fulldetails << UT ( "missions.gen.the_man_below_is_living_too", "The man below is living too easily.  Change his Personal Status to read 'Deceased'.\n" );		// ReImagined (D1-bulk)
 		UplinkStrncpy ( completionC, "Personal Status", sizeof ( completionC ) );
 		UplinkStrncpy ( completionD, "Deceased", sizeof ( completionD ) );
 		UplinkStrncpy ( completionE, "Deceased", sizeof ( completionE ) );
@@ -1620,9 +1621,9 @@ Mission *MissionGenerator::Generate_ChangeData_SocialSecurity ( Company *employe
 		person = game->GetWorld ()->GetPerson ( personname );
 		UplinkAssert (person);
 
-		UplinkStrncpy ( description, "Create part of a new identity", sizeof ( description ) );
-		fulldetails << "The man below recently passed away and we wish to use his identity ourselves. "
-					   "Change his Personal Status to 'Employed'.\n";
+		UplinkStrncpy ( description, UT ( "missions.gen.create_part_of_a_new_identity", "Create part of a new identity" ), sizeof ( description ) );		// ReImagined (D1-bulk)
+		fulldetails << UT ( "missions.gen.the_man_below_recently_passed_away", "The man below recently passed away and we wish to use his identity ourselves. "		// ReImagined (D1-bulk)
+					   "Change his Personal Status to 'Employed'.\n" );
 		UplinkStrncpy ( completionC, "Personal Status", sizeof ( completionC ) );
 		UplinkStrncpy ( completionD, "Employed", sizeof ( completionD ) );
 		UplinkStrncpy ( completionE, "Employed", sizeof ( completionE ) );
@@ -1636,17 +1637,17 @@ Mission *MissionGenerator::Generate_ChangeData_SocialSecurity ( Company *employe
 	UplinkStrncpy ( completionA, target->ip, sizeof ( completionA ) );
 	UplinkStrncpy ( completionB, person->name, sizeof ( completionB ) );
 
-	fulldetails	<< "\nTARGET INDIVIDUAL :\n"
-				<< "   NAME    : " << person->name << "\n"
+	fulldetails	<< UT ( "missions.gen.target_individual", "\nTARGET INDIVIDUAL :\n" )		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.name_2", "   NAME    : " ) << person->name << "\n"		// ReImagined (D1-bulk)
 				<< "\n\n"
-				<< "Send a notice of completion to\n"
+				<< UT ( "missions.gen.send_a_notice_of_completion_to", "Send a notice of completion to\n" )		// ReImagined (D1-bulk)
 				<< personname << "\n"
 				<< "\n"
 				<< "END"
 				<< '\x0';
 
 	char whoisthetarget [128];
-	UplinkStrncpy ( whoisthetarget, "You wouldn't recognise the name.", sizeof ( whoisthetarget ) );
+	UplinkStrncpy ( whoisthetarget, UT ( "missions.gen.you_wouldn_t_recognise_the_name", "You wouldn't recognise the name." ), sizeof ( whoisthetarget ) );		// ReImagined (D1-bulk)
 
 	Date postdate;
 	postdate.SetDate ( &(game->GetWorld ()->date) );
@@ -1669,8 +1670,8 @@ Mission *MissionGenerator::Generate_ChangeData_SocialSecurity ( Company *employe
 	mission->SetDescription  ( description );
 	mission->SetDetails		 ( details.str () );
 	mission->SetFullDetails  ( fulldetails.str () );
-	mission->SetWhySoMuchMoney ( "We need to use the Social Security record very soon" );
-	mission->SetHowSecure ( "You will need to bypass the Proxy server." );
+	mission->SetWhySoMuchMoney ( UT ( "missions.gen.we_need_to_use_the_social", "We need to use the Social Security record very soon" ) );		// ReImagined (D1-bulk)
+	mission->SetHowSecure ( UT ( "missions.gen.you_will_need_to_bypass_the", "You will need to bypass the Proxy server." ) );		// ReImagined (D1-bulk)
 	if ( !game->IsRunning () )	mission->SetCreateDate   ( &postdate );
 	mission->SetWhoIsTheTarget ( whoisthetarget );
 	mission->GiveLink ( target->ip );
@@ -1724,15 +1725,15 @@ Mission *MissionGenerator::Generate_ChangeData_CriminalRecord ( Company *employe
 	std::ostrstream details;
 	std::ostrstream fulldetails;
 
-	details << "Payment for this job is " << payment << " credits.\n"
-			<< "This job has been assigned an Uplink difficulty of " << difficulty << ".\n"
-			<< "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating ) << " or above will be sufficient for automatic acceptance.\n\n"
+	details << UT ( "missions.gen.payment_for_this_job_is", "Payment for this job is " ) << payment << UT ( "missions.gen.credits", " credits.\n" )		// ReImagined (D1-bulk)
+			<< UT ( "missions.gen.this_job_has_been_assigned_an", "This job has been assigned an Uplink difficulty of " ) << difficulty << ".\n"		// ReImagined (D1-bulk)
+			<< UT ( "missions.gen.an_uplinkrating_of", "An UplinkRating of " ) << Rating::GetUplinkRatingString ( acceptrating ) << UT ( "missions.gen.or_above_will_be_sufficient_for", " or above will be sufficient for automatic acceptance.\n\n" )		// ReImagined (D1-bulk)
 			<< '\x0';
 
-	fulldetails << "Break into the Global Criminal Database:\n"
-				<< "TARGET COMPUTER DATA :\n"
-				<< "   LOCATION: " << target->name << "\n"
-				<< "   IP      : " << target->ip << "\n"
+	fulldetails << UT ( "missions.gen.break_into_the_global_criminal_database", "Break into the Global Criminal Database:\n" )		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.target_computer_data", "TARGET COMPUTER DATA :\n" )		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.location", "   LOCATION: " ) << target->name << "\n"		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.ip", "   IP      : " ) << target->ip << "\n"		// ReImagined (D1-bulk)
 				<< "\n\n";
 
 	Person *person = NULL;							// Person whom mission affects
@@ -1755,7 +1756,7 @@ Mission *MissionGenerator::Generate_ChangeData_CriminalRecord ( Company *employe
 
 	if ( missiontype == 1 ) {
 
-		UplinkStrncpy ( description, "Help to discredit one of our rivals", sizeof ( description ) );
+		UplinkStrncpy ( description, UT ( "missions.gen.help_to_discredit_one_of_our", "Help to discredit one of our rivals" ), sizeof ( description ) );		// ReImagined (D1-bulk)
 
 		Record *record = target->recordbank.GetRandomRecord ( "Convictions = None" );
 		if ( !record ) return NULL;
@@ -1768,21 +1769,21 @@ Mission *MissionGenerator::Generate_ChangeData_CriminalRecord ( Company *employe
 		person = game->GetWorld ()->GetPerson ( personname );
 		UplinkAssert (person);
 
-		fulldetails << "We need " << personname << " discredited so that any "
-					<< "future checks on his background will come up positive.\n"
-					<< "Open his Criminal Record and give him a conviction for "
-					<< "Robbery.";
+		fulldetails << UT ( "missions.gen.we_need", "We need " ) << personname << UT ( "missions.gen.discredited_so_that_any", " discredited so that any " )		// ReImagined (D1-bulk)
+					<< UT ( "missions.gen.future_checks_on_his_background_will", "future checks on his background will come up positive.\n" )		// ReImagined (D1-bulk)
+					<< UT ( "missions.gen.open_his_criminal_record_and_give", "Open his Criminal Record and give him a conviction for " )		// ReImagined (D1-bulk)
+					<< UT ( "missions.gen.robbery", "Robbery." );		// ReImagined (D1-bulk)
 
 		UplinkStrncpy ( completionC, "Convictions", sizeof ( completionC ) );
 		UplinkStrncpy ( completionD, "Robbery", sizeof ( completionD ) );
 		UplinkStrncpy ( completionE, "Robbery", sizeof ( completionE ) );
 
-		UplinkStrncpy ( whoisthetarget, "We wouldn't want to give his name out just yet.", sizeof ( whoisthetarget ) );
+		UplinkStrncpy ( whoisthetarget, UT ( "missions.gen.we_wouldn_t_want_to_give", "We wouldn't want to give his name out just yet." ), sizeof ( whoisthetarget ) );		// ReImagined (D1-bulk)
 
 	}
 	else if ( missiontype == 2 ) {
 
-		UplinkStrncpy ( description, "Help to stop a hacker from ever working again", sizeof ( description ) );
+		UplinkStrncpy ( description, UT ( "missions.gen.help_to_stop_a_hacker_from", "Help to stop a hacker from ever working again" ), sizeof ( description ) );		// ReImagined (D1-bulk)
 
 		Record *record = target->recordbank.GetRandomRecord ( "Convictions = None" );
 		if ( !record ) return NULL;
@@ -1795,24 +1796,24 @@ Mission *MissionGenerator::Generate_ChangeData_CriminalRecord ( Company *employe
 		person = game->GetWorld ()->GetPerson ( personname );
 		UplinkAssert (person);
 
-		fulldetails << "We have suspected that " << personname
-					<< " was guilty of hacking one of our systems for some time now, "
-					<< "but have been unable to aquire sufficient proof.\n"
-					<< "We wish to discredit him by giving him a computer related "
-					<< "criminal record, preventing him from ever working in the industry again.\n"
-					<< "Open his Criminal Record and give him a new conviction for "
-					<< "High tech fraud.";
+		fulldetails << UT ( "missions.gen.we_have_suspected_that", "We have suspected that " ) << personname		// ReImagined (D1-bulk)
+					<< UT ( "missions.gen.was_guilty_of_hacking_one_of", " was guilty of hacking one of our systems for some time now, " )		// ReImagined (D1-bulk)
+					<< UT ( "missions.gen.but_have_been_unable_to_aquire", "but have been unable to aquire sufficient proof.\n" )		// ReImagined (D1-bulk)
+					<< UT ( "missions.gen.we_wish_to_discredit_him_by", "We wish to discredit him by giving him a computer related " )		// ReImagined (D1-bulk)
+					<< UT ( "missions.gen.criminal_record_preventing_him_from_ever", "criminal record, preventing him from ever working in the industry again.\n" )		// ReImagined (D1-bulk)
+					<< UT ( "missions.gen.open_his_criminal_record_and_give_2", "Open his Criminal Record and give him a new conviction for " )		// ReImagined (D1-bulk)
+					<< UT ( "missions.gen.high_tech_fraud", "High tech fraud." );		// ReImagined (D1-bulk)
 
 		UplinkStrncpy ( completionC, "Convictions", sizeof ( completionC ) );
 		UplinkStrncpy ( completionD, "High tech fraud", sizeof ( completionD ) );
 		UplinkStrncpy ( completionE, "High tech fraud", sizeof ( completionE ) );
 
-		UplinkStrncpy ( whoisthetarget, "A hacker who has attacked us before.", sizeof ( whoisthetarget ) );
+		UplinkStrncpy ( whoisthetarget, UT ( "missions.gen.a_hacker_who_has_attacked_us", "A hacker who has attacked us before." ), sizeof ( whoisthetarget ) );		// ReImagined (D1-bulk)
 
 	}
 	else if ( missiontype == 3 ) {
 
-		UplinkStrncpy ( description, "Clear a criminal record", sizeof ( description ) );
+		UplinkStrncpy ( description, UT ( "missions.gen.clear_a_criminal_record", "Clear a criminal record" ), sizeof ( description ) );		// ReImagined (D1-bulk)
 
 		Record *record = target->recordbank.GetRandomRecord ( "Convictions ! None" );
 		if ( !record ) return NULL;
@@ -1825,17 +1826,17 @@ Mission *MissionGenerator::Generate_ChangeData_CriminalRecord ( Company *employe
 		person = game->GetWorld ()->GetPerson ( personname );
 		UplinkAssert (person);
 
-		fulldetails << "One of our friends in the industry is having some trouble "
-					<< "finding employment, due to his criminal record.  We would be "
-					<< "grateful if you could remove all record of his criminal past "
+		fulldetails << UT ( "missions.gen.one_of_our_friends_in_the", "One of our friends in the industry is having some trouble " )		// ReImagined (D1-bulk)
+					<< UT ( "missions.gen.finding_employment_due_to_his_criminal", "finding employment, due to his criminal record.  We would be " )		// ReImagined (D1-bulk)
+					<< UT ( "missions.gen.grateful_if_you_could_remove_all", "grateful if you could remove all record of his criminal past " )		// ReImagined (D1-bulk)
 					<< "\n\n"
-					<< "Target individual : " << personname;
+					<< UT ( "missions.gen.target_individual_2", "Target individual : " ) << personname;		// ReImagined (D1-bulk)
 
 		UplinkStrncpy ( completionC, "Convictions", sizeof ( completionC ) );
 		UplinkStrncpy ( completionD, "None", sizeof ( completionD ) );
 		UplinkStrncpy ( completionE, "None", sizeof ( completionE ) );
 
-		UplinkStrncpy ( whoisthetarget, "Just a friend of ours who needs help.", sizeof ( whoisthetarget ) );
+		UplinkStrncpy ( whoisthetarget, UT ( "missions.gen.just_a_friend_of_ours_who", "Just a friend of ours who needs help." ), sizeof ( whoisthetarget ) );		// ReImagined (D1-bulk)
 
 	}
 
@@ -1846,7 +1847,7 @@ Mission *MissionGenerator::Generate_ChangeData_CriminalRecord ( Company *employe
 	UplinkStrncpy ( completionA, target->ip, sizeof ( completionA ) );
 	UplinkStrncpy ( completionB, person->name, sizeof ( completionB ) );
 
-	fulldetails	<< "\nSend a notice of completion to\n"
+	fulldetails	<< UT ( "missions.gen.send_a_notice_of_completion_to_2", "\nSend a notice of completion to\n" )		// ReImagined (D1-bulk)
 				<< personname << "\n"
 				<< "\n"
 				<< "END"
@@ -1873,9 +1874,9 @@ Mission *MissionGenerator::Generate_ChangeData_CriminalRecord ( Company *employe
 	mission->SetDescription  ( description );
 	mission->SetDetails		 ( details.str () );
 	mission->SetFullDetails  ( fulldetails.str () );
-	if ( missiontype == 1 || missiontype == 2 ) mission->SetWhySoMuchMoney ( "The target may have friends." );
-	if ( missiontype == 3 ) mission->SetWhySoMuchMoney ( "The police may come after you." );
-	mission->SetHowSecure ( "The GCD uses a Proxy security system." );
+	if ( missiontype == 1 || missiontype == 2 ) mission->SetWhySoMuchMoney ( UT ( "missions.gen.the_target_may_have_friends", "The target may have friends." ) );		// ReImagined (D1-bulk)
+	if ( missiontype == 3 ) mission->SetWhySoMuchMoney ( UT ( "missions.gen.the_police_may_come_after_you", "The police may come after you." ) );		// ReImagined (D1-bulk)
+	mission->SetHowSecure ( UT ( "missions.gen.the_gcd_uses_a_proxy_security", "The GCD uses a Proxy security system." ) );		// ReImagined (D1-bulk)
 	if ( !game->IsRunning () ) mission->SetCreateDate   ( &postdate );
 	mission->SetWhoIsTheTarget ( whoisthetarget );
 	mission->GiveLink ( target->ip );
@@ -1961,28 +1962,28 @@ Mission *MissionGenerator::Generate_TraceUser_MoneyTransfer ( Company *employer,
 	std::ostrstream details;
 	std::ostrstream fulldetails;
 
-	UplinkStrncpy ( description, "Trace an unauthorised money transfer", sizeof ( description ) );
+	UplinkStrncpy ( description, UT ( "missions.gen.trace_an_unauthorised_money_transfer", "Trace an unauthorised money transfer" ), sizeof ( description ) );		// ReImagined (D1-bulk)
 
-	details << "Payment for this job is " << payment << " credits.\n"
-			<< "This job has been assigned an Uplink difficulty of " << difficulty << ".\n"
-			<< "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating ) << " or above will be sufficient for automatic acceptance.\n\n"
+	details << UT ( "missions.gen.payment_for_this_job_is", "Payment for this job is " ) << payment << UT ( "missions.gen.credits", " credits.\n" )		// ReImagined (D1-bulk)
+			<< UT ( "missions.gen.this_job_has_been_assigned_an", "This job has been assigned an Uplink difficulty of " ) << difficulty << ".\n"		// ReImagined (D1-bulk)
+			<< UT ( "missions.gen.an_uplinkrating_of", "An UplinkRating of " ) << Rating::GetUplinkRatingString ( acceptrating ) << UT ( "missions.gen.or_above_will_be_sufficient_for", " or above will be sufficient for automatic acceptance.\n\n" )		// ReImagined (D1-bulk)
 			<< '\x0';
 
-	fulldetails << "One of our bank accounts was recently hacked, and funds were transfered to an unknown account."
-				<< "Use any methods necessary to trace this hacker.\n"
-				<< "Our compromised account is at:\n"
+	fulldetails << UT ( "missions.gen.one_of_our_bank_accounts_was", "One of our bank accounts was recently hacked, and funds were transfered to an unknown account." )		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.use_any_methods_necessary_to_trace", "Use any methods necessary to trace this hacker.\n" )		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.our_compromised_account_is_at", "Our compromised account is at:\n" )		// ReImagined (D1-bulk)
 				<< source->name << "\n"
-				<< " IP    : " << source->ip << "\n"
-				<< " ACCNO : " << sacc->accountnumber << "\n"
-				<< "The access code to the hacked account is " << sacc->password << "\n"
-				<< "(The username is the account number)\n"
-				<< "The amount transfered was " << amount << " credits.\n"
-				<< "This occured around " << game->GetWorld ()->date.GetShortString ()
+				<< UT ( "missions.gen.ip_4", " IP    : " ) << source->ip << "\n"		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.accno_2", " ACCNO : " ) << sacc->accountnumber << "\n"		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.the_access_code_to_the_hacked", "The access code to the hacked account is " ) << sacc->password << "\n"		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.the_username_is_the_account_number", "(The username is the account number)\n" )		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.the_amount_transfered_was", "The amount transfered was " ) << amount << UT ( "missions.gen.credits", " credits.\n" )		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.this_occured_around", "This occured around " ) << game->GetWorld ()->date.GetShortString ()		// ReImagined (D1-bulk)
 				<< "\n\n"
-				<< "You are authorised to access the compromised account."
+				<< UT ( "missions.gen.you_are_authorised_to_access_the", "You are authorised to access the compromised account." )		// ReImagined (D1-bulk)
 				<< "\n\n"
-				<< "Once you have traced the hacker, send his name to us at\n"
-				<< personname << " and we will take matters further if necessary.\n"
+				<< UT ( "missions.gen.once_you_have_traced_the_hacker", "Once you have traced the hacker, send his name to us at\n" )		// ReImagined (D1-bulk)
+				<< personname << UT ( "missions.gen.and_we_will_take_matters_further", " and we will take matters further if necessary.\n" )		// ReImagined (D1-bulk)
 				<< "\n"
 				<< "END"
 				<< '\x0';
@@ -1996,7 +1997,7 @@ Mission *MissionGenerator::Generate_TraceUser_MoneyTransfer ( Company *employer,
 	postdate.AdvanceMinute ( NumberGenerator::RandomNumber ( 60 ) * -1 );
 
 	char whoisthetarget [128];
-	UplinkStrncpy ( whoisthetarget, "That's for you to find out.", sizeof ( whoisthetarget ) );
+	UplinkStrncpy ( whoisthetarget, UT ( "missions.gen.that_s_for_you_to_find", "That's for you to find out." ), sizeof ( whoisthetarget ) );		// ReImagined (D1-bulk)
 
 	//
 	// Insert the mission
@@ -2017,8 +2018,8 @@ Mission *MissionGenerator::Generate_TraceUser_MoneyTransfer ( Company *employer,
 	if ( !game->IsRunning () ) mission->SetCreateDate   ( &postdate );
 	mission->GiveLink ( source->ip );
 	mission->GiveCode ( source->ip, accesscode );
-	mission->SetWhySoMuchMoney ( "Bank records are notoriously hard to crack" );
-    mission->SetHowSecure ( "Banks are always well defended." );
+	mission->SetWhySoMuchMoney ( UT ( "missions.gen.bank_records_are_notoriously_hard_to", "Bank records are notoriously hard to crack" ) );		// ReImagined (D1-bulk)
+    mission->SetHowSecure ( UT ( "missions.gen.banks_are_always_well_defended", "Banks are always well defended." ) );		// ReImagined (D1-bulk)
 	mission->SetWhoIsTheTarget ( whoisthetarget );
 
 	if ( hacker == game->GetWorld ()->GetPlayer () ) mission->SetNpcPriority ( true );
@@ -2083,21 +2084,21 @@ Mission *MissionGenerator::Generate_PayFine ( Person *person, Company *company, 
 	std::ostrstream fulldetails;
 	fulldetails << reason
 				<< "\n\n"
-				<< "As a result of this action you are legally required to pay a fine to the following account. "
-				<< "Failure to pay this fine before the due date could result in imprisonment."
+				<< UT ( "missions.gen.as_a_result_of_this_action", "As a result of this action you are legally required to pay a fine to the following account. " )		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.failure_to_pay_this_fine_before", "Failure to pay this fine before the due date could result in imprisonment." )		// ReImagined (D1-bulk)
 				<< "\n\n"
-				<< "BANK : " << bank->name << "\n"
-				<< "IP : " << bank->ip << "\n"
-				<< "ACCNO : " << account->accountnumber << "\n"
-				<< "FINE : " << amount << " credits" << "\n"
-				<< "BEFORE : " << duedate->GetLongString () << "\n"
+				<< UT ( "missions.gen.bank", "BANK : " ) << bank->name << "\n"		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.ip_2", "IP : " ) << bank->ip << "\n"		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.accno_3", "ACCNO : " ) << account->accountnumber << "\n"		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.fine", "FINE : " ) << amount << UT ( "missions.gen.credits_2", " credits" ) << "\n"		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.before", "BEFORE : " ) << duedate->GetLongString () << "\n"		// ReImagined (D1-bulk)
 				<< "\n\n"
-                << "To pay this fine, access your financial screen and click on the account you wish to transfer from.\n"
-                << "This will connect you to that account.\n"
-                << "Then select 'transfer' from the menu and fill in the details as above.\n\n"
-				<< "Once you have paid this fine, send a mail to "
-				<< personname << " to confirm receipt.\n"
-				<< "END." << '\x0';
+                << UT ( "missions.gen.to_pay_this_fine_access_your", "To pay this fine, access your financial screen and click on the account you wish to transfer from.\n" )		// ReImagined (D1-bulk)
+                << UT ( "missions.gen.this_will_connect_you_to_that", "This will connect you to that account.\n" )		// ReImagined (D1-bulk)
+                << UT ( "missions.gen.then_select_transfer_from_the_menu", "Then select 'transfer' from the menu and fill in the details as above.\n\n" )		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.once_you_have_paid_this_fine", "Once you have paid this fine, send a mail to " )		// ReImagined (D1-bulk)
+				<< personname << UT ( "missions.gen.to_confirm_receipt", " to confirm receipt.\n" )		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.end", "END." ) << '\x0';		// ReImagined (D1-bulk)
 
 	Date postdate;
 	postdate.SetDate ( &(game->GetWorld ()->date) );
@@ -2176,9 +2177,9 @@ Mission *MissionGenerator::Generate_FrameUser ( Company *employer, Person *perso
 
 	UplinkStrncpy ( completionA, person->name, sizeof ( completionA ) );
 
-	details << "Payment for this job is " << payment << " credits.\n"
-			<< "This job has been assigned an Uplink difficulty of " << difficulty << ".\n"
-			<< "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating ) << " or above will be sufficient for automatic acceptance.\n\n"
+	details << UT ( "missions.gen.payment_for_this_job_is", "Payment for this job is " ) << payment << UT ( "missions.gen.credits", " credits.\n" )		// ReImagined (D1-bulk)
+			<< UT ( "missions.gen.this_job_has_been_assigned_an", "This job has been assigned an Uplink difficulty of " ) << difficulty << ".\n"		// ReImagined (D1-bulk)
+			<< UT ( "missions.gen.an_uplinkrating_of", "An UplinkRating of " ) << Rating::GetUplinkRatingString ( acceptrating ) << UT ( "missions.gen.or_above_will_be_sufficient_for", " or above will be sufficient for automatic acceptance.\n\n" )		// ReImagined (D1-bulk)
 			<< '\x0';
 
 
@@ -2192,33 +2193,33 @@ Mission *MissionGenerator::Generate_FrameUser ( Company *employer, Person *perso
 
 	if ( missiontype == 1 ) {									// Frame a user for hacking
 
-		UplinkStrncpy ( description, "Frame a user for computer crimes", sizeof ( description ) );
+		UplinkStrncpy ( description, UT ( "missions.gen.frame_a_user_for_computer_crimes", "Frame a user for computer crimes" ), sizeof ( description ) );		// ReImagined (D1-bulk)
 
-		fulldetails << "A member of the public has been interfering with our plans recently "
+		fulldetails << UT ( "missions.gen.a_member_of_the_public_has", "A member of the public has been interfering with our plans recently "		// ReImagined (D1-bulk)
 					   "and we believe his arrest and conviction for computer crimes will put "
 					   "his operation at an end.\n"
 					   "Perform a break in on a high-priority computer system and ensure that "
-					   "this man is charged with the crime.  He must be jailed for several years.\n";
+					   "this man is charged with the crime.  He must be jailed for several years.\n" );
 
 		UplinkStrncpy ( completionB, "HACKING", sizeof ( completionB ) );
 
 	}
 	else if ( missiontype == 2 ) {
 
-		UplinkStrncpy ( description, "Frame a man for bank fraud", sizeof ( description ) );
+		UplinkStrncpy ( description, UT ( "missions.gen.frame_a_man_for_bank_fraud", "Frame a man for bank fraud" ), sizeof ( description ) );		// ReImagined (D1-bulk)
 
 		BankComputer *bank = (BankComputer *) WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_PUBLICBANKSERVER );
 		UplinkAssert (bank);
 
-		fulldetails << "We need this man to be arrested and charged for breaking into a bank and "
+		fulldetails << UT ( "missions.gen.we_need_this_man_to_be", "We need this man to be arrested and charged for breaking into a bank and "		// ReImagined (D1-bulk)
 					   "attempting some kind of financial fraud.\n"
 					   "We would like you to use the bank server specified below.\n\n"
 					   "Perform some form of illegal operation (such as disabling some of their security systems "
                        "and making sure they notice you) then modify the records "
 					   "so that he is incriminated.\n"
-					   "\n\nTARGET BANK:\n"
-					   << bank->name << "\n"
-					   "IP: " << bank->ip << "\n";
+					   "\n\nTARGET BANK:\n" )
+					   << bank->name << UT ( "missions.gen.ip_5", "\n"		// ReImagined (D1-bulk)
+					   "IP: " ) << bank->ip << "\n";
 
 		UplinkStrncpy ( completionB, "FINANCIAL", sizeof ( completionB ) );
 		UplinkStrncpy ( completionC, bank->ip, sizeof ( completionC ) );
@@ -2228,19 +2229,19 @@ Mission *MissionGenerator::Generate_FrameUser ( Company *employer, Person *perso
 	}
 	else if ( missiontype == 3 ) {
 
-		UplinkStrncpy ( description, "Frame a user for destruction of data.", sizeof ( description ) );
+		UplinkStrncpy ( description, UT ( "missions.gen.frame_a_user_for_destruction_of", "Frame a user for destruction of data." ), sizeof ( description ) );		// ReImagined (D1-bulk)
 
 		Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE );
 		UplinkAssert (target);
 
-		fulldetails << "Our corporation has recently found a way to kill two birds with one "
+		fulldetails << UT ( "missions.gen.our_corporation_has_recently_found_a", "Our corporation has recently found a way to kill two birds with one "		// ReImagined (D1-bulk)
 					   "proverbial stone.  We wish to destroy some valuable research data, "
 					   "whilst at the same time incriminating one of our long standing enemies for the crime.\n\n"
 					   "Break into the computer below and destroy all data files.  Then modify the logs "
 					   "so that this man is charged with the crime and sent to jail.\n"
-					   "\n\nTARGET COMPUTER:\n"
-					   << target->name << "\n"
-					   "IP: " << target->ip << "\n";
+					   "\n\nTARGET COMPUTER:\n" )
+					   << target->name << UT ( "missions.gen.ip_5", "\n"		// ReImagined (D1-bulk)
+					   "IP: " ) << target->ip << "\n";
 
 		UplinkStrncpy ( completionB, "DESTROYALL", sizeof ( completionB ) );
 		UplinkStrncpy ( completionC, target->ip, sizeof ( completionC ) );
@@ -2254,14 +2255,14 @@ Mission *MissionGenerator::Generate_FrameUser ( Company *employer, Person *perso
 	//
 
 	fulldetails << "\n"
-				<< "Target individual :\n"
+				<< UT ( "missions.gen.target_individual_3", "Target individual :\n" )		// ReImagined (D1-bulk)
 				<< person->name << "\n"
-                << "His local system : \n"
+                << UT ( "missions.gen.his_local_system", "His local system : \n" )		// ReImagined (D1-bulk)
                 << person->localhost << "\n\n"
-				<< "Once you have completed your mission and his arrest is in the news, send a mail "
-				<< "to " << personname << " and we will transfer the payment.\n"
-				<< "You will only receive payment if he is charged for the crime we have outlined.\n"
-				<< "Good luck.\n"
+				<< UT ( "missions.gen.once_you_have_completed_your_mission", "Once you have completed your mission and his arrest is in the news, send a mail " )		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.to", "to " ) << personname << UT ( "missions.gen.and_we_will_transfer_the_payment", " and we will transfer the payment.\n" )		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.you_will_only_receive_payment_if", "You will only receive payment if he is charged for the crime we have outlined.\n" )		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.good_luck", "Good luck.\n" )		// ReImagined (D1-bulk)
 				<< '\x0';
 
 
@@ -2286,11 +2287,11 @@ Mission *MissionGenerator::Generate_FrameUser ( Company *employer, Person *perso
 	m->SetDescription  ( description );
 	m->SetDetails	   ( details.str () );
 	m->SetFullDetails  ( fulldetails.str () );
-	m->SetWhySoMuchMoney ( "His employer and friends may come after you." );
-	m->SetWhoIsTheTarget ( "Someone we don't like very much" );
+	m->SetWhySoMuchMoney ( UT ( "missions.gen.his_employer_and_friends_may_come", "His employer and friends may come after you." ) );		// ReImagined (D1-bulk)
+	m->SetWhoIsTheTarget ( UT ( "missions.gen.someone_we_don_t_like_very", "Someone we don't like very much" ) );		// ReImagined (D1-bulk)
 
-	if ( missiontype == 1 ) m->SetHowSecure ( "That depends on what you frame him for." );
-	else if ( missiontype == 2 ) m->SetHowSecure ( "Banks always have very high security." );
+	if ( missiontype == 1 ) m->SetHowSecure ( UT ( "missions.gen.that_depends_on_what_you_frame", "That depends on what you frame him for." ) );		// ReImagined (D1-bulk)
+	else if ( missiontype == 2 ) m->SetHowSecure ( UT ( "missions.gen.banks_always_have_very_high_security", "Banks always have very high security." ) );		// ReImagined (D1-bulk)
 
     m->GiveLink ( person->localhost );
 	if ( missiontype == 2 || missiontype == 3 ) m->GiveLink ( completionC );
@@ -2398,33 +2399,33 @@ Mission *MissionGenerator::Generate_TraceHacker	( Computer *hacked, Person *hack
 	std::ostrstream details;
 	std::ostrstream fulldetails;
 
-	UplinkStrncpy ( description, "Trace a hacker who recently broke into our systems", sizeof ( description ) );
+	UplinkStrncpy ( description, UT ( "missions.gen.trace_a_hacker_who_recently_broke", "Trace a hacker who recently broke into our systems" ), sizeof ( description ) );		// ReImagined (D1-bulk)
 
-	details << "Payment for this job is " << payment << " credits.\n"
-			<< "This job has been assigned an Uplink difficulty of " << difficulty << ".\n"
-			<< "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating ) <<
-			   " or above will be sufficient for automatic acceptance.\n\n"
+	details << UT ( "missions.gen.payment_for_this_job_is", "Payment for this job is " ) << payment << UT ( "missions.gen.credits", " credits.\n" )		// ReImagined (D1-bulk)
+			<< UT ( "missions.gen.this_job_has_been_assigned_an", "This job has been assigned an Uplink difficulty of " ) << difficulty << ".\n"		// ReImagined (D1-bulk)
+			<< UT ( "missions.gen.an_uplinkrating_of", "An UplinkRating of " ) << Rating::GetUplinkRatingString ( acceptrating ) <<		// ReImagined (D1-bulk)
+			   UT ( "missions.gen.or_above_will_be_sufficient_for", " or above will be sufficient for automatic acceptance.\n\n" )		// ReImagined (D1-bulk)
 			<< '\x0';
 
-	fulldetails << "Our computer systems were recently compromised by a computer hacker.\n"
+	fulldetails << UT ( "missions.gen.our_computer_systems_were_recently_compromised", "Our computer systems were recently compromised by a computer hacker.\n"		// ReImagined (D1-bulk)
 				   "Find this hacker and send his name to us.  We will deal with him in our "
 				   "own way.\n\n"
-				   "The compromised system is :\n"
+				   "The compromised system is :\n" )
 				   << hacked->name << "\n"
-				   << "IP : " << hacked->ip << "\n\n"
-				   "The hack occured around " << game->GetWorld ()->date.GetShortString () << ".\n";
+				   << UT ( "missions.gen.ip_2", "IP : " ) << hacked->ip << UT ( "missions.gen.the_hack_occured_around", "\n\n"		// ReImagined (D1-bulk)
+				   "The hack occured around " ) << game->GetWorld ()->date.GetShortString () << ".\n";
 
 	if ( provideaccount ) {
 
-		   fulldetails <<	"We have provided you with level 3 clearence to our system.\n"
-							"Your username is " << username << "\n"
-							"And your password is " << password << "\n\n";
+		   fulldetails <<	UT ( "missions.gen.we_have_provided_you_with_level", "We have provided you with level 3 clearence to our system.\n"		// ReImagined (D1-bulk)
+							"Your username is " ) << username << UT ( "missions.gen.and_your_password_is", "\n"		// ReImagined (D1-bulk)
+							"And your password is " ) << password << "\n\n";
 
     }
 
-    fulldetails << "Once completed, send the name of the hacker to "
-				<< contact << " and payment will be delivered.\n"
-				   "END"
+    fulldetails << UT ( "missions.gen.once_completed_send_the_name_of", "Once completed, send the name of the hacker to " )		// ReImagined (D1-bulk)
+				<< contact << UT ( "missions.gen.and_payment_will_be_delivered_end", " and payment will be delivered.\n"		// ReImagined (D1-bulk)
+				   "END" )
 				<< '\x0';
 
 	Mission *m = new Mission ();
@@ -2441,9 +2442,9 @@ Mission *MissionGenerator::Generate_TraceHacker	( Computer *hacked, Person *hack
 	m->SetFullDetails  ( fulldetails.str () );
 	m->GiveLink        ( hacked->ip );
 
-	m->SetWhySoMuchMoney ( "The hacker will certainly have covered his tracks" );
-    m->SetHowSecure ( "You may have to hack several targets." );
-	m->SetWhoIsTheTarget ( "That is for you to determine." );
+	m->SetWhySoMuchMoney ( UT ( "missions.gen.the_hacker_will_certainly_have_covered", "The hacker will certainly have covered his tracks" ) );		// ReImagined (D1-bulk)
+    m->SetHowSecure ( UT ( "missions.gen.you_may_have_to_hack_several", "You may have to hack several targets." ) );		// ReImagined (D1-bulk)
+	m->SetWhoIsTheTarget ( UT ( "missions.gen.that_is_for_you_to_determine", "That is for you to determine." ) );		// ReImagined (D1-bulk)
 
     if ( provideaccount ) {
 	    char code [128];
@@ -2548,26 +2549,26 @@ Mission *MissionGenerator::Generate_ChangeAccount ( Company *employer, Computer 
 	std::ostrstream details;
 	std::ostrstream fulldetails;
 
-	UplinkStrncpy ( description, "Our esteemed colleague wishes to make a donation.", sizeof ( description ) );
+	UplinkStrncpy ( description, UT ( "missions.gen.our_esteemed_colleague_wishes_to_make", "Our esteemed colleague wishes to make a donation." ), sizeof ( description ) );		// ReImagined (D1-bulk)
 
-	details << "Payment for this job is " << payment << " credits.\n"
-			<< "This job has been assigned an Uplink difficulty of " << difficulty << ".\n"
-			<< "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating ) << " or above will be sufficient for automatic acceptance.\n\n"
+	details << UT ( "missions.gen.payment_for_this_job_is", "Payment for this job is " ) << payment << UT ( "missions.gen.credits", " credits.\n" )		// ReImagined (D1-bulk)
+			<< UT ( "missions.gen.this_job_has_been_assigned_an", "This job has been assigned an Uplink difficulty of " ) << difficulty << ".\n"		// ReImagined (D1-bulk)
+			<< UT ( "missions.gen.an_uplinkrating_of", "An UplinkRating of " ) << Rating::GetUplinkRatingString ( acceptrating ) << UT ( "missions.gen.or_above_will_be_sufficient_for", " or above will be sufficient for automatic acceptance.\n\n" )		// ReImagined (D1-bulk)
 			<< '\x0';
 
-	fulldetails << "Break into the following well known financial institute:\n"
-				<< "TARGET COMPUTER DATA :\n"
-				<< "   LOCATION: " << source->name << "\n"
-				<< "   IP      : " << source->ip << "\n"
+	fulldetails << UT ( "missions.gen.break_into_the_following_well_known", "Break into the following well known financial institute:\n" )		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.target_computer_data", "TARGET COMPUTER DATA :\n" )		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.location", "   LOCATION: " ) << source->name << "\n"		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.ip", "   IP      : " ) << source->ip << "\n"		// ReImagined (D1-bulk)
 				<< "\n\n"
-				<< "Gain access to account number " << sourceaccount->accountnumber << ",\n"
-				<< "which is in the name of " << sourceaccount->name << ".\n"
-				<< "Transfer " << amount_to_transfer << " credits to the following account:\n"
-				<< "   LOCATION: " << target->name << "\n"
-				<< "   IP      : " << target->ip << "\n"
-				<< "   ACCNO   : " << targetaccount->accountnumber << "\n"
+				<< UT ( "missions.gen.gain_access_to_account_number", "Gain access to account number " ) << sourceaccount->accountnumber << ",\n"		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.which_is_in_the_name_of", "which is in the name of " ) << sourceaccount->name << ".\n"		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.transfer", "Transfer " ) << amount_to_transfer << UT ( "missions.gen.credits_to_the_following_account", " credits to the following account:\n" )		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.location", "   LOCATION: " ) << target->name << "\n"		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.ip", "   IP      : " ) << target->ip << "\n"		// ReImagined (D1-bulk)
+				<< UT ( "missions.gen.accno_4", "   ACCNO   : " ) << targetaccount->accountnumber << "\n"		// ReImagined (D1-bulk)
 				<< "\n\n"
-				<< "Send a notice of completion to\n"
+				<< UT ( "missions.gen.send_a_notice_of_completion_to", "Send a notice of completion to\n" )		// ReImagined (D1-bulk)
 				<< personname << "\n"
 				<< "\n"
 				<< "END"
@@ -2597,8 +2598,8 @@ Mission *MissionGenerator::Generate_ChangeAccount ( Company *employer, Computer 
 	mission->SetDescription  ( description );
 	mission->SetDetails		 ( details.str () );
 	mission->SetFullDetails  ( fulldetails.str () );
-	mission->SetWhySoMuchMoney ( "Financial systems are always well guarded." );
-	mission->SetHowSecure ( "The bank will be using Proxys and Monitors." );
+	mission->SetWhySoMuchMoney ( UT ( "missions.gen.financial_systems_are_always_well_guarded", "Financial systems are always well guarded." ) );		// ReImagined (D1-bulk)
+	mission->SetHowSecure ( UT ( "missions.gen.the_bank_will_be_using_proxys", "The bank will be using Proxys and Monitors." ) );		// ReImagined (D1-bulk)
 	if ( !game->IsRunning () ) mission->SetCreateDate   ( &postdate );
 	mission->GiveLink ( source->ip );
 	mission->SetWhoIsTheTarget ( whoisthetarget );
@@ -2653,24 +2654,24 @@ Mission *MissionGenerator::Generate_RemoveComputer ( Company *employer, Computer
 	std::ostrstream details;
 	std::ostrstream fulldetails;
 
-	UplinkStrncpy ( description, "Elite agent required for destruction of computer system", sizeof ( description ) );
+	UplinkStrncpy ( description, UT ( "missions.gen.elite_agent_required_for_destruction_of", "Elite agent required for destruction of computer system" ), sizeof ( description ) );		// ReImagined (D1-bulk)
 
-	details << "Payment for this job is " << payment << " credits.\n"
-			<< "This job has been assigned an Uplink difficulty of " << difficulty << ".\n"
-			<< "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating ) << " or above will be sufficient for automatic acceptance.\n\n"
+	details << UT ( "missions.gen.payment_for_this_job_is", "Payment for this job is " ) << payment << UT ( "missions.gen.credits", " credits.\n" )		// ReImagined (D1-bulk)
+			<< UT ( "missions.gen.this_job_has_been_assigned_an", "This job has been assigned an Uplink difficulty of " ) << difficulty << ".\n"		// ReImagined (D1-bulk)
+			<< UT ( "missions.gen.an_uplinkrating_of", "An UplinkRating of " ) << Rating::GetUplinkRatingString ( acceptrating ) << UT ( "missions.gen.or_above_will_be_sufficient_for", " or above will be sufficient for automatic acceptance.\n\n" )		// ReImagined (D1-bulk)
 			<< '\x0';
 
-	fulldetails << "One of our competitors has made the critical mistake of becoming over dependent "
+	fulldetails << UT ( "missions.gen.one_of_our_competitors_has_made", "One of our competitors has made the critical mistake of becoming over dependent "		// ReImagined (D1-bulk)
 				   "on one of their primary computer systems, and we intend to take advantage of this oversight.\n"
 				   "We want you to put the computer system below out of action, permenantly.\n"
 				   "Use any means necessary, including virus attacks or system resets, but all data must be "
 				   "destroyed and the system itself must be shut down.\n\n"
-				   "Target : " << target->name << "\n"
-				   "IP : " << target->ip << "\n"
-				   "Once you have completed the task, send a mail to "
-				   << personname << " and we will determine if you have "
+				   "Target : " ) << target->name << UT ( "missions.gen.ip_6", "\n"		// ReImagined (D1-bulk)
+				   "IP : " ) << target->ip << UT ( "missions.gen.once_you_have_completed_the_task", "\n"		// ReImagined (D1-bulk)
+				   "Once you have completed the task, send a mail to " )
+				   << personname << UT ( "missions.gen.and_we_will_determine_if_you", " and we will determine if you have "		// ReImagined (D1-bulk)
 				   "been successful.\n"
-				   "END" <<
+				   "END" ) <<
 				   '\x0';
 
 
@@ -2701,7 +2702,7 @@ Mission *MissionGenerator::Generate_RemoveComputer ( Company *employer, Computer
 	mission->SetDescription  ( description );
 	mission->SetDetails		 ( details.str () );
 	mission->SetFullDetails  ( fulldetails.str () );
-	mission->SetWhySoMuchMoney ( "The computer system will be heavily defended." );
+	mission->SetWhySoMuchMoney ( UT ( "missions.gen.the_computer_system_will_be_heavily", "The computer system will be heavily defended." ) );		// ReImagined (D1-bulk)
 	mission->GiveLink ( target->ip );
 	mission->SetWhoIsTheTarget ( whoisthetarget );
 	if ( !game->IsRunning () ) mission->SetCreateDate   ( &postdate );
@@ -2771,22 +2772,22 @@ Mission *MissionGenerator::Generate_RemoveUser ( Company *employer )
 	std::ostrstream fulldetails;
 
 
-	UplinkStrncpy ( description, "Highly skilled Agent required for removal job", sizeof ( description ) );
+	UplinkStrncpy ( description, UT ( "missions.gen.highly_skilled_agent_required_for_removal", "Highly skilled Agent required for removal job" ), sizeof ( description ) );		// ReImagined (D1-bulk)
 
-	details << "Payment for this job is " << payment << " credits.\n"
-			<< "This job has been assigned an Uplink difficulty of " << difficulty << ".\n"
-			<< "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating ) << " or above will be sufficient for automatic acceptance.\n\n"
+	details << UT ( "missions.gen.payment_for_this_job_is", "Payment for this job is " ) << payment << UT ( "missions.gen.credits", " credits.\n" )		// ReImagined (D1-bulk)
+			<< UT ( "missions.gen.this_job_has_been_assigned_an", "This job has been assigned an Uplink difficulty of " ) << difficulty << ".\n"		// ReImagined (D1-bulk)
+			<< UT ( "missions.gen.an_uplinkrating_of", "An UplinkRating of " ) << Rating::GetUplinkRatingString ( acceptrating ) << UT ( "missions.gen.or_above_will_be_sufficient_for", " or above will be sufficient for automatic acceptance.\n\n" )		// ReImagined (D1-bulk)
 			<< '\x0';
 
-	fulldetails << "Recently this man has become quite an annoyance and "
+	fulldetails << UT ( "missions.gen.recently_this_man_has_become_quite", "Recently this man has become quite an annoyance and "		// ReImagined (D1-bulk)
 				   "we would like him removed.  We do not care how you do it, "
 				   "as long as his life is destroyed by the time you have "
 				   "finished.  \n\n"
-				   "TARGET : " << target->name << "\n\n"
-				   "Once you have completed the task, send a mail to "
-				   << personname << " and we will determine if you have "
+				   "TARGET : " ) << target->name << UT ( "missions.gen.once_you_have_completed_the_task_2", "\n\n"		// ReImagined (D1-bulk)
+				   "Once you have completed the task, send a mail to " )
+				   << personname << UT ( "missions.gen.and_we_will_determine_if_you", " and we will determine if you have "		// ReImagined (D1-bulk)
 				   "been successful.\n"
-				   "END" <<
+				   "END" ) <<
 				   '\x0';
 
 
@@ -2814,8 +2815,8 @@ Mission *MissionGenerator::Generate_RemoveUser ( Company *employer )
 	mission->SetDescription  ( description );
 	mission->SetDetails		 ( details.str () );
 	mission->SetFullDetails  ( fulldetails.str () );
-	mission->SetWhySoMuchMoney ( "A great deal of skill will be required." );
-	mission->SetHowSecure ( "That depends on the method you use." );
+	mission->SetWhySoMuchMoney ( UT ( "missions.gen.a_great_deal_of_skill_will", "A great deal of skill will be required." ) );		// ReImagined (D1-bulk)
+	mission->SetHowSecure ( UT ( "missions.gen.that_depends_on_the_method_you", "That depends on the method you use." ) );		// ReImagined (D1-bulk)
 	if ( !game->IsRunning () ) mission->SetCreateDate   ( &postdate );
 
 	details.rdbuf()->freeze( 0 );
@@ -2897,11 +2898,11 @@ bool MissionGenerator::IsMissionComplete_StealFile ( Mission *mission, Person *p
 		// Message is encrypted
 
 		std::ostrstream reason;
-		reason << "Your mission is not yet complete.\n"
-			   << "The data you sent us is encrypted with level " << msgdata->encrypted
-			   << " encryption, which we are unable to break.\n"
-			   << "\nPlease break the encryption on the file and send it too us again.\n"
-			   << "You will not be paid until this has been accomplished."
+		reason << UT ( "missions.gen.your_mission_is_not_yet_complete", "Your mission is not yet complete.\n" )		// ReImagined (D1-bulk)
+			   << UT ( "missions.gen.the_data_you_sent_us_is", "The data you sent us is encrypted with level " ) << msgdata->encrypted		// ReImagined (D1-bulk)
+			   << UT ( "missions.gen.encryption_which_we_are_unable_to", " encryption, which we are unable to break.\n" )		// ReImagined (D1-bulk)
+			   << UT ( "missions.gen.please_break_the_encryption_on_the", "\nPlease break the encryption on the file and send it too us again.\n" )		// ReImagined (D1-bulk)
+			   << UT ( "missions.gen.you_will_not_be_paid_until", "You will not be paid until this has been accomplished." )		// ReImagined (D1-bulk)
 			   << '\x0';
 
 		MissionNotCompleted ( mission, person, message, reason.str () );
@@ -2936,7 +2937,7 @@ bool MissionGenerator::IsMissionComplete_StealFile ( Mission *mission, Person *p
 */
 	else {
 
-		MissionNotCompleted ( mission, person, message, "You don't appear to have attached the file." );
+		MissionNotCompleted ( mission, person, message, UT ( "missions.gen.you_don_t_appear_to_have", "You don't appear to have attached the file." ) );		// ReImagined (D1-bulk)
 		return false;
 
 	}
@@ -3055,25 +3056,25 @@ bool MissionGenerator::IsMissionComplete_StealAllFiles ( Mission *mission, Perso
 	if ( foundsize == 0 ) {
 
 		if ( foundencrypted )
-			MissionNotCompleted ( mission, person, message, "We can see some files on the fileserver but they "
+			MissionNotCompleted ( mission, person, message, UT ( "missions.gen.we_can_see_some_files_on", "We can see some files on the fileserver but they "		// ReImagined (D1-bulk)
 															"appear to be encrypted.  You need to decrypt them "
-															"before we make payment." );
+															"before we make payment." ) );
 
 		else
-			MissionNotCompleted ( mission, person, message, "We can't find any of the files on the "
-															"file server we specified." );
+			MissionNotCompleted ( mission, person, message, UT ( "missions.gen.we_can_t_find_any_of", "We can't find any of the files on the "		// ReImagined (D1-bulk)
+															"file server we specified." ) );
 		return false;
 
 	}
 	else if ( foundsize < datasize / 2 ) {
 
 		if ( foundencrypted )
-			MissionNotCompleted ( mission, person, message, "You haven't recovered very much data and a lot of it "
-															"is encrypted - please copy more and decrypt all of it." );
+			MissionNotCompleted ( mission, person, message, UT ( "missions.gen.you_haven_t_recovered_very_much", "You haven't recovered very much data and a lot of it "		// ReImagined (D1-bulk)
+															"is encrypted - please copy more and decrypt all of it." ) );
 
 		else
-			MissionNotCompleted ( mission, person, message, "You haven't copied very much of the data - "
-															"we'll need more before we pay you." );
+			MissionNotCompleted ( mission, person, message, UT ( "missions.gen.you_haven_t_copied_very_much", "You haven't copied very much of the data - "		// ReImagined (D1-bulk)
+															"we'll need more before we pay you." ) );
 
 		return false;
 
@@ -3103,7 +3104,7 @@ bool MissionGenerator::IsMissionComplete_StealAllFiles ( Mission *mission, Perso
 		Message *m = new Message ();
 		m->SetTo ( "PLAYER" );
 		m->SetFrom ( person->name );
-		m->SetSubject ( "Your recent mission" );
+		m->SetSubject ( UT ( "missions.gen.your_recent_mission", "Your recent mission" ) );		// ReImagined (D1-bulk)
 		m->SetBody ( newmessage );
 		m->Send ();
 
@@ -3159,7 +3160,7 @@ bool MissionGenerator::IsMissionComplete_DestroyFile ( Mission *mission, Person 
 
 		}
 
-		MissionNotCompleted ( mission, person, message, "We have not heard word yet that the damage has been done." );
+		MissionNotCompleted ( mission, person, message, UT ( "missions.gen.we_have_not_heard_word_yet", "We have not heard word yet that the damage has been done." ) );		// ReImagined (D1-bulk)
 		return false;
 
 	}
@@ -3175,7 +3176,7 @@ bool MissionGenerator::IsMissionComplete_DestroyFile ( Mission *mission, Person 
 		}
 		else {
 
-			MissionNotCompleted ( mission, person, message, "According to our sources, the file has not yet been deleted." );
+			MissionNotCompleted ( mission, person, message, UT ( "missions.gen.according_to_our_sources_the_file", "According to our sources, the file has not yet been deleted." ) );		// ReImagined (D1-bulk)
 			return false;
 
 		}
@@ -3222,7 +3223,7 @@ bool MissionGenerator::IsMissionComplete_FindData ( Mission *mission, Person *pe
 	}
 	else {
 
-		MissionNotCompleted ( mission, person, message, "This data appears to be invalid.  Please verify it." );
+		MissionNotCompleted ( mission, person, message, UT ( "missions.gen.this_data_appears_to_be_invalid", "This data appears to be invalid.  Please verify it." ) );		// ReImagined (D1-bulk)
 		return false;
 
 	}
@@ -3263,7 +3264,7 @@ bool MissionGenerator::IsMissionComplete_FindFinancial  ( Mission *mission, Pers
         }
         else {
 
-            MissionNotCompleted ( mission, person, message, "Could you please verify your results.  We have reason to believe they are not accurate." );
+            MissionNotCompleted ( mission, person, message, UT ( "missions.gen.could_you_please_verify_your_results", "Could you please verify your results.  We have reason to believe they are not accurate." ) );		// ReImagined (D1-bulk)
             return false;
 
         }
@@ -3282,7 +3283,7 @@ bool MissionGenerator::IsMissionComplete_FindFinancial  ( Mission *mission, Pers
         }
         else {
 
-            MissionNotCompleted ( mission, person, message, "Could you please verify your results.  We have reason to believe they are not accurate." );
+            MissionNotCompleted ( mission, person, message, UT ( "missions.gen.could_you_please_verify_your_results", "Could you please verify your results.  We have reason to believe they are not accurate." ) );		// ReImagined (D1-bulk)
             return false;
 
         }
@@ -3308,7 +3309,7 @@ bool MissionGenerator::IsMissionComplete_FindFinancial  ( Mission *mission, Pers
         }
         else {
 
-            MissionNotCompleted ( mission, person, message, "Could you please verify your results.  We have reason to believe that person is not responsible." );
+            MissionNotCompleted ( mission, person, message, UT ( "missions.gen.could_you_please_verify_your_results_2", "Could you please verify your results.  We have reason to believe that person is not responsible." ) );		// ReImagined (D1-bulk)
             return false;
 
         }
@@ -3370,7 +3371,7 @@ bool MissionGenerator::IsMissionComplete_ChangeData	( Mission *mission, Person *
 		}
 		else {
 
-			MissionNotCompleted ( mission, person, message, "You haven't changed the data yet" );
+			MissionNotCompleted ( mission, person, message, UT ( "missions.gen.you_haven_t_changed_the_data", "You haven't changed the data yet" ) );		// ReImagined (D1-bulk)
 			return false;
 
 		}
@@ -3433,7 +3434,7 @@ bool MissionGenerator::IsMissionComplete_FrameUser ( Mission *mission, Person *p
 
 	if ( !arrested ) {
 
-		MissionNotCompleted ( mission, person, message, "That person has not yet been arrested.  We will not make payment until then." );
+		MissionNotCompleted ( mission, person, message, UT ( "missions.gen.that_person_has_not_yet_been", "That person has not yet been arrested.  We will not make payment until then." ) );		// ReImagined (D1-bulk)
 		return false;
 
 	}
@@ -3495,7 +3496,7 @@ bool MissionGenerator::IsMissionComplete_FrameUser ( Mission *mission, Person *p
 
 		// If we get here then the crime wasn't committed
 
-		MissionFailed ( mission, person, "The person was arrested but not for the crimes we specifically asked for.  As such we will not be making payment." );
+		MissionFailed ( mission, person, UT ( "missions.gen.the_person_was_arrested_but_not", "The person was arrested but not for the crimes we specifically asked for.  As such we will not be making payment." ) );		// ReImagined (D1-bulk)
 		return false;
 
 	}
@@ -3528,13 +3529,13 @@ bool MissionGenerator::IsMissionComplete_TraceUser ( Mission *mission, Person *p
 
         if ( targetaccount && strstr ( msgbody, targetaccount ) != NULL ) {
 
-            MissionNotCompleted ( mission, person, message, "We've determined that the money was transfered into "
+            MissionNotCompleted ( mission, person, message, UT ( "missions.gen.we_ve_determined_that_the_money", "We've determined that the money was transfered into "		// ReImagined (D1-bulk)
                                                             "an account owned by that person, but we do not believe "
                                                             "he was personally responsible.\n\n"
-                                                            "We want the name of the Hacker who performed the transfer." );
+                                                            "We want the name of the Hacker who performed the transfer." ) );
         }
         else
-		    MissionNotCompleted ( mission, person, message, "This person was not responsible." );
+		    MissionNotCompleted ( mission, person, message, UT ( "missions.gen.this_person_was_not_responsible", "This person was not responsible." ) );		// ReImagined (D1-bulk)
 
 		success = false;
 
@@ -3591,12 +3592,12 @@ bool MissionGenerator::IsMissionComplete_ChangeAccount ( Mission *mission, Perso
 	}
 	else if ( source_balance != source_account->balance && target_balance != target_account->balance ) {
 
-		MissionNotCompleted ( mission, person, message, "A transfer seem to have occured, verify the amount transfered." );
+		MissionNotCompleted ( mission, person, message, UT ( "missions.gen.a_transfer_seem_to_have_occured", "A transfer seem to have occured, verify the amount transfered." ) );		// ReImagined (D1-bulk)
 
 	}
 	else {
 
-		MissionNotCompleted ( mission, person, message, "The transfer has not occured." );
+		MissionNotCompleted ( mission, person, message, UT ( "missions.gen.the_transfer_has_not_occured", "The transfer has not occured." ) );		// ReImagined (D1-bulk)
 
 	}
 
@@ -3652,11 +3653,11 @@ bool MissionGenerator::IsMissionComplete_RemoveComputer ( Mission *mission, Pers
 			Message *msg = new Message ();
 			msg->SetTo ( message->from );
 			msg->SetFrom ( person->name );
-			msg->SetSubject ( "Problems with mission completion" );
-			msg->SetBody ( "It appears the target system was shut down, but the files were not deleted.\n"
+			msg->SetSubject ( UT ( "missions.gen.problems_with_mission_completion", "Problems with mission completion" ) );		// ReImagined (D1-bulk)
+			msg->SetBody ( UT ( "missions.gen.it_appears_the_target_system_was", "It appears the target system was shut down, but the files were not deleted.\n"		// ReImagined (D1-bulk)
 						   "This means the company will most likely be able to recover the data.\n\n"
 						   "As such, we will only be paying you half the remaining money.\n\n"
-						   "In future, you should delete all files before shutting the system down." );
+						   "In future, you should delete all files before shutting the system down." ) );
 			msg->Send ();
 
 			mission->payment /= 2;
@@ -3667,7 +3668,7 @@ bool MissionGenerator::IsMissionComplete_RemoveComputer ( Mission *mission, Pers
 
 	}
 
-	MissionNotCompleted ( mission, person, message, "We have not heard word yet that the system has been destroyed." );
+	MissionNotCompleted ( mission, person, message, UT ( "missions.gen.we_have_not_heard_word_yet_2", "We have not heard word yet that the system has been destroyed." ) );		// ReImagined (D1-bulk)
 	return false;
 
 }
@@ -3710,7 +3711,7 @@ bool MissionGenerator::IsMissionComplete_RemoveUser	( Mission *mission, Person *
 
 	}
 
-	MissionNotCompleted ( mission, person, message, "We don't believe you have done sufficient damage yet." );
+	MissionNotCompleted ( mission, person, message, UT ( "missions.gen.we_don_t_believe_you_have", "We don't believe you have done sufficient damage yet." ) );		// ReImagined (D1-bulk)
 	return false;
 
 }
@@ -3767,13 +3768,13 @@ bool MissionGenerator::IsMissionComplete_PayFine ( Mission *mission, Person *per
 		//	 << "We hope this has been a sufficient deterent to hacking "
 		//		"into our systems in future." << '\x0';
 		
-		body << "Payment of your fine has been received for the following offence: \n"
+		body << UT ( "missions.gen.payment_of_your_fine_has_been", "Payment of your fine has been received for the following offence: \n" )		// ReImagined (D1-bulk)
 			 << mission->GetDetails () << "\n" << '\x0';
 
 		Message *m = new Message ();
 		m->SetTo ( message->from );
 		m->SetFrom ( person->name );
-		m->SetSubject ( "Fine paid" );
+		m->SetSubject ( UT ( "missions.gen.fine_paid", "Fine paid" ) );		// ReImagined (D1-bulk)
 		m->SetBody ( body.str () );
 		m->Send ();
 
@@ -3785,15 +3786,15 @@ bool MissionGenerator::IsMissionComplete_PayFine ( Mission *mission, Person *per
 	else {
 
 		std::ostrstream body;
-		body << "We have still not received payment for the following fine: \n"
+		body << UT ( "missions.gen.we_have_still_not_received_payment", "We have still not received payment for the following fine: \n" )		// ReImagined (D1-bulk)
 			 << mission->GetDetails () << "\n\n"
-			 << "Please ensure this payment reaches us soon to avoid further action."
+			 << UT ( "missions.gen.please_ensure_this_payment_reaches_us", "Please ensure this payment reaches us soon to avoid further action." )		// ReImagined (D1-bulk)
 			 << '\x0';
 
 		Message *m = new Message ();
 		m->SetTo ( message->from );
 		m->SetFrom ( person->name );
-		m->SetSubject ( "Outstanding fine still not paid" );
+		m->SetSubject ( UT ( "missions.gen.outstanding_fine_still_not_paid", "Outstanding fine still not paid" ) );		// ReImagined (D1-bulk)
 		m->SetBody ( body.str () );
 		m->Send ();
 
@@ -3820,9 +3821,9 @@ bool MissionGenerator::IsMissionComplete_Special ( Mission *mission, Person *per
 	        Message *m = new Message ();
 	        m->SetTo ( message->from );
 	        m->SetFrom ( person->name );
-	        m->SetSubject ( "Mission withdrawn" );
-	        m->SetBody ( "It appears you have already sold the information.\n\n"
-                         "Since it is now in the public domain, we have withdrawn the mission offer." );
+	        m->SetSubject ( UT ( "missions.gen.mission_withdrawn", "Mission withdrawn" ) );		// ReImagined (D1-bulk)
+	        m->SetBody ( UT ( "missions.gen.it_appears_you_have_already_sold", "It appears you have already sold the information.\n\n"		// ReImagined (D1-bulk)
+                         "Since it is now in the public domain, we have withdrawn the mission offer." ) );
 	        m->Send ();
 
             return true;
@@ -3894,19 +3895,19 @@ bool MissionGenerator::IsMissionComplete_Special ( Mission *mission, Person *per
 
         if ( foundsize == 0 && foundprogram == false ) {
 
-            MissionNotCompleted ( mission, person, message, "We don't see any data on our fileserver that contains "
+            MissionNotCompleted ( mission, person, message, UT ( "missions.gen.we_don_t_see_any_data", "We don't see any data on our fileserver that contains "		// ReImagined (D1-bulk)
                                                             "the names of any Uplink Agents.  Did you upload and "
-                                                            "decrypt the data?" );
+                                                            "decrypt the data?" ) );
             return false;
 
         }
         else if ( foundsize == 0 && foundprogram == true ) {
 
-            MissionNotCompleted ( mission, person, message, "Looks like you've uploaded the Uplink Agent List program, "
+            MissionNotCompleted ( mission, person, message, UT ( "missions.gen.looks_like_you_ve_uploaded_the", "Looks like you've uploaded the Uplink Agent List program, "		// ReImagined (D1-bulk)
                                                             "but we don't see any data on our fileserver that contains "
                                                             "the names of any Uplink Agents.  The program is useless "
                                                             "without the data.\n\n"
-                                                            "Did you upload and decrypt the data?" );
+                                                            "Did you upload and decrypt the data?" ) );
             return false;
 
         }
@@ -3918,36 +3919,36 @@ bool MissionGenerator::IsMissionComplete_Special ( Mission *mission, Person *per
             payment = 100 * (int) (payment / 100);
 
             std::ostrstream body;
-            body << "Weve just checked our fileserver, and we can see lots of data containing the handles of "
-                    "Agents and their real-world names.  This data will come in very handy.\n";
+            body << UT ( "missions.gen.weve_just_checked_our_fileserver_and", "Weve just checked our fileserver, and we can see lots of data containing the handles of "		// ReImagined (D1-bulk)
+                    "Agents and their real-world names.  This data will come in very handy.\n" );
 
             if ( foundpercent == 100 )
-                body << "In the end we were able to achieve almost all of the Uplink Agent names.\n";
+                body << UT ( "missions.gen.in_the_end_we_were_able", "In the end we were able to achieve almost all of the Uplink Agent names.\n" );		// ReImagined (D1-bulk)
 
             else
-                body << "In the end we were able to achieve roughly " << 10 * (int) (foundpercent / 10)
-                     << " percent of the Uplink Agent names.\n";
+                body << UT ( "missions.gen.in_the_end_we_were_able_2", "In the end we were able to achieve roughly " ) << 10 * (int) (foundpercent / 10)		// ReImagined (D1-bulk)
+                     << UT ( "missions.gen.percent_of_the_uplink_agent_names", " percent of the Uplink Agent names.\n" );		// ReImagined (D1-bulk)
 
             if ( foundprogram )
-                body << "We also noticed you uploaded the List program used by Uplink Corporation.\n";
+                body << UT ( "missions.gen.we_also_noticed_you_uploaded_the", "We also noticed you uploaded the List program used by Uplink Corporation.\n" );		// ReImagined (D1-bulk)
             else
-                body << "Unfortunately you didnt upload the List program used to access the data. This will make "
-                        "recovery of the source data more difficult.\n";
+                body << UT ( "missions.gen.unfortunately_you_didnt_upload_the_list", "Unfortunately you didnt upload the List program used to access the data. This will make "		// ReImagined (D1-bulk)
+                        "recovery of the source data more difficult.\n" );
 
             if ( payment == PAYMENT_SPECIALMISSION_MOLE )
-                body << "We will therefore be paying you the full " << payment << " credits.\n\n";
+                body << UT ( "missions.gen.we_will_therefore_be_paying_you", "We will therefore be paying you the full " ) << payment << UT ( "missions.gen.credits_3", " credits.\n\n" );		// ReImagined (D1-bulk)
 
             else
-                body << "Based on this, we will only be paying you " << payment << " credits for the mission, "
-                        "out of an available " << PAYMENT_SPECIALMISSION_MOLE << ".\n\n";
+                body << UT ( "missions.gen.based_on_this_we_will_only", "Based on this, we will only be paying you " ) << payment << UT ( "missions.gen.credits_for_the_mission_out_of", " credits for the mission, "		// ReImagined (D1-bulk)
+                        "out of an available " ) << PAYMENT_SPECIALMISSION_MOLE << ".\n\n";
 
-            body << "Once again, congratulations on an incredible hack.\n\nEND";
+            body << UT ( "missions.gen.once_again_congratulations_on_an_incredible", "Once again, congratulations on an incredible hack.\n\nEND" );		// ReImagined (D1-bulk)
             body << '\x0';
 
 	        Message *m = new Message ();
 	        m->SetTo ( message->from );
 	        m->SetFrom ( person->name );
-	        m->SetSubject ( "Mission completed" );
+	        m->SetSubject ( UT ( "missions.gen.mission_completed", "Mission completed" ) );		// ReImagined (D1-bulk)
 	        m->SetBody ( body.str() );
 	        m->Send ();
 
@@ -3994,22 +3995,22 @@ void MissionGenerator::MissionCompleted ( Mission *mission, Person *person, Mess
     UplinkAssert (message);
 
 	std::ostrstream body;
-	body << "Congratulations on your success.\n";
+	body << UT ( "missions.gen.congratulations_on_your_success", "Congratulations on your success.\n" );		// ReImagined (D1-bulk)
 
 	if		( mission->paymentmethod == MISSIONPAYMENT_HALFATSTART )
-		body << "Other half of the funds transfered : " << mission->payment / 2 << "c\n";
+		body << UT ( "missions.gen.other_half_of_the_funds_transfered", "Other half of the funds transfered : " ) << mission->payment / 2 << UT ( "missions.gen.c", "c\n" );		// ReImagined (D1-bulk)
 	else if ( mission->paymentmethod == MISSIONPAYMENT_AFTERCOMPLETION )
-		body << "Funds transfered : " << mission->payment << "c\n";
+		body << UT ( "missions.gen.funds_transfered", "Funds transfered : " ) << mission->payment << UT ( "missions.gen.c", "c\n" );		// ReImagined (D1-bulk)
 
 	body << "\n"
-		 << "Thankyou for working for " << mission->employer << ".\n\n"
-         << "THIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY."
+		 << UT ( "missions.gen.thankyou_for_working_for", "Thankyou for working for " ) << mission->employer << ".\n\n"		// ReImagined (D1-bulk)
+         << UT ( "missions.gen.this_is_an_automated_response_please", "THIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY." )		// ReImagined (D1-bulk)
 		 << '\x0';
 
 	Message *m = new Message ();
 	m->SetTo ( message->from );
 	m->SetFrom ( person->name );
-	m->SetSubject ( "Mission completed" );
+	m->SetSubject ( UT ( "missions.gen.mission_completed", "Mission completed" ) );		// ReImagined (D1-bulk)
 	m->SetBody ( body.str () );
 	m->Send ();
 
@@ -4057,13 +4058,13 @@ void MissionGenerator::MissionNotCompleted ( Mission *mission, Person *person, M
 
     std::ostrstream body;
     body << reason;
-    body << "\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.";
+    body << UT ( "missions.gen.this_is_an_automated_response_please_2", "\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY." );		// ReImagined (D1-bulk)
     body << '\x0';
 
 	Message *m = new Message ();
 	m->SetTo ( message->from );
 	m->SetFrom ( person->name );
-	m->SetSubject ( "Mission NOT completed" );
+	m->SetSubject ( UT ( "missions.gen.mission_not_completed", "Mission NOT completed" ) );		// ReImagined (D1-bulk)
 	m->SetBody ( body.str () );
 	m->Send ();
 
@@ -4089,30 +4090,30 @@ void MissionGenerator::MissionFailed ( Mission *mission, Person *person, char *r
         Message *m = new Message ();
         m->SetTo ( "PLAYER" );
         m->SetFrom ( mission->employer );
-        m->SetSubject ( "Failure to pay fine" );
-        m->SetBody ( "You have chosen not to pay a fine. As such, "
+        m->SetSubject ( UT ( "missions.gen.failure_to_pay_fine", "Failure to pay fine" ) );		// ReImagined (D1-bulk)
+        m->SetBody ( UT ( "missions.gen.you_have_chosen_not_to_pay", "You have chosen not to pay a fine. As such, "		// ReImagined (D1-bulk)
                      "legal proceedings will begin against you shortly.\n\n"
-                     "You are advised to seek legal assistance." );
+                     "You are advised to seek legal assistance." ) );
         m->Send ();
 
     }
     else {
 
 	    std::ostrstream body;
-	    body << "You have failed the following mission: \n"
+	    body << UT ( "missions.gen.you_have_failed_the_following_mission", "You have failed the following mission: \n" )		// ReImagined (D1-bulk)
 		     << mission->description
 		     << "\n"
 		     << reason
 		     << "\n\n"
-		     << "In future we will employ someone more qualified.\n\n"
-             << "THIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY."
+		     << UT ( "missions.gen.in_future_we_will_employ_someone", "In future we will employ someone more qualified.\n\n" )		// ReImagined (D1-bulk)
+             << UT ( "missions.gen.this_is_an_automated_response_please", "THIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY." )		// ReImagined (D1-bulk)
              << '\x0';
 
 	    // Send a mail to the person
 	    Message *m = new Message ();
 	    m->SetTo ( "PLAYER" );
 	    m->SetFrom ( mission->employer );
-	    m->SetSubject ( "Mission FAILED" );
+	    m->SetSubject ( UT ( "missions.gen.mission_failed", "Mission FAILED" ) );		// ReImagined (D1-bulk)
 	    m->SetBody ( body.str () );
 	    m->Send ();
 

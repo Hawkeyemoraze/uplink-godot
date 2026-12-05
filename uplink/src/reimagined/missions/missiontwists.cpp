@@ -174,10 +174,10 @@ static void SendMail ( const char *from, const char *subject, const char *body )
 
 // ---- text and payment ----------------------------------------------------------
 
-void RiMissionPrefixDescription ( Mission *m, const char *prefix )
+void RiMissionSetDescription ( Mission *m, const char *text )
 {
-    if ( !m || !prefix ) return;
-    std::string s = std::string ( prefix ) + m->description;
+    if ( !m || !text ) return;
+    std::string s = text;
     size_t max = SIZE_MISSION_DESCRIPTION - 1;
     if ( s.size () > max ) {
         size_t cut = max;
@@ -185,6 +185,12 @@ void RiMissionPrefixDescription ( Mission *m, const char *prefix )
         s.resize ( cut );
     }
     m->SetDescription ( (char *) s.c_str () );
+}
+
+void RiMissionPrefixDescription ( Mission *m, const char *prefix )
+{
+    if ( !m || !prefix ) return;
+    RiMissionSetDescription ( m, ( std::string ( prefix ) + m->description ).c_str () );
 }
 
 void RiMissionAddNote ( Mission *m, const char *bbsnote, const char *fullnote )

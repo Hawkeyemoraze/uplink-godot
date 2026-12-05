@@ -293,15 +293,30 @@ int RiWeightedPick ( const std::vector<double> &weights, double r )
     return last;                                // r rounding at the top end
 }
 
+static size_t FindNumber ( const std::string &text, const char *what )
+{
+    // 'what' must not be part of a bigger number ("1500" inside "11500").
+    size_t n = strlen ( what );
+    for ( size_t at = text.find ( what ); at != std::string::npos; at = text.find ( what, at + 1 ) ) {
+        bool left  = at > 0 && text [at - 1] >= '0' && text [at - 1] <= '9';
+        bool right = at + n < text.size () && text [at + n] >= '0' && text [at + n] <= '9';
+        if ( !left && !right ) return at;
+    }
+    return std::string::npos;
+}
+
 std::string RiMissionRewritePayment ( const std::string &text, int oldpayment, int newpayment )
 {
     char from [48], to [48];
     snprintf ( from, sizeof ( from ), "%d credits", oldpayment );
     snprintf ( to, sizeof ( to ), "%d credits", newpayment );
-    size_t at = text.find ( from );
-    // Must not be the tail of a bigger number ("1500" inside "11500 credits").
-    while ( at != std::string::npos && at > 0 && text [at - 1] >= '0' && text [at - 1] <= '9' )
-        at = text.find ( from, at + 1 );
+    size_t at = FindNumber ( text, from );
+    if ( at == std::string::npos ) {
+        // Translated text: the first standalone occurrence of the number.
+        snprintf ( from, sizeof ( from ), "%d", oldpayment );
+        snprintf ( to, sizeof ( to ), "%d", newpayment );
+        at = FindNumber ( text, from );
+    }
     if ( at == std::string::npos ) return text;
     std::string out = text;
     out.replace ( at, strlen ( from ), to );

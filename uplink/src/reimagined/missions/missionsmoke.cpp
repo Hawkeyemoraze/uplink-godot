@@ -22,6 +22,7 @@
 #include "world/generator/missiongenerator.h"
 #include "world/generator/worldgenerator.h"
 
+#include "reimagined/localization/localization.h"
 #include "reimagined/missions/missiondata.h"
 #include "reimagined/missions/missionhooks.h"
 #include "reimagined/missions/missionregistry.h"
@@ -40,6 +41,16 @@ static void Observe ( const RiMissionEventInfo &e, void * )
 static RiMissionObserverRegistrar s_obs ( "smoke.missions", Observe, NULL );
 
 #define FAIL(...) do { char b_ [512]; snprintf ( b_, sizeof ( b_ ), __VA_ARGS__ ); error = b_; return false; } while ( 0 )
+
+// Locale-independent: the same text the twists code writes.
+static std::string PartPrefix ( int part, int of )
+{
+    char b [64];
+    UtFormat ( b, sizeof ( b ), UT ( "missions.b6.chain.prefix", "Part {1} of {2}: " ), UtArg ( part ), UtArg ( of ) );
+    return b;
+}
+
+static bool StartsWith ( const char *s, const std::string &prefix ) { return strncmp ( s, prefix.c_str (), prefix.size () ) == 0; }
 
 static bool TakeFromBBS ( Mission *m )
 {
@@ -134,7 +145,7 @@ bool RiMissionSmokeRun ( std::string &log, std::string &error )
     for ( int i = 0; i < 10 && !timed; ++i ) timed = RiMissionGenerateEntry ( "stealfile", employer );
     if ( !timed ) FAIL ( "no steal-file contract" );
     RiMissionMakeTimed ( timed, "stealfile", 2, 1.5 );
-    if ( strncmp ( timed->description, "URGENT", 6 ) != 0 ) FAIL ( "timed description is '%s'", timed->description );
+    if ( !StartsWith ( timed->description, UT ( "missions.b6.timed.prefix", "URGENT: " ) ) ) FAIL ( "timed description is '%s'", timed->description );
     if ( !TakeFromBBS ( timed ) ) FAIL ( "timed contract was not on the BBS" );
     RiMissionsUpdate ();
     if ( !timed->GetDueDate () ) FAIL ( "timed contract got no deadline" );
@@ -151,7 +162,7 @@ bool RiMissionSmokeRun ( std::string &log, std::string &error )
     Mission *s1 = NULL;
     for ( int i = 0; i < 10 && !s1; ++i ) s1 = RiMissionStartChain ( *def, employer, 1.0 );
     if ( !s1 ) FAIL ( "could not start a takedown chain" );
-    if ( strncmp ( s1->description, "Part 1 of 2", 11 ) != 0 ) FAIL ( "chain description is '%s'", s1->description );
+    if ( !StartsWith ( s1->description, PartPrefix ( 1, 2 ) ) ) FAIL ( "chain description is '%s'", s1->description );
     if ( !TakeFromBBS ( s1 ) ) FAIL ( "chain stage 1 was not on the BBS" );
     int chains = RiMissionChainCount ();
     {
@@ -168,7 +179,7 @@ bool RiMissionSmokeRun ( std::string &log, std::string &error )
     RiMissionsUpdate ();
     Mission *s2 = NULL;
     for ( int i = 0; i < player->missions.Size (); ++i )
-        if ( strncmp ( player->missions.GetData ( i )->description, "Part 2 of 2", 11 ) == 0 ) s2 = player->missions.GetData ( i );
+        if ( StartsWith ( player->missions.GetData ( i )->description, PartPrefix ( 2, 2 ) ) ) s2 = player->missions.GetData ( i );
     if ( !s2 ) FAIL ( "chain stage 2 was not handed to the player" );
     if ( RiMissionChainCount () != chains ) FAIL ( "chain count changed from %d to %d while stage 2 is open", chains, RiMissionChainCount () );
     if ( s_events [RI_MISSION_STAGE_ISSUED] < 1 ) FAIL ( "no STAGE_ISSUED event" );
@@ -180,6 +191,10 @@ bool RiMissionSmokeRun ( std::string &log, std::string &error )
     if ( !byname ) FAIL ( "no dns_steal contract" );
     if ( byname->links.Size () != 0 ) FAIL ( "dns_steal contract hands out %d links", byname->links.Size () );
     if ( !byname->GetFullDetails () || strstr ( byname->GetFullDetails (), byname->completionA ) ) FAIL ( "dns_steal briefing shows the target address" );
+    Mission *lan = NULL;
+    for ( int i = 0; i < 10 && !lan; ++i ) lan = RiMissionGenerateEntry ( "dns_lan", employer );
+    if ( !lan ) FAIL ( "no dns_lan contract" );
+    if ( lan->links.Size () != 0 ) FAIL ( "dns_lan contract hands out %d links", lan->links.Size () );
     const char *zonekinds [2] = { "dns_redirect", "dns_blackout" };
     for ( int z = 0; z < 2; ++z ) {
         Mission *dm = NULL;
@@ -210,7 +225,7 @@ bool RiMissionSmokeCheckAfterLoad ( std::string &error )
     Player *player = game->GetWorld ()->GetPlayer ();
     Mission *s2 = NULL;
     for ( int i = 0; i < player->missions.Size (); ++i )
-        if ( strncmp ( player->missions.GetData ( i )->description, "Part 2 of 2", 11 ) == 0 ) s2 = player->missions.GetData ( i );
+        if ( StartsWith ( player->missions.GetData ( i )->description, PartPrefix ( 2, 2 ) ) ) s2 = player->missions.GetData ( i );
     if ( !s2 ) FAIL ( "chain stage 2 missing after load" );
     if ( RiMissionTrackedCount () < 1 ) FAIL ( "no tracked contracts after load" );
     if ( !RiMissionTwistsEnabled () ) FAIL ( "B6 flag lost across save/load" );

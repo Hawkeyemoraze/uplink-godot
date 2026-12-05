@@ -40,4 +40,4 @@ same records, so after a redirect the name resolves to the new address, and afte
 blackout it answers "Host not found". Zone edits use mission TYPEs from the B8 slot
 (`RI_MISSIONTYPE_FIRST(RI_SLOT_B8)` + 0 and + 1). NPC agents don't take them.
 
-Still open: investigation contracts that need Root B to find an unlisted LAN host.
+| `dns_lan` | Investigation: steal from a private network (LAN) named only by host name and listed only in the master zone on Root B, so DNS Lookup V1 and Root A don't know it. | Vanilla steal check. |

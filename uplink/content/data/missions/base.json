@@ -22,6 +22,7 @@
         // B8: contracts built on the DNS root servers (docs/reimagined/DNS.md).
         { "id": "dns_steal",    "kind": "dns_steal",    "weight": [ 0, 0, 5, 6, 6, 5, 4, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2 ] },
         { "id": "dns_destroy",  "kind": "dns_destroy",  "weight": [ 0, 0, 5, 6, 6, 5, 4, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2 ] },
+        { "id": "dns_lan",      "kind": "dns_lan",      "weight": [ 0, 0, 0, 0, 0, 3, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6 ] },
         { "id": "dns_blackout", "kind": "dns_blackout", "weight": [ 0, 0, 0, 4, 6, 6, 6, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5 ], "params": { "root_b": 0.3 } },
         { "id": "dns_redirect", "kind": "dns_redirect", "weight": [ 0, 0, 0, 0, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6 ], "params": { "root_b": 0.3 } }
     ],
