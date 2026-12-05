@@ -1,0 +1,99 @@
+// B1: telecom systems. The subscriber database maps people to phone numbers and
+// addresses; the call records system logs who called whom and where each phone
+// was last seen. C3 (device tracking) builds on these.
+{
+    "format": 1,
+    "servers": [
+        {
+            "id": "meridian-subscribers",
+            "name": "Meridian Telecom Subscriber Database",
+            "title": "Meridian Telecom",
+            "company": "Meridian Telecom",
+            "trace_speed": 18,
+            "trace_action": [ "disconnect", "fine" ],
+            "security": [ { "type": "proxy", "level": 2 }, { "type": "monitor", "level": 2 } ],
+            "accounts": [
+                { "name": "admin",   "password": "complex", "security": 1 },
+                { "name": "billing", "password": "random",  "security": 3 }
+            ],
+            "screens": [
+                { "id": "welcome", "type": "message", "subtitle": "Subscriber services",
+                  "text": [ "MERIDIAN TELECOM", "", "Subscriber and billing system. Staff only." ],
+                  "button": "Log in", "next": "login" },
+                { "id": "login", "type": "userid", "subtitle": "Log in", "difficulty": 100, "next": "menu" },
+                { "id": "menu", "type": "menu", "subtitle": "Subscriber services",
+                  "options": [
+                      { "caption": "Subscribers", "tooltip": "Subscriber accounts", "next": "subs",  "security": 3 },
+                      { "caption": "File Server", "tooltip": "Billing files",       "next": "files", "security": 2 },
+                      { "caption": "View Logs",   "tooltip": "Access logs",         "next": "logs",  "security": 1 }
+                  ] },
+                { "id": "subs",  "type": "records", "subtitle": "Subscribers",  "next": "menu" },
+                { "id": "files", "type": "files",   "subtitle": "Billing files","next": "menu" },
+                { "id": "logs",  "type": "logs",    "subtitle": "Access logs",  "next": "menu" }
+            ],
+            "files": [ { "title": "Billing run {random:1:12}-2010", "size": [ 2, 5 ], "count": [ 3, 6 ] } ],
+            "random_logs": [ 4, 9 ],
+            "person_records": {
+                "who": "everyone",
+                "fields": {
+                    "Phone number": "{phone}",
+                    "Address": [ "{random:1:220} Harbour Road", "{random:1:90} Station Street", "Flat {random:1:40}, Victoria Court",
+                                 "{random:1:300} Elm Avenue", "{random:1:60} Market Square", "{random:1:150} Canal Walk" ],
+                    "Plan": [ { "text": "Pay as you go", "weight": 4 }, { "text": "Standard", "weight": 5 },
+                              { "text": "Business", "weight": 2 }, { "text": "Unlimited", "weight": 1 } ],
+                    "Account status": [ { "text": "Active", "weight": 18 }, { "text": "Overdue", "weight": 3 }, { "text": "Suspended", "weight": 1 } ],
+                    "Handset": [ "Flip phone", "Candybar phone", "Car phone", "PDA phone", "Satellite phone" ]
+                }
+            }
+        },
+        {
+            "id": "meridian-call-records",
+            "name": "Meridian Telecom Call Records",
+            "title": "Meridian Telecom",
+            "company": "Meridian Telecom",
+            "trace_speed": 10,
+            "trace_action": [ "disconnect", "legal" ],
+            "security": [ { "type": "proxy", "level": 3 }, { "type": "firewall", "level": 2 }, { "type": "monitor", "level": 3 } ],
+            "accounts": [
+                { "name": "admin", "password": "complex", "security": 1 },
+                { "name": "lawful", "password": "complex", "security": 2, "fields": { "Note": "Lawful intercept account" } }
+            ],
+            "screens": [
+                { "id": "welcome", "type": "message", "subtitle": "Network operations",
+                  "text": [ "MERIDIAN TELECOM - NETWORK OPERATIONS", "",
+                            "Call detail records and cell location data.",
+                            "Disclosure only under lawful intercept warrant." ],
+                  "button": "Proceed", "next": "gate" },
+                { "id": "gate", "type": "highsecurity", "subtitle": "Authorisation required",
+                  "systems": [ { "name": "UserID / password verification", "page": "login" },
+                               { "name": "Elliptic-Curve Encryption Cypher", "page": "cypher" } ],
+                  "next": "menu" },
+                { "id": "login",  "type": "userid", "subtitle": "Log in", "difficulty": 180, "next": "gate" },
+                { "id": "cypher", "type": "cypher", "subtitle": "Enter elliptic-curve encryption cypher", "difficulty": 180, "next": "gate" },
+                { "id": "menu", "type": "menu", "subtitle": "Network operations",
+                  "options": [
+                      { "caption": "Call records", "tooltip": "Call detail records and cell locations", "next": "calls", "security": 2 },
+                      { "caption": "View Logs",    "tooltip": "Access logs",                            "next": "logs",  "security": 1 },
+                      { "caption": "Security",     "tooltip": "Security systems",                       "next": "security", "security": 1 }
+                  ] },
+                { "id": "calls",    "type": "records",  "subtitle": "Call detail records", "next": "menu" },
+                { "id": "logs",     "type": "logs",     "subtitle": "Access logs",         "next": "menu" },
+                { "id": "security", "type": "security", "subtitle": "Security",            "next": "menu" }
+            ],
+            "random_logs": [ 3, 7 ],
+            "person_records": {
+                "who": "everyone",
+                "fields": {
+                    "Phone number": "{phone}",
+                    "Recent calls": { "some_of": [ "{person} ({random:1:59} min)", "{person} ({random:1:59} min)", "{person} ({random:1:59} min)",
+                                                   "{person} ({random:1:59} min)", "Voicemail ({random:1:5} min)" ],
+                                      "min": 1, "max": 4, "separator": "\n" },
+                    "Last cell": [ "London", "New York", "Tokyo", "Sydney", "Paris", "Moscow", "Cairo", "Rio de Janeiro",
+                                   "Toronto", "Hong Kong", "Johannesburg", "Berlin", "Chicago", "Mumbai", "Singapore" ],
+                    "Last seen": "{random:0:23}:{random:10:59}, {random:1:28} - {random:1:3} - 2010",
+                    "Intercept": { "chance": 5, "value": "Warrant active", "else": "None" }
+                }
+            }
+        }
+    ]
+}
