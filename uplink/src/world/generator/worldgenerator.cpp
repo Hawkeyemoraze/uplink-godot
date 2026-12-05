@@ -390,11 +390,10 @@ void WorldGenerator::GenerateLocalMachine ()
 						   "to this Gateway.\n\n"
 						   "In your email you will find a message from Uplink Corporation, with some useful IP addresses.\n"
 						   "You will also find the Uplink Test Mission, which will allow you to practice hacking.\n\n"
-						   "WOULD YOU LIKE TO RUN THE TUTORIAL?\n"
-						   "(Recommended for first time users)"
+						   "(You will be asked about the tutorial separately.)"
 						   , "" );
-	dlg7->AddWidget ( "runtutorial", WIDGET_SCRIPTBUTTON, 300, 350, 50, 20, "Yes", "Run the tutorial", 43, 0, NULL, NULL );
-	dlg7->AddWidget ( "dontruntutorial", WIDGET_NEXTPAGE, 200, 350, 50, 20, "No", "Skip the tutorial and return to the main screen", 0, 0, NULL, NULL );
+	// ReImagined: the tutorial question now comes from the C6 prompt only (this screen used to ask a second time)
+	dlg7->AddWidget ( "dontruntutorial", WIDGET_NEXTPAGE, 300, 350, 50, 20, "OK", "Return to the main screen", 0, 0, NULL, NULL );
 	localmachine->AddComputerScreen ( dlg7, 7 );
 
 	// Screen 8						404 page not found error ;)

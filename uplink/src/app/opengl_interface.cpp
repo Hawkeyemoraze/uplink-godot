@@ -421,36 +421,11 @@ static char *wordwrap_advance ( char *pos, int numchars )
 	return pos;
 }
 
-LList <char *> *wordwraptext ( const char *string, int linesize ) 
+// ReImagined: wraps at a fixed number of characters (the original algorithm)
+static LList <char *> *wordwrap_chars ( const char *string, int linewidth )
 {
 
-	/*
-
-		Goes through the string and divides it up into several 
-		smaller strings, taking into account newline characters,
-		and the width of the text area.
-		
-		*/
-
-	if ( !string ) return NULL;
-
 	LList <char *> *llist = new LList <char *> ();
-
-	if ( strlen ( string ) == 0 ) {
-
-		char *emptystring = new char [ 2 ];
-		*emptystring = '\0';
-		llist->PutData ( emptystring );
-		return llist;
-
-	}
-
-	// Calculate the maximum width in characters for 1 line
-	float averagecharsize = ((float) GciTextWidth ( "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ" )) / 52.0f;	
-	int linewidth = int (linesize / averagecharsize);
-	if ( linewidth == 0 )
-		linewidth = 1;
-	
 
 	// Create a copy of the string which we will use as our output strings
 	// (All connected together but seperated by 0)
@@ -509,6 +484,56 @@ LList <char *> *wordwraptext ( const char *string, int linesize )
 
 		}
 
+	}
+
+	return llist;
+
+}
+
+LList <char *> *wordwraptext ( const char *string, int linesize ) 
+{
+
+	/*
+
+		Goes through the string and divides it up into several 
+		smaller strings, taking into account newline characters,
+		and the width of the text area.
+		
+		*/
+
+	if ( !string ) return NULL;
+
+	if ( strlen ( string ) == 0 ) {
+
+		LList <char *> *llist = new LList <char *> ();
+		char *emptystring = new char [ 2 ];
+		*emptystring = '\0';
+		llist->PutData ( emptystring );
+		return llist;
+
+	}
+
+	// Calculate the maximum width in characters for 1 line
+	float averagecharsize = ((float) GciTextWidth ( "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ" )) / 52.0f;	
+	int linewidth = int (linesize / averagecharsize);
+	if ( linewidth == 0 )
+		linewidth = 1;
+	
+
+	// ReImagined: the character count above is only an estimate. Proportional (smooth) fonts, wide words and
+	// longer translations made lines overflow their box, so measure the result and narrow the wrap until it fits.
+	LList <char *> *llist = wordwrap_chars ( string, linewidth );
+	for ( int attempt = 0; attempt < 40 && linewidth > 2; ++attempt ) {
+		bool toowide = false;
+		for ( int i = 0; i < llist->Size () && !toowide; ++i ) {
+			char *line = llist->GetData ( i );
+			if ( line && strchr ( line, ' ' ) && GciTextWidth ( line ) > linesize ) toowide = true;     // only lines that can still break
+		}
+		if ( !toowide ) break;
+		if ( llist->ValidIndex (0) && llist->GetData (0) ) delete [] llist->GetData (0);
+		delete llist;
+		--linewidth;
+		llist = wordwrap_chars ( string, linewidth );
 	}
 
 	return llist;
@@ -779,7 +804,7 @@ local void textedit_draw ( Button *button, LList <char *> *wrappedtext, bool sho
 local int textedit_offsetat ( Button *button, int x, int y )
 {
 
-	LList <char *> *wrappedtext = wordwraptext ( button->caption, button->width );
+	LList <char *> *wrappedtext = wordwraptext ( button->caption, button->width - 12 );      // ReImagined: text starts 10px in, keep it inside the box
 	if ( !wrappedtext ) return 0;
 
 	TextEditLine lines [TEXTEDIT_MAXLINES];
@@ -1064,7 +1089,7 @@ void text_draw ( Button *button, bool highlighted, bool clicked )
 	
 	if ( !highlighted || !EclIsButtonEditable (button->name) ) {
 		
-		wrappedtext = wordwraptext ( button->caption, button->width );
+		wrappedtext = wordwraptext ( button->caption, button->width - 12 );      // ReImagined: text starts 10px in, keep it inside the box
 		
 	}
 	else {
@@ -1074,7 +1099,7 @@ void text_draw ( Button *button, bool highlighted, bool clicked )
 
 		textedit_sync ( button );
 
-		wrappedtext = wordwraptext ( button->caption, button->width );
+		wrappedtext = wordwraptext ( button->caption, button->width - 12 );      // ReImagined: text starts 10px in, keep it inside the box
 
 		bool showcaret = false;
 
@@ -1738,7 +1763,7 @@ void draw_stextbox ( Button *button, bool highlighted, bool clicked )
 
 	SetColour ( "DefaultText" );    
 
-	LList <char *> *wrappedtext = wordwraptext ( button->caption, button->width );
+	LList <char *> *wrappedtext = wordwraptext ( button->caption, button->width - 12 );      // ReImagined: text starts 10px in, keep it inside the box
 
 	if ( wrappedtext ) {
 
