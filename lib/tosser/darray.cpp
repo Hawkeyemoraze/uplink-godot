@@ -18,6 +18,8 @@ DArray <T> :: DArray ()
 
     stepsize = 1;
     arraysize = 0;
+    capacity = 0;										// ReImagined (perf)
+    firstfree = 0;										// ReImagined (perf)
     dynarray = NULL;
     shadow = NULL;
     
@@ -29,6 +31,8 @@ DArray <T> :: DArray ( const DArray<T>& da )
 
     stepsize = da.stepsize;
     arraysize = da.arraysize;
+    capacity = da.arraysize;							// ReImagined (perf)
+    firstfree = da.firstfree;							// ReImagined (perf)
 
 	if ( da.dynarray && da.shadow ) {
 		dynarray = new T [ arraysize ];
@@ -42,6 +46,7 @@ DArray <T> :: DArray ( const DArray<T>& da )
 	else {
 		dynarray = NULL;
 		shadow = NULL;
+		capacity = 0;									// ReImagined (perf)
 	}
     
 }
@@ -52,6 +57,8 @@ DArray <T> :: DArray ( int newstepsize )
 
     stepsize = newstepsize;
     arraysize = 0;
+    capacity = 0;										// ReImagined (perf)
+    firstfree = 0;										// ReImagined (perf)
     dynarray = NULL;
     shadow = NULL;
     
@@ -69,9 +76,15 @@ template <class T>
 void DArray <T> :: SetSize ( int newsize )
 {
 
+	// ReImagined (perf): the storage now grows geometrically (capacity) and is kept when
+	// the array shrinks, so adding items one at a time is no longer O(n^2) copying.
+	// Size (), the indices handed out and every other visible behaviour are unchanged.
+
 	if ( newsize <= 0 ) {
 
 		arraysize = 0;
+		capacity = 0;
+		firstfree = 0;
 
 		if ( dynarray ) delete [] dynarray;
 		if ( shadow ) delete [] shadow;
@@ -82,49 +95,40 @@ void DArray <T> :: SetSize ( int newsize )
 	}
 	else if ( newsize > arraysize ) {
 
-		int oldarraysize = arraysize;
+		if ( newsize > capacity ) {
+
+			int newcapacity = capacity + capacity / 2;
+			if ( newcapacity < newsize ) newcapacity = newsize;
+
+			T *temparray = new T [ newcapacity ];
+			char *tempshadow = new char [ newcapacity ];
+
+			for ( int a = 0; a < arraysize; ++a ) {
+
+				temparray [a] = dynarray [a];
+				tempshadow [a] = shadow [a];
+
+			}
+
+			if ( dynarray ) delete [] dynarray;
+			if ( shadow ) delete [] shadow;
+
+			dynarray = temparray;
+			shadow = tempshadow;
+			capacity = newcapacity;
+
+		}
+
+		for ( int a = arraysize; a < newsize; ++a )
+			shadow [a] = 0;
 
 		arraysize = newsize;
-		T *temparray = new T [ arraysize ];
-		char *tempshadow = new char [ arraysize ];
-		
-		int a;
-
-		for ( a = 0; a < oldarraysize; ++a ) {
-			
-			temparray [a] = dynarray [a];
-			tempshadow [a] = shadow [a];
-			
-		}
-		
-		for ( a = oldarraysize; a < arraysize; ++a )
-			tempshadow [a] = 0;
-		
-		if ( dynarray ) delete [] dynarray;
-		if ( shadow ) delete [] shadow;
-		
-		dynarray = temparray;
-		shadow = tempshadow;
 
 	}
 	else if ( newsize < arraysize ) {
 
 		arraysize = newsize;
-		T *temparray = new T [arraysize];
-		char *tempshadow = new char [arraysize];
-
-		for ( int a = 0; a < arraysize; ++a ) {
-
-			temparray [a] = dynarray [a];
-			tempshadow [a] = shadow [a];
-
-		}
-
-		if ( dynarray ) delete [] dynarray;
-		if ( shadow ) delete [] shadow;
-		
-		dynarray = temparray;
-		shadow = tempshadow;
+		if ( firstfree > arraysize ) firstfree = arraysize;
 
 	}
 	else if ( newsize == arraysize ) {
@@ -149,7 +153,7 @@ int DArray <T> :: PutData ( const T &newdata )
     
     int freespace = -1;				 // Find a free space
     
-    for ( int a = 0; a < arraysize; ++a ) {
+    for ( int a = firstfree; a < arraysize; ++a ) {		// ReImagined (perf): every slot below firstfree is in use
 	
 		if ( shadow [a] == 0 ) {
 			
@@ -169,6 +173,7 @@ int DArray <T> :: PutData ( const T &newdata )
 
     dynarray [freespace] = newdata;
     shadow [freespace] = 1;
+    firstfree = freespace + 1;							// ReImagined (perf)
     
     return freespace;
 
@@ -199,6 +204,8 @@ void DArray <T> :: Empty ()
     shadow = NULL;
     
     arraysize = 0;
+    capacity = 0;										// ReImagined (perf)
+    firstfree = 0;										// ReImagined (perf)
 
 }
 
@@ -252,6 +259,7 @@ void DArray <T> :: RemoveData ( int index )
 		cout << "Warning : DArray::RemoveData called, referenced unused data.  (Index = " << index << ")\n";
     
     shadow [index] = 0;
+    if ( index < firstfree ) firstfree = index;			// ReImagined (perf)
     
 }
 
@@ -328,6 +336,8 @@ void DArray <T> :: Sort ( Comparator comp )
 					break;
 				}
 	}
+
+	firstfree = 0;										// ReImagined (perf): compacted; recount lazily
 
 	if ( validItem > 0 )
 		qsort ( dynarray, validItem, sizeof(T), ( int (*)(const void *,const void *) )comp );
