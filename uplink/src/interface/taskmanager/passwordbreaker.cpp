@@ -36,6 +36,7 @@
 #include "world/generator/numbergenerator.h"
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
+#include "reimagined/difficulty/difficulty.h"	// ReImagined (C6)
 #include "mmgr.h"
 
 
@@ -218,6 +219,7 @@ void PasswordBreaker::SetTarget ( UplinkObject *uo, char *uos, int uoi )
 
     if ( difficulty == -1 )     numticksrequired = -1;
     else                	    numticksrequired = NumberGenerator::ApplyVariance ( difficulty, (int) ( HACKDIFFICULTY_VARIANCE * 100 ) );
+    if ( numticksrequired > 0 ) numticksrequired = RiDiffI ( "crack_time", numticksrequired );        // ReImagined (C6)
 
 	progress = 0;
 
@@ -275,6 +277,7 @@ void PasswordBreaker::Tick ( int n )
 						//nextletter.AdvanceSecond ( timetonextletter );
 
 						numticksrequired = NumberGenerator::ApplyVariance ( difficulty, (int) ( HACKDIFFICULTY_VARIANCE * 100 ) );
+						if ( numticksrequired > 0 ) numticksrequired = RiDiffI ( "crack_time", numticksrequired );        // ReImagined (C6)
 						progress = 0;
 
 					}

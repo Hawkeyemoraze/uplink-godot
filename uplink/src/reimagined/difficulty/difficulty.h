@@ -17,11 +17,17 @@
 #ifndef _included_reimagined_difficulty_h
 #define _included_reimagined_difficulty_h
 
+#include <map>
+#include <string>
+
 float       RiDiff       ( const char *knob );                  // 1.0 for unknown knobs
 int         RiDiffI      ( const char *knob, int vanilla );     // vanilla * knob, rounded, at least 1 when vanilla >= 1
-const char *RiDiffPreset ();                                    // "story", "agent", "veteran", "elite", "custom"
+int         RiDiffAdd    ( const char *knob );                  // an addend knob (0 on Agent), e.g. "security_level"
+const char *RiDiffPreset ();                                    // "story", "agent", "veteran", "elite", "custom", or a mod's preset
+int         RiDiffRankNow ();                                   // the preset's rank (story 0, agent 1, veteran 2, elite 3)
 
 void        RiDiffSet    ( const char *knob, float value );     // override one knob
-void        RiDiffReset  ();                                    // back to 1.0 everywhere
+void        RiDiffReset  ();                                    // back to 1.0 everywhere, Agent preset
+void        RiDiffSetTable ( const std::map<std::string, float> &table, const char *preset, int rank );   // C6: replace every knob
 
 #endif

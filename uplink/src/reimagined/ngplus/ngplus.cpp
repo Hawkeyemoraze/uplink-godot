@@ -29,7 +29,9 @@
 #include "reimagined/core/saveio.h"
 #include "reimagined/data/gamedata.h"
 #include "reimagined/data/rijson.h"
+#include "reimagined/difficulty/difficulty_game.h"
 #include "reimagined/localization/localization.h"
+#include "reimagined/missions/missionhooks.h"
 #include "reimagined/ngplus/ngplus.h"
 #include "reimagined/stats/lifestats.h"
 #include "reimagined/story/story.h"
@@ -229,6 +231,13 @@ RI_REGISTER_COND ( "ngplus_perk", C_Perk );
 struct EndingHook { EndingHook () { RiStorySetEndingHook ( RiNgEndingReached ); } };
 EndingHook g_endingHook;
 
+// Ordinary BBS contracts pay more at higher New Game+ levels (story missions scale through RiNgScalePayment).
+double NgPay ( const RiMissionOffer &, Mission *, void * )
+{
+    return g_state.level <= 0 ? 1.0 : RiNgScalePayment ( 100000 ) / 100000.0;
+}
+RiMissionHookRegistrar g_ngPayHook ( "B3.ngplus", NULL, NgPay, NULL );
+
 // ---- login screen panel ------------------------------------------------------------------------
 
 int  g_px = 0, g_py = 0;
@@ -328,6 +337,7 @@ void RiNgReloadProfile () { g_profileLoaded = false; RiNgGetProfile (); }
 void RiNgEndingReached ( const char *id )
 {
     if ( !id || !*id || !game || !game->GetWorld () ) return;
+    RiDiffOnEnding ();                                  // ReImagined (C6): difficulty achievements
     RiNgGetProfile ();
     World *world = game->GetWorld ();
     if ( RiNgProfileRecord ( g_profile, id, g_state.level, world->GetPlayer ()->handle, world->date.GetLongString () ) )

@@ -14,6 +14,7 @@
 #include "world/company/mission.h"
 #include "world/scheduler/attemptmissionevent.h"
 
+#include "reimagined/difficulty/difficulty_game.h"	// ReImagined (C6)
 #include "mmgr.h"
 
 
@@ -33,6 +34,12 @@ void AttemptMissionEvent::Run ()
 
 	Agent *agent = (Agent *) game->GetWorld ()->GetPerson ( agentname );
 	UplinkAssert (agent);
+
+	if ( RiDiffNpcAttemptFails () ) {					// ReImagined (C6): on easier settings rival agents sometimes fail
+		Mission *failed = agent->missions.GetData (0);
+		if ( failed ) { delete failed; agent->missions.RemoveData (0); }
+		return;
+	}
 
 	agent->AttemptMission ();
 
