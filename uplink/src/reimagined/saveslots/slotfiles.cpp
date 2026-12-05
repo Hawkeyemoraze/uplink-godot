@@ -39,6 +39,37 @@ static bool CopyAtomic ( const fs::path &from, const fs::path &to )
     return true;
 }
 
+// Windows treats these as devices whatever the extension ("CON.usr" opens the console).
+static bool IsReservedDeviceName ( const std::string &name )
+{
+    std::string up;
+    for ( size_t i = 0; i < name.size (); ++i ) up += (char) std::toupper ( (unsigned char) name [i] );
+    if ( up == "CON" || up == "PRN" || up == "AUX" || up == "NUL" ) return true;
+    return up.size () == 4 && ( up.compare ( 0, 3, "COM" ) == 0 || up.compare ( 0, 3, "LPT" ) == 0 ) && up [3] >= '0' && up [3] <= '9';
+}
+
+// A name that arrives from outside the sanitizer must still stay inside its folder.
+static bool NameOk ( const char *name )
+{
+    if ( !name || !*name || strlen ( name ) > 200 ) return false;
+    if ( strstr ( name, ".." ) ) return false;
+    for ( const char *p = name; *p; ++p )
+        if ( strchr ( ":/\\?\"<>|*", *p ) || (unsigned char) *p < 32 ) return false;
+    return true;
+}
+
+// Never overwrite: "a.usr" becomes "a-1.usr", "a-2.usr", ...
+static fs::path UniquePath ( const fs::path &want )
+{
+    std::error_code ec;
+    if ( !fs::exists ( want, ec ) ) return want;
+    for ( int i = 1; i < 10000; ++i ) {
+        fs::path p = want.parent_path () / ( want.stem ().string () + "-" + std::to_string ( i ) + want.extension ().string () );
+        if ( !fs::exists ( p, ec ) ) return p;
+    }
+    return want;
+}
+
 bool RiSlotSanitizeName ( const char *in, std::string &out )
 {
     out.clear ();
@@ -52,6 +83,7 @@ bool RiSlotSanitizeName ( const char *in, std::string &out )
     if ( b == std::string::npos ) { out.clear (); return false; }
     size_t e = out.find_last_not_of ( ' ' );
     out = out.substr ( b, e - b + 1 );
+    if ( IsReservedDeviceName ( out ) ) out += "_";
     return !out.empty ();
 }
 
@@ -98,7 +130,7 @@ std::vector<RiSlotInfo> RiSlotList ( const char *userdir, const char *handle, Ri
 
 bool RiSlotExists ( const char *userdir, const char *handle, RiSlotKind kind, const char *name )
 {
-    if ( !RiSlotHandleOk ( handle ) || !name ) return false;
+    if ( !RiSlotHandleOk ( handle ) || !NameOk ( name ) ) return false;
     std::error_code ec;
     return fs::exists ( fs::path ( RiSlotDir ( userdir, handle, kind ) ) / ( std::string ( name ) + ".usr" ), ec );
 }
@@ -107,8 +139,8 @@ static bool TrashFile ( const char *userdir, const char *handle, const char *nam
 {
     std::error_code ec;
     if ( !fs::exists ( file, ec ) ) return false;
-    fs::path dest = Root ( userdir ) / "trash" /
-        ( std::string ( handle ) + "-" + name + "-" + std::to_string ( (long long) now ) + ".usr" );
+    fs::path dest = UniquePath ( Root ( userdir ) / "trash" /
+        ( std::string ( handle ) + "-" + name + "-" + std::to_string ( (long long) now ) + ".usr" ) );
     fs::create_directories ( dest.parent_path (), ec );
     fs::rename ( file, dest, ec );
     if ( ec ) {
@@ -128,8 +160,8 @@ bool RiSlotSave ( const char *userdir, const char *handle, const char *name )
     if ( !fs::exists ( live, ec ) ) return false;
     fs::path dest = fs::path ( RiSlotDir ( userdir, handle, RI_SLOTS_NAMED ) ) / ( clean + ".usr" );
     if ( fs::exists ( dest, ec ) )                       // overwrite keeps the old copy
-        if ( !CopyAtomic ( dest, Root ( userdir ) / "trash" /
-                           ( std::string ( handle ) + "-" + clean + "-" + std::to_string ( (long long) std::time ( NULL ) ) + ".usr" ) ) )
+        if ( !CopyAtomic ( dest, UniquePath ( Root ( userdir ) / "trash" /
+                           ( std::string ( handle ) + "-" + clean + "-" + std::to_string ( (long long) std::time ( NULL ) ) + ".usr" ) ) ) )
             return false;
     return CopyAtomic ( live, dest );
 }
@@ -138,9 +170,12 @@ static void PruneBackups ( const char *userdir, const char *handle, int keep )
 {
     std::vector<RiSlotInfo> all = RiSlotList ( userdir, handle, RI_SLOTS_BACKUPS );
     std::error_code ec;
-    for ( size_t i = (size_t) keep; i < all.size (); ++i )
-        if ( all [i].name.compare ( 0, 5, "auto-" ) == 0 )     // only automatic ones are ever pruned
+    size_t seen = 0;
+    for ( size_t i = 0; i < all.size (); ++i ) {
+        if ( all [i].name.compare ( 0, 5, "auto-" ) != 0 ) continue;      // only automatic ones are ever pruned or counted
+        if ( ++seen > (size_t) keep )
             fs::remove ( fs::path ( RiSlotDir ( userdir, handle, RI_SLOTS_BACKUPS ) ) / ( all [i].name + ".usr" ), ec );
+    }
 }
 
 static bool BackupNow ( const char *userdir, const char *handle, std::time_t now )
@@ -158,12 +193,14 @@ bool RiBackupMaybe ( const char *userdir, const char *handle, int minIntervalSec
     if ( !RiSlotHandleOk ( handle ) ) return false;
     std::vector<RiSlotInfo> all = RiSlotList ( userdir, handle, RI_SLOTS_BACKUPS );
     // the age of the newest automatic backup comes from its name, which tests and clocks control
+    // (the newest by that number, not by file time: copies and restores change file times)
+    long long newest = -1;
     for ( const RiSlotInfo &s : all ) {
         if ( s.name.compare ( 0, 5, "auto-" ) != 0 ) continue;
         long long t = atoll ( s.name.c_str () + 5 );
-        if ( now - (std::time_t) t < minIntervalSeconds ) return false;
-        break;
+        if ( t > newest ) newest = t;
     }
+    if ( newest >= 0 && now - (std::time_t) newest < minIntervalSeconds ) return false;
     bool ok = BackupNow ( userdir, handle, now );
     if ( ok ) PruneBackups ( userdir, handle, keep );
     return ok;
@@ -171,15 +208,15 @@ bool RiBackupMaybe ( const char *userdir, const char *handle, int minIntervalSec
 
 bool RiSlotRestore ( const char *userdir, const char *handle, RiSlotKind kind, const char *name )
 {
-    if ( !RiSlotHandleOk ( handle ) || !name ) return false;
+    if ( !RiSlotHandleOk ( handle ) || !NameOk ( name ) ) return false;
     std::error_code ec;
     fs::path src = fs::path ( RiSlotDir ( userdir, handle, kind ) ) / ( std::string ( name ) + ".usr" );
     if ( !fs::exists ( src, ec ) ) return false;
     fs::path live = LivePath ( userdir, handle );
     if ( fs::exists ( live, ec ) ) {
         // keep the current live save so the restore can be undone; the name must be unique
-        fs::path undo = fs::path ( RiSlotDir ( userdir, handle, RI_SLOTS_BACKUPS ) ) /
-                        ( "before-restore-" + std::to_string ( (long long) std::time ( NULL ) ) + ".usr" );
+        fs::path undo = UniquePath ( fs::path ( RiSlotDir ( userdir, handle, RI_SLOTS_BACKUPS ) ) /
+                        ( "before-restore-" + std::to_string ( (long long) std::time ( NULL ) ) + ".usr" ) );
         if ( !CopyAtomic ( live, undo ) ) return false;
     }
     // a stale .tmp (written by SaveGame before it copies to .usr) would take precedence on load
@@ -189,7 +226,7 @@ bool RiSlotRestore ( const char *userdir, const char *handle, RiSlotKind kind, c
 
 bool RiSlotTrash ( const char *userdir, const char *handle, const char *name )
 {
-    if ( !RiSlotHandleOk ( handle ) || !name ) return false;
+    if ( !RiSlotHandleOk ( handle ) || !NameOk ( name ) ) return false;
     fs::path src = fs::path ( RiSlotDir ( userdir, handle, RI_SLOTS_NAMED ) ) / ( std::string ( name ) + ".usr" );
     return TrashFile ( userdir, handle, name, src, std::time ( NULL ) );
 }

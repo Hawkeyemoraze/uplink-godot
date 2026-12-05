@@ -27,6 +27,11 @@ int main ()
     CHECK ( RiSlotSanitizeName ( "  My slot-1!?  ", n ) && n == "My slot-1" );
     CHECK ( !RiSlotSanitizeName ( "   ", n ) );
     CHECK ( !RiSlotSanitizeName ( "../..", n ) || n == "" || n.find ( '.' ) == std::string::npos );
+    // Windows device names must not become slot file names
+    CHECK ( RiSlotSanitizeName ( "con", n ) && n != "con" && n.find ( "con" ) == 0 );
+    CHECK ( RiSlotSanitizeName ( "COM1", n ) && n != "COM1" );
+    CHECK ( RiSlotSanitizeName ( "Console", n ) && n == "Console" );
+    CHECK ( !RiSlotExists ( "x/", "Neo", RI_SLOTS_NAMED, "../Neo" ) );
     CHECK ( RiSlotHandleOk ( "Neo" ) && !RiSlotHandleOk ( "a/b" ) && !RiSlotHandleOk ( ".." ) && !RiSlotHandleOk ( "" ) );
 
     // no live save yet
@@ -67,6 +72,40 @@ int main ()
         CHECK ( RiBackupMaybe ( ud.c_str (), h, 600, 3, t + 700 * i ) );
     }
     CHECK ( RiSlotList ( ud.c_str (), h, RI_SLOTS_BACKUPS ).size () == 3 );
+
+    // two restores in the same second must not lose the first undo copy
+    Write ( root / "Neo.usr", "live0" );
+    Write ( root / "slots/Neo/one.usr", "slotdata" );
+    CHECK ( RiSlotRestore ( ud.c_str (), h, RI_SLOTS_NAMED, "one" ) );
+    CHECK ( RiSlotRestore ( ud.c_str (), h, RI_SLOTS_NAMED, "one" ) );
+    {
+        bool found = false;
+        for ( const RiSlotInfo &s : RiSlotList ( ud.c_str (), h, RI_SLOTS_BACKUPS ) )
+            if ( Read ( root / "backups/Neo" / ( s.name + ".usr" ) ) == "live0" ) found = true;
+        CHECK ( found );
+    }
+    // before-restore files do not use up the automatic backup quota
+    CHECK ( RiSlotList ( ud.c_str (), h, RI_SLOTS_BACKUPS ).size () == 5 );
+    Write ( root / "Neo.usr", "b6" );
+    CHECK ( RiBackupMaybe ( ud.c_str (), h, 600, 3, t + 700 * 9 ) );
+    {
+        int autos = 0;
+        for ( const RiSlotInfo &s : RiSlotList ( ud.c_str (), h, RI_SLOTS_BACKUPS ) )
+            if ( s.name.compare ( 0, 5, "auto-" ) == 0 ) ++autos;
+        CHECK ( autos == 3 );
+    }
+
+    // trashing the same slot name twice in one second keeps both copies
+    Write ( root / "slots/Neo/dup.usr", "first" );
+    CHECK ( RiSlotTrash ( ud.c_str (), h, "dup" ) );
+    Write ( root / "slots/Neo/dup.usr", "second" );
+    CHECK ( RiSlotTrash ( ud.c_str (), h, "dup" ) );
+    {
+        int dups = 0;
+        for ( const fs::directory_entry &e : fs::directory_iterator ( root / "trash" ) )
+            if ( e.path ().filename ().string ().find ( "-dup-" ) != std::string::npos ) ++dups;
+        CHECK ( dups == 2 );
+    }
 
     // hardcore marker
     CHECK ( !RiHardcoreMarkRead ( ud.c_str (), h ) );
