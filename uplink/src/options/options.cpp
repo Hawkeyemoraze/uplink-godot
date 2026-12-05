@@ -219,6 +219,8 @@ void Options::CreateDefaultOptions ()
 	// ReImagined (A1): UI scaling
 	if ( !GetOption ( "graphics_uiscale" ) )			SetOptionValue ( "graphics_uiscale", 0, "Size of the interface in percent (200 = double size). 0 picks a readable size for your display.", false, true );
 	if ( !GetOption ( "graphics_integerscale" ) )		SetOptionValue ( "graphics_integerscale", 0, "Only enlarge the interface by whole multiples, which keeps every pixel sharp", true, true );
+	// ReImagined (GW-1): antialiased text
+	if ( !GetOption ( "graphics_smoothtext" ) )		SetOptionValue ( "graphics_smoothtext", 1, "Draw text with smooth (antialiased) edges. 0 uses the original sharp pixel font.", true, true );
 	if ( !GetOption ( "graphics_dpiaware" ) )			SetOptionValue ( "graphics_dpiaware", 1, "Never make the interface smaller than the display scale of your system (when uiscale is 0)", true, true );
 	// ReImagined: one-time display setup. Options files written before this existed still hold the old windowed
 	// default (a small 4:3 box with tiny text), so move them to borderless fullscreen once. An interface size the

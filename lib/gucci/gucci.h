@@ -62,6 +62,11 @@ bool GciLoadTrueTypeFont ( int index, char *fontname, char *filename, int size )
 void GciDeleteTrueTypeFont ( int index );
 void GciDeleteAllTrueTypeFonts ();
 
+// ReImagined (GW-1): antialiased (true, default) or original 1-bit glyphs.
+// Applies to fonts loaded afterwards, so reload the fonts after changing it.
+void GciSetSmoothText ( bool smooth );
+bool GciGetSmoothText ();
+
 
 /* Graphics flags */
 #define GCI_DOUBLE     0x1
