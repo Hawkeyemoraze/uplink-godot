@@ -24,6 +24,7 @@
 #include "world/message.h"
 #include "world/vlocation.h"
 #include "world/company/company.h"
+#include "world/company/companyuplink.h"
 #include "world/company/mission.h"
 #include "world/computer/computer.h"
 #include "world/computer/databank.h"
@@ -36,6 +37,8 @@
 #include "world/generator/worldgenerator.h"
 #include "world/generator/missiongenerator.h"
 #include "world/generator/numbergenerator.h"
+#include "world/scheduler/eventscheduler.h"
+#include "world/scheduler/seizegatewayevent.h"
 
 #include "interface/remoteinterface/remoteinterface.h"
 
@@ -59,6 +62,7 @@
 #include "reimagined/defense/defenserules.h"
 #include "reimagined/defense/threats.h"
 #include "reimagined/defense/defense_game.h"
+#include "reimagined/defense/bountymission.h"
 
 #include "mmgr.h"
 
@@ -242,6 +246,7 @@ std::string RiDefenseStrikeName ( int strike )
         case RI_STRIKE_FLOOD:       return UT ( "reimagined.c1.strike_flood", "Flood" );
         case RI_STRIKE_FRAME:       return UT ( "reimagined.c1.strike_frame", "Frame" );
         case RI_STRIKE_BOUNTY:      return UT ( "reimagined.c1.strike_bounty", "Bounty" );
+        case RI_STRIKE_RAID:        return UT ( "reimagined.c1.strike_raid", "Raid" );
         default:                    return "";
     }
 }
@@ -301,6 +306,10 @@ std::string RiDefenseLogText ( const RiDefLog &e )
         case RI_DEFLOG_SCAN_CLEAN:          return UT ( "reimagined.c1.log_scan_clean", "Gateway scan: clean" );
         case RI_DEFLOG_SCAN_FOUND:          return F ( UT ( "reimagined.c1.log_scan_found", "Gateway scan: {1}" ), a );
         case RI_DEFLOG_HARDWARE:            return F ( UT ( "reimagined.c1.log_hardware", "Installed: {1}" ), a );
+        case RI_DEFLOG_PROXIMITY:           return UT ( "reimagined.c1.log_proximity", "Motion near your gateway" );
+        case RI_DEFLOG_RAID:                return UT ( "reimagined.c1.log_raid", "RAID: federal agents are on their way to your gateway" );
+        case RI_DEFLOG_RAID_OFF:            return UT ( "reimagined.c1.log_raid_off", "The federal raid was called off" );
+        case RI_DEFLOG_BOUNTY_SELF:         return F ( UT ( "reimagined.c1.log_bounty_self", "{1} noticed who took their bounty" ), a );
         default:                            return a;
     }
 }
@@ -389,6 +398,7 @@ bool RiDefenseStartThreat ( const char *heatkey, int strike, bool shortWarning )
     // the shortest warning the rules allow, never none.
     double roll = ( shortWarning || st.gatewayKnown ) ? 0.0 : Rand ( 1000 ) / 1000.0;
     t.warningMinutes = RiDefWarningMinutes ( cfg, roll, RiDiff ( "c1_warning" ), RiDefenseHasIntrusionMonitor () );
+    if ( strike == RI_STRIKE_RAID ) t.warningMinutes = RiDefRaidWarningMinutes ( cfg, t.warningMinutes, RiDiff ( "c1_warning" ) );
     t.strikeAt = now + t.warningMinutes;
     st.gatewayKnown = false;
 
@@ -425,8 +435,17 @@ static void ShowSign ( int sign, long long now )
             RiDaemonSay ( "c1.probe", UT ( "reimagined.c1.daemon_probe", "someone just rattled the gateway's ports. that was not us." ) );
             break;
 
+        case RI_SIGN_PROXIMITY:
+            TheGateway ().IncrementProximity ( 1 );
+            st.AddLog ( now, RI_DEFLOG_PROXIMITY );
+            RiDaemonSay ( "c1.proximity", UT ( "reimagined.c1.daemon_proximity", "someone is standing outside the building that holds our gateway. just standing." ), true );
+            break;
+
         case RI_SIGN_MAIL:
-            if ( t.strike == RI_STRIKE_FRAME )
+            if ( t.strike == RI_STRIKE_RAID )
+                SendMail ( Informant (), UT ( "reimagined.c1.mail_raid_subject", "They are coming for your gateway" ),
+                           F ( UT ( "reimagined.c1.mail_raid_body", "The federal task force has a warrant with your handle on it, {1}, and a street address to go with it. They will be at your gateway within hours.\n\nIf they take it with your files on it, you are finished. Destroy it before they get there (Gateway Self Destruct) or move to a new one, and they will find nothing.\n\nI will not be writing again." ), ThePlayer ()->handle ) );
+            else if ( t.strike == RI_STRIKE_FRAME )
                 SendMail ( Informant (), UT ( "reimagined.c1.mail_frame_subject", "Your name came up at the GCD" ),
                            F ( UT ( "reimagined.c1.mail_frame_body", "Somebody with access to the Global Criminal Database is preparing an entry under your name, {1}.\n\nIf it appears, remove it before the authorities read it. You have a few days at most." ), ThePlayer ()->handle ) );
             else if ( t.strike == RI_STRIKE_BOUNTY )
@@ -884,11 +903,15 @@ static void BacktraceLanded ( long long now )
     EndThreat ( now );
 }
 
+// Simulation hook: every strike that begins, with what the player was shown first.
+static void (*g_strikeObserver) ( const RiThreat &threat, long long now ) = NULL;
+
 static void BeginStrike ( long long now )
 {
     RiDefState &st = RiDefStateGet ();
     RiThreat &t = st.threat;
     const RiDefConfig &cfg = RiDefenseConfig ();
+    if ( g_strikeObserver ) g_strikeObserver ( t, now );
     t.stage = RI_STAGE_STRIKE;
     t.strikeStart = now;
     t.progress = 0.0;
@@ -931,9 +954,42 @@ static void BeginStrike ( long long now )
             break;
         }
 
+        case RI_STRIKE_RAID: {
+            if ( t.signs & RI_SIGN_PROXIMITY ) TheGateway ().DecrementProximity ( 1 );      // the scout leaves; the vanilla event brings its own
+            int heat = RiHeatGet ( "feds" );
+            if ( !RiDefRaidGoesAhead ( cfg, heat ) ) {
+                st.AddLog ( now, RI_DEFLOG_RAID_OFF );
+                RiDaemonSay ( "c1.raid_off", UT ( "reimagined.c1.daemon_raid_off", "the feds stood down. somebody decided we were not worth the paperwork." ) );
+                EndThreat ( now );
+                break;
+            }
+            // The vanilla seizure: agents arrive in half a game hour, the Motion Sensor
+            // sees them two minutes before. Blowing up or replacing the gateway beats it.
+            Date due, warning;
+            due.SetDate ( &( game->GetWorld ()->date ) );
+            due.AdvanceMinute ( 30 );
+            warning.SetDate ( &due );
+            warning.AdvanceMinute ( -2 );
+            SeizeGatewayEvent *event = new SeizeGatewayEvent ();
+            event->SetName ( (char *) "PLAYER" );
+            event->SetGatewayID ( TheGateway ().id );
+            event->SetReason ( UT ( "reimagined.c1.raid_reason", "a long record of unauthorised access to computer systems.\n" ) );
+            event->SetRunDate ( &due );
+            game->GetWorld ()->scheduler.ScheduleWarning ( event, &warning );
+            game->GetWorld ()->scheduler.ScheduleEvent ( event );
+            RiHeatSet ( "feds", heat / 2 );
+            st.AddLog ( now, RI_DEFLOG_RAID );
+            RiDaemonSay ( "c1.raid", UT ( "reimagined.c1.daemon_raid", "federal agents are on their way to the gateway. burn it now or we are done." ), true );
+            RiStatAdd ( "c1.raids" );
+            EndThreat ( now );
+            break;
+        }
+
         case RI_STRIKE_BOUNTY:
             st.bountyUntil = now + (long long) cfg.bountyDays * 24 * 60;
             st.bountyBy = t.attacker;
+            st.bountyHunted = false;
+            RiDefenseBountyPost ( RiHeatName ( t.attacker.c_str () ).c_str () );
             if ( !( t.signs & RI_SIGN_NOTICE ) ) st.AddLog ( now, RI_DEFLOG_BOUNTY_POSTED, RiHeatName ( t.attacker.c_str () ).c_str () );
             EndThreat ( now );
             break;
@@ -1121,18 +1177,50 @@ static void CheckBounty ( long long now )
     RiDefState &st = RiDefStateGet ();
     if ( st.bountyUntil < 0 ) return;
     std::string company = RiHeatName ( st.bountyBy.c_str () );
-    if ( now >= st.bountyUntil || RiHeatGet ( st.bountyBy.c_str () ) < 15 || RiWorldCompanyIsDefunct ( company.c_str () ) ) {
+    int state = RiDefenseBountyState ( company.c_str () );
+
+    // The player took the contract on their own head. The company works it out.
+    if ( state == RI_BOUNTY_PLAYER ) {
+        RiDefenseBountyWithdraw ( company.c_str () );
         st.bountyUntil = -1;
+        st.bountyHunted = false;
+        st.AddLog ( now, RI_DEFLOG_BOUNTY_SELF, company.c_str () );
+        RiHeatAdd ( st.bountyBy.c_str (), 10, "took the bounty on themselves" );
+        Company *c = game->GetWorld ()->GetCompany ( (char *) company.c_str () );
+        if ( c ) {
+            Date due;
+            due.SetDate ( &( game->GetWorld ()->date ) );
+            due.AdvanceMinute ( TIME_TOPAYLEGALFINE );
+            due.SetDate ( 0, 0, 0, due.GetDay (), due.GetMonth (), due.GetYear () );
+            Mission *fine = MissionGenerator::Generate_PayFine ( ThePlayer (), c, 2000, &due,
+                                UT ( "reimagined.c1.bounty_self_reason", "You accepted a contract to find the agent who attacked us. Our investigators found that agent first: it was you." ) );
+            if ( fine ) ThePlayer ()->GiveMission ( fine );
+        }
+        RiDaemonSay ( "c1.bounty_self", UT ( "reimagined.c1.daemon_bounty_self", "you took the contract on yourself. bold. they have sent a bill." ) );
+        return;
+    }
+
+    if ( now >= st.bountyUntil || RiHeatGet ( st.bountyBy.c_str () ) < 15 || RiWorldCompanyIsDefunct ( company.c_str () ) ) {
+        RiDefenseBountyWithdraw ( company.c_str () );
+        st.bountyUntil = -1;
+        st.bountyHunted = false;
         st.AddLog ( now, RI_DEFLOG_BOUNTY_GONE );
         return;
     }
-    if ( st.threat.active || Rand ( 100 ) >= 25 ) return;
+
+    // Off the board means an NPC agent accepted it (they take BBS contracts as in
+    // the original game). Otherwise there is a daily chance that one does.
+    if ( state == RI_BOUNTY_GONE ) st.bountyHunted = true;
+    else if ( Rand ( 100 ) < 25 ) { RiDefenseBountyWithdraw ( company.c_str () ); st.bountyHunted = true; }
+    if ( !st.bountyHunted || st.threat.active ) return;
+
     Agent *hunter = RandomRival ();
     if ( !hunter ) return;
     std::string key = RiHeatKey ( RI_HEAT_KIND_AGENT, hunter->name );
     // The hunter bought the route with the contract: the shortest warning, but still a warning.
     if ( RiDefenseStartThreat ( key.c_str (), RiRouteLast ().size () >= 2 ? RI_STRIKE_BACKTRACE : RI_STRIKE_INTRUSION, true ) ) {
         st.bountyUntil = -1;
+        st.bountyHunted = false;
         st.AddLog ( now, RI_DEFLOG_BOUNTY_TAKEN, st.threat.alias.c_str () );
         RiHeatRaiseTo ( key.c_str (), 30 );
     }
@@ -1274,6 +1362,8 @@ bool RiDefenseSelfTest ( std::string &report )
     int mailBefore = player->messages.Size ();
     int balanceBefore = player->GetBalance ();
     int hwBefore = player->gateway.hardware.Size ();
+    int missionsBefore = player->missions.Size ();
+    int proximityBefore = player->gateway.proximity;
     std::string lostTitle;
 
     st.Reset ();
@@ -1440,6 +1530,58 @@ bool RiDefenseSelfTest ( std::string &report )
         if ( ok && st.framePlantedAt >= 0 ) TFAIL ( "a removed planted record was not noticed" );
     }
 
+    // 10. Raid: a long warning with a mail and someone at the door; called off when the feds cool down.
+    if ( ok ) {
+        st.threat.Clear ();
+        RiHeatSet ( "feds", 95 );
+        RiDefGatewayFacts facts;
+        facts.modemSlowest = false; facts.hasLoot = true; facts.hasRoute = false; facts.attackerHeat = 95;
+        if ( RiDefPickStrike ( cfg, RI_ATTACKER_FEDS, facts, 0 ) != RI_STRIKE_RAID ) TFAIL ( "feds at 95 heat with no route to follow do not raid" );
+        if ( ok && !RiDefenseStartThreat ( "feds", RI_STRIKE_RAID ) ) TFAIL ( "could not start a raid" );
+        if ( ok && st.threat.warningMinutes < cfg.raidWarnMinutes ) TFAIL ( "raid warning is only %d minutes", st.threat.warningMinutes );
+        long long base = st.threat.reconStart;
+        st.lastNow = base;
+        int warning = st.threat.warningMinutes;
+        for ( long long m = 0; ok && m < warning; ++m ) RiDefenseUpdate ( base + m );
+        if ( ok && ( !( st.threat.signs & RI_SIGN_MAIL ) || !( st.threat.signs & RI_SIGN_PROXIMITY ) ) ) TFAIL ( "raid did not show the mail and the proximity sign (%d)", st.threat.signs );
+        if ( ok && player->gateway.proximity != proximityBefore + 1 ) TFAIL ( "nobody is near the gateway before a raid" );
+        RiHeatSet ( "feds", 50 );
+        if ( ok ) RiDefenseUpdate ( base + warning );
+        if ( ok && ( st.threat.active || st.log.empty () || st.log.back ().type != RI_DEFLOG_RAID_OFF ) ) TFAIL ( "a raid by feds who cooled down was not called off" );
+        if ( ok && player->gateway.proximity != proximityBefore ) TFAIL ( "the scout did not leave after the raid was called off" );
+        RiHeatSet ( "feds", 0 );
+    }
+
+    // 11. Bounty: a real contract on the BBS; accepting it yourself gets you fined.
+    if ( ok ) {
+        Company *corp = WorldGenerator::GetRandomCompany ();
+        std::string key = RiHeatKey ( RI_HEAT_KIND_CORP, corp->name );
+        RiHeatSet ( key.c_str (), 70 );
+        st.threat.Clear ();
+        if ( !RiDefenseStartThreat ( key.c_str (), RI_STRIKE_BOUNTY, true ) ) TFAIL ( "could not start a bounty" );
+        long long base = st.threat.reconStart;
+        st.lastNow = base;
+        for ( long long m = 0; ok && m < 600 && st.threat.active; ++m ) RiDefenseUpdate ( base + m );
+        if ( ok && ( st.bountyUntil < 0 || RiDefenseBountyState ( corp->name ) != RI_BOUNTY_POSTED ) ) TFAIL ( "the bounty is not on the BBS" );
+        if ( ok ) {
+            CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( (char *) "Uplink" );
+            for ( int i = cu->missions.Size () - 1; i >= 0; --i ) {
+                Mission *m = cu->missions.GetData ( i );
+                if ( m && m->TYPE == MISSION_RI_C1_BOUNTY ) {
+                    if ( !strstr ( m->GetFullDetails (), player->handle ) ) TFAIL ( "the bounty does not name the player's handle" );
+                    cu->missions.RemoveData ( i );
+                    player->GiveMission ( m );
+                    break;
+                }
+            }
+            if ( ok && RiDefenseBountyState ( corp->name ) != RI_BOUNTY_PLAYER ) TFAIL ( "could not accept the bounty" );
+            CheckBounty ( base + 700 );
+            if ( ok && ( st.bountyUntil >= 0 || RiDefenseBountyState ( corp->name ) != RI_BOUNTY_GONE ) ) TFAIL ( "taking your own bounty did not end it" );
+            if ( ok && player->missions.Size () != missionsBefore + 1 ) TFAIL ( "taking your own bounty did not bring a fine" );
+        }
+        RiDefenseBountyWithdraw ( corp->name );
+    }
+
     // Put everything back (a file the test's intruder took and the test did not restore, too).
     for ( size_t i = 0; i < st.damage.size (); ++i ) {
         const RiDefDamage &d = st.damage [i];
@@ -1463,6 +1605,12 @@ bool RiDefenseSelfTest ( std::string &report )
         delete player->messages.GetData ( last );
         player->messages.RemoveData ( last );
     }
+    while ( player->missions.Size () > missionsBefore ) {
+        int last = player->missions.Size () - 1;
+        delete player->missions.GetData ( last );
+        player->missions.RemoveData ( last );
+    }
+    player->gateway.proximity = proximityBefore;
     int delta = player->GetBalance () - balanceBefore;
     if ( delta != 0 ) player->ChangeBalance ( -delta, (char *) "selftest" );
 
@@ -1540,4 +1688,161 @@ int RiDefenseSmokeFacts ()
     const RiDefState &st = RiDefStateGet ();
     return st.threat.stage * 1000000 + ( st.threat.strike + 1 ) * 100000 + st.threat.warningMinutes * 100 +
            (int) st.log.size () + RiHeatGet ( "corp:Smoke Test Holdings" ) * 7 + RiHeatGet ( "agent:Smoke Test Rival" ) * 3;
+}
+
+// ---- headless simulation ------------------------------------------------------------------
+
+static RiDefenseSimResult *g_sim = NULL;
+static long long g_simStart = 0;
+static long long g_simLastEnd = -1;
+
+static void SimObserver ( const RiThreat &t, long long now )
+{
+    RiDefenseSimResult &r = *g_sim;
+    const RiDefConfig &cfg = RiDefenseConfig ();
+    int waited = (int) ( now - t.reconStart );
+    int signs = RiDefSignCount ( t.signs );
+    bool fair = signs >= 2 && waited >= t.warningMinutes && waited >= cfg.warnMin;
+    // The cooldown is counted from the end of the previous threat to the first notice of this one.
+    // (A bounty hunter is part of the bounty, not a new threat, so only rolled threats are held to it.)
+    if ( !fair ) r.unfair++;
+    if ( t.strike >= 0 && t.strike < RI_STRIKE_COUNT ) r.strikes [t.strike]++;
+    if ( r.threats == 0 || waited < r.minWarning ) r.minWarning = waited;
+    if ( waited > r.maxWarning ) r.maxWarning = waited;
+    if ( r.threats == 0 || signs < r.minSigns ) r.minSigns = signs;
+    if ( r.daysToFirst < 0 ) r.daysToFirst = (int) ( ( t.reconStart - g_simStart ) / ( 24 * 60 ) );
+    r.threats++;
+    printf ( "C1SIM day %3d  %-9s by %-28s notice->strike %3d min (promised %3d)  signs %d  %s\n",
+             (int) ( ( now - g_simStart ) / ( 24 * 60 ) ), RiDefenseStrikeName ( t.strike ).c_str (), t.attacker.c_str (),
+             waited, t.warningMinutes, signs, fair ? "fair" : "UNFAIR" );
+}
+
+bool RiDefenseSimulate ( int days, double aggression, RiDefenseSimResult &result, std::string &report )
+{
+    if ( !GameReady () ) { report = "no game running"; return false; }
+    World *world = game->GetWorld ();
+    Player *player = ThePlayer ();
+    DataBank &db = player->gateway.databank;
+    RiDefState &st = RiDefStateGet ();
+
+    memset ( &result, 0, sizeof ( result ) );
+    result.daysToFirst = -1;
+
+    // Snapshot.
+    RiDefState savedState = st;
+    std::vector<RiHeatEntry> savedHeat;
+    RiHeatTop ( -1, savedHeat );
+    Date savedDate;
+    savedDate.SetDate ( &world->date );
+    int mailBefore = player->messages.Size ();
+    int missionsBefore = player->missions.Size ();
+    int balanceBefore = player->GetBalance ();
+    float savedAggression = RiDiff ( "c1_aggression" );
+    Computer *gcd = world->GetComputer ( (char *) "Global Criminal Database" );
+    Record *rec = gcd ? gcd->recordbank.GetRecordFromName ( player->handle ) : NULL;
+    std::string savedConvictions = rec && rec->GetField ( (char *) "Convictions" ) ? rec->GetField ( (char *) "Convictions" ) : "";
+    std::vector<RiDefFile> savedFiles;
+    for ( int i = 0; i < db.GetDataSize (); ++i ) if ( db.GetDataFile ( i ) ) savedFiles.push_back ( FileOf ( db.GetDataFile ( i ) ) );
+
+    // A notorious agent a month into the job, with one angry company and one angry rival.
+    Company *corp = WorldGenerator::GetRandomCompany ();
+    Agent *rival = RandomRival ();
+    std::string corpKey = RiHeatKey ( RI_HEAT_KIND_CORP, corp ? corp->name : "Simulated Holdings" );
+    std::string rivalKey = RiHeatKey ( RI_HEAT_KIND_AGENT, rival ? rival->name : "Simulated Rival" );
+    st.Reset ();
+    RiHeatClear ();
+    long long now = RiDefenseNow ();
+    g_simStart = now;
+    g_simLastEnd = -1;
+    st.agentStart = now - 30LL * 24 * 60;
+    st.lastNow = now;
+    RiDiffSet ( "c1_aggression", (float) aggression );
+    g_sim = &result;
+    g_strikeObserver = SimObserver;
+
+    bool wasActive = false;
+    int overlapping = 0, cooldownBroken = 0;
+    std::string lastAttacker;
+    for ( int day = 0; day < days; ++day ) {
+        // The agent keeps working: heat is topped up as fast as it decays.
+        RiHeatRaiseTo ( corpKey.c_str (), 70 );
+        RiHeatRaiseTo ( rivalKey.c_str (), 60 );
+        RiHeatSet ( "feds", 40 );                       // below the raid threshold on purpose
+        bool wasBounty = st.bountyUntil >= 0;
+        RiDefenseDaily ();
+        if ( st.threat.active && !wasActive && !wasBounty && g_simLastEnd >= 0 &&
+             RiDefenseNow () - g_simLastEnd < (long long) ( RiDefenseConfig ().cooldownDays * 24 * 60 ) ) cooldownBroken++;
+
+        int minute = 0;
+        while ( minute < 24 * 60 ) {
+            // Twice a week the agent "sleeps": eight game hours pass in one step.
+            int step = 1;
+            if ( ( day % 7 == 2 || day % 7 == 5 ) && minute == 9 * 60 ) { step = 8 * 60; result.jumps++; }
+            world->date.AdvanceMinute ( step );
+            minute += step;
+            now = RiDefenseNow ();
+            bool before = st.threat.active;
+            std::string attackerBefore = st.threat.attacker;
+            size_t logBefore = st.log.size ();
+            int lastType = st.log.empty () ? 0 : st.log.back ().type;
+            RiDefenseUpdate ( now );
+            if ( before && st.threat.active && st.threat.attacker != attackerBefore ) overlapping++;
+            if ( before && !st.threat.active ) g_simLastEnd = now;
+            if ( st.log.size () != logBefore || ( !st.log.empty () && st.log.back ().type != lastType ) ) {
+                int type = st.log.back ().type;
+                if ( type == RI_DEFLOG_INTRUSION_LANDED || type == RI_DEFLOG_BACKTRACE_LANDED ) result.landed++;
+                if ( type == RI_DEFLOG_BACKTRACE_STOPPED ) result.stopped++;
+            }
+            wasActive = st.threat.active;
+        }
+    }
+
+    g_strikeObserver = NULL;
+    g_sim = NULL;
+
+    // Put the world back.
+    if ( st.bountyUntil >= 0 ) RiDefenseBountyWithdraw ( RiHeatName ( st.bountyBy.c_str () ).c_str () );
+    world->date.SetDate ( &savedDate );
+    RiDiffSet ( "c1_aggression", savedAggression );
+    if ( rec ) rec->ChangeField ( (char *) "Convictions", (char *) savedConvictions.c_str () );
+    for ( int i = db.GetDataSize () - 1; i >= 0; --i ) {
+        Data *d = db.GetDataFile ( i );
+        if ( d && strcmp ( d->title, PLANTED_FILE ) == 0 ) db.RemoveDataFile ( i );
+    }
+    for ( size_t i = 0; i < savedFiles.size (); ++i ) {
+        const RiDefFile &sf = savedFiles [i];
+        if ( db.ContainsData ( (char *) sf.title.c_str (), sf.version ) ) continue;
+        Data *data = new Data ();
+        data->SetTitle ( (char *) sf.title.c_str () );
+        data->SetDetails ( sf.type, sf.size, sf.encrypted, sf.compressed, sf.version, sf.softwareType );
+        if ( !db.PutData ( data ) ) delete data;
+    }
+    while ( player->messages.Size () > mailBefore ) {
+        int last = player->messages.Size () - 1;
+        delete player->messages.GetData ( last );
+        player->messages.RemoveData ( last );
+    }
+    while ( player->missions.Size () > missionsBefore ) {
+        int last = player->missions.Size () - 1;
+        delete player->missions.GetData ( last );
+        player->missions.RemoveData ( last );
+    }
+    int delta = player->GetBalance () - balanceBefore;
+    if ( delta != 0 ) player->ChangeBalance ( -delta, (char *) "simulation" );
+    RiHeatClear ();
+    for ( size_t i = 0; i < savedHeat.size (); ++i ) RiHeatSet ( savedHeat [i].key.c_str (), savedHeat [i].heat );
+    st = savedState;
+    st.lastNow = -1;
+
+    char line [512];
+    snprintf ( line, sizeof ( line ),
+               "%d game days at aggression x%.1f: %d threats (intrusion %d, backtrace %d, flood %d, frame %d, bounty %d), first on day %d; "
+               "notice->strike %d..%d min, fewest signs %d; %d landed, %d lost the trail; %d time jumps; unfair %d, overlapping %d, cooldown broken %d",
+               days, aggression, result.threats, result.strikes [RI_STRIKE_INTRUSION], result.strikes [RI_STRIKE_BACKTRACE],
+               result.strikes [RI_STRIKE_FLOOD], result.strikes [RI_STRIKE_FRAME], result.strikes [RI_STRIKE_BOUNTY], result.daysToFirst,
+               result.minWarning, result.maxWarning, result.minSigns, result.landed, result.stopped, result.jumps,
+               result.unfair, overlapping, cooldownBroken );
+    report = line;
+    result.unfair += overlapping + cooldownBroken;
+    return result.unfair == 0;
 }

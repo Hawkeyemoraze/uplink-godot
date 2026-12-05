@@ -515,7 +515,18 @@ void StepFeatures2 ( int )
 		// C1: rival attacks and gateway defence. Rules through the real game, then the monitor mid-attack.
 		std::string defenseReport;
 		CHECK ( RiDefenseSelfTest ( defenseReport ), "gateway defence: %s", defenseReport.c_str () );
-		Log ( "C1 threats ran: warning signs, intrusion, disconnect, restore, flood, repair, counter-hack, backtrace, frame" );
+		Log ( "C1 threats ran: warning signs, intrusion, disconnect, restore, flood, repair, counter-hack, backtrace, frame, raid called off, BBS bounty" );
+
+		// C1 playtest stand-in: six game weeks of a notorious agent who never defends, minute by minute.
+		// At the shipped rate (x1) and at a rate that packs many threats in, every strike must be fair.
+		for ( int pass = 0; pass < 2; ++pass ) {
+			RiDefenseSimResult sim;
+			std::string simReport;
+			bool fair = RiDefenseSimulate ( 42, pass == 0 ? 1.0 : 8.0, sim, simReport );
+			Log ( "C1 simulation: %s", simReport.c_str () );
+			CHECK ( fair, "C1 simulation found an unfair strike: %s", simReport.c_str () );
+			if ( pass == 1 ) CHECK ( sim.threats >= 4 && sim.minSigns >= 2, "C1 simulation at x8 produced %d threats, fewest signs %d", sim.threats, sim.minSigns );
+		}
 		RiDefenseSmokeShowcase ( true );
 		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_RI_C1_MONITOR );
 		CHECK ( game->GetInterface ()->GetLocalInterface ()->InScreen () == SCREEN_RI_C1_MONITOR, "gateway monitor did not open" );
