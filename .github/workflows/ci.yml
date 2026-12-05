@@ -122,6 +122,29 @@ jobs:
         shell: pwsh
         run: tools/ci/smoke-windows.ps1 -BinDir build\windows-x64\bin\RelWithDebInfo -OutDir build\smoke
 
+      # ReImagined: playable build for the owner's PC. Only on main pushes / manual
+      # runs (not PRs) to keep Windows minutes down. Private to the repo (license
+      # forbids redistribution), no releases. Saves are never included: they live in
+      # %APPDATA%, and users/ + logs are stripped here as a safety net.
+      - name: Package playable build
+        if: github.event_name != 'pull_request'
+        shell: pwsh
+        run: |
+          $src = "build\windows-x64\bin\RelWithDebInfo"
+          Remove-Item -Recurse -Force "$src\users", "$src\debug.log" -ErrorAction SilentlyContinue
+          Remove-Item -Force "$src\*.pdb", "$src\*.ilk", "$src\*.exp", "$src\*.lib" -ErrorAction SilentlyContinue
+          "$env:GITHUB_SHA" | Set-Content "$src\BUILD_COMMIT.txt"
+          Get-ChildItem $src | Select-Object Name, Length | Format-Table | Out-String | Write-Host
+
+      - name: Upload playable build
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v5
+        with:
+          name: uplink-windows-x64
+          path: build/windows-x64/bin/RelWithDebInfo/
+          retention-days: 30
+          if-no-files-found: error
+
       - name: Upload screenshots and logs
         if: always()
         uses: actions/upload-artifact@v5
