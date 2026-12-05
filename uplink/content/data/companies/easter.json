@@ -1,0 +1,12 @@
+// B7-2: more hidden systems (see servers/easter.json). None of them is a mission target.
+{
+    "format": 1,
+    "companies": [
+        { "name": "Kettle and Cable", "type": "commercial", "size": 2, "growth": 0, "alignment": 0,
+          "mission_target": false, "servers": [ "publicaccess" ] },
+        { "name": "Mabel Systems", "type": "academic", "size": 1, "growth": 0, "alignment": 0,
+          "mission_target": false, "servers": [ "publicaccess" ] },
+        { "name": "Pixel Palace Amusements", "type": "commercial", "size": 3, "growth": 0, "alignment": 0,
+          "mission_target": false, "servers": [ "publicaccess" ] }
+    ]
+}
