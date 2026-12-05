@@ -294,7 +294,7 @@ static Mission *GenerateFromEntry ( const RiMissionEntryDef &e, const RiMissionK
     }
 
     RiMissionTrack ( m, e.id.c_str (), flags );
-    RiMissionSetHub ( m, RiHubFromName ( e.hub.empty () ? NULL : e.hub.c_str (), RiMissionHubForKind ( k->key ) ) );   // C8
+    RiMissionSetHub ( m, RiHubFromName ( e.hub.empty () ? NULL : e.hub.c_str (), RiMissionHubForKind ( k->key ) ) );   // HUBS
     return m;
 }
 
@@ -347,7 +347,7 @@ Mission *RiMissionGenerateRandom ( bool &handled )
 
     if ( o.chain ) {
         Mission *first = RiMissionStartChain ( *o.chain, employer, RiMissionOfferPayment ( ro, NULL ) );
-        int hub = RI_HUB_LEGAL;                         // C8: a chain with a dirty stage is a black market job
+        int hub = RI_HUB_LEGAL;                         // HUBS: a chain with a dirty stage is a black market job
         for ( size_t s = 0; s < o.chain->stages.size (); ++s )
             if ( RiMissionHubForKind ( o.chain->stages [s].c_str () ) == RI_HUB_BLACK ) hub = RI_HUB_BLACK;
         RiMissionSetHub ( first, hub );

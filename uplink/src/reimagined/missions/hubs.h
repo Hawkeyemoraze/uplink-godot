@@ -1,4 +1,4 @@
-// ReImagined (C8): contract hubs. The Uplink BBS is split in two:
+// ReImagined (HUBS): contract hubs. The Uplink BBS is split in two:
 //
 //   Legal hub        the Uplink Internal Services "Mission list": ordinary,
 //                    white hat and clean-pay jobs.
@@ -7,7 +7,7 @@
 //
 // Both hubs show the same CompanyUplink::missions list, filtered by a per
 // contract tag, so saves, NPC agents, the contact screen and the B6 twists
-// need no changes. Tags are saved in the extension block "C8.hubs".
+// need no changes. Tags are saved in the extension block "HUBS.state".
 //
 // New profiles only: a profile created before this feature keeps the single
 // BBS (RiHubsEnabled () is false and every view shows every contract).
@@ -39,7 +39,8 @@ class CompanyUplink;
 #define RI_HUB_SCREEN_MENU          0
 #define RI_HUB_SCREEN_BBS           1
 #define RI_HUB_SCREEN_CONTACT       2
-#define RI_HUB_FIRST_FREE_SCREEN    10
+#define RI_HUB_SCREEN_EXCHANGE      10      // reserved for the zero-day Exchange (C8)
+#define RI_HUB_FIRST_FREE_SCREEN    11
 
 // The black market tip arrives once the player reaches this Uplink rating.
 #define RI_HUB_UNLOCK_RATING        3

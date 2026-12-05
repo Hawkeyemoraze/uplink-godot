@@ -1,6 +1,6 @@
-# Contract hubs: legal contracts and the black market (C8)
+# Contract hubs: legal contracts and the black market
 
-Code: `uplink/src/reimagined/missions/hubs.{h,cpp}`. Save block: `C8.hubs`.
+Code: `uplink/src/reimagined/missions/hubs.{h,cpp}`. Save block: `HUBS.state`.
 
 ## What the player sees
 
@@ -27,7 +27,7 @@ accepting, contacting, NPC agents, B6 twists and the market hooks all behave as 
 * A multi-stage chain posts on the black market if any stage kind is black.
 
 Tags are stored by a fingerprint of the contract (TYPE, employer, description) in the
-`C8.hubs` block, and dropped once the contract leaves the BBS.
+`HUBS.state` block, and dropped once the contract leaves the BBS.
 
 ## Adding a service to the black market
 

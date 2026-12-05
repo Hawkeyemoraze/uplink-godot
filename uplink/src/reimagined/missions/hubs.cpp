@@ -1,4 +1,4 @@
-// ReImagined (C8): contract hubs. See hubs.h and docs/reimagined/HUBS.md.
+// ReImagined (HUBS): contract hubs. See hubs.h and docs/reimagined/HUBS.md.
 
 #include <stdio.h>
 #include <string.h>
@@ -317,4 +317,4 @@ static void Hubs_Reset ()
     g_black.clear ();
 }
 
-RI_REGISTER_SAVE_EXTENSION ( "C8.hubs", 1, Hubs_Save, Hubs_Load, Hubs_Reset );
+RI_REGISTER_SAVE_EXTENSION ( "HUBS.state", 1, Hubs_Save, Hubs_Load, Hubs_Reset );

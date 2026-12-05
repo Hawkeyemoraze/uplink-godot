@@ -34,7 +34,7 @@ struct RiMissionEntryDef
     std::string kind;
     double      weight [RI_MISSION_RATINGS];
     double      paymentScale;               // multiplies the generated payment, default 1
-    std::string hub;                        // C8: "legal" or "black_market"; empty = the kind's default (hubs.h)
+    std::string hub;                        // HUBS: "legal" or "black_market"; empty = the kind's default (hubs.h)
     bool        enabled;
     RiJson      params;                     // kind-specific settings ("params": { ... }), merged member by member
     std::string source;                     // file of the last change, for messages

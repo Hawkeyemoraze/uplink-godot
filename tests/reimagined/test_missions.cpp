@@ -59,7 +59,7 @@ int main ()
     CHECK ( dns && dns->weight [1] == 0 && dns->weight [2] == 7 && dns->weight [10] == 7 && dns->paymentScale == 1.2 );
     CHECK ( t.warnings.size () == warnings + 1 );
 
-    // C8: the hub of an entry.
+    // HUBS: the hub of an entry.
     warnings = t.warnings.size ();
     Apply ( t, "{ \"missions\": ["
                "  { \"id\": \"dns\", \"hub\": \"black_market\" },"
