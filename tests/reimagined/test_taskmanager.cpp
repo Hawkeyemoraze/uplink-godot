@@ -11,6 +11,7 @@
 #include "reimagined/world/phonerules.h"
 #include "reimagined/taskmanager/devicerules.h"
 #include "reimagined/c3/taprules.h"
+#include "reimagined/c3/serules.h"
 
 static int failures = 0;
 
@@ -154,6 +155,59 @@ static void TestDevice ()
     CHECK ( RiDeviceTrackText ( 0, 2.0f, "Tokyo", 0, t, sizeof ( t ) ) == RI_TRACK_OK && strcmp ( t, "Tokyo" ) == 0 );
 }
 
+static void TestSocial ()
+{
+    RiSeProfile a, b, a2;
+    RiSeCompanyProfile ( "Acme Systems", &a );
+    RiSeCompanyProfile ( "ACME systems", &a2 );
+    RiSeCompanyProfile ( "Globex", &b );
+    bool differ = false, same = true;
+    for ( int i = 0; i < RI_SE_PRETEXTS; ++i ) {
+        CHECK ( a.trait [i] >= 20 && a.trait [i] <= 80 );
+        if ( a.trait [i] != a2.trait [i] ) same = false;
+        if ( a.trait [i] != b.trait [i] ) differ = true;
+    }
+    CHECK ( same && differ );
+
+    RiSeProfile p; for ( int i = 0; i < RI_SE_PRETEXTS; ++i ) p.trait [i] = 50;
+    int email1 = RiSeChance ( 1.0f, RI_SE_EMAIL, 0, p, 0 );
+    CHECK ( email1 == 10 + 25 + 5 );
+    CHECK ( RiSeChance ( 1.0f, RI_SE_PHONE, 0, p, 0 ) == email1 + 10 );
+    CHECK ( RiSeChance ( 3.0f, RI_SE_EMAIL, 0, p, 0 ) == email1 + 10 );
+    CHECK ( RiSeChance ( 1.0f, RI_SE_EMAIL, 0, p, 1 ) == email1 - 10 );
+    CHECK ( RiSeChance ( 1.0f, RI_SE_EMAIL, 0, p, 99 ) == 5 );
+    p.trait [1] = 80;
+    CHECK ( RiSeChance ( 3.0f, RI_SE_PHONE, 1, p, 0 ) <= 90 );
+    CHECK ( RiSeChance ( 1.0f, RI_SE_EMAIL, 7, p, 0 ) == 5 );
+    CHECK ( RiSeMinSecurity ( 1.0f ) == 3 && RiSeMinSecurity ( 2.0f ) == 2 && RiSeMinSecurity ( 3.0f ) == 1 );
+    CHECK ( RiSeActionForSuspicion ( 1 ) == RI_SE_ACTION_NONE );
+    CHECK ( RiSeActionForSuspicion ( 2 ) == RI_SE_ACTION_PASSWORDCHANGE );
+    CHECK ( RiSeActionForSuspicion ( 3 ) == RI_SE_ACTION_ALERT && RiSeActionForSuspicion ( 8 ) == RI_SE_ACTION_ALERT );
+    CHECK ( RiSeDay ( 1, 2, 2010 ) > RiSeDay ( 31, 1, 2010 ) );
+
+    RiSeClear ();
+    int d = RiSeDay ( 10, 5, 2010 );
+    CHECK ( RiSeSuspicion ( "Acme", d ) == 0 );
+    CHECK ( RiSeAddSuspicion ( "Acme", d ) == 1 );
+    CHECK ( RiSeAddSuspicion ( "acme", d ) == 2 );
+    CHECK ( RiSeSuspicion ( "ACME", d + 1 ) == 2 );
+    CHECK ( RiSeSuspicion ( "Acme", d + 2 ) == 1 );
+    CHECK ( RiSeSuspicion ( "Acme", d + 4 ) == 0 );
+    RiSeAddSuspicion ( "Globex", d );
+    FILE *f = tmpfile ();
+    CHECK ( f != 0 );
+    if ( f ) {
+        RiSeSave ( f );
+        RiSeClear ();
+        CHECK ( !RiSeHasState () );
+        rewind ( f );
+        CHECK ( RiSeLoad ( f ) && RiSeHasState () );
+        CHECK ( RiSeSuspicion ( "acme", d ) == 2 && RiSeSuspicion ( "globex", d ) == 1 );
+        fclose ( f );
+    }
+    RiSeClear ();
+}
+
 static void TestTaps ()
 {
     CHECK ( RiTapTier ( 0.5f ) == 1 && RiTapTier ( 2.0f ) == 2 && RiTapTier ( 9.0f ) == 3 );
@@ -231,6 +285,7 @@ int main ()
     TestDnsAndPhone ();
     TestDevice ();
     TestTaps ();
+    TestSocial ();
     TestSoftwareRules ();
     TestSolver ();
     TestTiers ();
