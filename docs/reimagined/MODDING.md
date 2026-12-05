@@ -380,6 +380,7 @@ The base game's own new servers are data too, one file per feature in
 | File | Adds |
 |---|---|
 | `law-enforcement.json` | International Bureau of Investigation (government agency, not a mission target) and the **IBI Case Files Database**: high-security login (user ID + elliptic-curve cypher, difficulty 260), proxy/firewall/monitor 3, 8 s trace with legal action. A case file on every person and agent (status, case officer, associates, surveillance), an evidence file store. |
+| `medical.json` | The **Central Medical Database** (content cut from the original game; its generator was never called), rebuilt as data at its original IP 432.543.12.544. User ID login (difficulty 120), proxy and monitor 1, 25 s trace with a fine. A medical record for every person: date of birth, blood type, allergies, history, prescriptions, physician. New agents start with a link to it. |
 
 
 ## Saves
