@@ -161,3 +161,7 @@ per frame.
 - `tools/art/glasswire_icons.py` now covers every image under `graphics/` the game loads (main menu,
   software, upgrades, analyser, dialler, gateway, LAN, login panels), at 1x to 4x, LZW compressed.
 - Memory banks draw as glass blocks (`RiGlassMemoryBlock`).
+
+## GW-10 Default theme
+Glasswire is the default. `Init_Graphics` moves a Classic (`graphics`) profile to Glasswire once,
+marked by the hidden option `theme_glasswire_default`; the Theme menu's Default button still picks Classic.
