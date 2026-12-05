@@ -81,6 +81,12 @@
                 { "id": "security", "type": "security", "subtitle": "Security",            "next": "menu" }
             ],
             "random_logs": [ 3, 7 ],
+            "records": [
+                { "Name": "Unregistered line 0411", "Phone number": "555 0411",
+                  "Recent calls": "Modem session, 41 min (data line 214.171.9.4)\nModem session, 38 min (data line 214.171.9.4)",
+                  "Last cell": "No cell, fixed line", "Last seen": "03:12, 9 - 2 - 2010",
+                  "Intercept": "None. Subscriber: Night Owl Radio Club" }
+            ],
             "person_records": {
                 "who": "everyone",
                 "fields": {
