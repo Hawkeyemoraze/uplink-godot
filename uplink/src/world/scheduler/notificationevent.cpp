@@ -27,6 +27,9 @@
 #include "world/generator/numbergenerator.h"
 #include "world/generator/worldgenerator.h"
 
+#include "reimagined/core/notifyregistry.h"						// ReImagined: registered notification types
+#include "reimagined/core/notifyschedule.h"
+
 #include "mmgr.h"
 
 
@@ -73,8 +76,64 @@ void NotificationEvent::Run ()
 			break;
 
 		default:
-			UplinkAbortArgs ( "Unrecognised notification type: %d", TYPE );
+		{
+			// ReImagined: feature types are dispatched through the registry.
+			// An unknown type (feature removed, newer save) is dropped, not fatal.
+			const RiNotifyType *ritype = RiFindNotification ( TYPE );
+			if ( ritype ) {
+				ritype->run ();
+				if ( ritype->recurMinutes > 0 && RiCountPendingNotifications ( TYPE ) == 0 )
+					RiScheduleNotification ( TYPE, ritype->recurMinutes );
+			}
+			else
+				printf ( "ReImagined: dropped unknown notification type %d\n", TYPE );
+			break;
+		}
 
+	}
+
+}
+
+// ReImagined: scheduling helpers for registered notification types (reimagined/core/notifyschedule.h)
+
+void RiScheduleNotification ( int type, int minutesFromNow )
+{
+
+	Date duedate;
+	duedate.SetDate ( &(game->GetWorld ()->date) );
+	duedate.AdvanceMinute ( minutesFromNow > 0 ? minutesFromNow : 0 );
+
+	NotificationEvent *event = new NotificationEvent ();
+	event->SetTYPE ( type );
+	event->SetRunDate ( &duedate );
+	game->GetWorld ()->scheduler.ScheduleEvent ( event );
+
+}
+
+int RiCountPendingNotifications ( int type )
+{
+
+	LList <UplinkEvent *> *events = &(game->GetWorld ()->scheduler.events);
+	int count = 0;
+
+	for ( int i = 0; i < events->Size (); ++i ) {
+		UplinkEvent *event = events->GetData (i);
+		if ( event && event->GetOBJECTID () == OID_NOTIFICATIONEVENT &&
+			 ((NotificationEvent *) event)->GetTYPE () == type )
+			++count;
+	}
+
+	return count;
+
+}
+
+void RiEnsureRecurringNotifications ()
+{
+
+	for ( int i = 0; i < RiNotificationCount (); ++i ) {
+		const RiNotifyType *ritype = RiGetNotification ( i );
+		if ( ritype && ritype->recurMinutes > 0 && RiCountPendingNotifications ( ritype->type ) == 0 )
+			RiScheduleNotification ( ritype->type, 1 );
 	}
 
 }
@@ -108,7 +167,11 @@ char *NotificationEvent::GetShortString ()
 			break;
 
 		default:
-			UplinkAbortArgs ( "Unrecognised notification type: %d", TYPE );
+		{
+			const RiNotifyType *ritype = RiFindNotification ( TYPE );		// ReImagined
+			shortstring << ( ritype ? ritype->name : "Unknown notification" );
+			break;
+		}
 
 	}
 

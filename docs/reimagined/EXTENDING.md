@@ -94,9 +94,23 @@ Buttons appear after the upgrade buttons, sorted by `order`, toggle their local
 screen, and are highlighted while it is open. `visible` (optional) shows or hides
 the button each frame.
 
+## 7. Scheduled notifications (`notifyregistry.h`)
+
+`NotificationEvent::Run` dispatches every non-vanilla type through a registry:
+
+```cpp
+static void MarketTick () { /* ... */ }
+RI_REGISTER_NOTIFICATION ( RI_NOTIFY_B5_MARKETTICK, "Stock market tick", MarketTick, 60 );
+```
+
+- Last argument `0`: one-shot, schedule it with `RiScheduleNotification ( type, minutesFromNow )`
+  (`notifyschedule.h`).
+- Last argument `> 0`: recurring every that many game minutes. The scheduler keeps one pending event
+  alive: created after a new game or load if missing (so old saves pick the feature up) and re-armed
+  after each run. Call `RiNotifyRequestEnsure ()` from your save-extension reset.
+- A type in a save that nobody registered is dropped with a log line, never fatal.
+- For events that carry data, still use a `UplinkEvent` subclass with a registered OID.
+
 ## What is not covered yet
 
-- `EventScheduler`/`NotificationEvent::Run` still switch on the type; a
-  `RI_NOTIFYTYPE` range is reserved but dispatch for new types is a follow-up
-  (add events as new `UplinkEvent` subclasses with a registered OID in the meantime).
 - Window/screen *sizes* are not registered; screens position themselves.

@@ -22,6 +22,7 @@ add_executable(ri_core_tests
     ${RI_SRC}/reimagined/core/objectregistry.cpp
     ${RI_SRC}/reimagined/core/toolregistry.cpp
     ${RI_SRC}/reimagined/core/screenregistry.cpp
+    ${RI_SRC}/reimagined/core/notifyregistry.cpp
 )
 target_include_directories(ri_core_tests PRIVATE ${RI_SRC})
 if(MSVC)
@@ -66,6 +67,17 @@ if(MSVC)
     target_compile_options(ri_a5_tests PRIVATE /W4)
 else()
     target_compile_options(ri_a5_tests PRIVATE -Wall -Wextra)
+endif()
+
+add_executable(ri_b5_tests
+    test_market.cpp
+    ${RI_SRC}/reimagined/market/market.cpp
+)
+target_include_directories(ri_b5_tests PRIVATE ${RI_SRC})
+if(MSVC)
+    target_compile_options(ri_b5_tests PRIVATE /W4)
+else()
+    target_compile_options(ri_b5_tests PRIVATE -Wall -Wextra)
 endif()
 
 add_executable(ri_b2_tests
@@ -140,6 +152,7 @@ else()
 endif()
 
 enable_testing()
+add_test(NAME ri_b5_tests COMMAND ri_b5_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 add_test(NAME ri_a7_tests COMMAND ri_a7_tests)
 add_test(NAME ri_a5_tests COMMAND ri_a5_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 add_test(NAME ri_a3_tests COMMAND ri_a3_tests)

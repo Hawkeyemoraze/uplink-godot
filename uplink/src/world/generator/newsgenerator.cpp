@@ -19,6 +19,8 @@
 #include "world/generator/numbergenerator.h"
 #include "world/generator/newsgenerator.h"
 
+#include "reimagined/market/market_game.h"						// ReImagined: reactive world hooks
+
 #include "mmgr.h"
 
 
@@ -396,6 +398,8 @@ void NewsGenerator::ComputerDestroyed ( Computer *comp, bool filesdeleted )
 
 	UplinkAssert ( comp );
 
+	RiMarketOnComputerDestroyed ( comp, filesdeleted );			// ReImagined: stock collapse, possible bankruptcy
+
 		/* ==========================================================
 			Structure
 
@@ -670,6 +674,8 @@ void NewsGenerator::AllFilesStolen ( Computer *comp, char *filetype, int totalfi
 
 void NewsGenerator::AllFilesDeleted ( Computer *comp, char *filetype )
 {
+
+	RiMarketOnAllFilesDeleted ( comp );							// ReImagined
 
 	// Filetype is SCIENTIFIC, CORPORATE, CUSTOMER or SOFTWARE
 

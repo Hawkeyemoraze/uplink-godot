@@ -29,6 +29,8 @@
 #include "world/computer/computer.h"
 #include "world/computer/computerscreen/shareslistscreen.h"
 
+#include "reimagined/market/market_game.h"						// ReImagined
+
 #include "mmgr.h"
 
 
@@ -118,7 +120,10 @@ void SharesListScreenInterface::ShareDraw ( Button *button, bool highlighted, bo
 		UplinkSnprintf ( currentprice, sizeof ( currentprice ), "%d c", company->GetSharePrice () );
 
 		char changeinprice [16];
-		if ( company->GetShareChange () != 0 ) {
+		const char *ristatus = RiMarketStatusLabel ( companyname );				// ReImagined: suspended / delisted
+		if ( ristatus [0] ) {
+			UplinkStrncpy ( changeinprice, ristatus, sizeof ( changeinprice ) );
+		} else if ( company->GetShareChange () != 0 ) {
 			UplinkSnprintf ( changeinprice, sizeof ( changeinprice ), "(%d%%)", company->GetShareChange () );
 		} else {
 			UplinkStrncpy ( changeinprice, "-", sizeof ( changeinprice ) );

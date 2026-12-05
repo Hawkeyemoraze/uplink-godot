@@ -75,6 +75,11 @@ public:
 	int GetSharePrice ( int month = -1 );		// If -1, returns price of share now
 	int GetShareChange ();						// From previous month, in percent
 	int GetShareLastMonthSet ();				// Index of recently set share price
+
+	// ReImagined: used by the living market (reimagined/market/market_game.cpp)
+	int  RiRawSharePrice ();					// vanilla monthly figure, ignoring the live market
+	void RiSetShareHistory ( int month, int price );	// month 0..11, also becomes the last month set
+	void RiScaleShareHistory ( int factor );
 	
 	// Common functions
 
