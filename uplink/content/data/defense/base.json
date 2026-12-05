@@ -1,0 +1,33 @@
+// ReImagined C1: defensive gameplay tunables (reimagined/defense/, docs/reimagined/DEFENSE.md).
+// A mod can patch any of these by shipping its own file in data/defense/.
+{
+    "format": 1,
+
+    // When threats start. Chance per game day = base_rate x heat_curve(notoriety) x difficulty.
+    "pacing": {
+        "grace_days": 7,
+        "base_rate": 0.05,
+        "cooldown_days": 2,
+        "warning_minutes": [15, 60],
+        "heat_curve": [[15, 0], [60, 1.0], [100, 1.5]]
+    },
+
+    // Who uses which strike, as weights.
+    "attackers": {
+        "agent": { "strikes": { "intrusion": 4, "backtrace": 3, "flood": 2, "frame": 1 } },
+        "corp":  { "strikes": { "backtrace": 4, "flood": 2, "bounty": 3 } },
+        "feds":  { "strikes": { "backtrace": 1 }, "min_heat": 60 }
+    },
+
+    "strikes": {
+        "intrusion_minutes": 20,
+        "backtrace_hop_minutes": 4,
+        "flood_hours": [2, 12],
+        "frame_days": 3,
+        "bounty_days": 5
+    },
+
+    "repair": { "price_fraction": 0.25, "minutes": 10 },
+
+    "heat": { "decay_per_day": 2 }
+}

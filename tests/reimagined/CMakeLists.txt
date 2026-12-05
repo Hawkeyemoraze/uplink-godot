@@ -164,7 +164,25 @@ else()
     target_compile_options(ri_c3ai_tests PRIVATE -Wall -Wextra)
 endif()
 
+# C1 defensive gameplay rules and saved state, F-HEAT table, F-DIFF knobs
+add_executable(ri_c1_tests
+    test_defense.cpp
+    ${RI_SRC}/reimagined/defense/defenserules.cpp
+    ${RI_SRC}/reimagined/defense/threats.cpp
+    ${RI_SRC}/reimagined/heat/heat.cpp
+    ${RI_SRC}/reimagined/difficulty/difficulty.cpp
+    ${RI_SRC}/reimagined/data/rijson.cpp
+)
+target_include_directories(ri_c1_tests PRIVATE ${RI_SRC})
+target_compile_definitions(ri_c1_tests PRIVATE RI_CONTENT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../uplink/content")
+if(MSVC)
+    target_compile_options(ri_c1_tests PRIVATE /W4)
+else()
+    target_compile_options(ri_c1_tests PRIVATE -Wall -Wextra)
+endif()
+
 enable_testing()
+add_test(NAME ri_c1_tests COMMAND ri_c1_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 add_test(NAME ri_b5_tests COMMAND ri_b5_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 add_test(NAME ri_c3ai_tests COMMAND ri_c3ai_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 add_test(NAME ri_a7_tests COMMAND ri_a7_tests)

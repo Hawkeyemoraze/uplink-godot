@@ -1,0 +1,1423 @@
+// ReImagined (C1): defensive gameplay, engine side. See defense_game.h.
+
+#include <stdio.h>
+#include <string.h>
+
+#include <string>
+#include <vector>
+
+#include "vanbakel.h"
+
+#include "app/app.h"
+#include "app/globals.h"
+#include "app/miscutils.h"
+#include "app/serialise.h"
+#include "app/opengl_interface.h"
+
+#include "game/game.h"
+#include "game/data/data.h"
+
+#include "world/world.h"
+#include "world/player.h"
+#include "world/person.h"
+#include "world/agent.h"
+#include "world/message.h"
+#include "world/vlocation.h"
+#include "world/company/company.h"
+#include "world/company/mission.h"
+#include "world/computer/computer.h"
+#include "world/computer/databank.h"
+#include "world/computer/logbank.h"
+#include "world/computer/recordbank.h"
+#include "world/computer/computerscreen/passwordscreen.h"
+#include "world/computer/computerscreen/menuscreen.h"
+#include "world/computer/computerscreen/genericscreen.h"
+#include "world/computer/computerscreen/logscreen.h"
+#include "world/generator/worldgenerator.h"
+#include "world/generator/missiongenerator.h"
+#include "world/generator/numbergenerator.h"
+
+#include "interface/remoteinterface/remoteinterface.h"
+
+#include "reimagined/core/hooks.h"
+#include "reimagined/core/notifyregistry.h"
+#include "reimagined/core/saveext.h"
+#include "reimagined/daemon/daemon_api.h"
+#include "reimagined/data/gamedata.h"
+#include "reimagined/data/rijson.h"
+#include "reimagined/difficulty/difficulty.h"
+#include "reimagined/heat/heat.h"
+#include "reimagined/heat/heat_game.h"
+#include "reimagined/localization/localization.h"
+#include "reimagined/market/market.h"
+#include "reimagined/market/market_game.h"
+#include "reimagined/market/market_ids.h"
+#include "reimagined/routes/routes.h"
+#include "reimagined/stats/lifestats.h"
+#include "reimagined/world/worldstate.h"
+#include "reimagined/defense/defense_ids.h"
+#include "reimagined/defense/defenserules.h"
+#include "reimagined/defense/threats.h"
+#include "reimagined/defense/defense_game.h"
+
+#include "mmgr.h"
+
+#define HW_FIREWALL_PREFIX  "Gateway Firewall"
+#define HW_MONITOR          "Intrusion Monitor"
+#define HW_BACKUP           "Backup Array"
+
+#define RIVAL_FILE_TOOLKIT  "intrusion_toolkit"
+#define RIVAL_FILE_TRACER   "trace_engine"
+#define PLANTED_FILE        "sys_cache_77"
+#define FRAME_CONVICTION    "Unauthorised systems access"
+
+#define INBOUND_MINUTES     10
+#define JUMP_MINUTES        30
+
+// ---- small helpers --------------------------------------------------------------
+
+static std::string F ( const char *tmpl, const char *a1 = NULL, const char *a2 = NULL, const char *a3 = NULL, const char *a4 = NULL )
+{
+    char buffer [1024];
+    UtFormat ( buffer, sizeof ( buffer ), tmpl, a1, a2, a3, a4 );
+    return buffer;
+}
+
+static bool GameReady ()
+{
+    return game && game->IsRunning () && game->GetWorld () && game->GetWorld ()->GetPlayer ();
+}
+
+static Player  *ThePlayer ()  { return game->GetWorld ()->GetPlayer (); }
+static Gateway &TheGateway () { return game->GetWorld ()->GetPlayer ()->gateway; }
+
+static int Rand ( int range )
+{
+    return range <= 1 ? 0 : NumberGenerator::RandomNumber ( range );
+}
+
+static Computer *ComputerAt ( const char *ip )
+{
+    VLocation *vl = ip && ip [0] ? game->GetWorld ()->GetVLocation ( (char *) ip ) : NULL;
+    return vl ? game->GetWorld ()->GetComputer ( vl->computer ) : NULL;
+}
+
+static void SendMail ( const char *from, const std::string &subject, const std::string &body )
+{
+    Message *msg = new Message ();
+    msg->SetTo ( (char *) "PLAYER" );
+    msg->SetFrom ( (char *) from );
+    msg->SetSubject ( (char *) subject.c_str () );
+    msg->SetBody ( (char *) body.c_str () );
+    msg->Send ();
+}
+
+static const char *Informant ()
+{
+    return UT ( "reimagined.c1.informant", "An informant" );
+}
+
+long long RiDefenseNow ()
+{
+    Date &d = game->GetWorld ()->date;
+    long long days = ( (long long) d.GetYear () * 12 + ( d.GetMonth () - 1 ) ) * 30 + ( d.GetDay () - 1 );
+    return ( days * 24 + d.GetHour () ) * 60 + d.GetMinute ();
+}
+
+// ---- configuration -----------------------------------------------------------------
+
+static RiDefConfig g_config;
+static bool        g_configLoaded = false;
+
+static void ConfigFile ( const RiJson &root, const std::string &, int, void * )
+{
+    g_config.Apply ( root );
+}
+
+const RiDefConfig &RiDefenseConfig ()
+{
+    if ( !g_configLoaded ) {
+        g_configLoaded = true;
+        g_config = RiDefConfig ();
+        RiForEachDataFile ( "data/defense/", ConfigFile, NULL );
+    }
+    return g_config;
+}
+
+// ---- the gateway's hardening ---------------------------------------------------------
+
+int RiDefenseFirewallTier ()
+{
+    if ( !GameReady () ) return 0;
+    int tier = 0;
+    LList <char *> &hw = TheGateway ().hardware;
+    for ( int i = 0; i < hw.Size (); ++i ) {
+        char *name = hw.GetData ( i );
+        if ( !name || strncmp ( name, HW_FIREWALL_PREFIX, strlen ( HW_FIREWALL_PREFIX ) ) != 0 ) continue;
+        const ComputerUpgrade *cu = GetHardwareUpgrade ( name );
+        if ( cu && cu->data > tier ) tier = cu->data;
+    }
+    return tier > 3 ? 3 : tier;
+}
+
+bool RiDefenseOwnsHardware ( const char *name )
+{
+    return GameReady () && name && TheGateway ().IsHWInstalled ( (char *) name );
+}
+
+bool RiDefenseHasIntrusionMonitor () { return RiDefenseOwnsHardware ( HW_MONITOR ); }
+bool RiDefenseHasBackupArray ()      { return RiDefenseOwnsHardware ( HW_BACKUP ); }
+
+static bool OwnsAnyDefenseHardware ()
+{
+    return RiDefenseFirewallTier () > 0 || RiDefenseHasIntrusionMonitor () || RiDefenseHasBackupArray ();
+}
+
+bool RiDefenseMonitorUnlocked ()
+{
+    if ( !GameReady () ) return false;
+    const RiDefState &st = RiDefStateGet ();
+    return st.threatsSeen > 0 || st.threat.active || !st.log.empty () || OwnsAnyDefenseHardware ();
+}
+
+bool RiDefenseBuyHardware ( const char *name, std::string *why )
+{
+    std::string dummy;
+    if ( !why ) why = &dummy;
+    if ( !GameReady () || !name ) return false;
+    const ComputerUpgrade *cu = GetHardwareUpgrade ( (char *) name );
+    if ( !cu || cu->TYPE != RI_HW_TYPE_DEFENSE ) { *why = UT ( "reimagined.c1.buy_unknown", "That is not on sale." ); return false; }
+    if ( RiDefenseOwnsHardware ( name ) ) { *why = UT ( "reimagined.c1.buy_owned", "Already installed." ); return false; }
+    if ( strncmp ( name, HW_FIREWALL_PREFIX, strlen ( HW_FIREWALL_PREFIX ) ) == 0 && RiDefenseFirewallTier () >= cu->data ) {
+        *why = UT ( "reimagined.c1.buy_not_upgrade", "Your firewall is already this good or better." );
+        return false;
+    }
+    if ( ThePlayer ()->GetBalance () < cu->cost ) { *why = UT ( "reimagined.c1.buy_poor", "You cannot afford that." ); return false; }
+
+    char desc [128];
+    UtFormat ( desc, sizeof ( desc ), UT ( "reimagined.c1.buy_statement", "Gateway hardening: {1}" ), name );
+    ThePlayer ()->ChangeBalance ( -cu->cost, desc );
+    TheGateway ().GiveHardware ( cu->name );
+    RiDefStateGet ().AddLog ( RiDefenseNow (), RI_DEFLOG_HARDWARE, name );
+    RiStatAdd ( "c1.hardware_bought" );
+    return true;
+}
+
+// ---- hooks in the original code ------------------------------------------------------
+
+static float g_filterVersion = 0.0f;
+static int   g_filterFrames = 0;         // frames since Traffic_Filter last reported in
+
+void RiDefenseNoteFilterRunning ( float version )
+{
+    g_filterVersion = version;
+    g_filterFrames = 0;
+}
+
+double RiDefenseBandwidthFactor ()
+{
+    if ( !GameReady () ) return 1.0;
+    const RiDefState &st = RiDefStateGet ();
+    if ( st.floodUntil < 0 ) return 1.0;
+    int filter = g_filterFrames < 120 ? (int) g_filterVersion : 0;
+    return RiDefFloodFactor ( RiDefenseFirewallTier (), filter );
+}
+
+bool RiDefenseRefuseRun ( const char *name, float version )
+{
+    if ( !GameReady () || !name ) return false;
+    if ( RiDefStateGet ().FindDamage ( RI_DAMAGE_CORRUPTED, name, version ) < 0 ) return false;
+    create_msgbox ( UT ( "reimagined.c1.monitor_title", "GATEWAY MONITOR" ),
+                    (char *) F ( UT ( "reimagined.c1.refuse_corrupted", "{1} was corrupted in an attack on your gateway and will not run. Repair it from the Gateway Monitor." ), name ).c_str () );
+    return true;
+}
+
+// ---- text ----------------------------------------------------------------------------
+
+std::string RiDefenseStrikeName ( int strike )
+{
+    switch ( strike ) {
+        case RI_STRIKE_INTRUSION:   return UT ( "reimagined.c1.strike_intrusion", "Intrusion" );
+        case RI_STRIKE_BACKTRACE:   return UT ( "reimagined.c1.strike_backtrace", "Backtrace" );
+        case RI_STRIKE_FLOOD:       return UT ( "reimagined.c1.strike_flood", "Flood" );
+        case RI_STRIKE_FRAME:       return UT ( "reimagined.c1.strike_frame", "Frame" );
+        case RI_STRIKE_BOUNTY:      return UT ( "reimagined.c1.strike_bounty", "Bounty" );
+        default:                    return "";
+    }
+}
+
+static std::string AttackerKindName ( const char *key )
+{
+    switch ( RiDefAttackerClass ( key ) ) {
+        case RI_ATTACKER_AGENT: return UT ( "reimagined.c1.kind_agent", "a rival agent" );
+        case RI_ATTACKER_CORP:  return UT ( "reimagined.c1.kind_corp", "corporate security" );
+        case RI_ATTACKER_FEDS:  return UT ( "reimagined.c1.kind_feds", "federal investigators" );
+        default:                return UT ( "reimagined.c1.kind_unknown", "an unknown party" );
+    }
+}
+
+std::string RiDefenseAttackerLabel ()
+{
+    const RiThreat &t = RiDefStateGet ().threat;
+    if ( !t.active ) return "";
+    // Companies and the feds sign their work; a rival agent has to be traced.
+    bool named = RiDefAttackerClass ( t.attacker.c_str () ) != RI_ATTACKER_AGENT || t.traceLevel >= 2;
+    if ( named ) return t.alias;
+    if ( t.traceLevel >= 1 || RiDefenseHasIntrusionMonitor () ) return AttackerKindName ( t.attacker.c_str () );
+    return UT ( "reimagined.c1.kind_unknown", "an unknown party" );
+}
+
+std::string RiDefenseLogText ( const RiDefLog &e )
+{
+    const char *a = e.arg.c_str ();
+    switch ( e.type ) {
+        case RI_DEFLOG_PROBE:               return F ( UT ( "reimagined.c1.log_probe", "Port scan from {1}" ), a );
+        case RI_DEFLOG_INFORMANT:           return UT ( "reimagined.c1.log_informant", "Warning received from an informant" );
+        case RI_DEFLOG_INBOUND:             return UT ( "reimagined.c1.log_inbound", "Inbound trace detected" );
+        case RI_DEFLOG_INTRUSION_START:     return F ( UT ( "reimagined.c1.log_intrusion_start", "INTRUSION: inbound connection from {1}" ), a );
+        case RI_DEFLOG_INTRUSION_BLOCKED:   return UT ( "reimagined.c1.log_intrusion_blocked", "Intruder disconnected" );
+        case RI_DEFLOG_INTRUSION_LANDED:    return UT ( "reimagined.c1.log_intrusion_landed", "Intruder finished and left" );
+        case RI_DEFLOG_FILE_LOST:           return F ( UT ( "reimagined.c1.log_file_lost", "File taken: {1}" ), a );
+        case RI_DEFLOG_CORRUPTED:           return F ( UT ( "reimagined.c1.log_corrupted", "Software corrupted: {1}" ), a );
+        case RI_DEFLOG_FLOOD_START:         return UT ( "reimagined.c1.log_flood", "FLOOD: junk traffic is choking the modem" );
+        case RI_DEFLOG_FLOOD_END:           return UT ( "reimagined.c1.log_flood_end", "Flood over, bandwidth restored" );
+        case RI_DEFLOG_BACKTRACE_START:     return UT ( "reimagined.c1.log_backtrace_start", "BACKTRACE: someone is walking your last route" );
+        case RI_DEFLOG_BACKTRACE_HOP:       return F ( UT ( "reimagined.c1.log_backtrace_hop", "Backtrace passed {1}" ), a );
+        case RI_DEFLOG_BACKTRACE_STOPPED:   return F ( UT ( "reimagined.c1.log_backtrace_stopped", "Backtrace lost the trail at {1}" ), a );
+        case RI_DEFLOG_BACKTRACE_LANDED:    return UT ( "reimagined.c1.log_backtrace_landed", "Backtrace reached your gateway" );
+        case RI_DEFLOG_FRAME_PLANTED:       return UT ( "reimagined.c1.log_frame_planted", "FRAME: a record was planted in your name" );
+        case RI_DEFLOG_FRAME_CLEARED:       return UT ( "reimagined.c1.log_frame_cleared", "Planted record is gone" );
+        case RI_DEFLOG_FRAME_STUCK:         return UT ( "reimagined.c1.log_frame_stuck", "Planted record was picked up by the authorities" );
+        case RI_DEFLOG_BOUNTY_POSTED:       return F ( UT ( "reimagined.c1.log_bounty_posted", "BOUNTY: {1} is paying for your identity" ), a );
+        case RI_DEFLOG_BOUNTY_TAKEN:        return F ( UT ( "reimagined.c1.log_bounty_taken", "Bounty taken by {1}" ), a );
+        case RI_DEFLOG_BOUNTY_GONE:         return UT ( "reimagined.c1.log_bounty_gone", "Bounty withdrawn" );
+        case RI_DEFLOG_REPAIR_START:        return F ( UT ( "reimagined.c1.log_repair_start", "Repair started: {1}" ), a );
+        case RI_DEFLOG_REPAIR_DONE:         return F ( UT ( "reimagined.c1.log_repair", "Repaired: {1}" ), a );
+        case RI_DEFLOG_RESTORED:            return F ( UT ( "reimagined.c1.log_restored", "Restored from backup: {1}" ), a );
+        case RI_DEFLOG_BACKUP:              return UT ( "reimagined.c1.log_backup", "Nightly backup taken" );
+        case RI_DEFLOG_TRACED:              return F ( UT ( "reimagined.c1.log_traced", "Counter-trace: {1}" ), a );
+        case RI_DEFLOG_FEUD_OVER:           return F ( UT ( "reimagined.c1.log_feud_over", "{1} has lost their tools and given up" ), a );
+        case RI_DEFLOG_RIVAL_JAILED:        return F ( UT ( "reimagined.c1.log_rival_jailed", "{1} was arrested" ), a );
+        case RI_DEFLOG_SCAN_CLEAN:          return UT ( "reimagined.c1.log_scan_clean", "Gateway scan: clean" );
+        case RI_DEFLOG_SCAN_FOUND:          return F ( UT ( "reimagined.c1.log_scan_found", "Gateway scan: {1}" ), a );
+        case RI_DEFLOG_HARDWARE:            return F ( UT ( "reimagined.c1.log_hardware", "Installed: {1}" ), a );
+        default:                            return a;
+    }
+}
+
+// ---- state queries -----------------------------------------------------------------
+
+bool RiDefenseUnderAttack ()
+{
+    const RiThreat &t = RiDefStateGet ().threat;
+    return t.active && t.stage == RI_STAGE_STRIKE;
+}
+
+bool RiDefenseInboundTrace ()
+{
+    if ( !GameReady () ) return false;
+    const RiDefState &st = RiDefStateGet ();
+    if ( st.threat.active && st.threat.stage == RI_STAGE_STRIKE &&
+         ( st.threat.strike == RI_STRIKE_INTRUSION || st.threat.strike == RI_STRIKE_BACKTRACE ) ) return true;
+    return st.inboundUntil >= 0 && RiDefenseNow () < st.inboundUntil;
+}
+
+int RiDefenseThreatLevel ()
+{
+    const RiDefState &st = RiDefStateGet ();
+    int level = RiDefThreatLevel ( RiHeatNotoriety () );
+    if ( st.threat.active && level < RI_THREATLEVEL_INTEREST ) level = RI_THREATLEVEL_INTEREST;
+    if ( st.threat.active && st.threat.stage == RI_STAGE_STRIKE ) level = RI_THREATLEVEL_HOSTILE;
+    return level;
+}
+
+// ---- starting and ending a threat ----------------------------------------------------
+
+static std::string AliasFor ( const char *key )
+{
+    std::string name = RiHeatName ( key );
+    switch ( RiDefAttackerClass ( key ) ) {
+        case RI_ATTACKER_AGENT: {
+            Person *p = game->GetWorld ()->GetPerson ( (char *) name.c_str () );
+            if ( p && p->GetOBJECTID () == OID_AGENT && ( (Agent *) p )->handle [0] ) return ( (Agent *) p )->handle;
+            return name;
+        }
+        case RI_ATTACKER_CORP:  return F ( UT ( "reimagined.c1.alias_corp", "{1} security" ), name.c_str () );
+        case RI_ATTACKER_FEDS:  return UT ( "reimagined.c1.alias_feds", "Federal investigators" );
+        default:                return name;
+    }
+}
+
+static bool GatewayHasLoot ()
+{
+    DataBank &db = TheGateway ().databank;
+    for ( int i = 0; i < db.GetDataSize (); ++i ) if ( db.GetDataFile ( i ) ) return true;
+    return false;
+}
+
+bool RiDefenseStartThreat ( const char *heatkey, int strike, bool shortWarning )
+{
+    if ( !GameReady () || !heatkey ) return false;
+    RiDefState &st = RiDefStateGet ();
+    if ( st.threat.active ) return false;
+    int cls = RiDefAttackerClass ( heatkey );
+    if ( cls < 0 ) return false;
+    const RiDefConfig &cfg = RiDefenseConfig ();
+
+    if ( strike == RI_STRIKE_NONE ) {
+        RiDefGatewayFacts facts;
+        facts.modemSlowest = TheGateway ().GetBandwidth () <= 1;
+        facts.hasLoot = GatewayHasLoot ();
+        facts.hasRoute = RiRouteLast ().size () >= 2;
+        facts.attackerHeat = RiHeatGet ( heatkey );
+        strike = RiDefPickStrike ( cfg, cls, facts, Rand ( 10000 ) );
+        if ( strike == RI_STRIKE_BOUNTY && st.bountyUntil >= 0 ) strike = RI_STRIKE_BACKTRACE;
+        if ( strike == RI_STRIKE_FRAME && st.framePlantedAt >= 0 ) strike = RI_STRIKE_FLOOD;
+    }
+    if ( strike < 0 || strike >= RI_STRIKE_COUNT ) return false;
+
+    long long now = RiDefenseNow ();
+    RiThreat &t = st.threat;
+    t.Clear ();
+    t.active = true;
+    t.attacker = heatkey;
+    t.alias = AliasFor ( heatkey );
+    t.strike = strike;
+    t.stage = RI_STAGE_RECON;
+    t.reconStart = now;
+    // A known gateway address or a bounty hunter with the route in hand means
+    // the shortest warning the rules allow, never none.
+    double roll = ( shortWarning || st.gatewayKnown ) ? 0.0 : Rand ( 1000 ) / 1000.0;
+    t.warningMinutes = RiDefWarningMinutes ( cfg, roll, RiDiff ( "c1_warning" ), RiDefenseHasIntrusionMonitor () );
+    t.strikeAt = now + t.warningMinutes;
+    st.gatewayKnown = false;
+
+    char ip [32];
+    UplinkSnprintf ( ip, sizeof ( ip ), "%d.%d.%d.%d", Rand ( 1000 ), Rand ( 1000 ), Rand ( 1000 ), Rand ( 1000 ) );
+    t.probeAddress = ip;
+
+    if ( cls == RI_ATTACKER_AGENT ) st.TouchRival ( heatkey, t.alias.c_str () )->encounters++;
+    st.threatsSeen++;
+    RiStatAdd ( "c1.threats" );
+    printf ( "ReImagined: C1 threat started by %s (%s), strike in %d game minutes\n", heatkey, RiDefenseStrikeName ( strike ).c_str (), t.warningMinutes );
+    return true;
+}
+
+static void EndThreat ( long long now )
+{
+    RiDefState &st = RiDefStateGet ();
+    st.threat.Clear ();
+    st.lastThreatEnd = now;
+}
+
+// ---- warning signs -------------------------------------------------------------------
+
+static void ShowSign ( int sign, long long now )
+{
+    RiDefState &st = RiDefStateGet ();
+    RiThreat &t = st.threat;
+    if ( !sign || ( t.signs & sign ) ) return;
+
+    switch ( sign ) {
+
+        case RI_SIGN_PROBE:
+            st.AddLog ( now, RI_DEFLOG_PROBE, t.probeAddress.c_str () );
+            RiDaemonSay ( "c1.probe", UT ( "reimagined.c1.daemon_probe", "someone just rattled the gateway's ports. that was not us." ) );
+            break;
+
+        case RI_SIGN_MAIL:
+            if ( t.strike == RI_STRIKE_FRAME )
+                SendMail ( Informant (), UT ( "reimagined.c1.mail_frame_subject", "Your name came up at the GCD" ),
+                           F ( UT ( "reimagined.c1.mail_frame_body", "Somebody with access to the Global Criminal Database is preparing an entry under your name, {1}.\n\nIf it appears, remove it before the authorities read it. You have a few days at most." ), ThePlayer ()->handle ) );
+            else if ( t.strike == RI_STRIKE_BOUNTY )
+                SendMail ( Informant (), UT ( "reimagined.c1.mail_bounty_subject", "There is a price on your handle" ),
+                           F ( UT ( "reimagined.c1.mail_bounty_body", "{1} is about to pay for the identity of the agent who hit them. That is you, {2}.\n\nAgents will take that contract. Clean the logs on your last route and keep your head down until they lose interest." ), RiHeatName ( t.attacker.c_str () ).c_str (), ThePlayer ()->handle ) );
+            else
+                SendMail ( Informant (), UT ( "reimagined.c1.mail_informant_subject", "Someone is asking about you" ),
+                           F ( UT ( "reimagined.c1.mail_informant_body", "Someone is asking around about an agent with your handle, {1}. They were told where you have been working.\n\nExpect a visit to your gateway. Check the Gateway Monitor, clean up your last route and be ready." ), ThePlayer ()->handle ) );
+            st.AddLog ( now, RI_DEFLOG_INFORMANT );
+            break;
+
+        case RI_SIGN_INBOUND:
+            st.inboundUntil = now + INBOUND_MINUTES;
+            st.AddLog ( now, RI_DEFLOG_INBOUND );
+            RiDaemonSay ( "c1.inbound", UT ( "reimagined.c1.daemon_inbound", "inbound trace on our gateway. they are close." ), true );
+            break;
+
+        case RI_SIGN_NOTICE:
+            st.AddLog ( now, RI_DEFLOG_BOUNTY_POSTED, RiHeatName ( t.attacker.c_str () ).c_str () );
+            RiDaemonSay ( "c1.bounty", UT ( "reimagined.c1.daemon_bounty", "a company is shopping for your name. flattering, in a way." ) );
+            break;
+    }
+
+    t.signs |= sign;
+    RiStatAdd ( "c1.signs_seen" );
+}
+
+// ---- damage --------------------------------------------------------------------------
+
+static RiDefFile FileOf ( Data *d )
+{
+    RiDefFile f;
+    f.title = d->title;
+    f.type = d->TYPE;
+    f.size = d->size;
+    f.encrypted = d->encrypted;
+    f.compressed = d->compressed;
+    f.softwareType = d->softwareTYPE;
+    f.version = d->version;
+    return f;
+}
+
+static bool IsDefenseTool ( const char *title )
+{
+    return strcmp ( title, "Counter_Trace" ) == 0 || strcmp ( title, "Traffic_Filter" ) == 0 || strcmp ( title, "Gateway_Scan" ) == 0;
+}
+
+// Takes one data file (never a program) from the gateway. False if there is none.
+static bool TakeFile ( long long now )
+{
+    RiDefState &st = RiDefStateGet ();
+    DataBank &db = TheGateway ().databank;
+    std::vector<int> candidates;
+    for ( int i = 0; i < db.GetDataSize (); ++i ) {
+        Data *d = db.GetDataFile ( i );
+        if ( d && d->TYPE != DATATYPE_PROGRAM && strcmp ( d->title, PLANTED_FILE ) != 0 ) candidates.push_back ( i );
+    }
+    if ( candidates.empty () ) return false;
+    int index = candidates [ Rand ( (int) candidates.size () ) ];
+    Data *d = db.GetDataFile ( index );
+    RiDefDamage dmg;
+    dmg.type = RI_DAMAGE_LOST;
+    dmg.file = FileOf ( d );
+    st.damage.push_back ( dmg );
+    st.AddLog ( now, RI_DEFLOG_FILE_LOST, d->title );
+    db.RemoveDataFile ( index );
+    RiStatAdd ( "c1.files_lost" );
+    return true;
+}
+
+static bool CorruptSoftware ( long long now )
+{
+    RiDefState &st = RiDefStateGet ();
+    DataBank &db = TheGateway ().databank;
+    std::vector<int> candidates;
+    for ( int i = 0; i < db.GetDataSize (); ++i ) {
+        Data *d = db.GetDataFile ( i );
+        if ( !d || d->TYPE != DATATYPE_PROGRAM || IsDefenseTool ( d->title ) ) continue;
+        if ( st.FindDamage ( RI_DAMAGE_CORRUPTED, d->title, d->version ) >= 0 ) continue;
+        candidates.push_back ( i );
+    }
+    if ( candidates.empty () ) return false;
+    Data *d = db.GetDataFile ( candidates [ Rand ( (int) candidates.size () ) ] );
+    RiDefDamage dmg;
+    dmg.type = RI_DAMAGE_CORRUPTED;
+    dmg.file = FileOf ( d );
+    st.damage.push_back ( dmg );
+    st.AddLog ( now, RI_DEFLOG_CORRUPTED, d->title );
+    return true;
+}
+
+static void PlantFile ()
+{
+    RiDefState &st = RiDefStateGet ();
+    DataBank &db = TheGateway ().databank;
+    if ( st.plantedFile || db.ContainsData ( (char *) PLANTED_FILE ) ) return;
+    Data *d = new Data ();
+    d->SetTitle ( (char *) PLANTED_FILE );
+    d->SetDetails ( DATATYPE_DATA, 1, 0, 0 );
+    if ( db.PutData ( d ) ) st.plantedFile = true;
+    else delete d;
+}
+
+static int ShopPrice ( const char *title, float version )
+{
+    int n = RiGameDataSoftwareCount ();
+    const ComputerUpgrade *table = RiGameDataSoftware ();
+    int fallback = 0;
+    for ( int i = 0; i < n; ++i ) {
+        if ( strcmp ( table [i].name, title ) != 0 ) continue;
+        if ( (float) table [i].data == version ) return table [i].cost;
+        fallback = table [i].cost;
+    }
+    return fallback;
+}
+
+int RiDefenseRepairCost ( int index )
+{
+    const RiDefState &st = RiDefStateGet ();
+    if ( !GameReady () || index < 0 || index >= (int) st.damage.size () ) return -1;
+    const RiDefDamage &d = st.damage [index];
+    if ( d.repairDoneAt >= 0 ) return -1;
+    if ( d.type == RI_DAMAGE_LOST ) return RiDefenseHasBackupArray () ? 0 : -1;
+    return RiDefRepairCost ( RiDefenseConfig (), ShopPrice ( d.file.title.c_str (), d.file.version ), RiDefenseHasBackupArray () );
+}
+
+bool RiDefenseRepair ( int index, std::string *why )
+{
+    std::string dummy;
+    if ( !why ) why = &dummy;
+    RiDefState &st = RiDefStateGet ();
+    if ( !GameReady () || index < 0 || index >= (int) st.damage.size () ) return false;
+    RiDefDamage &d = st.damage [index];
+    long long now = RiDefenseNow ();
+
+    if ( d.repairDoneAt >= 0 ) { *why = UT ( "reimagined.c1.repair_running", "That repair is already running." ); return false; }
+
+    if ( d.type == RI_DAMAGE_LOST ) {
+        if ( !RiDefenseHasBackupArray () ) { *why = UT ( "reimagined.c1.repair_no_backup", "Lost files can only be restored from a Backup Array." ); return false; }
+        bool inBackup = false;
+        for ( size_t i = 0; i < st.backup.size (); ++i ) if ( st.backup [i].title == d.file.title ) inBackup = true;
+        if ( !inBackup ) { *why = UT ( "reimagined.c1.repair_not_in_backup", "That file is newer than the last nightly backup." ); return false; }
+        Data *data = new Data ();
+        data->SetTitle ( (char *) d.file.title.c_str () );
+        data->SetDetails ( d.file.type, d.file.size, d.file.encrypted, d.file.compressed, d.file.version, d.file.softwareType );
+        if ( !TheGateway ().databank.PutData ( data ) ) {
+            delete data;
+            *why = UT ( "reimagined.c1.repair_no_room", "There is no room in the memory banks for that file." );
+            return false;
+        }
+        st.AddLog ( now, RI_DEFLOG_RESTORED, d.file.title.c_str () );
+        st.damage.erase ( st.damage.begin () + index );
+        RiStatAdd ( "c1.repairs" );
+        return true;
+    }
+
+    int cost = RiDefenseRepairCost ( index );
+    if ( cost > ThePlayer ()->GetBalance () ) { *why = UT ( "reimagined.c1.repair_poor", "You cannot afford that repair." ); return false; }
+    if ( cost > 0 ) {
+        char desc [128];
+        UtFormat ( desc, sizeof ( desc ), UT ( "reimagined.c1.repair_statement", "Software repair: {1}" ), d.file.title.c_str () );
+        ThePlayer ()->ChangeBalance ( -cost, desc );
+    }
+    d.repairDoneAt = now + RiDefenseConfig ().repairMinutes;
+    st.AddLog ( now, RI_DEFLOG_REPAIR_START, d.file.title.c_str () );
+    return true;
+}
+
+// ---- the rival's gateway (counter-hack) --------------------------------------------------
+
+static std::string CaseNotesTitle ( const RiRival &r )
+{
+    std::string t = "casenotes_" + r.alias;
+    for ( size_t i = 0; i < t.size (); ++i ) if ( t [i] == ' ' ) t [i] = '_';
+    if ( t.size () > SIZE_DATA_TITLE - 1 ) t.resize ( SIZE_DATA_TITLE - 1 );
+    return t;
+}
+
+static void AddFile ( Computer *comp, const char *title, int type, int size )
+{
+    Data *d = new Data ();
+    d->SetTitle ( (char *) title );
+    d->SetDetails ( type, size, 0, 0 );
+    if ( !comp->databank.PutData ( d ) ) delete d;
+}
+
+// Creates "<alias>'s Gateway" and gives the player the link. Idempotent.
+static void RevealRivalGateway ( RiRival &r )
+{
+    if ( !r.ip.empty () && ComputerAt ( r.ip.c_str () ) ) return;
+
+    std::string name = F ( UT ( "reimagined.c1.rival_gateway_name", "{1}'s Gateway" ), r.alias.c_str () );
+    if ( name.size () > 60 ) name.resize ( 60 );
+    Computer *existing = game->GetWorld ()->GetComputer ( (char *) name.c_str () );
+    if ( existing ) { r.ip = existing->ip; ThePlayer ()->GiveLink ( existing->ip ); return; }
+
+    char owner [SIZE_PERSON_NAME];
+    UplinkStrncpy ( owner, RiHeatName ( r.key.c_str () ).c_str (), sizeof ( owner ) );
+    if ( !game->GetWorld ()->GetCompany ( owner ) ) game->GetWorld ()->CreateCompany ( owner );
+
+    VLocation *vl = WorldGenerator::GenerateLocation ();
+    vl->SetListed ( false );
+
+    Computer *comp = new Computer ();
+    comp->SetTYPE ( COMPUTER_TYPE_UNKNOWN );
+    comp->SetName ( (char *) name.c_str () );
+    comp->SetCompanyName ( owner );
+    comp->SetTraceSpeed ( 5 );
+    comp->SetTraceAction ( COMPUTER_TRACEACTION_DISCONNECT );
+    comp->SetIsTargetable ( false );
+    comp->SetIP ( vl->ip );
+    comp->databank.SetSize ( 24 );
+
+    PasswordScreen *ps = new PasswordScreen ();
+    ps->SetMainTitle ( (char *) name.c_str () );
+    ps->SetSubTitle ( UT ( "reimagined.c1.rival_login", "Private system. Enter password" ) );
+    ps->SetPassword ( (char *) "ghostwalk" );
+    ps->SetDifficulty ( 150 );
+    ps->SetNextPage ( 1 );
+    comp->AddComputerScreen ( ps, 0 );
+
+    MenuScreen *ms = new MenuScreen ();
+    ms->SetMainTitle ( (char *) name.c_str () );
+    ms->SetSubTitle ( UT ( "reimagined.c1.rival_menu", "Main menu" ) );
+    ms->AddOption ( UT ( "reimagined.c1.rival_files", "File Server" ), UT ( "reimagined.c1.rival_files_tip", "Access the file server" ), 2 );
+    ms->AddOption ( UT ( "reimagined.c1.rival_logs", "View logs" ), UT ( "reimagined.c1.rival_logs_tip", "View the access logs on this system" ), 3 );
+    comp->AddComputerScreen ( ms, 1 );
+
+    GenericScreen *fs = new GenericScreen ();
+    fs->SetScreenType ( SCREEN_FILESERVERSCREEN );
+    fs->SetMainTitle ( (char *) name.c_str () );
+    fs->SetSubTitle ( UT ( "reimagined.c1.rival_files", "File Server" ) );
+    fs->SetNextPage ( 1 );
+    comp->AddComputerScreen ( fs, 2 );
+
+    LogScreen *ls = new LogScreen ();
+    ls->SetTARGET ( LOGSCREEN_TARGET_ACCESSLOGS );
+    ls->SetMainTitle ( (char *) name.c_str () );
+    ls->SetSubTitle ( UT ( "reimagined.c1.rival_logs_title", "Access Logs" ) );
+    ls->SetNextPage ( 1 );
+    comp->AddComputerScreen ( ls, 3 );
+
+    AddFile ( comp, RIVAL_FILE_TOOLKIT, DATATYPE_PROGRAM, 4 );
+    AddFile ( comp, RIVAL_FILE_TRACER, DATATYPE_PROGRAM, 3 );
+    AddFile ( comp, CaseNotesTitle ( r ).c_str (), DATATYPE_DATA, 2 );
+
+    game->GetWorld ()->CreateComputer ( comp );
+
+    r.ip = vl->ip;
+    ThePlayer ()->GiveLink ( vl->ip );
+}
+
+bool RiDefenseHasCaseNotes ( int index )
+{
+    RiDefState &st = RiDefStateGet ();
+    if ( !GameReady () || index < 0 || index >= (int) st.rivals.size () ) return false;
+    return TheGateway ().databank.ContainsData ( (char *) CaseNotesTitle ( st.rivals [index] ).c_str () );
+}
+
+static void StandDown ( const RiRival &r, long long now )
+{
+    RiDefState &st = RiDefStateGet ();
+    if ( st.threat.active && st.threat.attacker == r.key ) {
+        if ( st.floodUntil >= 0 && st.threat.strike == RI_STRIKE_FLOOD ) { st.floodUntil = -1; st.AddLog ( now, RI_DEFLOG_FLOOD_END ); }
+        EndThreat ( now );
+    }
+}
+
+bool RiDefenseReportRival ( int index, std::string *why )
+{
+    std::string dummy;
+    if ( !why ) why = &dummy;
+    RiDefState &st = RiDefStateGet ();
+    if ( !GameReady () || index < 0 || index >= (int) st.rivals.size () ) return false;
+    RiRival &r = st.rivals [index];
+    if ( r.jailed ) { *why = UT ( "reimagined.c1.report_already", "They are already in jail." ); return false; }
+    if ( !RiDefenseHasCaseNotes ( index ) ) { *why = UT ( "reimagined.c1.report_no_notes", "You need a copy of their case notes on your gateway first." ); return false; }
+
+    long long now = RiDefenseNow ();
+    Person *p = game->GetWorld ()->GetPerson ( (char *) RiHeatName ( r.key.c_str () ).c_str () );
+    if ( p && p != (Person *) ThePlayer () ) p->SetStatus ( PERSON_STATUS_INJAIL );
+    r.jailed = true;
+    RiHeatSet ( r.key.c_str (), 0 );
+    StandDown ( r, now );
+    st.AddLog ( now, RI_DEFLOG_RIVAL_JAILED, r.alias.c_str () );
+    RiMarketPostNews ( RI_NEWS_WORLD_EVENT, NULL,
+                       F ( UT ( "reimagined.c1.news_jailed_headline", "Agent '{1}' arrested" ), r.alias.c_str () ),
+                       F ( UT ( "reimagined.c1.news_jailed_body", "Federal agents have arrested the hacker known as '{1}' after an anonymous source handed over the suspect's own case notes.\n\nThe notes describe a string of attacks on the systems of other freelance agents." ), r.alias.c_str () ) );
+    RiDaemonSay ( "c1.jailed", UT ( "reimagined.c1.daemon_jailed", "return to sender. they will not be bothering us from a cell." ) );
+    RiStatAdd ( "c1.rivals_jailed" );
+    return true;
+}
+
+static void CheckRivals ( long long now )
+{
+    RiDefState &st = RiDefStateGet ();
+    for ( size_t i = 0; i < st.rivals.size (); ++i ) {
+        RiRival &r = st.rivals [i];
+        if ( r.ip.empty () || r.jailed || r.feudOver ) continue;
+        Computer *comp = ComputerAt ( r.ip.c_str () );
+        if ( !comp ) continue;
+        if ( comp->databank.ContainsData ( (char *) RIVAL_FILE_TOOLKIT ) || comp->databank.ContainsData ( (char *) RIVAL_FILE_TRACER ) ) continue;
+        r.feudOver = true;
+        RiHeatSet ( r.key.c_str (), RiHeatGet ( r.key.c_str () ) / 2 );
+        StandDown ( r, now );
+        st.AddLog ( now, RI_DEFLOG_FEUD_OVER, r.alias.c_str () );
+        RiDaemonSay ( "c1.feud_over", UT ( "reimagined.c1.daemon_feud_over", "their toolkit is gone. hard to hunt anyone with empty hands." ) );
+        RiStatAdd ( "c1.feuds_ended" );
+    }
+}
+
+// ---- Counter_Trace, Gateway_Scan, Disconnect ---------------------------------------------
+
+int RiDefenseCounterTrace ( float version, double work )
+{
+    if ( !GameReady () ) return -1;
+    RiDefState &st = RiDefStateGet ();
+    RiThreat &t = st.threat;
+    bool traceable = t.active && ( t.stage == RI_STAGE_STRIKE || ( t.signs & RI_SIGN_INBOUND ) ) &&
+                     ( t.strike == RI_STRIKE_INTRUSION || t.strike == RI_STRIKE_BACKTRACE );
+    if ( !traceable ) return -1;
+    int best = RiDefCounterTraceLevel ( version );
+    if ( t.traceLevel >= best ) return t.traceLevel;
+
+    t.traceProgress += work;
+    if ( t.traceProgress < 1.0 ) return t.traceLevel;
+    t.traceProgress = 0.0;
+    t.traceLevel++;
+    long long now = RiDefenseNow ();
+
+    if ( t.traceLevel == 1 )
+        st.AddLog ( now, RI_DEFLOG_TRACED, AttackerKindName ( t.attacker.c_str () ).c_str () );
+    else if ( t.traceLevel == 2 )
+        st.AddLog ( now, RI_DEFLOG_TRACED, t.alias.c_str () );
+    else if ( t.traceLevel == 3 ) {
+        if ( RiDefAttackerClass ( t.attacker.c_str () ) == RI_ATTACKER_AGENT ) {
+            RiRival *r = st.TouchRival ( t.attacker.c_str (), t.alias.c_str () );
+            RevealRivalGateway ( *r );
+            st.AddLog ( now, RI_DEFLOG_TRACED, r->ip.c_str () );
+            SendMail ( UT ( "reimagined.c1.tool_countertrace_from", "Counter Trace" ),
+                       F ( UT ( "reimagined.c1.tool_countertrace_subject", "Attacker located: {1}" ), r->alias.c_str () ),
+                       F ( UT ( "reimagined.c1.tool_countertrace_body", "The connection attacking your gateway ends at {1} ({2}).\n\nThe address was added to your links. Their tools are on that machine, and so are their notes on you. Delete the tools and they are finished; copy the notes and you can hand them to the authorities from the Gateway Monitor." ), r->ip.c_str (), r->alias.c_str () ) );
+        }
+        else
+            st.AddLog ( now, RI_DEFLOG_TRACED, t.alias.c_str () );
+    }
+    RiStatAdd ( "c1.counter_traces" );
+    return t.traceLevel;
+}
+
+int RiDefenseGatewayScan ()
+{
+    if ( !GameReady () ) return 0;
+    RiDefState &st = RiDefStateGet ();
+    long long now = RiDefenseNow ();
+    int found = 0;
+    for ( size_t i = 0; i < st.damage.size (); ++i ) if ( st.damage [i].type == RI_DAMAGE_CORRUPTED ) ++found;
+    if ( found > 0 ) {
+        char n [16];
+        UplinkSnprintf ( n, sizeof ( n ), "%d", found );
+        st.AddLog ( now, RI_DEFLOG_SCAN_FOUND, F ( UT ( "reimagined.c1.scan_corrupted", "{1} corrupted program(s)" ), n ).c_str () );
+    }
+    DataBank &db = TheGateway ().databank;
+    for ( int i = 0; i < db.GetDataSize (); ++i ) {
+        Data *d = db.GetDataFile ( i );
+        if ( d && strcmp ( d->title, PLANTED_FILE ) == 0 ) {
+            db.RemoveDataFile ( i );
+            st.AddLog ( now, RI_DEFLOG_SCAN_FOUND, UT ( "reimagined.c1.scan_planted", "planted file removed" ) );
+            ++found;
+            break;
+        }
+    }
+    st.plantedFile = false;
+    if ( found == 0 ) st.AddLog ( now, RI_DEFLOG_SCAN_CLEAN );
+    return found;
+}
+
+bool RiDefenseDisconnectIntruder ( std::string *why )
+{
+    std::string dummy;
+    if ( !why ) why = &dummy;
+    if ( !GameReady () ) return false;
+    RiDefState &st = RiDefStateGet ();
+    RiThreat &t = st.threat;
+    if ( !t.active || t.stage != RI_STAGE_STRIKE || t.strike != RI_STRIKE_INTRUSION ) {
+        *why = UT ( "reimagined.c1.disconnect_nobody", "Nobody is connected to your gateway." );
+        return false;
+    }
+    if ( !RiDefCanDisconnect ( RiDefenseFirewallTier () ) ) {
+        *why = UT ( "reimagined.c1.disconnect_no_firewall", "You need a Gateway Firewall to throw an intruder out." );
+        return false;
+    }
+    long long now = RiDefenseNow ();
+    st.AddLog ( now, RI_DEFLOG_INTRUSION_BLOCKED );
+    RiDaemonSay ( "c1.blocked", UT ( "reimagined.c1.daemon_blocked", "door shut in their face. nicely done." ) );
+    RiStatAdd ( "c1.intrusions_blocked" );
+    EndThreat ( now );
+    return true;
+}
+
+// ---- strikes -------------------------------------------------------------------------
+
+static bool NodeHasPlayerLog ( const char *ip )
+{
+    Computer *comp = ComputerAt ( ip );
+    if ( !comp ) return false;
+    for ( int i = 0; i < comp->logbank.logs.Size (); ++i ) {
+        if ( !comp->logbank.logs.ValidIndex ( i ) ) continue;
+        AccessLog *log = comp->logbank.logs.GetData ( i );
+        if ( !log || log->TYPE == LOG_TYPE_DELETED || log->TYPE == LOG_TYPE_NONE ) continue;
+        if ( strcmp ( log->fromname, "PLAYER" ) == 0 ) return true;
+    }
+    return false;
+}
+
+// The nodes a backtrace walks: the last route without the gateway itself, target end first.
+static std::vector<std::string> BacktraceNodes ()
+{
+    std::vector<std::string> nodes;
+    const std::vector<std::string> &route = RiRouteLast ();
+    for ( int i = (int) route.size () - 1; i >= 1; --i ) nodes.push_back ( route [i] );
+    return nodes;
+}
+
+static void BacktraceLanded ( long long now )
+{
+    RiDefState &st = RiDefStateGet ();
+    RiThreat &t = st.threat;
+    st.AddLog ( now, RI_DEFLOG_BACKTRACE_LANDED );
+    st.gatewayKnown = true;
+    RiStatAdd ( "c1.strikes_taken" );
+
+    int cls = RiDefAttackerClass ( t.attacker.c_str () );
+    Company *company = cls == RI_ATTACKER_CORP ? game->GetWorld ()->GetCompany ( (char *) RiHeatName ( t.attacker.c_str () ).c_str () )
+                     : ( cls == RI_ATTACKER_FEDS ? game->GetWorld ()->GetCompany ( (char *) "Government" ) : NULL );
+    if ( company ) {
+        // Corporate and federal heat turns into the vanilla fine.
+        int heat = RiHeatGet ( t.attacker.c_str () );
+        int amount = 1000 + heat * 40;
+        Date due;
+        due.SetDate ( &( game->GetWorld ()->date ) );
+        due.AdvanceMinute ( TIME_TOPAYLEGALFINE );
+        due.SetDate ( 0, 0, 0, due.GetDay (), due.GetMonth (), due.GetYear () );
+        char reason [200];
+        UtFormat ( reason, sizeof ( reason ), UT ( "reimagined.c1.fine_reason", "Your connection was traced back to your gateway after unauthorised access to systems of {1}." ), company->name );
+        Mission *fine = MissionGenerator::Generate_PayFine ( ThePlayer (), company, amount, &due, reason );
+        if ( fine ) ThePlayer ()->GiveMission ( fine );
+        RiHeatSet ( t.attacker.c_str (), heat / 2 );
+    }
+    else {
+        SendMail ( Informant (), UT ( "reimagined.c1.mail_found_subject", "They have your address" ),
+                   UT ( "reimagined.c1.mail_found_body", "Whoever was following your route got all the way to your gateway. They know where you are now.\n\nNext time they will not need to look for you first. Harden the gateway." ) );
+    }
+    RiDaemonSay ( "c1.backtrace_landed", UT ( "reimagined.c1.daemon_backtrace_landed", "they followed the logs all the way home. we should have swept the route." ), true );
+    EndThreat ( now );
+}
+
+static void BeginStrike ( long long now )
+{
+    RiDefState &st = RiDefStateGet ();
+    RiThreat &t = st.threat;
+    const RiDefConfig &cfg = RiDefenseConfig ();
+    t.stage = RI_STAGE_STRIKE;
+    t.strikeStart = now;
+    t.progress = 0.0;
+    t.lossesApplied = 0;
+
+    switch ( t.strike ) {
+
+        case RI_STRIKE_INTRUSION:
+            st.AddLog ( now, RI_DEFLOG_INTRUSION_START, RiDefenseAttackerLabel ().c_str () );
+            RiDaemonSay ( "c1.intrusion", UT ( "reimagined.c1.daemon_intrusion", "someone is inside the gateway. open the monitor and throw them out." ), true );
+            break;
+
+        case RI_STRIKE_BACKTRACE:
+            st.AddLog ( now, RI_DEFLOG_BACKTRACE_START );
+            RiDaemonSay ( "c1.backtrace", UT ( "reimagined.c1.daemon_backtrace", "they are walking our last route back. every log we left is a signpost." ), true );
+            break;
+
+        case RI_STRIKE_FLOOD: {
+            int hours = cfg.floodHoursMin + Rand ( cfg.floodHoursMax - cfg.floodHoursMin + 1 );
+            st.floodUntil = now + (long long) hours * 60;
+            st.AddLog ( now, RI_DEFLOG_FLOOD_START );
+            RiDaemonSay ( "c1.flood", UT ( "reimagined.c1.daemon_flood", "the modem is drowning in junk traffic. everything will crawl until it stops." ), true );
+            if ( RiDefFloodFactor ( RiDefenseFirewallTier (), 0 ) < 1.0 ) RiStatAdd ( "c1.strikes_taken" );
+            break;
+        }
+
+        case RI_STRIKE_FRAME: {
+            Computer *gcd = game->GetWorld ()->GetComputer ( (char *) "Global Criminal Database" );
+            Record *rec = gcd ? gcd->recordbank.GetRecordFromName ( ThePlayer ()->handle ) : NULL;
+            if ( rec ) {
+                char *old = rec->GetField ( (char *) "Convictions" );
+                std::string value = ( old && strcmp ( old, "None" ) != 0 && old [0] ) ? std::string ( old ) + "\n" + FRAME_CONVICTION : std::string ( FRAME_CONVICTION );
+                rec->ChangeField ( (char *) "Convictions", (char *) value.c_str () );
+                st.framePlantedAt = now;
+                st.frameBy = t.attacker;
+                st.AddLog ( now, RI_DEFLOG_FRAME_PLANTED );
+                RiDaemonSay ( "c1.frame", UT ( "reimagined.c1.daemon_frame", "there is a conviction under your name at the gcd that you did not earn. remove it." ), true );
+            }
+            EndThreat ( now );
+            break;
+        }
+
+        case RI_STRIKE_BOUNTY:
+            st.bountyUntil = now + (long long) cfg.bountyDays * 24 * 60;
+            st.bountyBy = t.attacker;
+            if ( !( t.signs & RI_SIGN_NOTICE ) ) st.AddLog ( now, RI_DEFLOG_BOUNTY_POSTED, RiHeatName ( t.attacker.c_str () ).c_str () );
+            EndThreat ( now );
+            break;
+    }
+}
+
+static void RunStrike ( long long now, long long dt )
+{
+    RiDefState &st = RiDefStateGet ();
+    RiThreat &t = st.threat;
+    const RiDefConfig &cfg = RiDefenseConfig ();
+
+    if ( t.strike == RI_STRIKE_INTRUSION ) {
+        t.progress += (double) dt / cfg.intrusionMinutes * RiDefIntrusionSpeed ( RiDefenseFirewallTier () );
+        if ( t.progress > 1.0 ) t.progress = 1.0;
+        int due = RiDefIntrusionLosses ( t.progress );
+        while ( t.lossesApplied < due && t.lossesApplied < 3 ) {
+            TakeFile ( now );
+            t.lossesApplied++;
+        }
+        if ( t.progress >= 1.0 ) {
+            CorruptSoftware ( now );
+            PlantFile ();
+            st.AddLog ( now, RI_DEFLOG_INTRUSION_LANDED );
+            RiStatAdd ( "c1.strikes_taken" );
+            RiMarketPostNews ( RI_NEWS_WORLD_EVENT, NULL,
+                               UT ( "reimagined.c1.news_breach_headline", "Freelance agent's gateway breached" ),
+                               UT ( "reimagined.c1.news_breach_body", "Sources on the Uplink network say the gateway of a working agent was broken into this week by another hacker. Files were taken and software was left damaged.\n\nUplink Corporation reminds its agents that gateway security is their own responsibility." ) );
+            RiDaemonSay ( "c1.intrusion_landed", UT ( "reimagined.c1.daemon_intrusion_landed", "they are gone, and so are some of our files. check the damage list." ), true );
+            EndThreat ( now );
+        }
+    }
+    else if ( t.strike == RI_STRIKE_BACKTRACE ) {
+        std::vector<std::string> nodes = BacktraceNodes ();
+        int hopsDue = (int) ( ( now - t.strikeStart ) / cfg.backtraceHopMinutes );
+        while ( t.active && (int) t.progress < hopsDue ) {
+            int hop = (int) t.progress;
+            if ( hop >= (int) nodes.size () ) { BacktraceLanded ( now ); break; }
+            if ( !NodeHasPlayerLog ( nodes [hop].c_str () ) ) {
+                st.AddLog ( now, RI_DEFLOG_BACKTRACE_STOPPED, nodes [hop].c_str () );
+                RiDaemonSay ( "c1.backtrace_stopped", UT ( "reimagined.c1.daemon_backtrace_stopped", "the trail went cold on them. clean logs, clean hands." ) );
+                RiStatAdd ( "c1.backtraces_survived" );
+                EndThreat ( now );
+                break;
+            }
+            st.AddLog ( now, RI_DEFLOG_BACKTRACE_HOP, nodes [hop].c_str () );
+            t.progress += 1.0;
+        }
+    }
+    // Flood ends on its clock; frame and bounty end in BeginStrike.
+}
+
+// ---- the state machine ---------------------------------------------------------------
+
+static void OnWorldEvent ( const RiMarketEvent &event );
+
+void RiDefenseUpdate ( long long now )
+{
+    if ( !GameReady () ) return;
+    RiDefState &st = RiDefStateGet ();
+
+    static bool subscribed = false;
+    if ( !subscribed ) { subscribed = true; RiWorldSubscribe ( OnWorldEvent ); }
+
+    if ( st.agentStart < 0 ) st.agentStart = now;
+    long long previous = ( st.lastNow < 0 || st.lastNow > now ) ? now : st.lastNow;
+    st.lastNow = now;
+    long long dt = now - previous;
+    bool jumped = dt > JUMP_MINUTES;
+    if ( jumped ) dt = 2;                               // a time jump never fast-forwards a strike
+
+    if ( g_filterFrames < 100000 ) ++g_filterFrames;
+
+    // Repairs that are finished.
+    for ( int i = (int) st.damage.size () - 1; i >= 0; --i ) {
+        if ( st.damage [i].repairDoneAt >= 0 && now >= st.damage [i].repairDoneAt ) {
+            st.AddLog ( now, RI_DEFLOG_REPAIR_DONE, st.damage [i].file.title.c_str () );
+            st.damage.erase ( st.damage.begin () + i );
+            RiStatAdd ( "c1.repairs" );
+        }
+    }
+
+    // A flood that ran out.
+    if ( st.floodUntil >= 0 && now >= st.floodUntil ) {
+        st.floodUntil = -1;
+        st.AddLog ( now, RI_DEFLOG_FLOOD_END );
+        if ( st.threat.active && st.threat.strike == RI_STRIKE_FLOOD && st.threat.stage == RI_STAGE_STRIKE ) EndThreat ( now );
+    }
+
+    CheckRivals ( now );
+
+    RiThreat &t = st.threat;
+    if ( !t.active ) return;
+
+    if ( t.stage == RI_STAGE_RECON ) {
+        t.strikeAt = RiDefStrikeTimeAfterJump ( t.strikeAt, previous, now, JUMP_MINUTES );
+        long long elapsed = now - t.reconStart;
+        for ( int index = RiDefSignCount ( t.signs ); index < 3; ++index ) {
+            if ( elapsed < RiDefSignDueMinute ( t.warningMinutes, index ) ) break;
+            int sign = RiDefNextSign ( t.strike, t.signs );
+            if ( !sign ) break;
+            ShowSign ( sign, now );
+        }
+        if ( now >= t.strikeAt ) {
+            if ( RiDefStrikeAllowed ( t.signs, now, t.reconStart, t.warningMinutes ) && !jumped )
+                BeginStrike ( now );
+            else if ( RiDefSignCount ( t.signs ) < 2 ) {
+                ShowSign ( RiDefNextSign ( t.strike, t.signs ), now );       // never strike unannounced: show it now and wait
+                t.strikeAt = now + 5;
+            }
+            else if ( jumped )
+                t.strikeAt = now + 2;
+        }
+    }
+    else if ( t.stage == RI_STAGE_STRIKE ) {
+        RunStrike ( now, dt );
+    }
+}
+
+static void Defense_Tick ()
+{
+    if ( !GameReady () ) return;
+    RiDefenseUpdate ( RiDefenseNow () );
+}
+RI_REGISTER_TICK ( Defense_Tick );
+
+// ---- the daily roll ------------------------------------------------------------------
+
+static bool TutorialRunning ()
+{
+    return SvbCountTasks ( "Tutorial" ) > 0;
+}
+
+static void TakeBackup ( long long now )
+{
+    RiDefState &st = RiDefStateGet ();
+    DataBank &db = TheGateway ().databank;
+    st.backup.clear ();
+    for ( int i = 0; i < db.GetDataSize (); ++i ) {
+        Data *d = db.GetDataFile ( i );
+        if ( d && strcmp ( d->title, PLANTED_FILE ) != 0 ) st.backup.push_back ( FileOf ( d ) );
+    }
+    if ( st.backupMinute < 0 ) st.AddLog ( now, RI_DEFLOG_BACKUP );
+    st.backupMinute = now;
+}
+
+static void CheckFrame ( long long now )
+{
+    RiDefState &st = RiDefStateGet ();
+    if ( st.framePlantedAt < 0 ) return;
+    Computer *gcd = game->GetWorld ()->GetComputer ( (char *) "Global Criminal Database" );
+    Record *rec = gcd ? gcd->recordbank.GetRecordFromName ( ThePlayer ()->handle ) : NULL;
+    char *convictions = rec ? rec->GetField ( (char *) "Convictions" ) : NULL;
+    if ( !convictions || !strstr ( convictions, FRAME_CONVICTION ) ) {
+        st.framePlantedAt = -1;
+        st.AddLog ( now, RI_DEFLOG_FRAME_CLEARED );
+        RiStatAdd ( "c1.frames_cleared" );
+        return;
+    }
+    if ( now - st.framePlantedAt >= (long long) RiDefenseConfig ().frameDays * 24 * 60 ) {
+        st.framePlantedAt = -1;
+        RiHeatAdd ( "feds", st.plantedFile ? 30 : 20, "planted record read by the authorities" );
+        RiWorldAddNotoriety ( 5, "planted record" );
+        st.AddLog ( now, RI_DEFLOG_FRAME_STUCK );
+        RiStatAdd ( "c1.strikes_taken" );
+        SendMail ( Informant (), UT ( "reimagined.c1.mail_frame_stuck_subject", "Too late" ),
+                   UT ( "reimagined.c1.mail_frame_stuck_body", "The entry under your name at the Global Criminal Database has been read by the people it was written for. The authorities are a good deal more interested in you than they were." ) );
+    }
+}
+
+static Agent *RandomRival ()
+{
+    for ( int tries = 0; tries < 12; ++tries ) {
+        Agent *a = WorldGenerator::GetRandomAgent ();
+        if ( !a || (Person *) a == (Person *) ThePlayer () || a->GetStatus () != PERSON_STATUS_NONE ) continue;
+        RiRival *r = RiDefStateGet ().FindRival ( RiHeatKey ( RI_HEAT_KIND_AGENT, a->name ).c_str () );
+        if ( r && ( r->jailed || r->feudOver ) ) continue;
+        return a;
+    }
+    return NULL;
+}
+
+static void CheckBounty ( long long now )
+{
+    RiDefState &st = RiDefStateGet ();
+    if ( st.bountyUntil < 0 ) return;
+    std::string company = RiHeatName ( st.bountyBy.c_str () );
+    if ( now >= st.bountyUntil || RiHeatGet ( st.bountyBy.c_str () ) < 15 || RiWorldCompanyIsDefunct ( company.c_str () ) ) {
+        st.bountyUntil = -1;
+        st.AddLog ( now, RI_DEFLOG_BOUNTY_GONE );
+        return;
+    }
+    if ( st.threat.active || Rand ( 100 ) >= 25 ) return;
+    Agent *hunter = RandomRival ();
+    if ( !hunter ) return;
+    std::string key = RiHeatKey ( RI_HEAT_KIND_AGENT, hunter->name );
+    // The hunter bought the route with the contract: the shortest warning, but still a warning.
+    if ( RiDefenseStartThreat ( key.c_str (), RiRouteLast ().size () >= 2 ? RI_STRIKE_BACKTRACE : RI_STRIKE_INTRUSION, true ) ) {
+        st.bountyUntil = -1;
+        st.AddLog ( now, RI_DEFLOG_BOUNTY_TAKEN, st.threat.alias.c_str () );
+        RiHeatRaiseTo ( key.c_str (), 30 );
+    }
+}
+
+static void PruneDamage ()
+{
+    RiDefState &st = RiDefStateGet ();
+    DataBank &db = TheGateway ().databank;
+    for ( int i = (int) st.damage.size () - 1; i >= 0; --i ) {
+        const RiDefDamage &d = st.damage [i];
+        if ( d.type == RI_DAMAGE_CORRUPTED && !db.ContainsData ( (char *) d.file.title.c_str (), d.file.version ) )
+            st.damage.erase ( st.damage.begin () + i );
+    }
+}
+
+static void RollThreat ( long long now )
+{
+    RiDefState &st = RiDefStateGet ();
+    const RiDefConfig &cfg = RiDefenseConfig ();
+
+    RiDefPacing p;
+    p.nowMinute = now;
+    p.agentStartMinute = st.agentStart < 0 ? now : st.agentStart;
+    p.lastThreatEndMinute = st.lastThreatEnd;
+    p.threatActive = st.threat.active;
+    p.tutorialRunning = TutorialRunning ();
+    p.revelationActive = game->GetWorld ()->plotgenerator.revelation_releaseuncontrolled;
+    p.cooldownKnob = RiDiff ( "c1_cooldown" );
+    if ( !RiDefMayStartThreat ( cfg, p ) ) return;
+
+    int notoriety = RiHeatNotoriety ();
+    double chance = RiDefThreatChance ( cfg, notoriety, RiDiff ( "c1_aggression" ) );
+    if ( chance <= 0.0 || Rand ( 100000 ) >= (int) ( chance * 100000.0 ) ) return;
+
+    // The attacker is one of the three hottest factions that can act.
+    std::vector<RiHeatEntry> all;
+    RiHeatTop ( -1, all );
+    std::vector<RiHeatEntry> able;
+    for ( size_t i = 0; i < all.size () && able.size () < 3; ++i ) {
+        int cls = RiDefAttackerClass ( all [i].key.c_str () );
+        if ( cls < 0 ) continue;
+        if ( cls == RI_ATTACKER_FEDS && all [i].heat < cfg.fedsMinHeat ) continue;
+        if ( cls == RI_ATTACKER_AGENT ) {
+            RiRival *r = st.FindRival ( all [i].key.c_str () );
+            if ( r && r->jailed ) continue;
+        }
+        able.push_back ( all [i] );
+    }
+    if ( able.empty () ) {
+        // Notorious, but nobody in particular is angry: a rival comes for the reputation.
+        Agent *a = RandomRival ();
+        if ( !a ) return;
+        RiHeatEntry e;
+        e.key = RiHeatKey ( RI_HEAT_KIND_AGENT, a->name );
+        e.heat = 20;
+        RiHeatRaiseTo ( e.key.c_str (), e.heat );
+        able.push_back ( e );
+    }
+    std::vector<double> heats;
+    for ( size_t i = 0; i < able.size (); ++i ) heats.push_back ( able [i].heat );
+    int pick = RiDefPickAttacker ( heats, Rand ( 10000 ) );
+    if ( pick >= 0 ) RiDefenseStartThreat ( able [pick].key.c_str () );
+}
+
+void RiDefenseDaily ()
+{
+    if ( !GameReady () ) return;
+    RiDefState &st = RiDefStateGet ();
+    const RiDefConfig &cfg = RiDefenseConfig ();
+    long long now = RiDefenseNow ();
+    if ( st.agentStart < 0 ) st.agentStart = now;
+
+    RiHeatDaily ( cfg.heatDecayPerDay );
+
+    // Rivalry: the better known the player, the likelier that another agent takes it personally.
+    int rating = ThePlayer ()->rating.uplinkrating;
+    if ( rating >= 3 && Rand ( 100 ) < rating * 2 ) {
+        Agent *a = RandomRival ();
+        if ( a ) RiHeatAdd ( RiHeatKey ( RI_HEAT_KIND_AGENT, a->name ).c_str (), 12, "professional jealousy" );
+    }
+
+    if ( RiDefenseHasBackupArray () ) TakeBackup ( now );
+    PruneDamage ();
+    CheckFrame ( now );
+    CheckBounty ( now );
+    RollThreat ( now );
+}
+
+RI_REGISTER_NOTIFICATION ( RI_NOTIFY_C1_DAILY, "Gateway threat sweep", RiDefenseDaily, 24 * 60 );
+
+// ---- B4/B5: the reactive world ---------------------------------------------------------
+
+static void OnWorldEvent ( const RiMarketEvent &event )
+{
+    if ( !GameReady () || event.company.empty () ) return;
+    std::string key = RiHeatKey ( RI_HEAT_KIND_CORP, event.company.c_str () );
+
+    if ( event.type == RI_MEV_HACK_FOLLOWUP && event.value <= -15.0 && RiWorldCompanyHeat ( event.company.c_str () ) > 0 ) {
+        // A share price the player's hack crashed is not forgotten.
+        RiHeatAdd ( key.c_str (), 10, "share price crashed after a hack" );
+    }
+    else if ( event.type == RI_MEV_LIQUIDATED && RiHeatGet ( key.c_str () ) >= 30 ) {
+        // Nothing left to lose: the directors hire a rival out of spite.
+        Agent *a = RandomRival ();
+        if ( a ) RiHeatAdd ( RiHeatKey ( RI_HEAT_KIND_AGENT, a->name ).c_str (), 30, "hired by a ruined company" );
+        RiHeatSet ( key.c_str (), 0 );
+    }
+}
+
+// ---- save block ------------------------------------------------------------------------
+
+static void Defense_Save  ( FILE *f )               { RiDefStateGet ().Save ( f ); }
+static bool Defense_Load  ( FILE *f, int version )  { return RiDefStateGet ().Load ( f, version ); }
+static void Defense_Reset ()                        { RiDefStateGet ().Reset (); g_filterFrames = 100000; RiNotifyRequestEnsure (); }
+
+RI_REGISTER_SAVE_EXTENSION ( "C1.defense", RI_DEFSTATE_VERSION, Defense_Save, Defense_Load, Defense_Reset );
+
+// ---- self test (smoke tests) -------------------------------------------------------------
+
+#define TFAIL(...) do { char b [256]; snprintf ( b, sizeof ( b ), __VA_ARGS__ ); report = b; ok = false; } while (0)
+
+bool RiDefenseSelfTest ( std::string &report )
+{
+    if ( !GameReady () ) { report = "no game running"; return false; }
+    bool ok = true;
+    RiDefState &st = RiDefStateGet ();
+    Player *player = ThePlayer ();
+    DataBank &db = player->gateway.databank;
+    const RiDefConfig &cfg = RiDefenseConfig ();
+
+    // Snapshot everything the test touches.
+    const char *snapshot = "ri_defense_selftest.tmp";
+    FILE *f = fopen ( snapshot, "wb" );
+    if ( !f ) { report = "cannot write the snapshot file"; return false; }
+    st.Save ( f );
+    RiHeatSave ( f );
+    fclose ( f );
+    int mailBefore = player->messages.Size ();
+    int balanceBefore = player->GetBalance ();
+    int hwBefore = player->gateway.hardware.Size ();
+    std::string lostTitle;
+
+    st.Reset ();
+    RiHeatClear ();
+    long long now = RiDefenseNow ();
+    st.agentStart = now - 30LL * 24 * 60;
+    st.lastNow = now;
+
+    // Something to steal and something to break.
+    Data *loot = new Data ();
+    loot->SetTitle ( (char *) "selftest_loot" );
+    loot->SetDetails ( DATATYPE_DATA, 1, 0, 0 );
+    bool lootPlaced = db.PutData ( loot );
+    if ( !lootPlaced ) { delete loot; TFAIL ( "no room on the gateway for the test file" ); }
+
+    // 1. Recon: no strike before two signs and the full warning.
+    RiHeatSet ( "agent:Selftest Rival", 70 );
+    if ( ok && !RiDefenseStartThreat ( "agent:Selftest Rival", RI_STRIKE_INTRUSION ) ) TFAIL ( "could not start an intrusion threat" );
+    int warning = st.threat.warningMinutes;
+    if ( ok && ( warning < cfg.warnMin || st.threat.stage != RI_STAGE_RECON ) ) TFAIL ( "threat did not start in recon (warning %d)", warning );
+    if ( ok && RiDefenseStartThreat ( "agent:Someone Else", RI_STRIKE_FLOOD ) ) TFAIL ( "a second threat was allowed" );
+    for ( long long m = 0; ok && m < warning; ++m ) {
+        RiDefenseUpdate ( now + m );
+        if ( st.threat.stage == RI_STAGE_STRIKE ) TFAIL ( "strike began after %d of %d warning minutes", (int) m, warning );
+    }
+    if ( ok && RiDefSignCount ( st.threat.signs ) < 2 ) TFAIL ( "only %d warning sign(s) shown during recon", RiDefSignCount ( st.threat.signs ) );
+    if ( ok && player->messages.Size () <= mailBefore ) TFAIL ( "no informant mail arrived" );
+
+    // 2. A time jump over the strike time postpones it instead of skipping the warning.
+    long long t0 = now + warning - 1;
+    if ( ok ) {
+        RiDefenseUpdate ( t0 + 600 );
+        if ( st.threat.stage != RI_STAGE_RECON || st.threat.strikeAt != t0 + 602 ) TFAIL ( "time jump was not rescheduled (stage %d)", st.threat.stage );
+        RiDefenseUpdate ( t0 + 602 );
+        if ( ok && st.threat.stage != RI_STAGE_STRIKE ) TFAIL ( "strike did not begin after the warning" );
+    }
+    long long ts = t0 + 602;
+
+    // 3. Save and load mid-strike.
+    if ( ok ) {
+        RiDefenseUpdate ( ts + cfg.intrusionMinutes / 4 + 1 );
+        double progress = st.threat.progress;
+        FILE *g = fopen ( "ri_defense_selftest2.tmp", "wb" );
+        if ( g ) { st.Save ( g ); fclose ( g ); }
+        RiDefState copy;
+        g = fopen ( "ri_defense_selftest2.tmp", "rb" );
+        bool loaded = g && copy.Load ( g, RI_DEFSTATE_VERSION );
+        if ( g ) fclose ( g );
+        remove ( "ri_defense_selftest2.tmp" );
+        if ( !loaded || copy.threat.stage != RI_STAGE_STRIKE || copy.threat.strike != RI_STRIKE_INTRUSION ||
+             copy.threat.progress != progress || copy.log.size () != st.log.size () || copy.damage.size () != st.damage.size () )
+            TFAIL ( "mid-strike save/load round trip changed the threat" );
+        if ( ok && ( st.damage.empty () || st.damage [0].type != RI_DAMAGE_LOST ) ) TFAIL ( "the intruder took nothing at 25%%" );
+        if ( ok ) lostTitle = st.damage [0].file.title;
+        if ( ok && db.ContainsData ( (char *) lostTitle.c_str () ) ) TFAIL ( "the taken file is still on the gateway" );
+    }
+
+    // 4. No firewall: cannot disconnect. With one: blocked.
+    if ( ok && RiDefenseDisconnectIntruder () ) TFAIL ( "intruder disconnected without a firewall" );
+    if ( ok ) {
+        player->ChangeBalance ( 100000, (char *) "selftest" );
+        std::string why;
+        if ( !RiDefenseBuyHardware ( "Gateway Firewall (Level 1)", &why ) ) TFAIL ( "could not buy the firewall: %s", why.c_str () );
+        if ( ok && RiDefenseFirewallTier () != 1 ) TFAIL ( "firewall tier is %d after buying level 1", RiDefenseFirewallTier () );
+        if ( ok && !RiDefenseBuyHardware ( "Backup Array", &why ) ) TFAIL ( "could not buy the backup array: %s", why.c_str () );
+        if ( ok && !RiDefenseDisconnectIntruder ( &why ) ) TFAIL ( "disconnect refused with a firewall: %s", why.c_str () );
+        if ( ok && st.threat.active ) TFAIL ( "threat still active after disconnecting the intruder" );
+    }
+
+    // 5. Restore from backup needs the file in the backup.
+    if ( ok ) {
+        int lost = st.FindDamage ( RI_DAMAGE_LOST, lostTitle.c_str () );
+        if ( RiDefenseRepair ( lost ) ) TFAIL ( "restored a file that was never backed up" );
+        if ( ok ) st.backup.push_back ( st.damage [lost].file );
+        if ( ok && !RiDefenseRepair ( lost ) ) TFAIL ( "restore from backup failed" );
+        if ( ok && !db.ContainsData ( (char *) lostTitle.c_str () ) ) TFAIL ( "restored file is not on the gateway" );
+    }
+
+    // 6. Flood halves the bandwidth, and ends.
+    if ( ok ) {
+        st.lastThreatEnd = -1;
+        int before = player->gateway.GetBandwidth ();
+        if ( !RiDefenseStartThreat ( "corp:Selftest Corp", RI_STRIKE_FLOOD ) ) TFAIL ( "could not start a flood" );
+        // RiDefenseStartThreat reads the world clock; drive the threat from there.
+        long long base = st.threat.reconStart;
+        st.lastNow = base;
+        for ( long long m = 0; ok && m <= st.threat.warningMinutes; ++m ) RiDefenseUpdate ( base + m );
+        if ( ok && st.floodUntil < 0 ) TFAIL ( "flood did not begin" );
+        int during = player->gateway.GetBandwidth ();
+        if ( ok && before >= 2 && during >= before ) TFAIL ( "bandwidth %d did not drop during the flood (%d)", before, during );
+        long long until = st.floodUntil;
+        for ( long long m = base + st.threat.warningMinutes + 1; ok && m <= until; m += 20 ) RiDefenseUpdate ( m );
+        if ( ok ) RiDefenseUpdate ( until );
+        if ( ok && ( st.floodUntil >= 0 || st.threat.active ) ) TFAIL ( "flood did not end" );
+        if ( ok && player->gateway.GetBandwidth () != before ) TFAIL ( "bandwidth was not restored after the flood" );
+    }
+
+    // 7. Corrupted software refuses to run until repaired.
+    if ( ok ) {
+        RiDefDamage d;
+        d.type = RI_DAMAGE_CORRUPTED;
+        d.file.title = "Selftest_Tool";
+        d.file.version = 1.0f;
+        st.damage.push_back ( d );
+        if ( st.FindDamage ( RI_DAMAGE_CORRUPTED, "Selftest_Tool", 1.0f ) < 0 ) TFAIL ( "corrupted software not listed" );
+        int idx = st.FindDamage ( RI_DAMAGE_CORRUPTED, "Selftest_Tool", 1.0f );
+        if ( ok && !RiDefenseRepair ( idx ) ) TFAIL ( "repair refused" );
+        long long done = ok ? st.damage [idx].repairDoneAt : 0;
+        if ( ok ) { st.lastNow = done - 1; RiDefenseUpdate ( done ); }
+        if ( ok && st.FindDamage ( RI_DAMAGE_CORRUPTED, "Selftest_Tool" ) >= 0 ) TFAIL ( "repair did not finish" );
+    }
+
+    // Put everything back (a file the test's intruder took and the test did not restore, too).
+    for ( size_t i = 0; i < st.damage.size (); ++i ) {
+        const RiDefDamage &d = st.damage [i];
+        if ( d.type != RI_DAMAGE_LOST || db.ContainsData ( (char *) d.file.title.c_str () ) ) continue;
+        Data *data = new Data ();
+        data->SetTitle ( (char *) d.file.title.c_str () );
+        data->SetDetails ( d.file.type, d.file.size, d.file.encrypted, d.file.compressed, d.file.version, d.file.softwareType );
+        if ( !db.PutData ( data ) ) delete data;
+    }
+    for ( int i = 0; i < db.GetDataSize (); ++i ) {
+        Data *d = db.GetDataFile ( i );
+        if ( d && strcmp ( d->title, "selftest_loot" ) == 0 ) { db.RemoveDataFile ( i ); break; }
+    }
+    while ( player->gateway.hardware.Size () > hwBefore ) {
+        int last = player->gateway.hardware.Size () - 1;
+        delete [] player->gateway.hardware.GetData ( last );
+        player->gateway.hardware.RemoveData ( last );
+    }
+    while ( player->messages.Size () > mailBefore ) {
+        int last = player->messages.Size () - 1;
+        delete player->messages.GetData ( last );
+        player->messages.RemoveData ( last );
+    }
+    int delta = player->GetBalance () - balanceBefore;
+    if ( delta != 0 ) player->ChangeBalance ( -delta, (char *) "selftest" );
+
+    f = fopen ( snapshot, "rb" );
+    bool restored = f && st.Load ( f, RI_DEFSTATE_VERSION ) && RiHeatLoad ( f );
+    if ( f ) fclose ( f );
+    remove ( snapshot );
+    if ( !restored ) { st.Reset (); RiHeatClear (); if ( ok ) TFAIL ( "could not restore the snapshot" ); }
+    st.lastNow = -1;
+
+    return ok;
+}

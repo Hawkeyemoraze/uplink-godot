@@ -33,6 +33,7 @@
 #include "world/scheduler/seizegatewayevent.h"
 
 #include "reimagined/market/market_game.h"						// ReImagined: reactive world hooks
+#include "reimagined/heat/heat_game.h"							// ReImagined (F-HEAT)
 
 #include "mmgr.h"
 
@@ -54,6 +55,7 @@ void ConsequenceGenerator::CaughtHacking ( Person *person, Computer *comp )
 
 	comp->AddToRecentHacks ( 1 );
 	RiMarketOnCaughtHacking ( person, comp );					// ReImagined: the victim now knows who did it
+	RiHeatOnCaughtHacking ( person, comp );						// ReImagined (F-HEAT): corp and fed heat
 
 	//
 	// Lookup the company owner
@@ -457,6 +459,7 @@ void ConsequenceGenerator::ComputerHacked ( Computer *comp, AccessLog *al )
 
 	NewsGenerator::ComputerHacked ( comp, al );
 	RiMarketOnComputerHacked ( comp, al );						// ReImagined: the share price reacts
+	RiHeatOnComputerHacked ( comp, al );						// ReImagined (F-HEAT): corp heat
 
 	if ( comp->traceaction >= COMPUTER_TRACEACTION_LEGAL ) {
 
@@ -510,6 +513,7 @@ void ConsequenceGenerator::MissionCompleted ( Mission *mission, Person *person )
 	UplinkAssert ( person );
 
 	RiMarketOnMissionCompleted ( mission, person );				// ReImagined: employer and victim react
+	RiHeatOnMissionCompleted ( mission, person );				// ReImagined (F-HEAT): the victim remembers
 
 	switch ( mission->TYPE ) {
 

@@ -1,0 +1,69 @@
+// ReImagined C1: gateway hardening. Type "defense" hardware is sold from the
+// Gateway Monitor (not the Uplink hardware market) and takes no slot in the
+// gateway. The names are matched by the code (reimagined/defense/defense_game.cpp):
+// change costs and descriptions freely, but keep the names. "value" is the firewall tier.
+{
+    "format": 1,
+    "hardware": [
+        {
+            "name": "Gateway Firewall (Level 1)",
+            "type": "defense",
+            "value": 1,
+            "cost": 6000,
+            "size": 0,
+            "description": [
+                "Gateway Firewall (Level 1)",
+                "",
+                "Lets you disconnect an intruder from the Gateway Monitor. Intrusions progress 25% slower."
+            ]
+        },
+        {
+            "name": "Gateway Firewall (Level 2)",
+            "type": "defense",
+            "value": 2,
+            "cost": 14000,
+            "size": 0,
+            "description": [
+                "Gateway Firewall (Level 2)",
+                "",
+                "Intrusions progress 50% slower. A flood costs you a quarter less bandwidth."
+            ]
+        },
+        {
+            "name": "Gateway Firewall (Level 3)",
+            "type": "defense",
+            "value": 3,
+            "cost": 30000,
+            "size": 0,
+            "description": [
+                "Gateway Firewall (Level 3)",
+                "",
+                "Intrusions progress 75% slower. Your gateway is immune to floods."
+            ]
+        },
+        {
+            "name": "Intrusion Monitor",
+            "type": "defense",
+            "value": 0,
+            "cost": 4000,
+            "size": 0,
+            "description": [
+                "Intrusion Monitor",
+                "",
+                "Warning signs reach you earlier (half as much warning time again), and the Gateway Monitor tells you what kind of attacker is coming."
+            ]
+        },
+        {
+            "name": "Backup Array",
+            "type": "defense",
+            "value": 0,
+            "cost": 9000,
+            "size": 0,
+            "description": [
+                "Backup Array",
+                "",
+                "Takes a nightly backup of your memory banks. Files lost in an attack can be restored from it, and software repairs are free."
+            ]
+        }
+    ]
+}
