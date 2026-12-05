@@ -11,4 +11,9 @@ void RiAchievementsLoad ();
 // force: skip the throttle.
 void RiAchievementsCheck ( bool force );
 
+// Place counters ("counters" in data/achievements/*.json): bumped when the player connects to an
+// address or logs in there. Cheap; no-ops for addresses without a rule.
+void RiAchievementsOnConnect ( const char *ip );
+void RiAchievementsOnLogin ( const char *ip, const char *user );
+
 #endif
