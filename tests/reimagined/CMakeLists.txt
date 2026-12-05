@@ -42,6 +42,20 @@ else()
     target_compile_options(ri_a3_tests PRIVATE -Wall -Wextra)
 endif()
 
+add_executable(ri_a4_tests
+    test_routes.cpp
+    ${RI_SRC}/reimagined/routes/routes.cpp
+    ${RI_SRC}/reimagined/core/registrar.cpp
+    ${RI_SRC}/reimagined/core/saveext.cpp
+)
+target_include_directories(ri_a4_tests PRIVATE ${RI_SRC})
+if(MSVC)
+    target_compile_options(ri_a4_tests PRIVATE /W4)
+else()
+    target_compile_options(ri_a4_tests PRIVATE -Wall -Wextra)
+endif()
+
 enable_testing()
 add_test(NAME ri_a3_tests COMMAND ri_a3_tests)
+add_test(NAME ri_a4_tests COMMAND ri_a4_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 add_test(NAME ri_core_tests COMMAND ri_core_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
