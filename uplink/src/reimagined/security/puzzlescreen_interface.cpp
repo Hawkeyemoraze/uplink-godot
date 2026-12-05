@@ -39,6 +39,7 @@
 
 #include "reimagined/core/screenregistry.h"
 #include "reimagined/localization/localization.h"
+#include "reimagined/pentest/pentest.h"
 #include "reimagined/security/puzzlescreen.h"
 #include "reimagined/security/puzzlescreen_interface.h"
 #include "reimagined/security/securityv2_ids.h"
@@ -123,6 +124,8 @@ void SecurityPuzzleScreenInterface::Grant ()
 		int level = def ? def->grantlevel : 1;
 		ri->SetSecurity ( (char *) ( level == 1 ? "Admin" : "Valid" ), level );
 	}
+
+	RiPentestOnLockPassed ( ps );		// PENTEST: an audit finding (no-op outside an audit)
 
 	if ( ps->nextpage != -1 )
 		ri->RunScreen ( ps->nextpage, ps->GetComputer () );		// WARNING: deletes this
@@ -243,7 +246,12 @@ void SecurityPuzzleScreenInterface::Create ( ComputerScreen *newcs )
 		RiRng rng ( (unsigned int) NumberGenerator::RandomNumber ( 0x7FFFFFFF ) ^ (unsigned int) EclGetAccurateTime () );
 		puzzle->Generate ( *def, ps->difficulty, rng );
 		puzzle->CreateWidgets ( this, AREA_X, AREA_Y, AREA_W, AREA_H );
-		if ( def->traceonopen ) RiSecurityV2TraceIfMonitored ( ps->GetComputer () );
+		if ( RiPentestLockOpen ( ps ) ) {
+			// PENTEST: a withheld audit finding keeps this lock open for the player.
+			state = STATE_GRANTED;
+			grantedtime = (int) EclGetAccurateTime ();
+		}
+		else if ( def->traceonopen ) RiSecurityV2TraceIfMonitored ( ps->GetComputer () );
 	}
 	else {
 		EclRegisterButton ( 350, AREA_Y + AREA_H - 20, 80, 15, UT ( "security.screen.proceed", "Proceed" ),
