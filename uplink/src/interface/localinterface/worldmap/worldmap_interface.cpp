@@ -43,6 +43,7 @@
 #include "reimagined/routes/routes.h"        // ReImagined: A12 route overlay
 #include "reimagined/bounce/bounce_game.h"   // ReImagined: bounce knowledge check
 #include "reimagined/worldmap/worldmap_hd.h"  // ReImagined: D3 hi-res map
+#include "reimagined/ui/themedraw.h"   // ReImagined (GW-10)
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
@@ -361,6 +362,24 @@ void WorldMapInterface::DrawWorldMapSmall ( Button *button, bool highlighted, bo
     else {
 
         Connection *connection = game->GetWorld ()->GetPlayer ()->GetConnection ();
+        // ReImagined (GW-10): Glasswire draws the route as a glowing line with moving packets
+        bool riRouteDrawn = false;
+        {
+            int n = connection->vlocations.Size ();
+            int *xy = new int [ n * 2 + 2 ];
+            int traceFrom = -1;
+            for ( int ri = 0; ri < n; ++ri ) {
+                VLocation *vl = game->GetWorld ()->GetVLocation ( connection->vlocations.GetData (ri) );
+                UplinkAssert ( vl );
+                xy [ri*2] = button->x + GetScaledX ( vl->x, WORLDMAP_SMALL );
+                xy [ri*2+1] = button->y + GetScaledY ( vl->y, WORLDMAP_SMALL );
+                if ( traceFrom < 0 && connection->TraceInProgress () && connection->traceprogress == n - ri - 1 &&
+                     game->GetWorld ()->GetPlayer ()->gateway.HasHUDUpgrade (HUDUPGRADE_MAPSHOWSTRACE) ) traceFrom = ri;
+            }
+            riRouteDrawn = RiGlassMapRoute ( xy, n, traceFrom, (float) ( EclGetAccurateTime () / 1400.0 ), 1 );
+            delete [] xy;
+        }
+        if ( !riRouteDrawn ) {
 
         // Draw the lines
 
@@ -390,6 +409,7 @@ void WorldMapInterface::DrawWorldMapSmall ( Button *button, bool highlighted, bo
 
         glLineWidth ( 1.0 );
         glDisable ( GL_LINE_STIPPLE );
+        }   // ReImagined (GW-10)
         glColor4f ( 1.0f, 1.0f, 1.0f, 1.0f );
 
         // Draw the dots
@@ -619,6 +639,24 @@ void WorldMapInterface::DrawWorldMapLarge ( Button *button, bool highlighted, bo
     //
 
     Connection *connection = game->GetWorld ()->GetPlayer ()->GetConnection ();
+    // ReImagined (GW-10): Glasswire draws the route as a glowing line with moving packets
+    bool riRouteDrawn = false;
+    {
+        int n = connection->vlocations.Size ();
+        int *xy = new int [ n * 2 + 2 ];
+        int traceFrom = -1;
+        for ( int ri = 0; ri < n; ++ri ) {
+            VLocation *vl = game->GetWorld ()->GetVLocation ( connection->vlocations.GetData (ri) );
+            UplinkAssert ( vl );
+            xy [ri*2] = button->x + GetScaledX ( vl->x, WORLDMAP_LARGE );
+            xy [ri*2+1] = button->y + GetScaledY ( vl->y, WORLDMAP_LARGE );
+            if ( traceFrom < 0 && connection->TraceInProgress () && connection->traceprogress == n - ri - 1 &&
+                 game->GetWorld ()->GetPlayer ()->gateway.HasHUDUpgrade (HUDUPGRADE_MAPSHOWSTRACE) ) traceFrom = ri;
+        }
+        riRouteDrawn = RiGlassMapRoute ( xy, n, traceFrom, (float) ( EclGetAccurateTime () / 1400.0 ), 2 );
+        delete [] xy;
+    }
+    if ( !riRouteDrawn ) {
 
     glLineWidth ( 2.0 );
     glColor4f ( 1.0f, 1.0f, 1.0f, 1.0f );
@@ -652,6 +690,7 @@ void WorldMapInterface::DrawWorldMapLarge ( Button *button, bool highlighted, bo
 
 	glLineWidth ( 1.0 );
     glDisable ( GL_LINE_STIPPLE );
+    }   // ReImagined (GW-10)
     glDisable ( GL_SCISSOR_TEST );
 
   	glPopAttrib ();
@@ -992,11 +1031,11 @@ static int RiLargeMapWidthCapped ()
     return w;
 }
 
+int RiWorldMapLargeX1 () { int x = ( app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" ) - RiLargeMapWidthCapped () ) / 2; return x > 23 ? x : 23; }   // ReImagined (GW-10): for worldmap_layout.cpp
+
 int WorldMapInterface::GetLargeMapX1()
 {
-    int screenw = app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" );
-    int x = ( screenw - RiLargeMapWidthCapped () ) / 2;    // ReImagined (GW-10): was 23
-    return x > 23 ? x : 23;
+    return RiWorldMapLargeX1 ();    // ReImagined (GW-10): was 23
 }
 
 int WorldMapInterface::GetLargeMapY1()

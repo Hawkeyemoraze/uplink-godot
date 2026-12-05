@@ -63,4 +63,11 @@ bool RiGlassMemoryBlock ( int x, int y, int w, int h, int kind, bool highlighted
 // (rectangle includes the 3 px ring). pulse 0..1. False without glass buttons.
 bool RiGlassSuperHighlight ( int x, int y, int w, int h, float pulse );
 
+// ReImagined (GW-10): world map. Node marker centred on (cx, cy); kind 0 server,
+// 1 mission target, 2 coloured, 3 your gateway. Route through count points
+// (xy pairs); hops from traceFrom on are drawn as traced (-1: none); phase
+// animates the travelling packet. Both return false without glass buttons.
+bool RiGlassMapNode ( int cx, int cy, int kind, bool highlighted );
+bool RiGlassMapRoute ( const int *xy, int count, int traceFrom, float phase, int lineWidth );
+
 #endif
