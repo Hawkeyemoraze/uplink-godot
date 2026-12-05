@@ -138,6 +138,26 @@ void GciTimerFunc(unsigned int millis, GciCallbackT *callback, int value);
 #define GCI_KEY_F11 11
 #define GCI_KEY_F12 12
 
+// ReImagined (A2): editing keys, sent to the special-key handler
+#define GCI_KEY_LEFT      20
+#define GCI_KEY_RIGHT     21
+#define GCI_KEY_UP        22
+#define GCI_KEY_DOWN      23
+#define GCI_KEY_HOME      24
+#define GCI_KEY_END       25
+#define GCI_KEY_SELECTALL 30     // Ctrl+A
+#define GCI_KEY_COPY      31     // Ctrl+C, Ctrl+Insert
+#define GCI_KEY_CUT       32     // Ctrl+X, Shift+Delete
+#define GCI_KEY_PASTE     33     // Ctrl+V, Shift+Insert
+
+#define GCI_MOD_SHIFT 0x1
+#define GCI_MOD_CTRL  0x2
+#define GCI_MOD_ALT   0x4
+
+int   GciGetKeyModifiers ();                        // GCI_MOD_* held right now
+char *GciGetClipboardText ();                       // UTF-8, NULL if empty; caller delete[]s
+void  GciSetClipboardText ( const char *text );     // UTF-8
+
 /* Mouse states */
 
 #define GCI_UP    0
