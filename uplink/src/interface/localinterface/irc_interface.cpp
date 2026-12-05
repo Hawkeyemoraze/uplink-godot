@@ -29,6 +29,7 @@
 #include "interface/localinterface/localinterface.h"
 #include "interface/localinterface/irc_interface.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 #define min(a,b) (((a) < (b)) ? (a) : (b))
@@ -171,10 +172,10 @@ void IRCInterface::ConnectDraw ( Button *button, bool highlighted, bool clicked 
 {
 
 	if ( connected )
-		button->SetCaption( "Disconnect" );
+		button->SetCaption( UT("localint.irc.disconnect", "Disconnect") );		// ReImagined (D1-bulk)
 
 	else
-		button->SetCaption( "Connect" );
+		button->SetCaption( UT("localint.irc.connect", "Connect") );		// ReImagined (D1-bulk)
 
 	button_draw ( button, highlighted, clicked );
 
@@ -636,14 +637,14 @@ void IRCInterface::CreateTalkWindow()
 	//
 	// Input box
 
-	EclRegisterButton ( 30, mainHeight + 30, mainWidth - 50, 15, " ", "Enter your text here", "irc_inputbox" );
+	EclRegisterButton ( 30, mainHeight + 30, mainWidth - 50, 15, " ", UT("localint.irc.enter_your_text_here_tip", "Enter your text here"), "irc_inputbox" );		// ReImagined (D1-bulk)
 	EclRegisterButtonCallbacks ( "irc_inputbox", textbutton_draw, NULL, button_click, button_highlight );
     EclMakeButtonEditable ( "irc_inputbox" );
         
 	//
 	// Post button
 
-	EclRegisterButton ( (30 + mainWidth) - 50, mainHeight + 30, 50, 15, "Post", "Click to post your message", "irc_postbutton" );
+	EclRegisterButton ( (30 + mainWidth) - 50, mainHeight + 30, 50, 15, UT("localint.irc.post", "Post"), UT("localint.irc.click_to_post_your_message_tip", "Click to post your message"), "irc_postbutton" );		// ReImagined (D1-bulk)
 	EclRegisterButtonCallback ( "irc_postbutton", PostClick );
 
 }
@@ -729,19 +730,19 @@ void IRCInterface::Create ()
 		//
 		// Connect buttons
 
-		EclRegisterButton ( 30, 150, 100, 15, "Server", "The location of the server to connect to", "irc_servertitle" );
-		EclRegisterButton ( 30, 170, 100, 15, "Port", "The port to connect on", "irc_porttitle" );
-		EclRegisterButton ( 30, 190, 100, 15, "Channel", "The name of the channel to join", "irc_channeltitle" );
-		EclRegisterButton ( 30, 210, 100, 15, "Nickname", "Your nickname", "irc_nicknametitle" );
-        EclRegisterButton ( 30, 230, 100, 15, "RealName", "Your real name", "irc_fullnametitle" );
+		EclRegisterButton ( 30, 150, 100, 15, UT("localint.irc.server", "Server"), UT("localint.irc.the_location_of_the_server_tip", "The location of the server to connect to"), "irc_servertitle" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 30, 170, 100, 15, UT("localint.irc.port", "Port"), UT("localint.irc.the_port_to_connect_on_tip", "The port to connect on"), "irc_porttitle" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 30, 190, 100, 15, UT("localint.irc.channel", "Channel"), UT("localint.irc.the_name_of_the_channel_tip", "The name of the channel to join"), "irc_channeltitle" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 30, 210, 100, 15, UT("localint.irc.nickname", "Nickname"), UT("localint.irc.your_nickname_tip", "Your nickname"), "irc_nicknametitle" );		// ReImagined (D1-bulk)
+        EclRegisterButton ( 30, 230, 100, 15, UT("localint.irc.realname", "RealName"), UT("localint.irc.your_real_name_tip", "Your real name"), "irc_fullnametitle" );		// ReImagined (D1-bulk)
 
-		EclRegisterButton ( 130, 150, 300, 15, "irc.uplinkcorp.net", "Enter the Server name here", "irc_server" );
-		EclRegisterButton ( 130, 170, 300, 15, "6667", "Enter the port number here", "irc_port" );
-		EclRegisterButton ( 130, 190, 300, 15, "#Uplink", "Enter the channel name here", "irc_channel" );
+		EclRegisterButton ( 130, 150, 300, 15, "irc.uplinkcorp.net", UT("localint.irc.enter_the_server_name_here_tip", "Enter the Server name here"), "irc_server" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 130, 170, 300, 15, "6667", UT("localint.irc.enter_the_port_number_here_tip", "Enter the port number here"), "irc_port" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 130, 190, 300, 15, UT("localint.irc.uplink", "#Uplink"), UT("localint.irc.enter_the_channel_name_here_tip", "Enter the channel name here"), "irc_channel" );		// ReImagined (D1-bulk)
 		//EclRegisterButton ( 130, 210, 300, 15, "My Nickname", "Enter your nickname here", "irc_nickname" );
 		EclRegisterButton ( 130, 210, 300, 15, game->GetWorld ()->GetPlayer ()->handle, "Enter your nickname here", "irc_nickname" );
         //EclRegisterButton ( 130, 230, 300, 15, "My Real Name", "Enter your real name here", "irc_fullname" );
-        EclRegisterButton ( 130, 230, 300, 15, "Uplink Agent", "Enter your real name here", "irc_fullname" );
+        EclRegisterButton ( 130, 230, 300, 15, UT("localint.irc.uplink_agent", "Uplink Agent"), "Enter your real name here", "irc_fullname" );		// ReImagined (D1-bulk)
 
 		EclRegisterButtonCallbacks ( "irc_server", textbutton_draw, NULL, button_click, button_highlight );
 		EclRegisterButtonCallbacks ( "irc_port", textbutton_draw, NULL, button_click, button_highlight );

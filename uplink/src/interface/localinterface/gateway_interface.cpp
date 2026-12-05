@@ -28,6 +28,7 @@
 #include "interface/localinterface/hud_interface.h"
 #include "interface/localinterface/gateway_interface.h"
 
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -118,7 +119,7 @@ void GatewayInterface::Create ()
 		button_assignbitmaps ( "gateway_close", "close.tif", "close_h.tif", "close_c.tif" );
 		EclRegisterButtonCallback ( "gateway_close", CloseClick );
 
-		EclRegisterButton ( 25, 55, 100, 30, "GATEWAY", " ", "gateway_title" );
+		EclRegisterButton ( 25, 55, 100, 30, UT("localint.gateway.gateway", "GATEWAY"), " ", "gateway_title" );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallbacks ( "gateway_title", DrawMainTitle, NULL, NULL, NULL );
 	
 		// Create the actual gateway graphics
@@ -162,7 +163,7 @@ void GatewayInterface::Create ()
 				}
 				else {
 
-					EclGetButton ( bname )->SetTooltip ( "Empty CPU slot" );
+					EclGetButton ( bname )->SetTooltip ( UT("localint.gateway.empty_cpu_slot", "Empty CPU slot") );		// ReImagined (D1-bulk)
 					EclRegisterButtonCallbacks ( bname, DrawUnPopulatedItem, NULL, button_click, button_highlight );
 
 				}
@@ -189,12 +190,12 @@ void GatewayInterface::Create ()
 									SIZE_GATEWAY_MEM_W, SIZE_GATEWAY_MEM_H, " ", bname );
 
 				if ( im < gateway->memorysize / 8 ) {
-					EclGetButton ( bname )->SetTooltip ( "Memory (8 Gqs)" );
+					EclGetButton ( bname )->SetTooltip ( UT("localint.gateway.memory_8_gqs", "Memory (8 Gqs)") );		// ReImagined (D1-bulk)
 					button_assignbitmap ( bname, "gateway/memory.tif" );
 					EclRegisterButtonCallbacks ( bname, DrawPopulatedItem, NULL, button_click, button_highlight );
 				}
 				else {
-					EclGetButton ( bname )->SetTooltip ( "Empty memory slot" );			
+					EclGetButton ( bname )->SetTooltip ( UT("localint.gateway.empty_memory_slot", "Empty memory slot") );					// ReImagined (D1-bulk)
 					EclRegisterButtonCallbacks ( bname, DrawUnPopulatedItem, NULL, button_click, button_highlight );
 				}
 
@@ -225,7 +226,7 @@ void GatewayInterface::Create ()
 					EclRegisterButtonCallbacks ( bname, DrawPopulatedItem, NULL, button_click, button_highlight );
 				}
 				else {
-					EclGetButton ( bname )->SetTooltip ( "Empty security slot" );			
+					EclGetButton ( bname )->SetTooltip ( UT("localint.gateway.empty_security_slot", "Empty security slot") );					// ReImagined (D1-bulk)
 					EclRegisterButtonCallbacks ( bname, DrawUnPopulatedItem, NULL, button_click, button_highlight );
 				}
 
@@ -249,7 +250,7 @@ void GatewayInterface::Create ()
 		// Create the power supply
 
 		EclRegisterButton ( gatewayX + gatewaydef->powerX, gatewayY + gatewaydef->powerY, 
-							SIZE_GATEWAY_POWER_W, SIZE_GATEWAY_POWER_H, " ", "Power Supply Unit", "gateway_power" );
+							SIZE_GATEWAY_POWER_W, SIZE_GATEWAY_POWER_H, " ", UT("localint.gateway.power_supply_unit_tip", "Power Supply Unit"), "gateway_power" );		// ReImagined (D1-bulk)
 		button_assignbitmap ( "gateway_power", "gateway/power.tif" );
 		EclRegisterButtonCallbacks ( "gateway_power", DrawPopulatedItem, NULL, button_click, button_highlight );
 

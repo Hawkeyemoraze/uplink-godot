@@ -42,6 +42,7 @@
 #include "reimagined/routes/routes_game.h"   // ReImagined: A4
 #include "reimagined/routes/routes.h"        // ReImagined: A12 route overlay
 #include "reimagined/worldmap/worldmap_hd.h"  // ReImagined: D3 hi-res map
+#include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "mmgr.h"
 
 
@@ -123,7 +124,7 @@ void WorldMapInterface::LocationClick ( Button *button )
     }
     else {
 
-        EclRegisterCaptionChange ( "worldmap_texthelp", "You cannot modify an existing connection. Disconnect first." );
+        EclRegisterCaptionChange ( "worldmap_texthelp", UT("localint.worldmap.you_cannot_modify_an_existing", "You cannot modify an existing connection. Disconnect first.") );
 
     }
 
@@ -184,10 +185,10 @@ void WorldMapInterface::ConnectMouseMove ( Button *button )
          IsVisibleWorldMapInterface () == WORLDMAP_LARGE ) {
 
         if ( game->GetWorld ()->GetPlayer ()->IsConnected () )
-            button->SetTooltip ( "Break the connection to your current remote host" );
+            button->SetTooltip ( UT("localint.worldmap.break_the_connection_to_your", "Break the connection to your current remote host") );
 
         else
-            button->SetTooltip ( "Establish the connection to your current remote host" );    
+            button->SetTooltip ( UT("localint.worldmap.establish_the_connection_to_your", "Establish the connection to your current remote host") );    
 
         button_highlight ( button );
 
@@ -214,10 +215,10 @@ void WorldMapInterface::ConnectDraw ( Button *button, bool highlighted, bool cli
          IsVisibleWorldMapInterface () == WORLDMAP_LARGE ) {
                 
         if ( game->GetWorld ()->GetPlayer ()->IsConnected () )
-            button->SetCaption ( "Disconnect" );
+            button->SetCaption ( UT("localint.worldmap.disconnect", "Disconnect") );
     
         else
-            button->SetCaption ( "Connect" );
+            button->SetCaption ( UT("localint.worldmap.connect", "Connect") );
         
         button_draw ( button, highlighted, clicked );
 
@@ -272,7 +273,7 @@ void WorldMapInterface::SaveConnectionClick ( Button *button )
     WorldMapInterface *wmi = &(game->GetInterface ()->GetLocalInterface ()->GetHUD ()->wmi);
     UplinkAssert (wmi);
     wmi->SaveCurrentConnection ();
-    EclRegisterCaptionChange ( "worldmap_texthelp", "Connection saved" );
+    EclRegisterCaptionChange ( "worldmap_texthelp", UT("localint.worldmap.connection_saved", "Connection saved") );
 
 }
 
@@ -888,7 +889,7 @@ void WorldMapInterface::CreateWorldMapInterface_Small ()
     int fullsizeX = (int) ( screenw * PANELSIZE );
     int fullsizeY = (int) ( 100.0 * ( fullsizeX / 188.0 ) );
 
-    EclRegisterButton ( screenw - fullsizeX - 3, 3, fullsizeX, fullsizeY, "", "Global Communications", "worldmap_smallmap" );                
+    EclRegisterButton ( screenw - fullsizeX - 3, 3, fullsizeX, fullsizeY, "", UT("localint.worldmap.global_communications_tip", "Global Communications"), "worldmap_smallmap" );                
 	{	// ReImagined (D3): optional hi-res texture from a mod
 		char mapfile [128];
 		RiMapTextureName ( game->GetWorldMapType () == Game::defconworldmap ? "worldmapsmall_defcon.tif" : "worldmapsmall.tif", mapfile, sizeof ( mapfile ) );
@@ -901,7 +902,7 @@ void WorldMapInterface::CreateWorldMapInterface_Small ()
     EclRegisterButton ( screenw - fullsizeX - 3, fullsizeY + 4, fullsizeX, 15, "", "", "worldmap_connect" );
     EclRegisterButtonCallbacks ( "worldmap_connect", ConnectDraw, ConnectClick, ConnectMouseDown, ConnectMouseMove );
 
-    EclRegisterButton ( screenw - 3, 0, 3, 3, "", "Global Communications", "worldmap_toprightclick" );
+    EclRegisterButton ( screenw - 3, 0, 3, 3, "", UT("localint.worldmap.global_communications_tip", "Global Communications"), "worldmap_toprightclick" );
     EclRegisterButtonCallbacks ( "worldmap_toprightclick", NULL, FullScreenClick, button_click, button_highlight );
 
 }
@@ -1211,7 +1212,7 @@ void WorldMapInterface::LoadConnection ()
 
     if ( game->GetWorld ()->GetPlayer ()->IsConnected () ) {
 
-        EclRegisterCaptionChange ( "worldmap_texthelp", "You cannot modify an existing connection. Disconnect first." );
+        EclRegisterCaptionChange ( "worldmap_texthelp", UT("localint.worldmap.you_cannot_modify_an_existing", "You cannot modify an existing connection. Disconnect first.") );
 
     }
     else {
@@ -1288,33 +1289,33 @@ void WorldMapInterface::CreateWorldMapInterface_Large ()
 
     // Create the control buttons
 
-    EclRegisterButton ( 20, y1 + fullsizeY + 5, 50, 15, "Save", "Store the current connection settings", "worldmap_saveconnection" );
+    EclRegisterButton ( 20, y1 + fullsizeY + 5, 50, 15, UT("localint.worldmap.save", "Save"), UT("localint.worldmap.store_the_current_connection_set_tip", "Store the current connection settings"), "worldmap_saveconnection" );
     EclRegisterButtonCallback ( "worldmap_saveconnection", SaveConnectionClick );
 
-    EclRegisterButton ( 75, y1 + fullsizeY + 5, 50, 15, "Load", "Load previously saved connection settings", "worldmap_loadconnection" );
+    EclRegisterButton ( 75, y1 + fullsizeY + 5, 50, 15, UT("localint.worldmap.load", "Load"), UT("localint.worldmap.load_previously_saved_connection_tip", "Load previously saved connection settings"), "worldmap_loadconnection" );
     EclRegisterButtonCallback ( "worldmap_loadconnection", LoadConnectionClick );
 
-    EclRegisterButton ( 150, y1 + fullsizeY + 5, 15, 15, "-", "Zoom out", "worldmap_zoomout" );
+    EclRegisterButton ( 150, y1 + fullsizeY + 5, 15, 15, "-", UT("localint.worldmap.zoom_out_tip", "Zoom out"), "worldmap_zoomout" );
     EclRegisterButtonCallback ( "worldmap_zoomout", ZoomOutClick );
 
-    EclRegisterButton ( 170, y1 + fullsizeY + 5, 50, 15, "---", "Click to zoom", "worldmap_zoom" );
+    EclRegisterButton ( 170, y1 + fullsizeY + 5, 50, 15, "---", UT("localint.worldmap.click_to_zoom_tip", "Click to zoom"), "worldmap_zoom" );
     EclRegisterButtonCallbacks ( "worldmap_zoom", ZoomButtonDraw, ZoomButtonClick, button_click, button_highlight );
 
-    EclRegisterButton ( 225, y1 + fullsizeY + 5, 15, 15, "+", "Zoom in", "worldmap_zoomin" );
+    EclRegisterButton ( 225, y1 + fullsizeY + 5, 15, 15, "+", UT("localint.worldmap.zoom_in_tip", "Zoom in"), "worldmap_zoomin" );
     EclRegisterButtonCallback ( "worldmap_zoomin", ZoomInClick );
 
-    EclRegisterButton ( 455, y1 + fullsizeY + 5, 70, 15, "Cancel", "Cancels changes made to your connection", "worldmap_cancel" );
+    EclRegisterButton ( 455, y1 + fullsizeY + 5, 70, 15, UT("localint.worldmap.cancel", "Cancel"), UT("localint.worldmap.cancels_changes_made_to_your_tip", "Cancels changes made to your connection"), "worldmap_cancel" );
     EclRegisterButtonCallback ( "worldmap_cancel", CancelClick );
 
     EclRegisterButton ( 530, y1 + fullsizeY + 5, 70, 15, "", "", "worldmap_connect" );
     EclRegisterButtonCallbacks ( "worldmap_connect", ConnectDraw, ConnectClick, ConnectMouseDown, ConnectMouseMove );
     
-    EclRegisterButton ( 605, y1 + fullsizeY + 6, 13, 13, "", "Close the World Map screen", "worldmap_close" );
+    EclRegisterButton ( 605, y1 + fullsizeY + 6, 13, 13, "", UT("localint.worldmap.close_the_world_map_screen_tip", "Close the World Map screen"), "worldmap_close" );
     button_assignbitmaps ( "worldmap_close", "close.tif", "close_h.tif", "close_c.tif" );
     EclRegisterButtonCallback ( "worldmap_close", CloseClick );
 
     RiRoutesWorldMapCreate ( x1, y1 );		// ReImagined: A4 named routes + redial
-    EclRegisterButton ( x1 + 138, y1 + 6, 70, 15, "Overlay", "Show or hide your saved routes on the map", "ri_a12_overlay" );		// ReImagined: A12
+    EclRegisterButton ( x1 + 138, y1 + 6, 70, 15, UT("localint.worldmap.overlay", "Overlay"), UT("localint.worldmap.show_or_hide_your_saved_tip", "Show or hide your saved routes on the map"), "ri_a12_overlay" );		// ReImagined: A12
     EclRegisterButtonCallbacks ( "ri_a12_overlay", textbutton_draw, OverlayClick, button_click, button_highlight );
     
     // Create all known links

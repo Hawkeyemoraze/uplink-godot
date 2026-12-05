@@ -254,7 +254,7 @@ void FinanceInterface::Create ()
 		EclRegisterButton ( screenw - panelwidth, paneltop + 50, panelwidth - 7, 15, "", "", "finance_balance" );
 		EclRegisterButtonCallbacks ( "finance_balance", text_draw, NULL, NULL, NULL );
 
-		EclRegisterButton ( screenw - panelwidth, paneltop + 80, panelwidth - 7, 15, "AccNo     Bank            Balance", "", "finance_acctitle" );
+		EclRegisterButton ( screenw - panelwidth, paneltop + 80, panelwidth - 7, 15, UT("localint.finance.accno_bank_balance", "AccNo     Bank            Balance"), "", "finance_acctitle" );
 		EclRegisterButtonCallbacks ( "finance_acctitle", DrawAccountsTitle, NULL, NULL, NULL );
 
 		// Create a new button for each open account
@@ -271,7 +271,7 @@ void FinanceInterface::Create ()
 
 			char name [32];
 			UplinkSnprintf ( name, sizeof ( name ), "finance_account %d", i );
-			EclRegisterButton ( screenw - panelwidth, paneltop + 100 + i * 20, panelwidth - 7, 15, accounttext, "Set this to be your current account", name );
+			EclRegisterButton ( screenw - panelwidth, paneltop + 100 + i * 20, panelwidth - 7, 15, accounttext, UT("localint.finance.set_this_to_be_your_tip", "Set this to be your current account"), name );
 			EclRegisterButtonCallbacks ( name, DrawAccountButton, ClickAccountButton, button_click, button_highlight );
 
 		}
@@ -339,7 +339,7 @@ void FinanceInterface::Update ()
 
 				char name [32];
 				UplinkSnprintf ( name, sizeof ( name ), "finance_account %d", i );
-				EclRegisterButton ( screenw - panelwidth, paneltop + 100 + i * 20, panelwidth - 7, 15, accounttext, "Open this account", name );
+				EclRegisterButton ( screenw - panelwidth, paneltop + 100 + i * 20, panelwidth - 7, 15, accounttext, UT("localint.finance.open_this_account_tip", "Open this account"), name );
 				EclRegisterButtonCallbacks ( name, DrawAccountButton, ClickAccountButton, button_click, button_highlight );
 
 			}
