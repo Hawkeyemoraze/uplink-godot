@@ -1,0 +1,12 @@
+// ReImagined C7: the discovery knob for Ransomware, Botnet_Controller and Update_Implant.
+// Merged into the presets of base.json value by value.
+{
+    "knobs": {
+        "c7_discovery": { "min": 0.25, "max": 2.0, "label": "Botnet and implant discovery", "key": "reimagined.c6.knob_c7_discovery", "harder": "up" }
+    },
+    "presets": [
+        { "id": "story",   "values": { "c7_discovery": 0.7 } },
+        { "id": "veteran", "values": { "c7_discovery": 1.2 } },
+        { "id": "elite",   "values": { "c7_discovery": 1.4 } }
+    ]
+}
