@@ -24,6 +24,7 @@
 #include "reimagined/market/market.h"
 #include "reimagined/market/market_game.h"
 #include "reimagined/market/market_selftest.h"
+#include "reimagined/market/market_monitor.h"
 #include "reimagined/market/contracts.h"
 #include "reimagined/events/worldevents.h"
 
@@ -108,6 +109,12 @@ bool RiMarketSelfTest ( std::string &report )
     if ( ok ) {
         std::string eventsReport;
         if ( !RiWorldEventsSelfTest ( eventsReport ) ) FAIL ( "world events: %s", eventsReport.c_str () );
+    }
+
+    // The monitor screen, on a market with suspended and delisted companies in it.
+    if ( ok ) {
+        std::string monitorReport;
+        if ( !RiMarketMonitorSelfTest ( monitorReport ) ) FAIL ( "%s", monitorReport.c_str () );
     }
 
     // RI_MARKET_DUMP=1 prints the stories the soak produced (for tuning the news flow).

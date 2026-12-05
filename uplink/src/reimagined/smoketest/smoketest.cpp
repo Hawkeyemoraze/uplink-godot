@@ -31,6 +31,8 @@
 #include "interface/taskmanager/taskmanager.h"
 
 #include "reimagined/market/market_selftest.h"
+#include "reimagined/market/market_monitor.h"
+#include "reimagined/market/market_pacing.h"
 #include "reimagined/core/toolregistry.h"
 #include "reimagined/security/puzzlescreen.h"
 #include "reimagined/security/puzzlescreen_interface.h"
@@ -62,7 +64,7 @@
 
 namespace {
 
-enum Mode { MODE_NONE, MODE_MENU, MODE_SAVELOAD, MODE_SERVERS, MODE_SECURITY, MODE_FEATURES, MODE_MISSIONS };   // MODE_MISSIONS: D2-c/B6   // MODE_SERVERS: D2-b/B1
+enum Mode { MODE_NONE, MODE_MENU, MODE_SAVELOAD, MODE_SERVERS, MODE_SECURITY, MODE_FEATURES, MODE_MISSIONS, MODE_PACING };   // MODE_PACING: B4/B5 market pacing report   // MODE_MISSIONS: D2-c/B6   // MODE_SERVERS: D2-b/B1
 
 Mode  s_mode       = MODE_NONE;
 char  s_outdir [512] = ".";
@@ -489,12 +491,16 @@ void StepFeatures2 ( int )
 		        (int) RiDaemon ().Rules ().size (), (int) RiDaemon ().Loadouts ().size () );
 		RiDaemonOpenPanel ();
 		CHECK ( game->GetInterface ()->GetLocalInterface ()->InScreen () == SCREEN_RI_DAEMON, "daemon panel did not open" );
-	} else {
+	} else if ( s_featStage == 3 ) {
 		CHECK ( CaptureScreen ( "feat-daemon.bmp" ), "daemon panel looks blank" );
 		RiDaemonSubmit ( "stop all" );
 		CHECK ( SvbCountTasks ( "Password_Breaker" ) == 0, "daemon 'stop all' left Password Breaker running" );
 		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
 		Log ( "C3-AI Script Daemon ran orders, held the CPU split and drew its panel" );
+		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_RI_MARKET );      // B5 market monitor
+	} else {
+		CHECK ( CaptureScreen ( "feat-market.bmp" ), "market monitor looks blank" );
+		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
 		GciTimerFunc ( 300, StepSave, 0 );
 		return;
 	}
@@ -592,6 +598,22 @@ void StepRegister ( int )
 		std::string mlog, merr;
 		CHECK ( RiMissionSmokeRun ( mlog, merr ), "missions: %s", merr.c_str () );
 		Log ( "missions: %s", mlog.c_str () );
+	}
+	if ( s_mode == MODE_PACING ) {            // B4/B5: months of market and world events, rates logged
+		std::vector<std::string> report;
+		std::string perr;
+		bool pok = RiMarketPacingRun ( report, perr );
+		char ppath [600];
+		snprintf ( ppath, sizeof ( ppath ), "%s/pacing.log", s_outdir );
+		FILE *pf = fopen ( ppath, "wt" );
+		for ( size_t i = 0; i < report.size (); ++i ) {
+			Log ( "%s", report [i].c_str () );
+			if ( pf ) fprintf ( pf, "%s\n", report [i].c_str () );
+		}
+		if ( pf ) fclose ( pf );
+		CHECK ( pok, "market pacing: %s", perr.c_str () );
+		Finish ( 0 );
+		return;
 	}
 	GciTimerFunc ( 1500, s_mode == MODE_SECURITY ? StepSecurityBank : s_mode == MODE_FEATURES ? StepFeatures : StepSave, 0 );
 }
@@ -881,6 +903,7 @@ bool ReSmokeTest_Init ( int argc, char **argv )
 			else if ( strcmp ( m, "security" ) == 0 ) s_mode = MODE_SECURITY;
 			else if ( strcmp ( m, "features" ) == 0 ) s_mode = MODE_FEATURES;
 			else if ( strcmp ( m, "missions" ) == 0 ) s_mode = MODE_MISSIONS;
+			else if ( strcmp ( m, "pacing" ) == 0 )   s_mode = MODE_PACING;
 			else { Log ( "unknown mode '%s' (use menu, saveload, servers or security)", m ); exit ( 1 ); }
 		}
 		else if ( strncmp ( arg, "--smoketest-out=", 16 ) == 0 ) {
@@ -894,7 +917,7 @@ bool ReSmokeTest_Init ( int argc, char **argv )
 	if ( s_mode == MODE_NONE ) return false;
 
 	Log ( "mode=%s out=%s timeout=%ds userpath=%s",
-	      s_mode == MODE_MENU ? "menu" : s_mode == MODE_SERVERS ? "servers" : s_mode == MODE_SECURITY ? "security" : s_mode == MODE_FEATURES ? "features" : s_mode == MODE_MISSIONS ? "missions" : "saveload", s_outdir, s_timeoutSec, app->userpath );
+	      s_mode == MODE_MENU ? "menu" : s_mode == MODE_SERVERS ? "servers" : s_mode == MODE_SECURITY ? "security" : s_mode == MODE_FEATURES ? "features" : s_mode == MODE_MISSIONS ? "missions" : s_mode == MODE_PACING ? "pacing" : "saveload", s_outdir, s_timeoutSec, app->userpath );
 
 	// Always start at the login menu: skip the first-run intro and the
 	// "new patch installed" screen, both of which depend on the options file.

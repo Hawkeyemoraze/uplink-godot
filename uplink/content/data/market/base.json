@@ -1,0 +1,4 @@
+{
+    "_comment": "Living market tuning (docs/reimagined/MARKET.md). A mod can ship its own data/market/*.json.",
+    "lifestyle_min_days": 60
+}

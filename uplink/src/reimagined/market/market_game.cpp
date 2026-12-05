@@ -32,6 +32,9 @@
 #include "reimagined/localization/localization.h"
 #include "reimagined/market/market.h"
 #include "reimagined/market/market_game.h"
+#include "reimagined/daemon/daemon_api.h"
+#include "reimagined/data/gamedata.h"
+#include "reimagined/data/rijson.h"
 #include "reimagined/market/market_ids.h"
 #include "reimagined/market/contracts.h"
 
@@ -443,8 +446,49 @@ struct DayDigest
     void Note ( const RiMarketEvent &e ) { told [e.company] = e.hour / 24; }
 };
 
+// The Script Daemon (C3-AI) remarks on the things a trader would want pointed out.
+// RiDaemonSay drops the line when the daemon is not installed or spoke recently.
+static void DaemonRemark ( const RiMarketEvent &e )
+{
+    const char *n = e.company.c_str ();
+    Player *player = game->GetWorld ()->GetPlayer ();
+    bool holder = player && !e.company.empty () && player->NumSharesOwned ( (char *) n ) > 0;
+    std::string pct = Num ( fabs ( e.value ) );
+
+    switch ( e.type ) {
+        case RI_MEV_ADMINISTRATION:
+            if ( holder ) RiDaemonSay ( "b5.admin", F ( UT ( "market.daemon.admin_held", "{1} just went into administration. you hold shares. they are frozen." ), n ).c_str (), true );
+            else          RiDaemonSay ( "b5.admin", F ( UT ( "market.daemon.admin", "{1} just went into administration. trading suspended." ), n ).c_str () );
+            break;
+        case RI_MEV_LIQUIDATED:
+            RiDaemonSay ( "b5.liquidated", F ( UT ( "market.daemon.liquidated", "{1} is being liquidated. nothing left for shareholders." ), n ).c_str (), holder );
+            break;
+        case RI_MEV_RESCUED:
+            RiDaemonSay ( "b5.rescued", F ( UT ( "market.daemon.rescued", "{1} got rescued. it trades again." ), n ).c_str () );
+            break;
+        case RI_MEV_PANIC:
+            RiDaemonSay ( "b5.panic", UT ( "market.daemon.panic", "the whole market is selling. scared companies pay for security work." ) );
+            break;
+        case RI_MEV_TAKEOVER_APPROACH:
+            RiDaemonSay ( "b5.bid", F ( UT ( "market.daemon.bid", "{1} is bidding for {2}. both sides will be hiring." ), e.other.c_str (), n ).c_str () );
+            break;
+        case RI_MEV_BIG_MOVE:
+            if ( holder && e.value <= -8.0 )
+                RiDaemonSay ( "b5.held_drop", F ( UT ( "market.daemon.held_drop", "your {1} shares are down {2}% today." ), n, pct.c_str () ).c_str () );
+            else if ( holder && e.value >= 8.0 )
+                RiDaemonSay ( "b5.held_rise", F ( UT ( "market.daemon.held_rise", "your {1} shares are up {2}% today." ), n, pct.c_str () ).c_str () );
+            break;
+        case RI_MEV_HACK_FOLLOWUP:
+            if ( e.value <= -15.0 )
+                RiDaemonSay ( "b5.crash", F ( UT ( "market.daemon.crash", "{1} has lost {2}% since the break-in. somebody did that." ), n, pct.c_str () ).c_str () );
+            break;
+        default: break;
+    }
+}
+
 static void ReportEvent ( const RiMarketEvent &e, DayDigest &digest )
 {
+    DaemonRemark ( e );
     const char *n = e.company.c_str ();
     const char *o = e.other.c_str ();
     std::string pct = Num ( e.value );
@@ -746,10 +790,30 @@ static void WriteMonthlyHistory ()
     }
 }
 
+// data/market/*.json: { "lifestyle_min_days": 60 }. Later files (mods) win.
+static void TuningFileFn ( const RiJson &root, const std::string &source, int, void * )
+{
+    if ( !root.IsObject () ) { printf ( "market tuning: %s is not an object, ignored\n", source.c_str () ); return; }
+    RiMarketTuning &t = RiMarketGet ().tuning;
+    bool ok = true;
+    int days = root.GetInt ( "lifestyle_min_days", t.lifestyleMinDays, &ok );
+    if ( !ok || days < 1 || days > 720 ) printf ( "market tuning: %s: lifestyle_min_days must be 1 to 720, ignored\n", source.c_str () );
+    else t.lifestyleMinDays = days;
+}
+
+static void LoadTuningOnce ()
+{
+    static bool loaded = false;
+    if ( loaded ) return;
+    loaded = true;
+    RiForEachDataFile ( "data/market/", TuningFileFn, NULL );
+}
+
 void RiMarketTick ()
 {
     if ( !GameReady () ) return;
 
+    LoadTuningOnce ();
     RiMarket &market = RiMarketGet ();
     SyncCompanies ();
     FeedPanic ();

@@ -31,6 +31,7 @@ Linux (needs `xvfb-run`; ImageMagick optional):
 cmake --preset linux && cmake --build --preset linux
 tools/ci/smoke-linux.sh                       # both modes, output in build/smoke/
 tools/ci/smoke-linux.sh build/linux/bin build/smoke saveload
+tools/ci/smoke-linux.sh build/linux/bin build/smoke pacing     # market pacing report, see MARKET.md
 ```
 
 It uses a throwaway `HOME`, so your own `~/.uplink` profile is never touched.
