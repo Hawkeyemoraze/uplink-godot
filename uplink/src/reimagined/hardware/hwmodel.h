@@ -20,14 +20,15 @@ class RiJson;
 #define RI_HW_TYPE_CPU      1
 #define RI_HW_TYPE_GPU      9
 #define RI_HW_TYPE_RAM      10
+#define RI_HW_TYPE_STORAGE  11      // drive technology (SSD, NVMe); the Gq banks themselves stay type 4 "memory"
 
-enum RiHwPartKind { RI_HW_OTHER = 0, RI_HW_CPU, RI_HW_GPU, RI_HW_RAM };
+enum RiHwPartKind { RI_HW_OTHER = 0, RI_HW_CPU, RI_HW_GPU, RI_HW_RAM, RI_HW_STORAGE };
 
 struct RiHwPart
 {
     std::string name;
     RiHwPartKind kind;
-    int    value;           // row "value": CPU rating, GPU cracking power, GB of one RAM stick
+    int    value;           // row "value": CPU rating, GPU cracking power, GB of one RAM stick, drive speed x10
     int    cost;
     bool   legacy;          // old "CPU ( n Ghz )" rows: never sold, replaced on load
     // CPU
@@ -70,8 +71,9 @@ struct RiHwRules
     double rambasegb, ramslotsperdoubling;
     int    ramminbonus;
     std::string defaultclass;
+    double copynet;         // share of a download's time that is the network (the rest is the drive)
     RiHwRules () : corerate ( 4.4118 ), smt ( 0.25 ), rambasemts ( 1333 ), ramexp ( 0.15 ), rambasegb ( 8 ),
-                   ramslotsperdoubling ( 2 ), ramminbonus ( -2 ), defaultclass ( "light" ) {}
+                   ramslotsperdoubling ( 2 ), ramminbonus ( -2 ), defaultclass ( "light" ), copynet ( 0.7 ) {}
 };
 
 // What the gateway's installed parts add up to.
@@ -85,8 +87,9 @@ struct RiHwRig
     int    ramsticks;
     int    rammts;              // speed of the sticks (the slowest, if a save ever mixes them)
     int    rambonus;            // extra programs from RAM
+    double storage;             // drive speed factor: 1.0 = hard disk (no drive item installed)
     std::vector<double> slots;  // core slots, best first (already x RAM factor)
-    RiHwRig () : cputotal ( 0 ), ramfactor ( 1 ), cores ( 0 ), threads ( 0 ), gputotal ( 0 ), ramgb ( 0 ), ramsticks ( 0 ), rammts ( 0 ), rambonus ( 0 ) {}
+    RiHwRig () : cputotal ( 0 ), ramfactor ( 1 ), cores ( 0 ), threads ( 0 ), gputotal ( 0 ), ramgb ( 0 ), ramsticks ( 0 ), rammts ( 0 ), rambonus ( 0 ), storage ( 1.0 ) {}
 };
 
 class RiHwModel
@@ -121,6 +124,13 @@ public:
     int    ToolSlots ( const std::string &tool ) const;
     bool   ToolUsesGpu ( const std::string &tool ) const;
     double ToolCap ( const RiHwRig &rig, const std::string &tool ) const;      // CPU rate one copy can use
+
+    // Storage and bandwidth. 'baseticks' is what the original game charged for the whole job
+    // at 1 Gq/s (TICKSREQUIRED_COPY x size). A download waits on the network for 'copynet'
+    // of that and on the drive for the rest; a local copy, a local delete or a defrag waits
+    // on the drive only. With a hard disk and the 1 Gq/s modem both equal the original.
+    int CopyTicks  ( int baseticks, int bandwidth, double storage, bool remote ) const;
+    int LocalTicks ( int baseticks, double storage ) const;
 
     // Compatibility. 'reason' gets a short English reason (the game localises the frame).
     bool   Fits ( const RiHwPart &part, const RiHwPlatform &p, std::string *reason ) const;

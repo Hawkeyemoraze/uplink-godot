@@ -95,7 +95,7 @@ const TypeName SOFTWARE_TYPES[] = {
 const TypeName HARDWARE_TYPES[] = {        // GATEWAYUPGRADETYPE_* in world/computer/gateway.h
     { "cpu", 1 }, { "modem", 2 }, { "cooling", 3 }, { "memory", 4 }, { "security", 5 }, { "power", 6 }, { "taskmgr", 7 },
     { "defense", 8 },       // C1 gateway hardening, sold from the Gateway Monitor (reimagined/defense)
-    { "gpu", 9 }, { "ram", 10 },        // HW: graphics cards and RAM kits (reimagined/hardware)
+    { "gpu", 9 }, { "ram", 10 }, { "storage", 11 },      // HW: graphics cards, RAM sticks, drives (reimagined/hardware)
     { NULL, 0 }
 };
 

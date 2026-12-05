@@ -1,6 +1,6 @@
 // ReImagined (HW): modern hardware. CPUs, graphics cards and RAM kits. The "spec" objects
 // drive reimagined/hardware/hwmodel.cpp; see docs/reimagined/HARDWARE.md. CPU "value" is the
-// CPU rating (computed from the spec), GPU "value" the cracking power, RAM "value" the size of one stick in GB.
+// CPU rating (computed from the spec), GPU "value" the cracking power, RAM "value" the size of one stick in GB, drive "value" ten times its speed factor (hard disk = 10).
 {
     "format": 1,
     "hardware": [
@@ -1010,6 +1010,62 @@
                 "One 48 GB stick of DDR5 at 8600 MT/s. All sticks in a gateway must be the same type and speed: fitting a stick of another speed removes the installed sticks.",
                 "",
                 "The fastest memory ever sold, in its largest stick. Almost impossible to obtain."
+            ]
+        },
+        {
+            "name": "Coreline SATA SSD",
+            "type": "storage",
+            "value": 18,
+            "cost": 6000,
+            "size": 0,
+            "description": [
+                "Coreline SATA SSD",
+                "",
+                "System drive, 1.8x hard disk speed. Replaces the installed drive; your memory banks and files are kept.",
+                "",
+                "A solid state drive on the old SATA bus. Local file work runs nearly twice as fast as on the stock hard disk."
+            ]
+        },
+        {
+            "name": "Valkyr NVMe Gen3 SSD",
+            "type": "storage",
+            "value": 30,
+            "cost": 18000,
+            "size": 0,
+            "description": [
+                "Valkyr NVMe Gen3 SSD",
+                "",
+                "System drive, 3x hard disk speed. Replaces the installed drive; your memory banks and files are kept.",
+                "",
+                "A drive on the PCIe bus. Three times the speed of a hard disk."
+            ]
+        },
+        {
+            "name": "Valkyr NVMe Gen4 SSD",
+            "type": "storage",
+            "value": 50,
+            "cost": 45000,
+            "size": 0,
+            "description": [
+                "Valkyr NVMe Gen4 SSD",
+                "",
+                "System drive, 5x hard disk speed. Replaces the installed drive; your memory banks and files are kept.",
+                "",
+                "Five times the speed of a hard disk. Copies and deletes finish before you look away."
+            ]
+        },
+        {
+            "name": "Valkyr Apex NVMe Gen5 SSD",
+            "type": "storage",
+            "value": 80,
+            "cost": 140000,
+            "size": 0,
+            "description": [
+                "Valkyr Apex NVMe Gen5 SSD",
+                "",
+                "System drive, 8x hard disk speed. Replaces the installed drive; your memory banks and files are kept.",
+                "",
+                "The fastest drive made, eight times a hard disk. Runs hot and costs a fortune."
             ]
         }
     ]

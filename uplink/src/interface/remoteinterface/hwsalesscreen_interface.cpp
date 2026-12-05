@@ -503,9 +503,9 @@ void HWSalesScreenInterface::CreateMenu ( ComputerScreen *newcs )
 
 		// Memory
 
-		EclRegisterButton ( 280, 180, 32, 32, " ", UT("remote.hwsalesscreen.show_memory_upgrades_tip", "Show Memory upgrades"), "hwsales_showmenu 4" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 280, 180, 32, 32, " ", UT("reimagined.hw.shop_storage_tip", "Show storage: memory banks and drives"), "hwsales_showmenu 4" );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( "hwsales_showmenu 4", "upgrades/memory.tif", "upgrades/memory_h.tif", "upgrades/memory_c.tif" );
-		EclRegisterButton ( 315, 180, 100, 15, UT("remote.hwsalesscreen.memory", "Memory"), " ", "hwsales_caption 4" );		// ReImagined (D1-bulk)
+		EclRegisterButton ( 315, 180, 100, 15, UT("reimagined.hw.shop_storage", "Storage"), " ", "hwsales_caption 4" );		// ReImagined (D1-bulk)  ReImagined (HW): was "Memory"; RAM is separate now
 
 		// Security
 
@@ -569,7 +569,7 @@ void HWSalesScreenInterface::CreateSalesMenu ( ComputerScreen *newcs )
 		for ( int ic = 0; ic < cu->hw_sales.Size (); ++ic ) {
 			Sale *thissale = cu->GetHWSale (ic);
 			UplinkAssert (thissale);
-			if (thissale->swhwTYPE == HWType )
+			if (thissale->swhwTYPE == HWType || ( HWType == GATEWAYUPGRADETYPE_MEMORY && thissale->swhwTYPE == GATEWAYUPGRADETYPE_STORAGE ) )		// ReImagined (HW): drives are sold with the memory banks
 				items.PutData (thissale);
 		}
 	

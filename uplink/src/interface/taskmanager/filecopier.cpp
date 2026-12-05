@@ -30,6 +30,7 @@
 #include "world/computer/databank.h"
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
+#include "reimagined/hardware/hwgame.h"		// ReImagined (HW): storage speed, auto-arrange
 #include "mmgr.h"
 
 
@@ -114,6 +115,7 @@ void FileCopier::SetTarget ( UplinkObject *uo, char *uos, int uoi )
 				progress = 0;
 
                 remotefile = strstr ( uos, "fileserverscreen" ) ? true : false;
+				numticksrequired = RiHwCopyTicks ( TICKSREQUIRED_COPY * data->size, remotefile );		// ReImagined (HW): modem and drive both count
 
 				Button *button = EclGetButton ( uos );
 				UplinkAssert (button);
@@ -147,7 +149,7 @@ void FileCopier::SetTarget ( UplinkObject *uo, char *uos, int uoi )
 			DataBank *db = (DataBank *) uo;
 			int memoryindex = uoi;
 
-			if ( memoryindex == -1 ) memoryindex = db->FindValidPlacement ( datacopy );
+			if ( memoryindex == -1 ) memoryindex = RiHwFindPlacement ( db, datacopy );		// ReImagined (HW): auto-arrange closes gaps if needed (was db->FindValidPlacement)
 
 			if ( db->IsValidPlacement ( datacopy, memoryindex ) == 0 ) {
 				

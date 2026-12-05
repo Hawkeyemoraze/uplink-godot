@@ -168,29 +168,25 @@ CPU slots (minimum 1).
   the slot count are removed weakest first.
 * The gateway purchase screen adds the platform: sockets, RAM generation and slots, GPU slots.
 
-## 6. Storage, files and bandwidth (approved follow-ups)
+## 6. Storage, files and bandwidth (approved follow-ups; built)
 
-**Storage tiers.** The original "memory" (Gq banks for files) is relabelled **storage** in the
-HUD and shop. A new single-item type `storage` (11) selects the drive technology: `HDD`
-(start, x1.0), `SATA SSD` (x1.8, 6,000c), `NVMe Gen3` (x3, 18,000c), `NVMe Gen4` (x5, 45,000c),
-`NVMe Gen5` (x8, 140,000c). The factor divides the ticks of local file work: File Copier's
-write step, File Deleter on local files, Defrag, and Log/Decrypt only when the file is local.
-Remote work is still bound by CPU and bandwidth.
+**Storage tiers.** The original "memory" (Gq banks for files) is listed as **Storage** in the
+shop and the Gateway panel. A new single-item type `storage` (11) selects the drive: none =
+hard disk (x1.0), `SATA SSD` (x1.8, 6,000c), `NVMe Gen3` (x3, 18,000c), `NVMe Gen4` (x5,
+45,000c), `NVMe Gen5` (x8, 140,000c). The factor divides the ticks of local file work: local
+copies, File Deleter on local files and Defrag.
 
-**Auto-arrange.** The Memory screen gains an "Arrange" toggle (default on for new agents, off
-for old saves, stored in `"HW.state"`). With it on, a copied file goes into the first free
-contiguous gap that fits instead of failing on fragmentation, and deleting a file compacts the
-banks after it (no Defrag needed). Defrag still exists for players who turn it off.
+**Bandwidth matters.** A download takes `base x ( 0.7 / bandwidth + 0.3 / drive )`: equal to the
+original at the start (1 Gq/s, hard disk), and neither a modem nor a drive alone removes the
+wait. C7 botnet floods last `x clamp ( 0.75 + 0.05 x bandwidth, 0.8, 1.25 )`.
 
-**Bandwidth matters.**
-* File copies already scale with bandwidth; File Copier now shows MB-style progress and the
-  estimated time from bandwidth, so the modem upgrade is visible.
-* C7 botnet floods: the flood strength scales with the botnet size **and** the player's uplink
-  bandwidth (`flood multiplier x min ( 1.5, 0.7 + bandwidth / 10 )`), so a 1 Gq/s modem floods
-  weakly.
-* C7 ransom exfiltration (stealing the data before encrypting) takes time proportional to the
-  stolen size over bandwidth; a slow modem lengthens the window in which the trace runs.
-* Modems get modern names on the same values (DSL 1 Gq/s ... 10 Gq/s fibre); same save rule.
+**Auto-arrange.** The Memory screen has an "Auto-arrange" switch (on for new agents, off for
+old saves, stored in `"HW.state"`). With it on, a copied file that fits the free space but no
+single gap makes the banks close up first, and a local delete closes its gap. Nothing moves
+while another file tool is running (their memory indexes would go stale).
+
+Not built: ransom data exfiltration (C7 has no data-theft step to time yet; noted as a C7
+follow-up) and modem renames.
 
 ## 7. Old saves and the shop
 

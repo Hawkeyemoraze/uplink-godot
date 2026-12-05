@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "eclipse.h"
 #include "vanbakel.h"
 #include "taskwrapper.h"
 
@@ -24,8 +25,14 @@
 #include "world/company/companyuplink.h"
 #include "world/company/sale.h"
 #include "world/computer/gateway.h"
+#include "world/computer/databank.h"
 #include "world/computer/gatewaydef.h"
 
+#include "interface/interface.h"
+#include "interface/localinterface/localinterface.h"
+#include "interface/localinterface/memory_interface.h"
+
+#include "reimagined/core/saveext.h"
 #include "reimagined/data/gamedata.h"
 #include "reimagined/data/rijson.h"
 #include "reimagined/hardware/hwgame.h"
@@ -37,6 +44,25 @@ namespace {
 RiHwModel g_model;
 bool      g_loaded = false;
 double    g_carry = 0.0;             // fractional CPU ticks carried to the next cycle
+bool      g_arrange = false;         // auto-arrange files; saved in "HW.state" (on for new agents)
+
+void State_Reset () { g_arrange = false; }
+
+void State_Save ( FILE *file )
+{
+    int v = g_arrange ? 1 : 0;
+    fwrite ( &v, sizeof ( v ), 1, file );
+}
+
+bool State_Load ( FILE *file, int /*version*/ )
+{
+    int v = 0;
+    if ( fread ( &v, sizeof ( v ), 1, file ) != 1 ) return false;
+    g_arrange = ( v != 0 );
+    return true;
+}
+
+RI_REGISTER_SAVE_EXTENSION ( "HW.state", 1, State_Save, State_Load, State_Reset );
 
 void HardwareFileFn ( const RiJson &root, const std::string &source, int /*layer*/, void *context )
 {
@@ -287,6 +313,10 @@ bool RiHwCanBuy ( const Sale *sale, std::string *reason )
             return false;
         }
     }
+    if ( p->kind == RI_HW_STORAGE && p->value / 10.0 <= RiHwStorageFactor () ) {
+        if ( reason ) *reason = UT ( "reimagined.hw.buy_drive_slower", "Your gateway already has a drive this fast or faster." );
+        return false;
+    }
     if ( p->kind == RI_HW_GPU ) {
         Gateway &g = TheGateway ();
         int slots = RiHw ().GpuSlots ( PlayerPlatform (), g.curgatewaydef ? g.curgatewaydef->maxcpus : 1 );
@@ -323,7 +353,16 @@ bool RiHwInstall ( const Sale *csale, int cost, bool &success, char *failure, si
     Gateway &g = TheGateway ();
     std::vector<std::string> inst = Installed ( g );
 
-    if ( p->kind == RI_HW_RAM ) {
+    if ( p->kind == RI_HW_STORAGE ) {       // one drive: the new one replaces the old (files are kept)
+        std::vector<std::string> keep;
+        for ( size_t i = 0; i < inst.size (); ++i ) {
+            const RiHwPart *q = RiHw ().FindPart ( inst[i] );
+            if ( !q || q->kind != RI_HW_STORAGE ) keep.push_back ( inst[i] );
+        }
+        keep.push_back ( p->name );
+        SetInstalled ( g, keep );
+    }
+    else if ( p->kind == RI_HW_RAM ) {
         std::vector<std::string> removed;
         RiHw ().AddRam ( inst, *p, PlayerPlatform (), &removed, NULL );      // checked by RiHwCanBuy above
         SetInstalled ( g, inst );
@@ -350,6 +389,96 @@ bool RiHwInstall ( const Sale *csale, int cost, bool &success, char *failure, si
     return true;
 }
 
+// ---- storage and bandwidth ---------------------------------------------------------
+
+double RiHwStorageFactor ()
+{
+    return RiHwPlayerRig ().storage;
+}
+
+int RiHwCopyTicks ( int baseticks, bool remote )
+{
+    if ( !GameReady () ) return baseticks;
+    return RiHw ().CopyTicks ( baseticks, TheGateway ().GetBandwidth (), RiHwStorageFactor (), remote );
+}
+
+int RiHwLocalTicks ( int baseticks, DataBank *bank )
+{
+    if ( !GameReady () || bank != &TheGateway ().databank ) return baseticks;
+    return RiHw ().LocalTicks ( baseticks, RiHwStorageFactor () );
+}
+
+double RiHwFloodFactor ()
+{
+    if ( !GameReady () ) return 1.0;
+    double f = 0.75 + 0.05 * TheGateway ().GetBandwidth ();
+    return f < 0.8 ? 0.8 : f > 1.25 ? 1.25 : f;
+}
+
+bool RiHwAutoArrange () { return g_arrange; }
+void RiHwSetAutoArrange ( bool on ) { g_arrange = on; }
+
+// Memory indexes held by running file tools would go stale if the banks moved under them.
+static int FileToolsRunning ()
+{
+    return SvbCountTasks ( "File_Copier" ) + SvbCountTasks ( "File_Deleter" ) + SvbCountTasks ( "Decrypter" ) + SvbCountTasks ( "Defrag" );
+}
+
+static void RefreshMemoryScreen ()
+{
+    if ( game->GetInterface ()->GetLocalInterface ()->InScreen () != SCREEN_MEMORY ) return;
+    MemoryInterface *mi = (MemoryInterface *) game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen ();
+    if ( mi ) { mi->SpecialHighlight ( -1 ); mi->ForceUpdateAll (); }
+}
+
+int RiHwFindPlacement ( DataBank *bank, Data *file )
+{
+    if ( !bank || !file ) return -1;
+    int index = bank->FindValidPlacement ( file );
+    if ( index != -1 || !g_arrange || !GameReady () || bank != &TheGateway ().databank ) return index;
+    if ( FileToolsRunning () > 1 ) return -1;              // the caller is one of them
+    if ( bank->Compact () < file->size ) return -1;        // closed up, still no room
+    RefreshMemoryScreen ();
+    return bank->FindValidPlacement ( file );
+}
+
+void RiHwAfterLocalDelete ( DataBank *bank )
+{
+    if ( !g_arrange || !GameReady () || bank != &TheGateway ().databank ) return;
+    if ( FileToolsRunning () > 1 ) return;
+    bank->Compact ();
+    RefreshMemoryScreen ();
+}
+
+static const char *ARRANGE_BUTTON = "ri_hw_arrange";
+
+static char *ArrangeCaption ()
+{
+    return g_arrange ? UT ( "reimagined.hw.arrange_on", "Auto-arrange: ON" ) : UT ( "reimagined.hw.arrange_off", "Auto-arrange: OFF" );
+}
+
+static void ArrangeClick ( Button *button )
+{
+    g_arrange = !g_arrange;
+    if ( button ) button->SetCaption ( ArrangeCaption () );
+    if ( g_arrange && GameReady () && FileToolsRunning () == 0 ) {      // switching it on tidies up straight away
+        TheGateway ().databank.Compact ();
+        RefreshMemoryScreen ();
+    }
+}
+
+void RiHwCreateArrangeButton ( int x, int y, int w, int h )
+{
+    EclRegisterButton ( x, y, w, h, ArrangeCaption (),
+                        UT ( "reimagined.hw.arrange_tip", "When on, files close up gaps by themselves: no need to defrag" ), (char *) ARRANGE_BUTTON );
+    EclRegisterButtonCallback ( (char *) ARRANGE_BUTTON, ArrangeClick );
+}
+
+void RiHwRemoveArrangeButton ()
+{
+    EclRemoveButton ( (char *) ARRANGE_BUTTON );
+}
+
 void RiHwOnGatewayChanged ( Gateway *gateway )
 {
     if ( !GameReady () || gateway != &TheGateway () ) return;
@@ -366,6 +495,7 @@ void RiHwOnGameLoaded ()
 void RiHwOnNewGame ()
 {
     g_carry = 0.0;
+    g_arrange = true;                      // new agents arrange files automatically (old saves keep it off)
     FixPlayerGateway ( FIX_SILENT );       // the starting CPU is modern: this only fits the starter RAM
     ResyncShop ();
 }
@@ -420,7 +550,13 @@ std::string RiHwPartsText ()
     snprintf ( bonus, sizeof ( bonus ), "%+d", rig.rambonus );
     UtFormat ( buf, sizeof ( buf ), UT ( "reimagined.hw.parts_ram", "RAM: {1} GB, {2} of {3} slots, programs {4}" ),
                UtArg ( rig.ramgb ), UtArg ( rig.ramsticks ), UtArg ( PlayerPlatform ().ramslots ), bonus );
-    s += Grouped ( sticks ) + buf + "\n\n";
+    s += Grouped ( sticks ) + buf + "\n";
+    std::string drive = UT ( "reimagined.hw.parts_hdd", "Hard disk" );
+    for ( size_t i = 0; i < inst.size (); ++i ) {
+        const RiHwPart *p = RiHw ().FindPart ( inst[i] );
+        if ( p && p->kind == RI_HW_STORAGE && p->value / 10.0 >= rig.storage ) drive = inst[i];
+    }
+    s += drive + "\n\n";
     return s;
 }
 
