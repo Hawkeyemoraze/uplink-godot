@@ -240,6 +240,27 @@ your standing and their suspicion, then the contract outlook (how often it hires
 what it pays against the standard rate, the work it wants most) and its rivals. It
 refreshes once a game hour.
 
+### Pacing report
+
+`tools/ci/smoke-linux.sh build/linux/bin build/smoke pacing` runs the market and the daily
+world events on a fresh game world for three game months with no player, and writes
+`build/smoke/pacing/pacing.log`: per month the news stories by kind (and the busiest
+day), market events by kind, mails to the player, companies suspended, rescued and
+liquidated, the lifestyle mix and the index. `RI_PACING_MONTHS=12` runs longer;
+`RI_PACING_HACKS=10` adds an unseen hacker destroying that many systems a month. The run
+fails only on wide sanity limits (a dead market, a news flood, mass liquidation in a
+quiet world). Code: `reimagined/market/market_pacing.*`. A quiet world gives about 1.3
+stories a day and no failures in three months; ten destroyed systems a month gives about
+2.2 a day, with roughly two suspensions a month and under one liquidation.
+
+### Tuning
+
+`data/market/*.json` (mods may add their own; later files win):
+
+| key | default | meaning |
+|---|---|---|
+| `lifestyle_min_days` | 60 | Days a company keeps a behaviour before it may drift to another by itself. Bad news (scandal, breach, distress) still acts at once. 60 gives about one change per company every two and a half months (measured over twelve months with the pacing report); the first version used 14 and changed about monthly. |
+
 ## 9. Files touched outside `reimagined/`
 
 Small, marked `ReImagined:` edits only: `world/company/company.cpp` (live price and

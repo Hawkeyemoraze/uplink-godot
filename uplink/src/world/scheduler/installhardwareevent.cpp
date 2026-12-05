@@ -17,6 +17,7 @@
 #include "world/scheduler/installhardwareevent.h"
 
 #include "mmgr.h"
+#include "reimagined/localization/localization.h"		// ReImagined (D1-bulk part 2): generated text through UT()
 
 
 InstallHardwareEvent::InstallHardwareEvent ()
@@ -149,19 +150,19 @@ void InstallHardwareEvent::Run ()
 	msg->SetFrom ( "Uplink Corporation" );
 
 	if ( success ) {
-		msg->SetSubject ( "Gateway upgrade complete" );
-		body << "The following hardware item has been successfully installed "
-		    "in your gateway machine : \n\n"
+		msg->SetSubject ( UT ( "world.events.gateway_upgrade_complete", "Gateway upgrade complete" ) );
+		body << UT ( "world.events.the_following_hardware_item_has_been", "The following hardware item has been successfully installed "
+		    "in your gateway machine : \n\n" )
 			<< hwsale->title
 			<< '\x0';
 	}
 	else {
-		msg->SetSubject ( "Gateway upgrade failed" );
-		body << "The following hardware item was not installed "
-				"in your gateway machine : \n\n"
+		msg->SetSubject ( UT ( "world.events.gateway_upgrade_failed", "Gateway upgrade failed" ) );
+		body << UT ( "world.events.the_following_hardware_item_was_not", "The following hardware item was not installed "
+				"in your gateway machine : \n\n" )
 			 << hwsale->title
-			 << "\n\nReason: " << failure
-			 << "\nYour money has been refunded."
+			 << UT ( "world.events.reason_2", "\n\nReason: " ) << failure
+			 << UT ( "world.events.your_money_has_been_refunded", "\nYour money has been refunded." )
 			 << '\x0';
 	}
 
@@ -187,16 +188,16 @@ void InstallHardwareEvent::RunWarning ()
 	//
 
 	std::ostrstream body;
-	body << "We are about to begin installation of the following hardware item "
-		    "in your gateway machine : \n\n"
+	body << UT ( "world.events.we_are_about_to_begin_installation", "We are about to begin installation of the following hardware item "
+		    "in your gateway machine : \n\n" )
 			<< hwsale->title
 			<< "\n\n"
-			<< "We anticipate this will take 30 - 60 minutes to complete."
+			<< UT ( "world.events.we_anticipate_this_will_take_30", "We anticipate this will take 30 - 60 minutes to complete." )
 			<< '\x0';
 	Message *msg = new Message ();
 	msg->SetTo ( "PLAYER" );
 	msg->SetFrom ( "Uplink Corporation" );
-	msg->SetSubject ( "Gateway upgrade commencing" );
+	msg->SetSubject ( UT ( "world.events.gateway_upgrade_commencing", "Gateway upgrade commencing" ) );
 	msg->SetBody ( body.str () );
 	msg->Send ();
 

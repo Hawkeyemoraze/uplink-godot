@@ -22,6 +22,7 @@
 #include "world/scheduler/bankrobberyevent.h"
 
 #include "mmgr.h"
+#include "reimagined/localization/localization.h"		// ReImagined (D1-bulk part 2): generated text through UT()
 
 
 
@@ -136,8 +137,8 @@ void BankRobberyEvent::Run ()
         UplinkAssert (comp);
 
 		std::ostrstream deathmsg;
-		deathmsg << "Disavowed by Uplink Corporation at " << game->GetWorld ()->date.GetLongString ()
-				 << "\nFor attempting to steal money from "
+		deathmsg << UT ( "world.events.disavowed_by_uplink_corporation_at", "Disavowed by Uplink Corporation at " ) << game->GetWorld ()->date.GetLongString ()
+				 << UT ( "world.events.for_attempting_to_steal_money_from", "\nFor attempting to steal money from " )
 				 << comp->name << "\n"
                  << '\x0';
 
