@@ -169,8 +169,10 @@ bool CaptureScreen ( const char *name )
 	glReadBuffer ( GL_BACK );
 	glPixelStorei ( GL_PACK_ALIGNMENT, 1 );
 
-	std::vector<unsigned char> pixels ( (size_t) w * h * 3 );
-	glReadPixels ( 0, 0, w, h, GL_RGB, GL_UNSIGNED_BYTE, &pixels[0] );
+	// GW-5: with sharp scaling the scene is drawn at render-scale times the logical size
+	int rs = GciGetRenderScale ();
+	std::vector<unsigned char> pixels ( (size_t) w * rs * h * rs * 3 );
+	glReadPixels ( 0, 0, w * rs, h * rs, GL_RGB, GL_UNSIGNED_BYTE, &pixels[0] );
 
 	long lit = 0;
 	unsigned seen [64] = { 0 };       // coarse colour histogram (2 bits per channel)
@@ -186,10 +188,10 @@ bool CaptureScreen ( const char *name )
 	OutPath ( path, sizeof ( path ), name );
 	GciSaveScreenshot ( path );       // reads the same back buffer
 
-	Log ( "screenshot %s: %dx%d, %ld lit pixels (%.2f%%), %d colour buckets",
-	      path, w, h, lit, 100.0 * lit / ( (double) w * h ), colours );
+	Log ( "screenshot %s: %dx%d (render scale %d), %ld lit pixels (%.2f%%), %d colour buckets",
+	      path, w, h, rs, lit, 100.0 * lit / ( (double) w * rs * h * rs ), colours );
 
-	return lit >= 2000 && colours >= 3;
+	return lit >= 2000 * rs * rs && colours >= 3;
 }
 
 // Facts that must survive a save/load round trip.

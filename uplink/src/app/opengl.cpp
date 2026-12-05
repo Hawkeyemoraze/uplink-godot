@@ -249,6 +249,7 @@ void opengl_initialise (int argc, char **argv)
 
 	GciSetScalingEnabled ( !safeMode );
 	GciSetIntegerScaling ( integerScale );
+	GciSetSharpScaling ( !app->GetOptions ()->IsOptionEqualTo ( "graphics_sharpscale", 0 ) );   // ReImagined (GW-5)
 	GciSetWindowSize ( windowW, windowH );
 
 	char *errorMessageInit = GciInitGraphics( "uplink",

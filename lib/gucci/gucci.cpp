@@ -174,9 +174,14 @@ void GciDrawText ( int x, int y, char *text, int STYLE )
 #ifdef USE_FTGL
 		FTFont *font = fonts[STYLE];                    // ReImagined (GW-1): bitmap or pixmap
         glRasterPos2i(x, y);
+		// ReImagined (GW-5): glyphs are already rasterised at the render scale, so they
+		// must not be enlarged again by the image zoom.
+		int renderScale = GciGetRenderScale ();
+		if ( renderScale > 1 ) glPixelZoom ( 1.0f, 1.0f );
 		// ReImagined: FTGL reads char* as UTF-8; normalise 8-bit Dev CD text first.
 		static std::string utf8;
 		font->Render(GciNormaliseText(text, utf8));
+		if ( renderScale > 1 ) glPixelZoom ( (GLfloat) renderScale, (GLfloat) renderScale );   // ReImagined (GW-5)
 
 		// ReImagined (A6): Mesa drivers (Linux, and the software renderer CI uses) batch
 		// glBitmap glyphs and draw the batch with whatever scissor box is current when it
@@ -208,7 +213,7 @@ int GciTextWidth ( char *text, int STYLE )
     float llx, lly, llz, urx, ury, urz;
     static std::string utf8;                        // ReImagined: same UTF-8 path as GciDrawText
     fonts[STYLE]->BBox( GciNormaliseText(text, utf8), llx, lly, llz, urx, ury, urz );
-    return (int)(fabs(llx - urx) + 0.5);
+    return (int)(fabs(llx - urx) / GciGetRenderScale () + 0.5);    // ReImagined (GW-5): logical pixels
 #endif
   }
     else 
@@ -235,7 +240,7 @@ bool GciLoadTrueTypeFont ( int index, char *fontname, char *filename, int size )
         }
 #endif // USE_GLTT
 #ifdef USE_FTGL
-        int pointSize = int (size * 72.0 / 96.0 + 0.5);
+        int pointSize = int (size * 72.0 / 96.0 + 0.5) * GciGetRenderScale ();   // ReImagined (GW-5): rasterise at the render scale
         
         // ReImagined (GW-1): pixmap fonts draw antialiased glyphs (alpha-blended in the
         // current raster colour); bitmap fonts are the original 1-bit glyphs.

@@ -90,6 +90,8 @@ struct GciRenderTarget {
 static int  requestedWindowW = 0, requestedWindowH = 0;   // GciSetWindowSize
 static bool integerScaling = true;                        // GciSetIntegerScaling
 static bool scalingEnabled = true;                        // GciSetScalingEnabled
+static bool sharpScaling = true;                          // GciSetSharpScaling (GW-5)
+static int  renderScale = 1;                              // GW-5: scene is drawn at logical size * renderScale
 
 static bool scalingActive = false;            // rendering goes through sceneTarget
 static GciRenderTarget sceneTarget = { 0, 0, 0, 0 };      // logical size
@@ -206,10 +208,11 @@ static void _GciUpdatePresentation ()
 
   // Fractional enlargement: pre-scale by the next whole multiple with nearest
   // filtering so the final linear step only softens pixel edges, not whole glyphs.
+  // GW-5: not needed when the scene is already drawn at a higher resolution.
   int multiple = 0;
   bool whole = ( presentW % screenW == 0 ) && ( presentH % screenH == 0 ) &&
                ( presentW / screenW == presentH / screenH );
-  if ( !whole && scale > 1.0 ) multiple = (int) scale + 1;
+  if ( !whole && scale > 1.0 && renderScale == 1 ) multiple = (int) scale + 1;
 
   if ( sharpTarget.fbo && ( multiple == 0 || sharpTarget.w != screenW * multiple || sharpTarget.h != screenH * multiple ) )
     _GciDestroyTarget ( &sharpTarget );
@@ -243,6 +246,38 @@ static void _GciInitScaling ( bool windowed )
   }
 
   _GciUpdatePresentation ();
+
+  // ReImagined (GW-5): sharp scaling. Draw the scene at the next whole multiple of the
+  // logical size at or above the enlargement, so text, lines and edges are rendered at
+  // (or above) the window's real resolution instead of being enlarged afterwards. The
+  // projection stays in logical pixels; GciScissor / GciLineWidth / glPixelZoom and the
+  // font sizes in gucci.cpp make the pixel-based calls match. Fixed for the session.
+  renderScale = 1;
+  if ( scalingActive && sharpScaling ) {
+    double enlarge = (double) presentW / (double) screenW;
+    int k = (int) enlarge;
+    if ( enlarge - k > 0.02 ) ++k;
+    if ( k > 4 ) k = 4;
+    GLint maxSize = 0;
+    glGetIntegerv ( GL_MAX_VIEWPORT_DIMS, &maxSize );     // first value: max width
+    while ( k > 1 && ( screenW * k > maxSize || screenH * k > maxSize ) ) --k;
+    if ( k > 1 ) {
+      GciRenderTarget bigger = { 0, 0, 0, 0 };
+      if ( _GciCreateTarget ( &bigger, screenW * k, screenH * k ) ) {
+        _GciDestroyTarget ( &sceneTarget );
+        sceneTarget = bigger;
+        renderScale = k;
+        gciBindFramebuffer ( GCI_GL_FRAMEBUFFER, sceneTarget.fbo );
+        glViewport ( 0, 0, sceneTarget.w, sceneTarget.h );
+        glClear ( GL_COLOR_BUFFER_BIT );
+        _GciUpdatePresentation ();                         // drops the fractional pre-scale buffer
+      }
+      else {
+        gciBindFramebuffer ( GCI_GL_FRAMEBUFFER, sceneTarget.fbo );
+      }
+    }
+  }
+  glPixelZoom ( (GLfloat) renderScale, (GLfloat) renderScale );
 
   if ( !scalingActive ) {
     // The game draws straight to the window, so it must lay out for the window's real size.
@@ -343,6 +378,27 @@ void GciSetIntegerScaling ( bool integerOnly )
 void GciSetScalingEnabled ( bool enabled )
 {
   scalingEnabled = enabled;
+}
+
+// ReImagined (GW-5)
+void GciSetSharpScaling ( bool sharp )
+{
+  sharpScaling = sharp;
+}
+
+int GciGetRenderScale ()
+{
+  return renderScale;
+}
+
+void GciScissor ( GLint x, GLint y, GLsizei width, GLsizei height )
+{
+  glScissor ( x * renderScale, y * renderScale, width * renderScale, height * renderScale );
+}
+
+void GciLineWidth ( GLfloat width )
+{
+  glLineWidth ( width * renderScale );
 }
 
 bool GciIsScalingActive ()
@@ -1070,8 +1126,8 @@ void GciSaveScreenshot( const char * file ) {
 	int i;
 
 	if ( !window ) return;
-	int w = screenW;
-	int h = screenH;
+	int w = screenW * renderScale;          // ReImagined (GW-5): the whole scene, at its drawn resolution
+	int h = screenH * renderScale;
 
 	temp = SDL_CreateRGBSurface(0, w, h, 24,
 #if SDL_BYTEORDER == SDL_LIL_ENDIAN

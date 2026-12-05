@@ -90,6 +90,14 @@ void  GciSetScalingEnabled ( bool enabled );            // off = draw straight t
 bool  GciIsScalingActive ();                            // false if disabled or the driver has no framebuffer objects
 void  GciGetRenderSize ( int *width, int *height );     // size the game must lay out for (after GciInitGraphics)
 float GciGetPresentationScale ();                       // current enlargement, 1.0 = unscaled
+
+// ReImagined (GW-5): sharp scaling. With it on (default), the scene is drawn at a whole
+// multiple of the logical size (GciGetRenderScale, 1 when off or unscaled) and shrunk or
+// shown 1:1 in the window, so text and lines are crisp at any enlargement. The projection
+// stays logical; pixel-based GL calls go through GciScissor / GciLineWidth (the game build
+// maps glScissor / glLineWidth to them, see gucci_pixel.h). Set before GciInitGraphics.
+void  GciSetSharpScaling ( bool sharp );
+int   GciGetRenderScale ();
 float GciGetDisplayScale ();                            // OS display scale of the game's display (1.0 = 96 dpi)
 bool  GciGetUsableDesktopSize ( int *width, int *height ); // desktop minus taskbar/docks
 
