@@ -98,6 +98,12 @@ float GciGetPresentationScale ();                       // current enlargement, 
 // maps glScissor / glLineWidth to them, see gucci_pixel.h). Set before GciInitGraphics.
 void  GciSetSharpScaling ( bool sharp );
 int   GciGetRenderScale ();
+
+// ReImagined (GW-8): frosted glass. Blurs what has been drawn so far this frame inside
+// the rectangle (logical pixels, origin top left), in place. Needs off-screen rendering
+// (GciIsScalingActive); returns false and leaves the picture alone when it is not
+// available, so callers can fall back to a more opaque panel.
+bool  GciBlurRegion ( int x, int y, int w, int h );
 float GciGetDisplayScale ();                            // OS display scale of the game's display (1.0 = 96 dpi)
 bool  GciGetUsableDesktopSize ( int *width, int *height ); // desktop minus taskbar/docks
 

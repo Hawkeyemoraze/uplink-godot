@@ -133,3 +133,21 @@ by `RiGlassPanelBox`. Each call site wraps its original quads in
 Glass panels now start with a nearly opaque dark base (`GlassPanelBase`), because
 without the GW-8 blur, text underneath a translucent panel competes with the panel's
 own text. GW-8 can lower that base once the blur exists.
+
+## GW-8 Frosted glass
+
+| Option | Default | Meaning |
+|---|---|---|
+| `graphics_blur` | `1` | Blur what is behind glass panels in themes with `Style blur 1`. `0` draws the panels nearly solid instead. Applies at once. |
+
+`GciBlurRegion(x, y, w, h)` (gucci) blurs, in place, what has been drawn so far this
+frame inside a rectangle. It uses no shaders: the region is copied to a texture, shrunk
+into a small scratch framebuffer with a few offset taps, copied back and stretched over
+the region with linear filtering and more taps. It needs the off-screen scene that
+scaling uses; without it (safe mode, a driver with no framebuffer objects) or after a GL
+error it returns false, and `RiDrawGlassPanel` falls back to the nearly opaque base from
+GW-7b. With the blur the base is lighter (0.55 instead of 0.92). It works at any render
+scale (GW-5).
+
+Glass panels are the only callers, so the cost is a few small passes per visible panel
+per frame.

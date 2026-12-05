@@ -34,6 +34,7 @@ int RiThemeStyleInt ( const char *key, int fallback );
 // Shorthands for the switches the renderer checks.
 bool RiThemeGlassButtons ();
 bool RiThemeGlow ();
+bool RiThemeBlur ();              // GW-8: Style blur 1 (needs glass); the graphics_blur option can still turn it off
 float RiThemeGlassOpacity ();     // 0.1 .. 1.0
 
 #endif

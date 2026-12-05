@@ -13,6 +13,7 @@ Font display    fonts/Michroma-Regular.ttf         20
 Style buttons   glass
 Style glow      1
 Style opacity   72
+Style blur      1
 
 ; COLOURNAME                RED     GREEN   BLUE
 ; ==============================================

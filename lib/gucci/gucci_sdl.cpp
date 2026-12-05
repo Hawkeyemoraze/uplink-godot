@@ -287,9 +287,12 @@ static void _GciInitScaling ( bool windowed )
   }
 }
 
+static void _GciBlurShutdown ();                           // ReImagined (GW-8)
+
 static void _GciShutdownScaling ()
 {
   if ( scalingActive ) {
+    _GciBlurShutdown ();                                     // ReImagined (GW-8)
     gciBindFramebuffer ( GCI_GL_FRAMEBUFFER, 0 );
     _GciDestroyTarget ( &sharpTarget );
     _GciDestroyTarget ( &sceneTarget );
@@ -399,6 +402,167 @@ void GciScissor ( GLint x, GLint y, GLsizei width, GLsizei height )
 void GciLineWidth ( GLfloat width )
 {
   glLineWidth ( width * renderScale );
+}
+
+// ReImagined (GW-8): frosted glass, see GciBlurRegion in gucci.h.
+//
+// Plain OpenGL 1.1 textures plus the framebuffer objects scaling already needs, no
+// shaders: copy the region out of the scene, shrink it into a small scratch buffer
+// (several offset taps, so the shrink averages instead of skipping pixels), copy that
+// back to a texture and stretch it over the region with linear filtering and a few
+// more offset taps. Textures are power-of-two sized, so drivers without
+// non-power-of-two support work too.
+
+static GLuint blurTexFull = 0, blurTexSmall = 0;
+static int    blurTexFullSize [2] = { 0, 0 }, blurTexSmallSize [2] = { 0, 0 };
+static GciRenderTarget blurScratch = { 0, 0, 0, 0 };
+static bool   blurFailed = false;
+
+static int _GciPow2 ( int v )
+{
+  int p = 1;
+  while ( p < v ) p <<= 1;
+  return p;
+}
+
+static bool _GciBlurTexture ( GLuint *tex, int size [2], int w, int h )
+{
+  int pw = _GciPow2 ( w ), ph = _GciPow2 ( h );
+  if ( *tex && size [0] >= pw && size [1] >= ph ) {
+    glBindTexture ( GL_TEXTURE_2D, *tex );
+    return true;
+  }
+  if ( *tex ) glDeleteTextures ( 1, tex );
+  if ( size [0] > pw ) pw = size [0];
+  if ( size [1] > ph ) ph = size [1];
+  GLint maxTex = 0;
+  glGetIntegerv ( GL_MAX_TEXTURE_SIZE, &maxTex );
+  if ( pw > maxTex || ph > maxTex ) { *tex = 0; return false; }
+  while ( glGetError () != GL_NO_ERROR ) {}
+  glGenTextures ( 1, tex );
+  glBindTexture ( GL_TEXTURE_2D, *tex );
+  glTexParameteri ( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR );
+  glTexParameteri ( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR );
+  glTexParameteri ( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP );
+  glTexParameteri ( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP );
+  glTexImage2D ( GL_TEXTURE_2D, 0, GL_RGB, pw, ph, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL );
+  if ( glGetError () != GL_NO_ERROR ) { glDeleteTextures ( 1, tex ); *tex = 0; return false; }
+  size [0] = pw;
+  size [1] = ph;
+  return true;
+}
+
+static void _GciBlurShutdown ()
+{
+  if ( blurTexFull ) glDeleteTextures ( 1, &blurTexFull );
+  if ( blurTexSmall ) glDeleteTextures ( 1, &blurTexSmall );
+  blurTexFull = blurTexSmall = 0;
+  blurTexFullSize [0] = blurTexFullSize [1] = blurTexSmallSize [0] = blurTexSmallSize [1] = 0;
+  if ( blurScratch.fbo ) _GciDestroyTarget ( &blurScratch );
+}
+
+// Draws the texture's [0,u]x[0,v] corner over (x, y, w, h) in the current pixel
+// projection, averaging taps offset by +-off pixels.
+static void _GciBlurTaps ( int x, int y, int w, int h, float u, float v, float off )
+{
+  static const float taps [5][2] = { { 0, 0 }, { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } };
+  for ( int i = 0; i < 5; ++i ) {
+    // Each tap blends in with weight 1 / (i + 1), which leaves all taps equally weighted.
+    glColor4f ( 1.0f, 1.0f, 1.0f, 1.0f / ( i + 1 ) );
+    float dx = taps [i][0] * off, dy = taps [i][1] * off;
+    glBegin ( GL_QUADS );
+      glTexCoord2f ( 0, 0 ); glVertex2f ( x + dx,     y + dy );
+      glTexCoord2f ( u, 0 ); glVertex2f ( x + w + dx, y + dy );
+      glTexCoord2f ( u, v ); glVertex2f ( x + w + dx, y + h + dy );
+      glTexCoord2f ( 0, v ); glVertex2f ( x + dx,     y + h + dy );
+    glEnd ();
+  }
+}
+
+bool GciBlurRegion ( int x, int y, int w, int h )
+{
+  if ( !scalingActive || blurFailed || !sceneTarget.fbo ) return false;
+
+  // Region in scene pixels, GL origin bottom left, clipped to the scene.
+  int k = renderScale;
+  int sx = x * k, sw = w * k, sh = h * k;
+  int sy = sceneTarget.h - ( y + h ) * k;
+  if ( sx < 0 ) { sw += sx; sx = 0; }
+  if ( sy < 0 ) { sh += sy; sy = 0; }
+  if ( sx + sw > sceneTarget.w ) sw = sceneTarget.w - sx;
+  if ( sy + sh > sceneTarget.h ) sh = sceneTarget.h - sy;
+  if ( sw < 8 || sh < 8 ) return false;
+
+  // Shrink by 4 logical pixels: with the taps that gives a soft blur of about 8 px.
+  int down = 4 * k;
+  int dw = sw / down, dh = sh / down;
+  if ( dw < 2 ) dw = 2;
+  if ( dh < 2 ) dh = 2;
+
+  glPushAttrib ( GL_ALL_ATTRIB_BITS );
+  glMatrixMode ( GL_PROJECTION ); glPushMatrix ();
+  glMatrixMode ( GL_MODELVIEW );  glPushMatrix (); glLoadIdentity ();
+  glDisable ( GL_SCISSOR_TEST );
+  glDisable ( GL_DEPTH_TEST );
+  glDisable ( GL_LIGHTING );
+  glEnable ( GL_TEXTURE_2D );
+  glTexEnvi ( GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE );
+  glEnable ( GL_BLEND );
+  glBlendFunc ( GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA );
+
+  bool ok = false;
+  while ( glGetError () != GL_NO_ERROR ) {}
+
+  // 1. The region, at full resolution.
+  if ( _GciBlurTexture ( &blurTexFull, blurTexFullSize, sw, sh ) ) {
+    glCopyTexSubImage2D ( GL_TEXTURE_2D, 0, 0, 0, sx, sy, sw, sh );
+
+    // 2. Shrunk into the scratch buffer.
+    bool scratch = blurScratch.fbo && blurScratch.w >= dw && blurScratch.h >= dh;
+    if ( !scratch ) {
+      int pw = _GciPow2 ( dw ), ph = _GciPow2 ( dh );
+      if ( blurScratch.fbo ) {
+        if ( blurScratch.w > pw ) pw = blurScratch.w;
+        if ( blurScratch.h > ph ) ph = blurScratch.h;
+        _GciDestroyTarget ( &blurScratch );
+      }
+      scratch = _GciCreateTarget ( &blurScratch, pw, ph );    // leaves it bound on success
+    }
+    else {
+      gciBindFramebuffer ( GCI_GL_FRAMEBUFFER, blurScratch.fbo );
+    }
+
+    if ( scratch ) {
+      glViewport ( 0, 0, dw, dh );
+      glMatrixMode ( GL_PROJECTION ); glLoadIdentity (); glOrtho ( 0, dw, 0, dh, -1, 1 );
+      glMatrixMode ( GL_MODELVIEW );
+      glBindTexture ( GL_TEXTURE_2D, blurTexFull );
+      _GciBlurTaps ( 0, 0, dw, dh, (float) sw / blurTexFullSize [0], (float) sh / blurTexFullSize [1], 0.35f );
+
+      // 3. Back into a texture, 4. stretched over the region in the scene.
+      if ( _GciBlurTexture ( &blurTexSmall, blurTexSmallSize, dw, dh ) ) {
+        glCopyTexSubImage2D ( GL_TEXTURE_2D, 0, 0, 0, 0, 0, dw, dh );
+        gciBindFramebuffer ( GCI_GL_FRAMEBUFFER, sceneTarget.fbo );
+        glViewport ( 0, 0, sceneTarget.w, sceneTarget.h );
+        glMatrixMode ( GL_PROJECTION ); glLoadIdentity (); glOrtho ( 0, sceneTarget.w, 0, sceneTarget.h, -1, 1 );
+        glMatrixMode ( GL_MODELVIEW );
+        // Half a small texel in from each edge so the clamp does not smear the border.
+        float u = ( dw - 0.5f ) / blurTexSmallSize [0], v = ( dh - 0.5f ) / blurTexSmallSize [1];
+        glScissor ( sx, sy, sw, sh );                // the offset taps must not spill outside
+        glEnable ( GL_SCISSOR_TEST );
+        _GciBlurTaps ( sx, sy, sw, sh, u, v, 1.5f * k );
+        ok = ( glGetError () == GL_NO_ERROR );
+      }
+    }
+  }
+
+  gciBindFramebuffer ( GCI_GL_FRAMEBUFFER, sceneTarget.fbo );
+  glMatrixMode ( GL_PROJECTION ); glPopMatrix ();
+  glMatrixMode ( GL_MODELVIEW );  glPopMatrix ();
+  glPopAttrib ();                                    // viewport, blend, texture, scissor
+
+  if ( !ok ) blurFailed = true;                      // do not keep trying on a driver that cannot
+  return ok;
 }
 
 bool GciIsScalingActive ()
