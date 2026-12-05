@@ -35,6 +35,10 @@
 #include "reimagined/security/puzzlescreen_interface.h"
 #include "reimagined/security/securityv2_ids.h"
 #include <string>
+#include "reimagined/saveslots/profile.h"
+#include "reimagined/taskmanager/taskmodel.h"
+#include "vanbakel.h"
+#include "app/opengl_interface.h"
 #include "reimagined/routes/routes.h"
 #include "reimagined/routes/routes_game.h"
 #include "reimagined/notes/notes.h"
@@ -351,6 +355,27 @@ void StepFeatures ( int )
 	CHECK ( mp && RiNotesAddItem ( mp, "mission step" ), "could not add a mission note" );
 	CHECK ( RiNotesOpenCount ( gp ) == 4, "open count is %d, expected 4", RiNotesOpenCount ( gp ) );
 
+
+	// A7: the Task Manager refuses programs past the tier's limit (new gateway: tier 0 unless the world hands out a scheduler).
+	TaskManager *tm = game->GetInterface ()->GetTaskManager ();
+	RiTaskTier tier = RiTaskTierInfo ( tm->GetTier () );
+	const char *tools [] = { "Password_Breaker", "Password_Breaker", "Password_Breaker", "Dictionary_Hacker", "Dictionary_Hacker",
+	                         "File_Copier", "File_Copier", "File_Copier", "Log_Deleter", "Log_Deleter", "Log_Deleter", "Defrag", "Decrypter", "Decrypter", "Decrypter", "File_Deleter" };
+	int first = SvbNumTasks ();
+	for ( size_t i = 0; i < sizeof ( tools ) / sizeof ( tools[0] ); ++i ) {
+		tm->RunSoftware ( (char *) tools[i], 1.0f );
+		if ( isvisible_msgbox () ) remove_msgbox ();
+		CHECK ( SvbNumTasks () <= tier.maxtasks, "Task Manager allowed %d programs, limit is %d", SvbNumTasks (), tier.maxtasks );
+	}
+	CHECK ( SvbNumTasks () - first >= 1 && SvbNumTasks () == tier.maxtasks, "after 16 start attempts %d programs run (limit %d, %d before)", SvbNumTasks (), tier.maxtasks, first );
+	CHECK ( SvbGetTask ( (char *) "Password_Breaker" ) != NULL, "Password_Breaker is not running" );
+	CHECK ( tm->CheckCanRun ( (char *) "Password_Breaker" ) != 0, "full Task Manager still says a program can start" );
+	Log ( "A7 Task Manager limit held at %d programs (tier %d)", tier.maxtasks, tm->GetTier () );
+	while ( SvbNumTasks () > first ) SvbRemoveTask ( SvbGetTaskWrapperAtIndex ( SvbNumTasks () - 1 )->pid );
+
+	// A3: Hardcore flag lives in the profile and must survive the real save/load.
+	app->GetOptions ()->SetOptionValue ( (char *) "game_hardcore", 1 );      // the login-screen option, latched at the first save
+
 	// A5 screen + A4 routes panel + A3 slot panel must draw.
 	game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_RI_NOTEPAD );
 	GciTimerFunc ( 800, StepFeatures2, 0 );
@@ -391,7 +416,8 @@ bool CheckFeaturesAfterLoad ()
 	if ( !gp || gp->items.size () != 5 || !gp->items[1].done || gp->items[0].done ) { Log ( "general notes lost or ticks changed (%d items)", gp ? (int) gp->items.size () : -1 ); return false; }
 	RiNotePage *mp = RiNotesFind ( RiNotesMissionKey ( "Emp", "Con", "Desc" ).c_str () );
 	if ( !mp || mp->items.size () != 1 || mp->items[0].text != "mission step" ) { Log ( "mission notes page lost across save/load" ); return false; }
-	Log ( "A4 routes/logins and A5 notes survived save/load" );
+	if ( !RiProfileIsHardcore () ) { Log ( "A3 hardcore flag lost across save/load" ); return false; }
+	Log ( "A4 routes/logins, A5 notes and the A3 hardcore flag survived save/load" );
 	return true;
 }
 
