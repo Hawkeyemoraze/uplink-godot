@@ -1,0 +1,66 @@
+// C6-b: the later chapters. They teach systems that need no practice server of their own. A step whose
+// condition is { "never": true } cannot be checked by the game (it is reading): press Skip step when done.
+// Steps that start a tool you may not own yet can be skipped too.
+{
+    "format": 1,
+    "chapters": [
+        { "id": "taskmanager", "title": "The task manager", "order": 60, "steps": [
+            { "id": "cpu", "text": "The bar at the top of the screen is your CPU. Every running program has a row. The < and > buttons ask for less or more of the CPU. Press Skip step when you have looked.",
+              "until": { "never": true } },
+            { "id": "run", "text": "Run a program from the software list (Software button, bottom left): IP Lookup is a good one. Watch its row appear in the CPU bar.",
+              "highlight": "hud_software", "until": { "running": "IP_Lookup" } },
+            { "id": "pin", "text": "With a Task Manager Scheduler (hardware market) each row also gets a pin button: A auto, m minimum, M maximum, = hold. A starved program turns red. Press Skip step to finish.",
+              "until": { "never": true } }
+        ] },
+        { "id": "bank", "title": "Money and banks", "order": 65, "steps": [
+            { "id": "accounts", "text": "Click Finances. Your bank accounts and your loans are listed here.",
+              "highlight": "hud_finance", "show_screen": "finance", "until": { "local_screen": "finance" } },
+            { "id": "transfer", "text": "To move money, connect to your bank's server (its address is in your links), log in with your account number and password, and use Transfer. Contract pay arrives in your first account. Press Skip step when you have read this.",
+              "until": { "never": true } },
+            { "id": "dirty", "text": "Money from crime (ransoms, black market sales) is dirty: it raises the feds' interest unless laundered. See the Underground chapter. Press Skip step to finish.",
+              "until": { "never": true } }
+        ] },
+        { "id": "lan", "title": "Local area networks", "order": 70, "steps": [
+            { "id": "view", "text": "Some systems hide a LAN behind their main server. Open the LAN viewer in the toolbar once you are connected to one.",
+              "highlight": "hud_lanview", "until": { "local_screen": "lan" } },
+            { "id": "tools", "text": "LAN Scan finds the machines, LAN Probe lists what they run, LAN Spoof gets you past a trusted one and LAN Force breaks a locked one. Press Skip step when you have read this.",
+              "until": { "never": true } }
+        ] },
+        { "id": "locks", "title": "Security locks", "order": 75, "steps": [
+            { "id": "kinds", "text": "Some high-security systems and logins sit behind a puzzle lock instead of a password: a light-grid (VDPIN) or a pattern lock. Passing one needs VDPIN_Breaker or Sequence_Analyser from the shop, or you can solve it by hand. Press Skip step when you have read this.",
+              "until": { "never": true } },
+            { "id": "trace", "text": "Opening a lock may start a trace if a monitor is running, so bounce your route first and have the connection analyser open. Press Skip step to finish.",
+              "highlight": "hud_analyser", "until": { "never": true } }
+        ] },
+        { "id": "dns", "title": "Names and phones", "order": 80, "steps": [
+            { "id": "lookup", "text": "DNS_Lookup (software shop) turns a host name such as www.acme-systems.net into a system and adds it to your links. Run it if you own it, type a name and press go.",
+              "highlight": "hud_software", "until": { "running": "DNS_Lookup" } },
+            { "id": "phones", "text": "Phone numbers work on the phone dialler: a person in jail never answers and a dead person's number is out of service. Press Skip step to finish.",
+              "until": { "never": true } }
+        ] },
+        { "id": "social", "title": "Social engineering and taps", "order": 85, "steps": [
+            { "id": "se", "text": "Social_Engineer (software shop) asks a company's staff for a login: pick a cover story and a channel, type the company name and press go. A failure makes the company suspicious. Run it if you own it.",
+              "highlight": "hud_software", "until": { "running": "Social_Engineer" } },
+            { "id": "tap", "text": "Route_Tap listens on a bounce server of your current route and mails you what it captures. Type the IP of a bounce and press go. Delete its install log or the owner traces you. Run it if you own it.",
+              "until": { "running": "Route_Tap" } },
+            { "id": "device", "text": "Device_Tracker finds where a person is. Press Skip step to finish.",
+              "until": { "never": true } }
+        ] },
+        { "id": "defence", "title": "Defending your gateway", "order": 88, "steps": [
+            { "id": "heat", "text": "Everything you hit adds heat. When heat builds, rivals and companies come after your gateway. Open the Gateway Monitor (the Def button) to see the threat level.",
+              "highlight": "ri_c1_monitor", "show_screen": "monitor", "until": { "local_screen": "monitor" } },
+            { "id": "signs", "text": "You always get warning signs first: a port scan in the monitor log, a mail from an informant, or an inbound trace alert. A Gateway Firewall lets you Disconnect an intruder. Press Skip step when you have read this.",
+              "until": { "never": true } },
+            { "id": "repair", "text": "Damage is listed in the monitor with a Repair button, and a rival you trace to its gateway can be hit back. Press Skip step to finish.",
+              "until": { "never": true } }
+        ] },
+        { "id": "underground", "title": "The underground and white hat work", "order": 92, "steps": [
+            { "id": "hub", "text": "The black market hub is a hidden server whose address a friend mails you once you are known. Its contract board lists crimes; its Exchange sells zero-day programs. Press Skip step when you have read this.",
+              "until": { "never": true } },
+            { "id": "tumbler", "text": "Crypto_Tumbler launders dirty money for a fee, in batches. Run it if you own it, then pick Launder.",
+              "until": { "running": "Crypto_Tumbler" } },
+            { "id": "audit", "text": "White hat audits are legal contracts: you are paid to test a company's security. The Aud button appears while an audit is active, and the report lets you choose to report each finding or withhold it. Press Skip step to finish.",
+              "highlight": "ri_pt_audit", "until": { "local_screen": "audit" } }
+        ] }
+    ]
+}

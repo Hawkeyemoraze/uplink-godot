@@ -113,7 +113,14 @@ int main ()
         for ( size_t c = 0; c < td.chapters.size (); ++c ) { withServers += td.chapters [c].servers.empty () ? 0 : 1; gives += td.chapters [c].give.size (); }
         CHECK ( withServers == 5 && gives == 2 );
     }
-    CHECK ( tw.empty () && td.chapters.size () >= 7 );
+    {
+        std::string text, error;
+        RiJson root;
+        CHECK ( RiReadWholeFile ( ( content + "/data/tutorial/advanced.json" ).c_str (), text ) && RiJsonParse ( text, root, error ) );
+        RiCondRegister ( "never", Stub );
+        RiTutMerge ( root, "advanced.json", td, tw );
+    }
+    CHECK ( tw.empty () && td.chapters.size () >= 15 );
     std::vector<int> order = RiTutOrder ( td );
     for ( size_t i = 1; i < order.size (); ++i ) CHECK ( td.chapters [order [i - 1]].order <= td.chapters [order [i]].order );
     int before = RiCondWarningCount ();

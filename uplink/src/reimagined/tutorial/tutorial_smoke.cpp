@@ -39,7 +39,7 @@ bool Click ( const char *name )
     return true;
 }
 
-const char *kChapters [] = { "connect", "route", "access", "files", "logs", "help", NULL };
+const char *kChapters [] = { "connect", "route", "access", "files", "logs", "taskmanager", "bank", "lan", "locks", "dns", "social", "defence", "underground", "help", NULL };
 
 // The chapter's setup must have made its practice servers (company kept out of heat) and the programs it gives.
 bool CheckSetup ( const std::string &chapter, std::string &error )
