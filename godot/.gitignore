@@ -1,0 +1,6 @@
+godot-cpp/
+.sconsign.dblite
+src/*.os
+project/bin/*.so
+project/bin/*.dll
+project/.godot/

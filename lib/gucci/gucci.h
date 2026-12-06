@@ -120,6 +120,11 @@ char *GciInitGraphics( const char *caption,
 		      int argc, char *argv[] );
 
 void GciMainLoop();
+void GciMainLoopStep();                                   // ReImagined (core API): one frame of GciMainLoop
+bool GciMainLoopFinished();
+void GciMakeContextCurrent();                             // ReImagined (core API): before a step, when a host has its own GL context
+void GciSetFrameCapture( bool on );                       // ReImagined (core API): keep a copy of each frame
+const unsigned char *GciGetCapturedFrame( int *w, int *h ); // RGBA, top row first; NULL before the first frame
 
 typedef void GciDisplayFuncT(void);
 typedef void GciIdleFuncT(void);

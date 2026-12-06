@@ -55,7 +55,7 @@ jobs:
           # Cannot change the Windows build or its smoke tests: docs, the Linux-only
           # smoke script and setup script, ReImagined unit tests (Linux CI runs them) and
           # localisation JSON. Anything else (code, data, CMake, vcpkg, workflows) builds both.
-          nowin="$docs|^tools/ci/smoke-linux\.sh$|^tools/dev/|^tests/reimagined/|^locales/"
+          nowin="$docs|^tools/ci/smoke-linux\.sh$|^tools/ci/(coreapi|godot)-linux\.sh$|^godot/|^tests/coreapi/|^tools/dev/|^tests/reimagined/|^locales/"
           if [ -z "$files" ] || ! echo "$files" | grep -Evq "$docs"; then linux=false; else linux=true; fi
           if [ -z "$files" ] || ! echo "$files" | grep -Evq "$nowin"; then windows=false; else windows=true; fi
           echo "linux=$linux" >> "$GITHUB_OUTPUT"; echo "windows=$windows" >> "$GITHUB_OUTPUT"
@@ -97,6 +97,10 @@ jobs:
           cmake -S tests/reimagined -B build/tests-reimagined -G Ninja
           cmake --build build/tests-reimagined
           ctest --test-dir build/tests-reimagined --output-on-failure
+
+      # Core API: the game as a library, driven only by bot commands (tests/coreapi).
+      - name: Core API test (uplink_core, headless bot)
+        run: tools/ci/coreapi-linux.sh build/linux/bin build/coreapi
 
       - name: Smoke tests (boot to menu, save/load round trip)
         run: tools/ci/smoke-linux.sh build/linux/bin build/smoke
@@ -146,6 +150,63 @@ jobs:
             build/smoke/**/*.log
             build/smoke/**/*.sav
             build/smoke-seed-*/**/*.log
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # Godot front end: the extension over uplink_core, the prototype desktop, and its bot
+  # smoke test headless and in an Xvfb window (tools/ci/godot-linux.sh, docs/reimagined/GODOT.md).
+  godot:
+    name: Godot front end + bot smoke
+    needs: changes
+    if: needs.changes.outputs.linux == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 400M
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install packages (tools/dev/setup-linux.sh)
+        run: |
+          tools/dev/setup-linux.sh
+          sudo apt-get install -y -q --no-install-recommends unzip libgl1-mesa-dev libxcursor1 libxinerama1 libxrandr2 libxi6 libxkbcommon0 libfontconfig1
+
+      - name: Restore ccache
+        uses: actions/cache@v5
+        with:
+          path: .ccache
+          key: ccache-godot-${{ github.sha }}
+          restore-keys: |
+            ccache-godot-
+            ccache-linux-
+
+      - name: Cache Godot and godot-cpp
+        uses: actions/cache@v5
+        with:
+          path: |
+            build/godot/Godot_v*
+            godot/godot-cpp
+          key: godot-4.4.1-cpp-4.4-v1
+
+      - name: Build the game core
+        run: |
+          cmake --preset linux
+          cmake --build --preset linux --target uplink uplink_core   # uplink stages the .dat archives
+
+      - name: Godot extension + bot smoke (headless and windowed)
+        run: tools/ci/godot-linux.sh build/linux/bin build/godot
+
+      - name: Upload Godot screenshot and logs
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: godot-linux
+          path: |
+            build/godot/**/*.png
+            build/godot/**/*.log
           retention-days: 7
           if-no-files-found: ignore
 
