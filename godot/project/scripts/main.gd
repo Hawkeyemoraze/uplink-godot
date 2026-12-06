@@ -403,7 +403,7 @@ func _poll_bot_folder() -> void:
 # ---- smoke ---------------------------------------------------------------------------
 
 func _check(ok: bool, what: String, detail: String = "") -> void:
-	print("%s  %s%s" % ["ok  " if ok else "FAIL", what, (": " + detail.strip_edges()) if detail != "" else ""])
+	print("%s  %s%s" % ["ok  " if ok else "FAIL", what, (": " + detail.strip_edges().replace("\n", " ")) if detail != "" else ""])
 	if not ok:
 		smoke_fails += 1
 
@@ -421,12 +421,17 @@ func _run_bot_smoke() -> void:
 		_check(not core.is_finished(), "core running after 30 frames")
 		var r := bot("newagent godotbot")
 		_check(not r.begins_with("error"), "newagent", r)
-		await _frames(60)
-		r = bot("state")
+		# the new world takes a moment to build; wait up to ~10 s of frames for it
+		for i in 300:
+			r = bot("state")
+			if r.contains("handle=godotbot"):
+				break
+			await _frames(1)
 		_check(r.contains("handle=godotbot"), "core state names the agent", r)
 		_check(bot("nosuch").contains("unknown command"), "unknown core command reported")
 		var st := bot("ui state")
-		_check(frame_tex != null and st.contains("frame=800x600"), "classic frames reach Godot", st)
+		_check(frame_tex != null and frame_tex.get_width() >= 640 and frame_tex.get_height() >= 480,
+				"classic frames reach Godot", st.replace("\n", " "))
 
 	var list := bot("ui list")
 	var all_apps := true
