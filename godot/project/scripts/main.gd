@@ -229,7 +229,16 @@ func _build_model_view() -> Control:
 	cam.look_at_from_position(cam.position, Vector3(0, 0.9, 0))
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-40, 30, 0)
+	light.light_energy = 1.4
 	vp.add_child(light)
+	var env := Environment.new()
+	env.background_mode = Environment.BG_CLEAR_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("#9fb8d8")
+	env.ambient_light_energy = 0.8
+	var world_env := WorldEnvironment.new()
+	world_env.environment = env
+	vp.add_child(world_env)
 
 	model_root = Node3D.new()
 	model_root.name = "model_root"
@@ -413,6 +422,27 @@ func _frames(n: int) -> void:
 		await get_tree().process_frame
 
 
+## Mean colour difference between the classic frame and the bottom-left corner of Godot's own
+## screen at the same size. Near zero means the core read Godot's framebuffer (shared GL context bug).
+func _mirror_difference(frame: Image, screen: Image) -> float:
+	if frame == null or screen == null:
+		return 255.0
+	var fw := frame.get_width()
+	var fh := frame.get_height()
+	var oy := screen.get_height() - fh
+	if fw > screen.get_width() or oy < 0:
+		return 255.0
+	var total := 0.0
+	var n := 0
+	for y in range(0, fh, 16):
+		for x in range(0, fw, 16):
+			var a := frame.get_pixel(x, y)
+			var b := screen.get_pixel(x, oy + y)
+			total += (absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b)) * 255.0 / 3.0
+			n += 1
+	return total / max(n, 1)
+
+
 func _run_bot_smoke() -> void:
 	_check(core != null, "extension loaded")
 	_check(core_running, "core started", _game_dir())
@@ -449,6 +479,9 @@ func _run_bot_smoke() -> void:
 		await _frames(10)
 		await RenderingServer.frame_post_draw
 		var img := get_viewport().get_texture().get_image()
+		if frame_tex != null:
+			var d := _mirror_difference(core.get_frame(), img)
+			_check(d > 12.0, "classic frame is the game, not a copy of Godot's own screen", "mean difference %.1f" % d)
 		var err := img.save_png(str(opts["shot"]))
 		_check(err == OK, "screenshot saved", str(opts["shot"]))
 

@@ -71,7 +71,7 @@ gltf = {
     "nodes": [{"name": "Rack", "mesh": 0}, {"name": "Lights", "mesh": 1}],
     "meshes": meshes,
     "materials": [
-        {"name": "Metal", "pbrMetallicRoughness": {"baseColorFactor": [0.16, 0.19, 0.24, 1], "metallicFactor": 0.7, "roughnessFactor": 0.4}},
+        {"name": "Metal", "pbrMetallicRoughness": {"baseColorFactor": [0.30, 0.34, 0.42, 1], "metallicFactor": 0.3, "roughnessFactor": 0.5}},
         {"name": "Status", "pbrMetallicRoughness": {"baseColorFactor": [0.2, 0.9, 1.0, 1]}, "emissiveFactor": [0.2, 0.9, 1.0]},
     ],
     "buffers": [{"byteLength": len(buf), "uri": "data:application/octet-stream;base64," + base64.b64encode(bytes(buf)).decode()}],

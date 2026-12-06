@@ -1034,6 +1034,9 @@ void GciMakeContextCurrent ()
 #ifdef _WIN32
   SDL_GL_MakeCurrent ( glWindow ? glWindow : window, glcontext );
 #else
+  // SDL remembers which context it made current and skips the call when asked again, but the
+  // host may have switched to its own context since. Release first so the switch really happens.
+  SDL_GL_MakeCurrent ( window, NULL );
   SDL_GL_MakeCurrent ( window, glcontext );
 #endif
 }
