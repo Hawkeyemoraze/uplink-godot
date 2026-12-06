@@ -11,7 +11,7 @@
 
 ## Godot front end
 - Plan and pieces: `docs/reimagined/GODOT.md`. Every feature must be testable by a bot (core command + Godot `ui` command + smoke check).
-- Core test: `tools/ci/coreapi-linux.sh`. Godot build + bot smoke: `tools/ci/godot-linux.sh` (needs github.com, so it runs in CI).
+- Core test: `tools/ci/coreapi-linux.sh`. Godot build + gdUnit4 tests + bot smoke: `tools/ci/godot-linux.sh` (needs github.com). New Godot behaviour gets a `godot/project/tests/test_*.gd` case.
 
 ## Before changing code
 - Skim `docs/reimagined/ARCHITECTURE.md` (engine map, hotspots) and `docs/reimagined/WORK_ORDER.md` (owners).

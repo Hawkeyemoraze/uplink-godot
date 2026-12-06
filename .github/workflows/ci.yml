@@ -189,14 +189,15 @@ jobs:
           path: |
             build/godot/Godot_v*
             godot/godot-cpp
-          key: godot-4.4.1-cpp-4.4-v1
+            godot/project/addons/gdUnit4
+          key: godot-4.4.1-cpp-4.4-gdunit-5.1.1-v1
 
       - name: Build the game core
         run: |
           cmake --preset linux
           cmake --build --preset linux --target uplink uplink_core   # uplink stages the .dat archives
 
-      - name: Godot extension + bot smoke (headless and windowed)
+      - name: Godot extension, gdUnit4 tests, bot smoke (headless and windowed)
         run: tools/ci/godot-linux.sh build/linux/bin build/godot
 
       - name: Upload Godot screenshot and logs
@@ -207,6 +208,7 @@ jobs:
           path: |
             build/godot/**/*.png
             build/godot/**/*.log
+            build/godot/gdunit/reports/**
           retention-days: 7
           if-no-files-found: ignore
 

@@ -4,3 +4,5 @@ src/*.os
 project/bin/*.so
 project/bin/*.dll
 project/.godot/
+project/addons/gdUnit4/
+project/reports/
