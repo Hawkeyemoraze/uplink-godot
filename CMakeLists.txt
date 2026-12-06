@@ -202,6 +202,14 @@ set_target_properties(irclib PROPERTIES FOLDER "contrib")
 file(GLOB_RECURSE UPLINK_SOURCES CONFIGURE_DEPENDS ${SRCDIR}/*.cpp ${SRCDIR}/*.h)
 list(FILTER UPLINK_SOURCES EXCLUDE REGEX "/app/resizex\\.cpp$")   # GLUT/X11 relic, unused
 list(FILTER UPLINK_SOURCES EXCLUDE REGEX "/version\\.cpp$")       # standalone version printer
+# ReImagined (docs/reimagined/BUG_PATTERNS.md): -fpermissive above let new code pass a const char * where
+# the engine wants char *, which MSVC rejects, so Windows CI was the first to fail (PRs 108, 122, 131).
+# New code drops -fpermissive on GCC so Linux catches it first. The 2001-era code keeps it.
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    set(UPLINK_NEW_SOURCES ${UPLINK_SOURCES})
+    list(FILTER UPLINK_NEW_SOURCES INCLUDE REGEX "/reimagined/.*\\.cpp$")
+    set_property(SOURCE ${UPLINK_NEW_SOURCES} APPEND PROPERTY COMPILE_OPTIONS -fno-permissive)
+endif()
 if(WIN32)
     list(FILTER UPLINK_SOURCES EXCLUDE REGEX "/app/binreloc\\.(cpp|h)$")
     list(APPEND UPLINK_SOURCES ${SRCDIR}/resources.rc)

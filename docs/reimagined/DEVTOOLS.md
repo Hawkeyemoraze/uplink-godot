@@ -57,3 +57,11 @@ The key screens (menu, loaded desktop, ZephyrOS dock/menu/about, hardware memory
 - **PowerShell on CI**: the Windows job parses every `tools/**/*.ps1` (blocking) and runs `playtest-all.ps1 -SkipUpdate -Suite quick -Minutes 1` (blocking; report uploaded as `playtest-all-windows`; a runner has no audio device, so that warning is ignored).
 
 Playtest worlds: `playtest-all.ps1` / `playtest.ps1` use a random world on purpose (variety finds bugs), but record the seed (printed, and in the report) so any failure replays with `-Seed <n>`. CI smoke uses seed 1. The report lists credits at start, spent, earned and at end separately (spent/earned are drops and rises between 15 s samples of the bot session).
+
+## 6. Bug-pattern checks (new-code lint, seed sweep)
+
+Most bug-fix PRs so far trace back to a handful of patterns (`BUG_PATTERNS.md`). Two tools guard them:
+
+- `tools/dev/check-new-code.sh [base | --all]`: lints only the lines added since the merge base with `origin/main` (or `<base>`). Rules: `conflict-marker`, `unsafe-copy`, `raw-strncpy`, `length-assert`, `fixed-text-field`, `posix-only`, `posix-header`, `random-assert`, `ps-positional`. A deliberate use carries `lint-ok: <reason>` on the same line. CI: the "Checks" workflow, on every pull request, in seconds.
+- `tools/ci/seed-sweep.sh [--daily | --random | --seeds "a b"] [--count N] [modes...]`: runs smoke modes on new worlds and prints a replay command for each failure. The nightly "Nightly seed sweep" workflow runs it on main with 8 date-derived seeds over the world-dependent modes. Before pushing a new or changed smoke mode: `tools/ci/seed-sweep.sh --random --count 5 <mode>`.
+- The Linux build compiles `uplink/src/reimagined/` without `-fpermissive` (GCC), so a `const char *` passed where the engine wants `char *` fails locally, as it does on MSVC, instead of first on Windows CI.
