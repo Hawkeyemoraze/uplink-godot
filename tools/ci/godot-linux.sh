@@ -7,6 +7,8 @@
 set -euo pipefail
 GODOT_VERSION=${GODOT_VERSION:-4.4.1-stable}
 GODOT_CPP_REF=${GODOT_CPP_REF:-godot-4.4-stable}
+# gdUnit4 v5.1.1 (MIT), the last line that supports Godot 4.4. v6 needs Godot 4.5+.
+GDUNIT_COMMIT=${GDUNIT_COMMIT:-c924c7a01129b346453dd65f8d59e46613658832}
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 BIN_DIR=$(realpath "${1:-build/linux/bin}")
 OUT_DIR=$(realpath -m "${2:-build/godot}")
@@ -23,6 +25,13 @@ if [ -z "${GODOT_BIN:-}" ]; then
     fi
 fi
 [ -d godot-cpp ] || git clone -q --depth 1 --branch "$GODOT_CPP_REF" https://github.com/godotengine/godot-cpp godot-cpp
+if [ ! -f project/addons/gdUnit4/plugin.cfg ]; then
+    rm -rf "$OUT_DIR/gdunit4-src" && mkdir -p "$OUT_DIR/gdunit4-src" project/addons
+    git -C "$OUT_DIR/gdunit4-src" init -q
+    git -C "$OUT_DIR/gdunit4-src" fetch -q --depth 1 https://github.com/MikeSchulze/gdUnit4 "$GDUNIT_COMMIT"
+    git -C "$OUT_DIR/gdunit4-src" checkout -q FETCH_HEAD
+    cp -r "$OUT_DIR/gdunit4-src/addons/gdUnit4" project/addons/
+fi
 command -v scons >/dev/null || python3 -m pip install -q scons
 
 scons -j"$(nproc)" platform=linux target=template_debug core_dir="$BIN_DIR"
@@ -45,7 +54,7 @@ run() {   # run <name> <godot args...>
     local log; log=$(find "$home" -name debug.log | head -1)
     [ -n "$log" ] && cp "$log" "$OUT_DIR/$name/debug.log"
     echo "== $name (exit $rc)"
-    cat "$OUT_DIR/$name/console.log" "$OUT_DIR/$name/debug.log" 2>/dev/null | grep -E '^(ok|FAIL) |GODOT BOT SMOKE|ERROR|SCRIPT ERROR' || true
+    cat "$OUT_DIR/$name/console.log" "$OUT_DIR/$name/debug.log" 2>/dev/null | grep -E '^(ok|FAIL) |GODOT BOT SMOKE|ERROR|SCRIPT ERROR|PASSED|FAILED|Overall Summary|Exit code' || true
     if [ $rc -ne 0 ]; then
         echo "--- console.log tail ---"; tail -n 40 "$OUT_DIR/$name/console.log"
         echo "--- debug.log tail ---"; tail -n 30 "$OUT_DIR/$name/debug.log" 2>/dev/null || true
@@ -54,6 +63,18 @@ run() {   # run <name> <godot args...>
 }
 
 fail=0
+# gdUnit4 suites in godot/project/tests (the core runs inside the test process).
+run gdunit --headless --path project -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd \
+    --ignoreHeadlessMode -c -a res://tests || fail=1
+# gdUnit4 exits 0 when a suite fails to parse or no test runs, so also require a summary
+# with at least one test case and no script errors.
+gd_log="$OUT_DIR/gdunit/all.log"
+cat "$OUT_DIR/gdunit/console.log" "$OUT_DIR/gdunit/debug.log" 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' > "$gd_log"
+if grep -qE 'SCRIPT ERROR|Parse Error' "$gd_log" \
+    || ! grep -qE 'Overall Summary: *[1-9][0-9]* tests cases \| 0 errors \| 0 failures' "$gd_log"; then
+    echo "FAIL gdUnit4: script error, failed test or no tests ran (see $gd_log)"; fail=1
+fi
+rm -rf "$OUT_DIR/gdunit/reports"; [ -d project/reports ] && mv project/reports "$OUT_DIR/gdunit/reports"
 run headless --headless --path project -- --bot-smoke --game-dir="$BIN_DIR" || fail=1
 if [ "${GODOT_WINDOWED:-1}" = "1" ]; then
     run windowed --path project --rendering-driver opengl3 -- --bot-smoke --game-dir="$BIN_DIR" \

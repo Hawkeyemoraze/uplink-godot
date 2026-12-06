@@ -15,6 +15,7 @@ feature must be testable by a bot** (bot commands, a headless smoke check, a sce
 | Godot extension | `godot/src/` (godot-cpp, `godot/SConstruct`) | `UplinkCore` node: `start`, `step`, `execute`, `get_frame`, `mouse`, `key` |
 | Prototype desktop | `godot/project/` | Menu bar, dock (the planned app order plus Classic and 3D toggles), a glass window showing the classic game with input passed through, a 3D window with `models/rack.gltf` (drawn by `tools/art/rack_gltf.py`) |
 | Godot bot | `bot()` in `godot/project/scripts/main.gd` | `ui list`, `ui click <button>`, `ui state`; any other line goes to the core. `UPLINK_GODOT_BOT_DIR` polls `cmd.txt` / writes `reply.txt` like the classic bot |
+| Godot unit tests | `godot/project/tests/test_*.gd` (gdUnit4 v5.1.1, fetched pinned by `godot-linux.sh` into `addons/gdUnit4`, not committed) | One shared instance of `main.tscn` per suite (the core starts once per process): extension, frames, dock, toggles, glTF meshes, bot errors, click mapping. The script fails on a parse error or zero tests too, because gdUnit4 then exits 0 |
 | Godot smoke | `tools/ci/godot-linux.sh`, CI job "Godot front end + bot smoke" | Downloads Godot 4.4.1 and godot-cpp, builds the extension, runs `--bot-smoke` headless and in an Xvfb window (screenshot artifact `godot-linux`) |
 
 ## Running it
@@ -22,7 +23,7 @@ feature must be testable by a bot** (bot commands, a headless smoke check, a sce
 ```
 cmake --preset linux && cmake --build --preset linux
 tools/ci/coreapi-linux.sh                     # the core alone
-tools/ci/godot-linux.sh                       # needs github.com for Godot and godot-cpp
+tools/ci/godot-linux.sh                       # needs github.com for Godot, godot-cpp, gdUnit4; GODOT_WINDOWED=0 skips the window run
 # by hand, after godot-linux.sh built the extension:
 build/godot/Godot_v4.4.1-stable_linux.x86_64 --path godot/project -- --game-dir=$PWD/build/linux/bin
 ```
