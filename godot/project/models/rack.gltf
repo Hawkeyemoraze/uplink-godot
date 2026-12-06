@@ -55,13 +55,13 @@
    "name": "Metal",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.16,
-     0.19,
-     0.24,
+     0.3,
+     0.34,
+     0.42,
      1
     ],
-    "metallicFactor": 0.7,
-    "roughnessFactor": 0.4
+    "metallicFactor": 0.3,
+    "roughnessFactor": 0.5
    }
   },
   {
