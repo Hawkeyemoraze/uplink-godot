@@ -9,6 +9,10 @@
 - Smoke: `tools/ci/smoke-linux.sh build/linux/bin build/smoke <modes>` before waiting on CI.
   Modes: `docs/reimagined/SMOKE_TESTS.md`. Build details: `docs/reimagined/BUILDING.md`.
 
+## Godot front end
+- Plan and pieces: `docs/reimagined/GODOT.md`. Every feature must be testable by a bot (core command + Godot `ui` command + smoke check).
+- Core test: `tools/ci/coreapi-linux.sh`. Godot build + bot smoke: `tools/ci/godot-linux.sh` (needs github.com, so it runs in CI).
+
 ## Before changing code
 - Skim `docs/reimagined/ARCHITECTURE.md` (engine map, hotspots) and `docs/reimagined/WORK_ORDER.md` (owners).
 - Hot files (`lib/gucci`, `lib/eclipse`, `app/opengl*`, generators, `serialise.h`, ...): read

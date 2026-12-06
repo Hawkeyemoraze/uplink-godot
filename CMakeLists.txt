@@ -17,6 +17,16 @@ project(UplinkReImagined
 # ---- options ----------------------------------------------------------------
 set(UPLINK_EDITION "FULLGAME" CACHE STRING "Game edition: FULLGAME, DEMOGAME or TESTGAME")
 set_property(CACHE UPLINK_EDITION PROPERTY STRINGS FULLGAME DEMOGAME TESTGAME)
+# ReImagined (core API): also build the game as a shared library (uplink_core) for the
+# Godot front end. Linux only for now; it makes every static library position independent.
+if(WIN32)
+    option(UPLINK_BUILD_CORE "Build the uplink_core shared library" OFF)
+else()
+    option(UPLINK_BUILD_CORE "Build the uplink_core shared library" ON)
+endif()
+if(UPLINK_BUILD_CORE)
+    set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+endif()
 option(UPLINK_CHEATS        "Enable the F1 cheat screen (CHEATMODES_ENABLED)" OFF)
 option(UPLINK_STAGE_DATA    "Copy the .dat game data next to the built exe" ON)
 set(UPLINK_DATA_DIR "${CMAKE_CURRENT_SOURCE_DIR}/uplink/bin" CACHE PATH
@@ -199,23 +209,43 @@ else()
     list(FILTER UPLINK_SOURCES EXCLUDE REGEX "/(ExceptionHandler|GetWinVer|MiniVersion|stdafx)\\.(cpp|h)$")
 endif()
 
-add_executable(uplink WIN32 ${UPLINK_SOURCES})
-target_include_directories(uplink PRIVATE ${SRCDIR})
-target_compile_definitions(uplink PRIVATE ${UPLINK_EDITION} $<$<BOOL:${UPLINK_CHEATS}>:CHEATMODES_ENABLED>)
-# ReImagined (GW-5): route glScissor / glLineWidth through gucci so they follow the
-# sharp-scaling render scale (see lib/gucci/gucci_pixel.h). Game sources only.
-if(MSVC)
-    target_compile_options(uplink PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:/FI${LIBDIR}/gucci/gucci_pixel.h>")
-else()
-    target_compile_options(uplink PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include ${LIBDIR}/gucci/gucci_pixel.h>")
-endif()
-target_link_libraries(uplink PRIVATE
+# ReImagined (core API): the game's settings, shared by the exe and the uplink_core library.
+function(uplink_game_settings tgt scope)
+    target_include_directories(${tgt} ${scope} ${SRCDIR})
+    target_compile_definitions(${tgt} ${scope} ${UPLINK_EDITION} $<$<BOOL:${UPLINK_CHEATS}>:CHEATMODES_ENABLED>)
+    # ReImagined (GW-5): route glScissor / glLineWidth through gucci so they follow the
+    # sharp-scaling render scale (see lib/gucci/gucci_pixel.h). Game sources only.
+    if(MSVC)
+        target_compile_options(${tgt} ${scope} "$<$<COMPILE_LANGUAGE:CXX>:/FI${LIBDIR}/gucci/gucci_pixel.h>")
+    else()
+        target_compile_options(${tgt} ${scope} "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include ${LIBDIR}/gucci/gucci_pixel.h>")
+    endif()
+endfunction()
+set(UPLINK_GAME_LIBS
     uplink_build_settings tosser
     soundgarden gucci eclipse vanbakel redshirt bungle mmgr
     tcp4u irclib unrar_sha1
     ${UPLINK_SDL_MIXER} ${UPLINK_SDL2} ${UPLINK_FTGL} Freetype::Freetype TIFF::TIFF
     OpenGL::GL OpenGL::GLU
     $<$<PLATFORM_ID:Windows>:dbghelp winmm ws2_32 version>)
+
+if(UPLINK_BUILD_CORE)
+    # Compiled once, position independent, then linked into both the exe and the
+    # shared library the Godot front end loads (godot/, docs/reimagined/GODOT.md).
+    add_library(uplink_game OBJECT ${UPLINK_SOURCES})
+    uplink_game_settings(uplink_game PRIVATE)
+    target_link_libraries(uplink_game PRIVATE ${UPLINK_GAME_LIBS})
+    add_executable(uplink WIN32 $<TARGET_OBJECTS:uplink_game>)
+    add_library(uplink_core SHARED $<TARGET_OBJECTS:uplink_game>)
+    target_link_libraries(uplink_core PRIVATE ${UPLINK_GAME_LIBS})
+    set_target_properties(uplink_core PROPERTIES
+        LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+else()
+    add_executable(uplink WIN32 ${UPLINK_SOURCES})
+    uplink_game_settings(uplink PRIVATE)
+endif()
+target_link_libraries(uplink PRIVATE ${UPLINK_GAME_LIBS})
 source_group(TREE ${SRCDIR} FILES ${UPLINK_SOURCES})
 set_target_properties(uplink PROPERTIES
     OUTPUT_NAME "uplink"
@@ -270,3 +300,13 @@ target_include_directories(localization_test PRIVATE ${SRCDIR} ${LIBDIR}/gucci)
 target_link_libraries(localization_test PRIVATE uplink_build_settings)
 set_target_properties(localization_test PROPERTIES FOLDER "tests")
 add_test(NAME localization COMMAND localization_test)
+
+# ---- ReImagined (core API): drive the game through uplink_core, as the Godot front end does ----
+if(UPLINK_BUILD_CORE)
+    add_executable(core_api_test tests/coreapi/core_api_test.cpp)
+    target_include_directories(core_api_test PRIVATE ${SRCDIR})
+    target_link_libraries(core_api_test PRIVATE uplink_core)
+    set_target_properties(core_api_test PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
+        BUILD_RPATH "$ORIGIN")
+endif()

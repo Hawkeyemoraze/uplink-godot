@@ -1409,3 +1409,43 @@ void Cleanup_Uplink() {
 	//}
 
 }
+
+// ============================================================================
+// ReImagined (core API): the same start-up as RunUplink, for a host that drives the
+// frames itself (uplink/src/reimagined/coreapi). exePath names a file in the game's
+// bin folder (the .dat archives sit beside it); it need not exist.
+
+bool RiCoreInit ( const char *exePath, int argc, char **argv )
+{
+	try {
+		char path [512];
+		UplinkStrncpy ( path, exePath, sizeof ( path ) );
+		Init_App      ( path );
+		Init_Options  ( argc, argv );
+		ReSmokeTest_Init ( argc, argv );
+#if defined(FULLGAME) || defined(TESTGAME)
+		if ( !VerifyLegitAndCodeCardCheck() ) { Cleanup_Uplink (); return false; }
+#endif
+		if ( !Load_Data () ) { Cleanup_Uplink (); return false; }
+		Init_Localization ();
+		Init_Game     ();
+		Init_Graphics ();
+		Init_OpenGL   ( argc, argv );
+		Init_Fonts    ();
+		Init_Sound    ();
+		Init_Music    ();
+		ReSmokeTest_Start ();
+		RiBot_Start ();
+		Run_MainMenu  ();
+		return true;
+	}
+	catch ( ... ) {
+		RunUplinkExceptionHandling ();
+		return false;
+	}
+}
+
+void RiCoreShutdown ()
+{
+	Cleanup_Uplink ();
+}

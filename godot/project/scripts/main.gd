@@ -1,0 +1,451 @@
+extends Control
+## Prototype desktop for the Godot front end (docs/reimagined/GODOT.md).
+##
+## A ZephyrOS-style dock and menu bar, a glass window that shows the classic game (frames
+## from the C++ core, with mouse and keyboard passed through), and a window with a 3D model
+## inside the 2D desktop. Everything here can be driven by the bot: bot("ui ...") for the
+## Godot side, any other line goes to the core's bot commands (docs/reimagined/BOT.md).
+##
+## User arguments (after "--"):
+##   --game-dir=<folder with the .dat archives>   default: $UPLINK_GAME_DIR, else ../../build/linux/bin
+##   --bot-smoke                                   run the smoke checks, print the result, quit (0 = pass)
+##   --shot=<file.png>                             with --bot-smoke and a real window: save a screenshot
+## Environment: UPLINK_GODOT_BOT_DIR=<folder> polls <folder>/cmd.txt and writes reply.txt, like the classic bot.
+
+const DOCK_APPS := ["Monitor", "Network", "Connection", "Tools", "Mail", "Missions", "Browser", "Gateway", "Market"]
+const ACCENTS := [Color("#4fc3f7"), Color("#81c784"), Color("#ffb74d"), Color("#ba68c8"), Color("#e57373"),
+		Color("#fff176"), Color("#4db6ac"), Color("#90a4ae"), Color("#f06292")]
+const GLASS_SHADER := preload("res://shaders/glass.gdshader")
+const MODEL_PATH := "res://models/rack.gltf"
+
+var core: Node = null
+var core_running := false
+var opts := {}
+
+var game_window: Control
+var game_view: TextureRect
+var frame_tex: ImageTexture
+var model_window: Control
+var model_root: Node3D
+var model_mesh_count := 0
+var dock_box: HBoxContainer
+var clock_label: Label
+var last_click := ""
+
+var smoke_fails := 0
+var bot_dir := ""
+var bot_timer := 0.0
+
+
+func _ready() -> void:
+	opts = _parse_args()
+	_build_desktop()
+	_start_core()
+	bot_dir = OS.get_environment("UPLINK_GODOT_BOT_DIR")
+	if opts.has("bot-smoke"):
+		_run_bot_smoke.call_deferred()
+
+
+func _parse_args() -> Dictionary:
+	var d := {}
+	for a in OS.get_cmdline_user_args():
+		var s: String = a.trim_prefix("--")
+		var eq := s.find("=")
+		if eq >= 0:
+			d[s.substr(0, eq)] = s.substr(eq + 1)
+		else:
+			d[s] = ""
+	return d
+
+
+# ---- the core ------------------------------------------------------------------------
+
+func _game_dir() -> String:
+	if opts.has("game-dir"):
+		return str(opts["game-dir"])
+	var env := OS.get_environment("UPLINK_GAME_DIR")
+	if env != "":
+		return env
+	return ProjectSettings.globalize_path("res://").path_join("../../build/linux/bin").simplify_path()
+
+
+func _start_core() -> void:
+	if not ClassDB.class_exists("UplinkCore"):
+		push_error("UplinkCore extension not loaded (godot/project/bin)")
+		return
+	core = ClassDB.instantiate("UplinkCore")
+	core.name = "UplinkCore"
+	add_child(core)
+	OS.set_environment("UPLINK_HIDDEN_WINDOW", "1")   # Godot shows the frames itself
+	core_running = core.start(_game_dir(), PackedStringArray(["-graphics_fullscreen"]))
+	if core_running:
+		core.set_capture(true)
+	else:
+		push_error("UplinkCore failed to start from " + _game_dir())
+
+
+func _process(delta: float) -> void:
+	if core_running and not core.is_finished():
+		core.step(1)
+		var img: Image = core.get_frame()
+		if img != null:
+			if frame_tex == null or frame_tex.get_size() != Vector2(img.get_size()):
+				frame_tex = ImageTexture.create_from_image(img)
+				game_view.texture = frame_tex
+			else:
+				frame_tex.update(img)
+	if model_root != null:
+		model_root.rotate_y(delta * 0.4)
+	if clock_label != null:
+		clock_label.text = Time.get_time_string_from_system().substr(0, 5)
+	if bot_dir != "":
+		bot_timer += delta
+		if bot_timer >= 0.2:
+			bot_timer = 0.0
+			_poll_bot_folder()
+
+
+# ---- desktop -------------------------------------------------------------------------
+
+func _build_desktop() -> void:
+	var bg := TextureRect.new()
+	var grad := Gradient.new()
+	grad.set_color(0, Color("#0b1a2e"))
+	grad.set_color(1, Color("#1d3b5c"))
+	var gtex := GradientTexture2D.new()
+	gtex.gradient = grad
+	gtex.fill_from = Vector2(0, 0)
+	gtex.fill_to = Vector2(1, 1)
+	bg.texture = gtex
+	bg.stretch_mode = TextureRect.STRETCH_SCALE
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bg)
+
+	_build_menu_bar()
+
+	game_window = _make_window("game_window", "Classic gateway", Vector2(40, 52), Vector2(840, 680), ACCENTS[0])
+	game_view = TextureRect.new()
+	game_view.name = "game_view"
+	game_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	game_view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	game_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	game_view.focus_mode = Control.FOCUS_ALL
+	game_view.mouse_filter = Control.MOUSE_FILTER_STOP
+	game_view.gui_input.connect(_on_game_input)
+	game_window.get_meta("content").add_child(game_view)
+
+	model_window = _make_window("model_window", "Hardware (3D)", Vector2(910, 52), Vector2(480, 420), ACCENTS[7])
+	model_window.get_meta("content").add_child(_build_model_view())
+
+	_build_dock()
+
+
+func _build_menu_bar() -> void:
+	var bar := PanelContainer.new()
+	bar.name = "menu_bar"
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.03, 0.06, 0.1, 0.75)
+	sb.content_margin_left = 14
+	sb.content_margin_right = 14
+	bar.add_theme_stylebox_override("panel", sb)
+	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	bar.offset_bottom = 30
+	var row := HBoxContainer.new()
+	var logo := Label.new()
+	logo.text = "ZephyrOS"
+	logo.add_theme_color_override("font_color", Color("#cfe8ff"))
+	row.add_child(logo)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(spacer)
+	clock_label = Label.new()
+	clock_label.add_theme_color_override("font_color", Color("#cfe8ff"))
+	row.add_child(clock_label)
+	bar.add_child(row)
+	add_child(bar)
+
+
+## A glass window: blurred backdrop, border with the app's accent, title, content box.
+## The content container is stored in the "content" meta.
+func _make_window(node_name: String, title: String, pos: Vector2, size: Vector2, accent: Color) -> Control:
+	var win := Control.new()
+	win.name = node_name
+	win.position = pos
+	win.size = size
+	win.clip_contents = true
+
+	var glass := ColorRect.new()
+	var mat := ShaderMaterial.new()
+	mat.shader = GLASS_SHADER
+	glass.material = mat
+	glass.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	glass.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	win.add_child(glass)
+
+	var frame := Panel.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(1, 1, 1, 0.03)
+	sb.border_color = Color(accent, 0.8)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(10)
+	sb.shadow_color = Color(accent, 0.25)
+	sb.shadow_size = 8
+	frame.add_theme_stylebox_override("panel", sb)
+	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	win.add_child(frame)
+
+	var box := VBoxContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box.offset_left = 10
+	box.offset_right = -10
+	box.offset_top = 6
+	box.offset_bottom = -10
+	var label := Label.new()
+	label.text = title
+	label.add_theme_color_override("font_color", accent.lightened(0.3))
+	box.add_child(label)
+	win.add_child(box)
+	win.set_meta("content", box)
+	add_child(win)
+	return win
+
+
+func _build_model_view() -> Control:
+	var container := SubViewportContainer.new()
+	container.name = "model_view"
+	container.stretch = true
+	container.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var vp := SubViewport.new()
+	vp.own_world_3d = true
+	vp.transparent_bg = true
+	container.add_child(vp)
+
+	var cam := Camera3D.new()
+	cam.position = Vector3(1.8, 1.6, 2.6)
+	vp.add_child(cam)
+	cam.look_at_from_position(cam.position, Vector3(0, 0.9, 0))
+	var light := DirectionalLight3D.new()
+	light.rotation_degrees = Vector3(-40, 30, 0)
+	vp.add_child(light)
+
+	model_root = Node3D.new()
+	model_root.name = "model_root"
+	vp.add_child(model_root)
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	var err := doc.append_from_file(ProjectSettings.globalize_path(MODEL_PATH), state)
+	if err == OK:
+		var scene: Node = doc.generate_scene(state)
+		if scene != null:
+			model_root.add_child(scene)
+			model_mesh_count = _count_meshes(scene)
+	else:
+		push_error("could not load %s (%d)" % [MODEL_PATH, err])
+	return container
+
+
+func _count_meshes(n: Node) -> int:
+	var c := 1 if n is MeshInstance3D else 0
+	for child in n.get_children():
+		c += _count_meshes(child)
+	return c
+
+
+func _build_dock() -> void:
+	var dock := PanelContainer.new()
+	dock.name = "dock"
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.09, 0.15, 0.7)
+	sb.set_corner_radius_all(14)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
+	dock.add_theme_stylebox_override("panel", sb)
+	dock_box = HBoxContainer.new()
+	dock_box.add_theme_constant_override("separation", 8)
+	for i in DOCK_APPS.size():
+		_add_dock_button("dock_" + DOCK_APPS[i].to_lower(), DOCK_APPS[i], ACCENTS[i])
+	_add_dock_button("dock_classic", "Classic", Color("#cfd8dc"))
+	_add_dock_button("dock_3d", "3D", Color("#cfd8dc"))
+	dock.add_child(dock_box)
+	dock.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 14)
+	dock.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	dock.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	add_child(dock)
+
+
+func _add_dock_button(node_name: String, caption: String, accent: Color) -> void:
+	var b := Button.new()
+	b.name = node_name
+	b.text = caption
+	b.tooltip_text = caption
+	b.custom_minimum_size = Vector2(64, 40)
+	b.add_theme_color_override("font_color", accent)
+	b.pressed.connect(_on_dock.bind(node_name))
+	dock_box.add_child(b)
+
+
+func _on_dock(node_name: String) -> void:
+	last_click = node_name
+	match node_name:
+		"dock_classic":
+			game_window.visible = not game_window.visible
+		"dock_3d":
+			model_window.visible = not model_window.visible
+		_:
+			pass   # apps are rebuilt one per PR (docs/reimagined/GODOT.md, phase 5)
+
+
+# ---- input to the classic game -------------------------------------------------------
+
+func _to_game(p: Vector2) -> Vector2i:
+	if frame_tex == null:
+		return Vector2i(-1, -1)
+	var tex := frame_tex.get_size()
+	var s := game_view.size
+	var k: float = min(s.x / tex.x, s.y / tex.y)
+	var off := (s - tex * k) / 2.0
+	var q := (p - off) / k
+	return Vector2i(int(q.x), int(q.y))
+
+
+func _on_game_input(event: InputEvent) -> void:
+	if not core_running:
+		return
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index >= 1 and mb.button_index <= 3:
+			var g := _to_game(mb.position)
+			core.mouse(mb.button_index, mb.pressed, g.x, g.y)
+			game_view.grab_focus()
+			game_view.accept_event()
+	elif event is InputEventMouseMotion:
+		var g2 := _to_game((event as InputEventMouseMotion).position)
+		core.mouse_move(g2.x, g2.y)
+	elif event is InputEventKey and event.pressed:
+		var k := event as InputEventKey
+		var code := 0
+		match k.keycode:
+			KEY_ENTER, KEY_KP_ENTER: code = 13
+			KEY_BACKSPACE: code = 8
+			KEY_TAB: code = 9
+			KEY_ESCAPE: code = 27
+			KEY_DELETE: code = 127
+		if code != 0:
+			core.key(code)
+		elif k.unicode >= 32:
+			for byte in String.chr(k.unicode).to_utf8_buffer():
+				core.key(byte)
+		game_view.accept_event()
+
+
+# ---- bot -----------------------------------------------------------------------------
+
+## One bot command. "ui ..." drives the Godot desktop; anything else goes to the core.
+func bot(line: String) -> String:
+	var parts := line.strip_edges().split(" ", false, 1)
+	if parts.is_empty():
+		return "error: empty command\n"
+	if parts[0] == "ui":
+		return _bot_ui(parts[1] if parts.size() > 1 else "")
+	if core == null:
+		return "error: core not loaded\n"
+	return core.execute(line)
+
+
+func _bot_ui(args: String) -> String:
+	var parts := args.split(" ", false, 1)
+	var cmd := parts[0] if parts.size() > 0 else "state"
+	match cmd:
+		"list":
+			var out := ""
+			for c in [game_window, model_window]:
+				out += "%s|%d|%d,%d,%d,%d\n" % [c.name, int(c.visible), c.position.x, c.position.y, c.size.x, c.size.y]
+			for b in dock_box.get_children():
+				out += "%s|%d|%s\n" % [b.name, int(b.visible), b.text]
+			return out
+		"click":
+			if parts.size() < 2:
+				return "error: ui click <name>\n"
+			var b := dock_box.get_node_or_null(NodePath(parts[1]))
+			if b == null:
+				return "error: no button '%s'\n" % parts[1]
+			(b as Button).pressed.emit()
+			return "ok\n"
+		"state":
+			var fs := frame_tex.get_size() if frame_tex != null else Vector2.ZERO
+			return "core=%d\ngame_window=%d\nmodel_window=%d\nframe=%dx%d\nmeshes=%d\nlast_click=%s\n" % [
+				int(core_running), int(game_window.visible), int(model_window.visible), fs.x, fs.y,
+				model_mesh_count, last_click]
+	return "error: unknown ui command '%s'\n" % cmd
+
+
+func _poll_bot_folder() -> void:
+	var cmd_path := bot_dir.path_join("cmd.txt")
+	if not FileAccess.file_exists(cmd_path):
+		return
+	var text := FileAccess.get_file_as_string(cmd_path)
+	DirAccess.remove_absolute(cmd_path)
+	var reply := ""
+	for line in text.replace("\r", "").split("\n", false):
+		reply += "> " + line + "\n" + bot(line)
+	var tmp := bot_dir.path_join("reply.tmp")
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	f.store_string(reply)
+	f.close()
+	DirAccess.rename_absolute(tmp, bot_dir.path_join("reply.txt"))
+
+
+# ---- smoke ---------------------------------------------------------------------------
+
+func _check(ok: bool, what: String, detail: String = "") -> void:
+	print("%s  %s%s" % ["ok  " if ok else "FAIL", what, (": " + detail.strip_edges()) if detail != "" else ""])
+	if not ok:
+		smoke_fails += 1
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+
+func _run_bot_smoke() -> void:
+	_check(core != null, "extension loaded")
+	_check(core_running, "core started", _game_dir())
+	if core_running:
+		await _frames(30)
+		_check(not core.is_finished(), "core running after 30 frames")
+		var r := bot("newagent godotbot")
+		_check(not r.begins_with("error"), "newagent", r)
+		await _frames(60)
+		r = bot("state")
+		_check(r.contains("handle=godotbot"), "core state names the agent", r)
+		_check(bot("nosuch").contains("unknown command"), "unknown core command reported")
+		var st := bot("ui state")
+		_check(frame_tex != null and st.contains("frame=800x600"), "classic frames reach Godot", st)
+
+	var list := bot("ui list")
+	var all_apps := true
+	for app in DOCK_APPS:
+		all_apps = all_apps and list.contains("dock_" + app.to_lower())
+	_check(all_apps, "dock has every app")
+	_check(model_mesh_count >= 2, "3D model loaded", "%d meshes" % model_mesh_count)
+	bot("ui click dock_3d")
+	_check(bot("ui state").contains("model_window=0"), "dock toggles the 3D window off")
+	bot("ui click dock_3d")
+	_check(bot("ui state").contains("model_window=1"), "dock toggles the 3D window on")
+	_check(bot("ui click nosuch").begins_with("error"), "unknown ui button reported")
+
+	if opts.has("shot") and DisplayServer.get_name() != "headless":
+		await _frames(10)
+		await RenderingServer.frame_post_draw
+		var img := get_viewport().get_texture().get_image()
+		var err := img.save_png(str(opts["shot"]))
+		_check(err == OK, "screenshot saved", str(opts["shot"]))
+
+	print("GODOT BOT SMOKE " + ("PASSED" if smoke_fails == 0 else "FAILED"))
+	get_tree().quit(0 if smoke_fails == 0 else 1)

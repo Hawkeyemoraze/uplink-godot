@@ -8,6 +8,7 @@
 #endif
 
 #include <list>
+#include <vector>   // ReImagined (core API)
 #include <iostream>
 
 #include <SDL.h>   // ReImagined: SDL2 (was SDL 1.2)
@@ -766,6 +767,7 @@ char *GciInitGraphics( const char *caption, int graphics_flags, int screenWidth,
   SDL_GL_SetAttribute( SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_COMPATIBILITY );
 
   Uint32 winFlags = SDL_WINDOW_OPENGL | SDL_WINDOW_ALLOW_HIGHDPI;
+  if ( getenv ( "UPLINK_HIDDEN_WINDOW" ) ) winFlags |= SDL_WINDOW_HIDDEN;   // ReImagined (core API): a host shows the frames itself
 #ifdef _WIN32
   // ReImagined: opt-in Direct3D 11 presenter. The visible window is not a GL window.
   const char *d3dEnv = getenv ( "UPLINK_D3D11" );
@@ -934,8 +936,29 @@ bool GciLayerDamaged()
   return displayDamaged;
 }
 
+// ReImagined (core API): when a host asked for frames, copy the finished scene (RGBA, top row
+// first) just before it is presented. Same read as GciSaveScreenshot.
+static bool gciCaptureFrames = false;
+static std::vector<unsigned char> gciFrame;
+static int gciFrameW = 0, gciFrameH = 0;
+void GciSetFrameCapture ( bool on ) { gciCaptureFrames = on; }
+const unsigned char *GciGetCapturedFrame ( int *w, int *h ) { *w = gciFrameW; *h = gciFrameH; return gciFrame.empty () ? NULL : &gciFrame [0]; }
+static void _GciCaptureFrame ()
+{
+  int w = screenW * renderScale, h = screenH * renderScale;
+  if ( w <= 0 || h <= 0 ) return;
+  std::vector<unsigned char> raw ( (size_t) w * h * 4 );
+  glPixelStorei ( GL_PACK_ALIGNMENT, 1 );
+  glReadPixels ( 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, &raw [0] );
+  gciFrame.resize ( raw.size () );
+  for ( int y = 0; y < h; ++y )
+    memcpy ( &gciFrame [(size_t) y * w * 4], &raw [(size_t) ( h - 1 - y ) * w * 4], (size_t) w * 4 );
+  gciFrameW = w; gciFrameH = h;
+}
+
 void GciSwapBuffers()
 {
+  if ( gciCaptureFrames ) _GciCaptureFrame ();   // ReImagined (core API)
   // ReImagined (A1): scale the logical-size scene into the window
   if ( scalingActive ) _GciPresentScene ();
   else SDL_GL_SwapWindow ( window );
@@ -994,15 +1017,30 @@ void GciTimerFunc(unsigned int millis, GciCallbackT *callback, int value)
   timerEvents.push_back(new Callback(millis, callback, value));
 }
 
+// ReImagined (core API): the loop body is GciMainLoopStep, so a host (the Godot front end)
+// can drive the game one frame at a time instead of handing it the thread.
 void GciMainLoop()
 {
   finished = false;
+  while (!finished) GciMainLoopStep ();
+}
 
-  unsigned lastFrameTime = _GciGetAccurateTime();
-  unsigned frameRate = 35;
-  unsigned framePeriod = 1000 / frameRate;
+bool GciMainLoopFinished () { return finished; }   // ReImagined (core API)
 
-  while (!finished) {
+// ReImagined (core API): a host with its own GL context (Godot) calls this before each step.
+void GciMakeContextCurrent ()
+{
+  if ( !window || !glcontext ) return;
+#ifdef _WIN32
+  SDL_GL_MakeCurrent ( glWindow ? glWindow : window, glcontext );
+#else
+  SDL_GL_MakeCurrent ( window, glcontext );
+#endif
+}
+
+void GciMainLoopStep()                               // ReImagined (core API)
+{
+  {
 //     unsigned now = _GciGetAccurateTime();
 //     unsigned frameDuration = now - lastFrameTime;
 
@@ -1441,6 +1479,7 @@ bool GciAppVisible ()
 {
 
 	if ( !window ) return false;
+	if ( gciCaptureFrames ) return true;   // ReImagined (core API): a host shows the frames, even from a hidden window
 	Uint32 flags = SDL_GetWindowFlags ( window );
 	return ( flags & SDL_WINDOW_SHOWN ) && !( flags & SDL_WINDOW_MINIMIZED );
 
