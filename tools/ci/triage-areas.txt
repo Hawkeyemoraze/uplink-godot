@@ -12,6 +12,7 @@ security|uplink/src/reimagined/security|security v2
 zephyr|uplink/src/reimagined/ui uplink/src/reimagined/zephyr|ZephyrOS shell / HUD
 ui|uplink/src/reimagined/ui uplink/src/interface lib/eclipse|UI framework
 hardware|uplink/src/reimagined/hardware|hardware
+savejson|uplink/src/reimagined/core/savejson uplink/src/reimagined/savemeta uplink/src/reimagined/data/rijson|JSON save blocks (saves v2)
 savefixtures|uplink/src/reimagined/save tests/reimagined/fixtures|saves
 saveload|uplink/src/reimagined/save uplink/src/world|saves
 playtest|uplink/src/reimagined/balance|balance

@@ -28,6 +28,9 @@ Eclipse button names are global strings: prefix yours `ri_<slot>_`, e.g. `ri_a5_
 
 ## 2. Saved data: the extension chunk (`saveext.h`)
 
+**New features: prefer a JSON block** (`savejson.h`, `SAVES.md` "JSON blocks"): adding a field needs no version
+bump or fixture. The binary blocks below still work and are what older features use.
+
 Saves are now `SAV63`. `Game::Save` appends one chunk after all vanilla data:
 tagged, versioned blocks. Never add fields to an existing `Save()/Load()`.
 

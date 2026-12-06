@@ -277,3 +277,102 @@ bool RiReadWholeFile ( const char *path, std::string &out )
     fclose ( f );
     return true;
 }
+
+
+// ---- building and writing (saves v2) ----------------------------------------------
+
+RiJson &RiJson::Set ( const char *key, const RiJson &value )
+{
+    if ( type != OBJECT ) { type = OBJECT; members.clear (); }
+    for ( size_t i = 0; i < members.size (); ++i )
+        if ( members [i].first == key ) { members [i].second = value; return *this; }
+    members.push_back ( std::make_pair ( std::string ( key ), value ) );
+    return *this;
+}
+
+RiJson *RiJson::GetMutable ( const char *key )
+{
+    if ( type != OBJECT ) return NULL;
+    for ( size_t i = 0; i < members.size (); ++i )
+        if ( members [i].first == key ) return &members [i].second;
+    return NULL;
+}
+
+bool RiJson::Remove ( const char *key )
+{
+    if ( type != OBJECT ) return false;
+    for ( size_t i = 0; i < members.size (); ++i )
+        if ( members [i].first == key ) { members.erase ( members.begin () + i ); return true; }
+    return false;
+}
+
+static void RiJsonWriteString ( std::string &out, const std::string &s )
+{
+    out += '"';
+    for ( size_t i = 0; i < s.size (); ++i ) {
+        unsigned char c = (unsigned char) s [i];
+        switch ( c ) {
+            case '"':  out += "\\\""; break;
+            case '\\': out += "\\\\"; break;
+            case '\n': out += "\\n"; break;
+            case '\r': out += "\\r"; break;
+            case '\t': out += "\\t"; break;
+            default:
+                if ( c < 0x20 ) { char b [8]; snprintf ( b, sizeof ( b ), "\\u%04x", c ); out += b; }
+                else out += (char) c;   // UTF-8 bytes pass through
+        }
+    }
+    out += '"';
+}
+
+static void RiJsonWriteValue ( std::string &out, const RiJson &v, bool pretty, int depth )
+{
+    std::string pad  = pretty ? "\n" + std::string ( (size_t) ( depth + 1 ) * 2, ' ' ) : "";
+    std::string pad0 = pretty ? "\n" + std::string ( (size_t) depth * 2, ' ' ) : "";
+    switch ( v.type ) {
+        case RiJson::NUL:    out += "null"; break;
+        case RiJson::BOOL:   out += v.boolean ? "true" : "false"; break;
+        case RiJson::NUMBER: {
+            char b [40];
+            double d = v.number;
+            if ( d == d && d >= -9007199254740992.0 && d <= 9007199254740992.0 && d == (double) (long long) d )
+                snprintf ( b, sizeof ( b ), "%lld", (long long) d );
+            else if ( d != d || d > 1.7e308 || d < -1.7e308 )
+                snprintf ( b, sizeof ( b ), "null" );          // JSON has no NaN or infinity
+            else
+                snprintf ( b, sizeof ( b ), "%.17g", d );
+            out += b;
+            break;
+        }
+        case RiJson::STRING: RiJsonWriteString ( out, v.string ); break;
+        case RiJson::ARRAY:
+            out += '[';
+            for ( size_t i = 0; i < v.items.size (); ++i ) {
+                if ( i ) out += ',';
+                out += pad;
+                RiJsonWriteValue ( out, v.items [i], pretty, depth + 1 );
+            }
+            if ( !v.items.empty () ) out += pad0;
+            out += ']';
+            break;
+        case RiJson::OBJECT:
+            out += '{';
+            for ( size_t i = 0; i < v.members.size (); ++i ) {
+                if ( i ) out += ',';
+                out += pad;
+                RiJsonWriteString ( out, v.members [i].first );
+                out += pretty ? ": " : ":";
+                RiJsonWriteValue ( out, v.members [i].second, pretty, depth + 1 );
+            }
+            if ( !v.members.empty () ) out += pad0;
+            out += '}';
+            break;
+    }
+}
+
+std::string RiJsonWrite ( const RiJson &value, bool pretty )
+{
+    std::string out;
+    RiJsonWriteValue ( out, value, pretty, 0 );
+    return out;
+}
