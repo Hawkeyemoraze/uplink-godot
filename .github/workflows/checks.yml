@@ -1,0 +1,30 @@
+# ReImagined: quick checks for the code patterns behind most past bug fixes (docs/reimagined/BUG_PATTERNS.md).
+# Runs tools/dev/check-new-code.sh on the lines a pull request adds: leftover conflict markers, unbounded
+# string copies and length asserts, POSIX-only calls that break the MSVC build, asserts on random picks,
+# and PowerShell positional binding. Takes seconds; no build. A deliberate use carries `lint-ok: <reason>`.
+name: Checks
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  new-code:
+    name: New-code lint (bug patterns)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: tools/dev/check-new-code.sh
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: tools/dev/check-new-code.sh "${BASE:-origin/main}"

@@ -1,0 +1,56 @@
+# ReImagined: nightly seed sweep (docs/reimagined/BUG_PATTERNS.md, group 2).
+# The regular CI runs always use the same worlds (seed 1 plus 101/202/303/404), so a crash that needs an
+# unusual world (a bank with no accounts, a story company picked as an employer) only showed up by luck.
+# Every night this builds main and runs the world-dependent smoke modes on 8 new seeds derived from the
+# date. A failure lists the seed and the exact replay command in the job summary.
+name: Nightly seed sweep
+
+on:
+  schedule:
+    - cron: "17 9 * * *"     # 09:17 UTC, after the evening's merges and the nightly reimagined sync
+  workflow_dispatch:
+    inputs:
+      count:
+        description: "Number of seeds"
+        default: "8"
+      modes:
+        description: "Smoke modes (blank = world-dependent default set)"
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  sweep:
+    name: Seed sweep (new worlds)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 400M
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install packages (tools/dev/setup-linux.sh)
+        run: tools/dev/setup-linux.sh
+      - name: Restore ccache
+        uses: actions/cache/restore@v5
+        with:
+          path: .ccache
+          key: ccache-linux-${{ github.sha }}
+          restore-keys: ccache-linux-
+      - name: Build
+        run: cmake --preset linux && cmake --build --preset linux
+      - name: Seed sweep
+        env:
+          COUNT: ${{ github.event.inputs.count || '8' }}
+          MODES: ${{ github.event.inputs.modes || '' }}
+        run: tools/ci/seed-sweep.sh --daily --count "$COUNT" $MODES
+      - name: Upload logs
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: seed-sweep
+          path: build/seed-sweep
+          retention-days: 7
