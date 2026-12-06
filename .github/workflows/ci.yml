@@ -194,7 +194,7 @@ jobs:
       - name: Build the game core
         run: |
           cmake --preset linux
-          cmake --build --preset linux --target uplink_core uplink_content
+          cmake --build --preset linux --target uplink uplink_core   # uplink stages the .dat archives
 
       - name: Godot extension + bot smoke (headless and windowed)
         run: tools/ci/godot-linux.sh build/linux/bin build/godot
