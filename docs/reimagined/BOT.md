@@ -33,6 +33,8 @@ Rivals (`RIVALGOALS.md`): `rivals list|traces|hunts`, `rivals hit <company>`, `r
 `rivals screen [open|close]`, `rivals trail <trace>`, `rivals locate <trace>`, `rivals strength <trace> <n>`.
 Scenarios: `tools\bot\scenarios\rivals.ps1`, `tools\bot\scenarios\rivalsui.ps1`.
 
+Saves v2 (`SAVES.md`, "JSON blocks"): `savejson list|dump [tag]|roundtrip|stats`. Scenario: `tools\bot\scenarios\savejson.ps1`.
+
 Features add their own commands with `RiBotRegisterCommand` (`reimagined/bot/bot.h`).
 
 ## Playing

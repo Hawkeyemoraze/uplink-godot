@@ -601,3 +601,19 @@ add_executable(ri_pursuit_tests
 )
 target_include_directories(ri_pursuit_tests PRIVATE ${RI_SRC})
 add_test(NAME ri_pursuit_tests COMMAND ri_pursuit_tests)
+
+# ReImagined (saves v2): JSON writer and JSON save blocks.
+add_executable(ri_savejson_tests
+    test_savejson.cpp
+    ${RI_SRC}/reimagined/core/savejson.cpp
+    ${RI_SRC}/reimagined/core/saveext.cpp
+    ${RI_SRC}/reimagined/core/registrar.cpp
+    ${RI_SRC}/reimagined/data/rijson.cpp
+)
+target_include_directories(ri_savejson_tests PRIVATE ${RI_SRC})
+if(MSVC)
+    target_compile_options(ri_savejson_tests PRIVATE /W4)
+else()
+    target_compile_options(ri_savejson_tests PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME ri_savejson_tests COMMAND ri_savejson_tests)

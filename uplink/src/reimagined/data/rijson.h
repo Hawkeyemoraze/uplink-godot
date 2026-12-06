@@ -45,10 +45,29 @@ public:
     std::string GetString ( const char *key, const char *def, bool *ok = NULL ) const;
 
     static const char *TypeName ( Type t );
+
+    // ---- building (saves v2, docs/reimagined/SAVES.md) ----
+    static RiJson Object ()                     { RiJson j; j.type = OBJECT; return j; }
+    static RiJson Array  ()                     { RiJson j; j.type = ARRAY; return j; }
+    static RiJson Num    ( double v )           { RiJson j; j.type = NUMBER; j.number = v; return j; }
+    static RiJson Str    ( const std::string &v ) { RiJson j; j.type = STRING; j.string = v; return j; }
+    static RiJson Bool   ( bool v )             { RiJson j; j.type = BOOL; j.boolean = v; return j; }
+    // Sets (or replaces) an object member and returns *this, so calls chain.
+    RiJson &Set  ( const char *key, const RiJson &value );
+    RiJson &Push ( const RiJson &value )        { items.push_back ( value ); return *this; }
+    // Mutable member lookup (for migrations); NULL when missing.
+    RiJson *GetMutable ( const char *key );
+    // Removes a member; true if it was there.
+    bool Remove ( const char *key );
 };
 
 // Parses 'text'. Returns true on success; on failure 'error' holds "line N: message".
 bool RiJsonParse ( const std::string &text, RiJson &out, std::string &error );
+
+// Writes 'value' as JSON (members in their stored order, so output is deterministic).
+// Whole numbers within +-2^53 are written without a fraction. pretty adds newlines and
+// two-space indents.
+std::string RiJsonWrite ( const RiJson &value, bool pretty = false );
 
 // Reads a whole file into 'out' (binary). Returns false if it can't be opened.
 bool RiReadWholeFile ( const char *path, std::string &out );

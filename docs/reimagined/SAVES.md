@@ -82,3 +82,32 @@ So bumping a block's version fails CI until its fixtures exist, and an old versi
 - Keep them small. They are made by the script, not checked in as big saves.
 - The same mode also plants a truncated and a garbage `<handle>.tmp` next to a real save and checks the live
   `.usr` is unchanged, then logs in again with a garbage `.tmp` present.
+
+## JSON blocks (saves v2, phase 1)
+
+Code: `uplink/src/reimagined/core/savejson.{h,cpp}`, writer in `reimagined/data/rijson.h` (`RiJsonWrite`, `RiJson::Object ().Set (...)`).
+Unit tests: `tests/reimagined/test_savejson.cpp` (`ri_savejson_tests`). Smoke mode `savejson`, scenario `tools\bot\scenarios\savejson.ps1`.
+
+**Use a JSON block for new saved state.** The feature returns a JSON value and reads one back:
+
+```cpp
+static RiJson Meta_Save ()                          { return RiJson::Object ().Set ( "n", RiJson::Num ( n ) ); }
+static bool   Meta_Load ( const RiJson &d, int )    { n = d.GetInt ( "n", 0 ); return true; }
+static void   Meta_Reset ()                         { n = 0; }
+RI_REGISTER_JSON_BLOCK ( "CORE.meta", 1, Meta_Save, Meta_Load, Meta_Reset );
+```
+
+- **Adding a field needs nothing else:** old saves lack the key and `load` takes its default. No version bump, no new fixture.
+- **A version bump is for changes defaults cannot cover** (a rename, a split, a new meaning). Register one migration per
+  step, `RI_REGISTER_JSON_MIGRATION ( tag, fromVersion, fn )`, which turns version N data into N+1 before `load` sees it.
+  A missing or failing step resets only that block.
+- A newer block than this build knows is skipped (defaults kept). A block nobody registered is kept and written back, so
+  an older build does not destroy a newer feature's data.
+- All JSON blocks travel in one extension block, `CORE.json` v1 (`{"format":1,"blocks":{tag:{"v":n,"data":...}}}`),
+  so the golden-fixture rule applies once, to `CORE.json`, not to every JSON block.
+- Bot: `savejson list` (JSON and binary blocks with versions), `savejson dump [tag]`, `savejson roundtrip`
+  (write, load, write; must be `same`), `savejson stats` (what the last load did).
+
+The first block is `CORE.meta` (`reimagined/savemeta/`): handle, game date, build and first-save time, so a front end
+can show a save without reading the rest. Existing binary blocks keep working unchanged; they move to JSON one at a
+time in later PRs, each keeping a loader for its old binary block.
