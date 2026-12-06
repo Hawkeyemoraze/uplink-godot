@@ -303,7 +303,7 @@ static void Rebuild ()
         UplinkSnprintf ( t, sizeof ( t ), "ri_a5_text %d", i );
         UplinkSnprintf ( d, sizeof ( d ), "ri_a5_del %d", i );
         int y = g_y0 + 44 + i * ROW_H;
-        EclRegisterButton ( g_x0, y, 24, 15, it.done ? "[x]" : "[ ]", UT ( "reimagined.a5.tick_tip", "Tick or untick this line" ), c );
+        EclRegisterButton ( g_x0, y, 24, 15, (char *) ( it.done ? "[x]" : "[ ]" ), UT ( "reimagined.a5.tick_tip", "Tick or untick this line" ), c );
         EclRegisterButtonCallbacks ( c, textbutton_draw, CheckClick, button_click, button_highlight );
         EclRegisterButton ( g_x0 + 28, y, g_w - 28 - 22, 15, (char *) it.text.c_str (), UT ( "reimagined.a5.edit_tip", "Click and type to edit" ), t );
         EclRegisterButtonCallbacks ( t, textbutton_draw, NULL, button_click, button_highlight );

@@ -38,3 +38,17 @@
 - **Tests and runs**: smoke scripts use a fixed world (`UPLINK_SEED=1`; `RI_SMOKE_RANDOM=1` or your own `UPLINK_SEED` overrides)
   and set `UPLINK_NO_DIALOGS=1` (failed asserts exit non-zero instead of showing a Windows error box). A new smoke
   mode must not depend on a lucky world: force what it needs. Windows jobs have a timeout, so a hang fails fast.
+
+## Recurring bug patterns (detail and history: `docs/reimagined/BUG_PATTERNS.md`)
+- Before pushing: `tools/dev/check-new-code.sh` (CI "Checks" runs it). It flags conflict markers, unbounded string copies,
+  length asserts, POSIX-only calls, asserts on random picks and PowerShell positional binding in lines you added.
+- Windows is where most first CI runs broke: no POSIX-only calls or headers unguarded, no `const char *` into a `char *`
+  parameter (Linux now rejects it in `reimagined/`), and `.ps1` changes need `[CmdletBinding(PositionalBinding = $false)]`,
+  paths with spaces and Windows PowerShell 5.1 in mind.
+- Text goes in `std::string`, never a new `char[N]` field: translations and templates are longer than the English.
+- A random pick (`GetRandom*`, accounts, contacts, links) can be empty in some worlds: handle it, don't assert.
+  New or changed smoke mode: `tools/ci/seed-sweep.sh --random --count 5 <mode>` before pushing.
+- Don't keep a pointer into a container or an Eclipse button across a call that can add or remove entries; look it up
+  again. Timers and bot commands can fire after their screen is gone: return quietly.
+- A bug fix starts with a smoke, bot or unit check that fails before the fix. Tests check what the feature itself records
+  (ledger, event, flag), not a proxy like cash, and the bot reads screens through the same code the screen uses.
