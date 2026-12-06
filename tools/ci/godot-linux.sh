@@ -59,4 +59,12 @@ if [ "${GODOT_WINDOWED:-1}" = "1" ]; then
     run windowed --path project --rendering-driver opengl3 -- --bot-smoke --game-dir="$BIN_DIR" \
         --shot="$OUT_DIR/windowed/desktop.png" || fail=1
 fi
+# The screenshot also goes into the job log (base64 between markers), so tools that can read
+# logs but not artifacts can recover it: tools/ci/godot-shot-from-log.sh <job id> out.png
+shot="$OUT_DIR/windowed/desktop.png"
+if [ -f "$shot" ]; then
+    echo "GODOT_SCREENSHOT_BEGIN"
+    base64 -w 76 "$shot"
+    echo "GODOT_SCREENSHOT_END"
+fi
 exit $fail
