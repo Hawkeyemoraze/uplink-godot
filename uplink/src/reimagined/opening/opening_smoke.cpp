@@ -2,6 +2,7 @@
 #include "stdafx.h"
 
 #include <stdio.h>
+#include <math.h>
 #include <string.h>
 
 #include <string>
@@ -28,6 +29,7 @@
 #include "reimagined/opening/opening.h"
 #include "reimagined/smoketest/smoketest.h"
 #include "reimagined/stats/lifestats.h"
+#include "reimagined/difficulty/difficulty.h"
 #include "reimagined/story/story.h"
 #include "reimagined/story/story_game.h"
 
@@ -77,9 +79,10 @@ bool Accept ( const char *title )
     return false;
 }
 
-bool AtMenu ( std::string &error )
+bool AtRegistration ( std::string &error )
 {
-    if ( !EclGetButton ( (char *) "ri_c6_background" ) ) { error = "background choice is missing beside difficulty"; return false; }
+    if ( !EclGetButton ( (char *) "ri_c6_background" ) ) { error = "background choice is missing from the registration screen"; return false; }
+    if ( !EclGetButton ( (char *) "nametext 0 0" ) ) { error = "not on the registration screen"; return false; }
     if ( !Click ( "ri_c6_background" ) || RiOpeningChoiceId ( RiOpeningPendingIndex () ) != "thief" ) { error = "could not choose Thief"; return false; }
     return true;
 }
@@ -90,6 +93,7 @@ int Stage ( int stage, std::string &shot, std::string &error )
     if ( stage == 0 ) {
         if ( RiDiffAgentPreset () != "agent" ) { error = "opening pacing must run on Agent"; return -1; }
         if ( RiOpeningBackground () != "thief" || !HasProgram ( "File_Copier" ) || RiStatGet ( "c6.background_thief" ) != 1 ) { error = "Thief background was not applied"; return -1; }
+        if ( !RiStoryFlag ( "c6.bg.thief" ) || RiStoryFlag ( "c6.perks_on" ) || fabsf ( RiDiff ( "trace_speed" ) - 0.9f ) > 0.001f ) { error = "Thief flag or % bonus (trace_speed x0.9, no perks on Agent) is wrong"; return -1; }
         RiStorySetFlag ( "c6.opening_opted_in", 1 );
         if ( !RiStoryRunBeat ( "opening", "offer" ) || !Accept ( "Day one: a quiet connection" ) || RiStoryMissionState ( "opening", "route" ) != RI_STORY_MISSION_ACCEPTED ) { error = "the opening BBS contract was not offered and accepted"; return -1; }
         return 50;
@@ -156,7 +160,7 @@ bool AfterLoad ( std::string &error )
     return true;
 }
 
-const RiSmokeMode kMode = { "opening", Stage, AfterLoad, AtMenu };
+const RiSmokeMode kMode = { "opening", Stage, AfterLoad, NULL, 0, AtRegistration };
 RI_REGISTER_SMOKE_MODE ( kMode );
 
 } // namespace
@@ -166,5 +170,5 @@ int  RiOpeningSmokeStage ( int stage, std::string &shot, std::string &error );
 bool RiOpeningSmokeAtMenu ( std::string &error );
 bool RiOpeningSmokeAfterLoad ( std::string &error );
 int  RiOpeningSmokeStage ( int stage, std::string &shot, std::string &error ) { return Stage ( stage, shot, error ); }
-bool RiOpeningSmokeAtMenu ( std::string &error ) { return AtMenu ( error ); }
+bool RiOpeningSmokeAtMenu ( std::string &error ) { return AtRegistration ( error ); }
 bool RiOpeningSmokeAfterLoad ( std::string &error ) { return AfterLoad ( error ); }
