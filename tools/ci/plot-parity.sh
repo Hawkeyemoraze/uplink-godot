@@ -5,8 +5,9 @@
 #   tools/ci/plot-parity.sh [build/linux/bin] [build/plotparity]
 # For each loyalty (arc, arunmor, none) makes six worlds (data and code, seeds 1 to 3) and runs
 # every scene in each with core_plot_dump ("plot run-all"), which records what each scene changed.
-# A line whose value differs between seeds (in either build) is random and is not compared (with
-# PLOT_PARITY_STRICT=1 it is compared seed by seed). Any other line that differs between data and
+# RI_FROZEN_CLOCK=1 keeps real time out of world generation, so the same seed gives the same world:
+# every line is compared seed by seed, random ones included (PLOT_PARITY_STRICT=0 only warns about
+# lines that differ between seeds, for a build where the clock can't be frozen). Any other line that differs between data and
 # code, or exists in only one of them, is a failure. Also: in the data worlds every scene listed by
 # "plot data" must report "data" and every other scene "code"; in the code worlds all report "code".
 set -uo pipefail
@@ -18,7 +19,7 @@ start=$(date +%s)
 
 dump() {   # dump <name> <loyalty> <seed> <from code 0|1>
     local dir="$OUT_DIR/$1"; mkdir -p "$dir/home"
-    HOME="$dir/home" UPLINK_SEED=$3 RI_PLOT_FROM_CODE=$4 timeout 180 \
+    HOME="$dir/home" RI_FROZEN_CLOCK=1 UPLINK_SEED=$3 RI_PLOT_FROM_CODE=$4 timeout 180 \
         xvfb-run -a -s "-screen 0 1024x768x24" "$BIN_DIR/core_plot_dump" "$BIN_DIR" "$2" "$dir/plot.txt" > "$dir/console.log" 2>&1
     local rc=$?
     local log; log=$(find "$dir/home" -name debug.log | head -1)
@@ -40,7 +41,7 @@ for loyalty in arc arunmor none; do
 done
 [ $fail -ne 0 ] && { echo "PLOT PARITY FAILED"; exit 1; }
 
-python3 -I - "$OUT_DIR" "${PLOT_PARITY_STRICT:-0}" <<'PY'
+python3 -I - "$OUT_DIR" "${PLOT_PARITY_STRICT:-1}" <<'PY'
 import sys, os, re
 out, strict = sys.argv[1], sys.argv[2] == "1"
 SCENE = re.compile(r"plotscene\[(\d+\.\d+)\]=(\w+)")
@@ -89,7 +90,7 @@ for loyalty in ("arc", "arunmor", "none"):
                     from_data.add(scene)
 
     def compared(k):
-        return not k.startswith("plotdata[") and not SCENE.search(k)
+        return not k.startswith("plotdata[") and ".plotscene[" not in k
     rdata, rcode = varying(data), varying(code)
     keys = {k for k in set().union(*data, *code) if compared(k)}
     nfixed = 0
@@ -121,7 +122,7 @@ print(f"scenes that ran from data: {len(from_data)}")
 for loyalty, k, v in warns[:10]:
     print(f"warn [{loyalty}] {k}: random in code, the same in every data world: {v[:120]}")
 if lines:
-    print(f"warn {len(lines)} random lines differ between data and code for the same seed (PLOT_PARITY_STRICT=1 fails on them), e.g.:")
+    print(f"warn {len(lines)} random lines differ between data and code for the same seed (strict mode fails on them), e.g.:")
     for loyalty, k, seed in lines[:5]:
         print(f"       [{loyalty}] seed {seed}: {k[:160]}")
 for loyalty, k, cv, dv in diffs[:40]:

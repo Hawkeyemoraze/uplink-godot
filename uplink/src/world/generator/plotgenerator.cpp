@@ -130,7 +130,7 @@ void PlotGenerator::Initialise ()
     Initialise_ARUNMOR ();
     Initialise_DARWIN ();
 
-	Run_Act1Scene1 ();
+	if ( !RiPlotRunSceneFromData ( 1, 1 ) ) Run_Act1Scene1 ();		// ReImagined (phase 6): scene 1.1 from data/plot when there
 
 /*
     specialmissionscompleted |= (1 << 0);

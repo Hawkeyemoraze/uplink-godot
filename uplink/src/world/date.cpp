@@ -2,6 +2,8 @@
 //
 //////////////////////////////////////////////////////////////////////
 
+#include <stdlib.h>		// ReImagined (phase 6): getenv
+#include <string.h>		// ReImagined (phase 6)
 #include "gucci.h"
 #include "eclipse.h"
 
@@ -347,6 +349,12 @@ void Date::Print ()
 
 void Date::Update ()
 {
+
+	// ReImagined (phase 6): RI_FROZEN_CLOCK=1 stops real time from adding game seconds, so a world made
+	// with UPLINK_SEED comes out the same on every run (tools/ci/plot-parity.sh compares two of them).
+	static int ri_frozen = -1;
+	if ( ri_frozen < 0 ) { const char *e = getenv ( "RI_FROZEN_CLOCK" ); ri_frozen = ( e && *e && strcmp ( e, "0" ) != 0 ) ? 1 : 0; }
+	if ( ri_frozen ) return;
 
 	if ( updateme ) {									// Update the time
 
