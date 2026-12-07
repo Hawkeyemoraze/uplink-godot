@@ -88,6 +88,7 @@ text being the English fallback (a mod's own words stay when no locale entry exi
 | rival personality and mail | `rivals.data.<id>.personality`, `.tip`, `.warning`, `.taunt`, `.offer` |
 | changelog, achievements, perks, titles, backgrounds | see `POLISH.md`, `ACHIEVEMENTS.md` and the code that shows them |
 | vanilla mission contract text (`data/missiontexts/`) | `missions.text.<kind>.<field or part>[.<entry>]`, whole fields with `{tokens}`; without such a key, unchanged base text keeps the `missions.gen.*` fragments (`MODDING.md`, "Mission texts") |
+| news story text (`data/newstexts/`) | `news.text.<kind>.<field or part>[.<entry>]`, whole fields with `{tokens}`; without such a key, unchanged base text keeps the `world.news.*` fragments (`MODDING.md`, "News texts") |
 
 Not translated on purpose: shell company names (they are saved as company names), debug and heat log
 lines, and the original tutorial (`tutorial.cpp`), which the C6 tutorial replaces.

@@ -19,6 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 SRC = os.path.join(ROOT, "uplink/src/world/generator/newsgenerator.cpp")
 OUT = os.path.join(ROOT, "uplink/content/data/newstexts/vanilla.json")
 
+sys.dont_write_bytecode = True       # importing the mission extractor must not leave a __pycache__ in tools/dev
 _spec = importlib.util.spec_from_file_location("extract_mission_texts", os.path.join(ROOT, "tools/dev/extract-mission-texts.py"))
 mt = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(mt)
