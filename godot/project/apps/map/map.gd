@@ -46,6 +46,7 @@ func _init() -> void:
 	overlay.name = "Overlay"
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.tooltip_text = "World map: click a location to select it, double-click to connect"
 	overlay.draw.connect(_draw_overlay)
 	overlay.gui_input.connect(_on_map_input)
 	map_rect.add_child(overlay)
@@ -66,6 +67,7 @@ func _init() -> void:
 	hops.min_value = 0
 	hops.max_value = 16
 	hops.value = 2
+	hops.tooltip_text = "Bounces: how many known computers the route goes through"
 	row.add_child(hops)
 	connect_button = Button.new()
 	connect_button.name = "Connect"
@@ -155,7 +157,7 @@ func _on_map_input(ev: InputEvent) -> void:
 		if h != hovered:
 			hovered = h
 			var l := _find(h)
-			overlay.tooltip_text = "%s\n%s" % [l["computer"], l["ip"]] if not l.is_empty() else ""
+			overlay.tooltip_text = "%s\n%s" % [l["computer"], l["ip"]] if not l.is_empty() else "World map: click a location to select it, double-click to connect"
 			overlay.queue_redraw()
 	elif ev is InputEventMouseButton:
 		var mb := ev as InputEventMouseButton
