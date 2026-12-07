@@ -32,6 +32,7 @@ func after_test() -> void:
 	_desks.clear()
 	get_tree().root.content_scale_factor = 1.0
 	Tokens.reduce_motion = false
+	Tokens.set_theme(Tokens.DEFAULT_THEME)
 	_rm(PATH)
 	_rm(DESK_PATH)
 
@@ -51,11 +52,11 @@ func test_defaults() -> void:
 	var s := SettingsStore.new()
 	assert_float(s.get_value("ui_scale")).is_equal(1.0)
 	assert_float(s.get_value("font_scale")).is_equal(1.0)
-	assert_str(s.get_value("theme")).is_equal("dark")
+	assert_str(s.get_value("theme")).is_equal("light")
 	assert_bool(s.get_value("reduce_motion")).is_false()
 	assert_float(s.get_value("toast_seconds")).is_equal(Tokens.TOAST_SECONDS)
 	assert_bool(s.get_value("remember_layout")).is_true()
-	assert_bool(s.get_value("dock_magnify")).is_false()
+	assert_bool(s.get_value("dock_magnify")).is_true()
 	assert_array(Array(s.keys())).is_equal(["ui_scale", "font_scale", "theme", "reduce_motion",
 		"toast_seconds", "remember_layout", "dock_magnify"])
 	assert_dict(s.layout_for("mail")).is_empty()
@@ -104,7 +105,7 @@ func test_atomic_save_and_reload() -> void:
 	assert_int(s.load(PATH)).is_equal(OK)      # missing file: defaults
 	s.set_value("ui_scale", 1.25)
 	s.set_value("theme", "high_contrast")
-	s.set_value("dock_magnify", true)
+	s.set_value("dock_magnify", false)
 	s.record_window("mail", Rect2(40, 50, 600, 400), true)
 	assert_int(s.save()).is_equal(OK)
 	assert_bool(FileAccess.file_exists(PATH)).is_true()
@@ -117,7 +118,7 @@ func test_atomic_save_and_reload() -> void:
 	assert_array(r.errors).is_empty()
 	assert_float(r.get_value("ui_scale")).is_equal(1.25)
 	assert_str(r.get_value("theme")).is_equal("high_contrast")
-	assert_bool(r.get_value("dock_magnify")).is_true()
+	assert_bool(r.get_value("dock_magnify")).is_false()
 	assert_float(r.get_value("toast_seconds")).is_equal(12.0)
 	var l := r.layout_for("mail")
 	assert_vector(l["pos"]).is_equal(Vector2(40, 50))
@@ -136,11 +137,17 @@ func test_bad_values_in_file_fall_back() -> void:
 	assert_int(s.errors.size()).is_equal(3)
 	assert_float(s.get_value("ui_scale")).is_equal(1.0)
 	assert_str(s.get_value("theme")).is_equal("high_contrast")
+	# An old file that saved the former default keeps it.
+	f = FileAccess.open(PATH, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"settings": {"theme": "dark"}}))
+	f.close()
+	assert_int(s.load(PATH)).is_equal(OK)
+	assert_str(s.get_value("theme")).is_equal("dark")
 	f = FileAccess.open(PATH, FileAccess.WRITE)
 	f.store_string("{not json")
 	f.close()
 	assert_int(s.load(PATH)).is_equal(ERR_PARSE_ERROR)
-	assert_str(s.get_value("theme")).is_equal("dark")
+	assert_str(s.get_value("theme")).is_equal("light")
 
 
 func test_layout_round_trip_from_wm() -> void:
@@ -175,7 +182,7 @@ func test_font_scale_scales_every_font() -> void:
 
 
 func test_high_contrast_differs() -> void:
-	var dark := ShellTheme.build()
+	var dark := ShellTheme.build_with({"theme": "dark"})
 	var hc := ShellTheme.build_with({"theme": "high_contrast"})
 	assert_object(hc.get_color("font_color", "Label")).is_equal(Tokens.HC_TEXT)
 	assert_object(hc.get_color("font_color", "DimLabel")).is_equal(Tokens.HC_TEXT_DIM)
@@ -185,7 +192,7 @@ func test_high_contrast_differs() -> void:
 	var ring := hc.get_stylebox("focus", "Button") as StyleBoxFlat
 	assert_object(ring.border_color).is_equal(Tokens.HC_FOCUS)
 	assert_int(ring.border_width_top).is_equal(Tokens.HC_FOCUS_W)
-	assert_object((dark.get_stylebox("focus", "Button") as StyleBoxFlat).border_color).is_equal(Tokens.FOCUS)
+	assert_object((dark.get_stylebox("focus", "Button") as StyleBoxFlat).border_color).is_equal(Tokens.FOCUS_GLOW)
 	assert_int(hc.default_font_size).is_equal(dark.default_font_size)
 
 
@@ -205,8 +212,8 @@ func test_panel_controls_and_slider_updates_store() -> void:
 	cb.button_pressed = true
 	assert_bool(s.get_value("reduce_motion")).is_true()
 	var ob := p.find_child("set_theme", true, false) as OptionButton
-	ob.select(1)
-	ob.item_selected.emit(1)
+	ob.select(2)
+	ob.item_selected.emit(2)
 	assert_str(s.get_value("theme")).is_equal("high_contrast")
 	# Store changes show in the form.
 	s.set_value("font_scale", 1.3)
@@ -214,7 +221,7 @@ func test_panel_controls_and_slider_updates_store() -> void:
 	assert_str((p.find_child("val_font_scale", true, false) as Label).text).is_equal("1.3")
 	(p.find_child("btn_reset", true, false) as Button).pressed.emit()
 	assert_float(slider.value).is_equal(1.0)
-	assert_str(p.bot("state")).contains("theme=dark\n")
+	assert_str(p.bot("state")).contains("theme=light\n")
 
 
 # ---- desktop ---------------------------------------------------------------------------
@@ -286,15 +293,16 @@ func test_settings_app_from_menu_bar() -> void:
 func test_bot_formats_and_errors() -> void:
 	var d := _desk()
 	assert_str(d.bot("settings", "list")).is_equal(
-		"ui_scale=1.0\nfont_scale=1.0\ntheme=dark\nreduce_motion=0\ntoast_seconds=5.0\nremember_layout=1\ndock_magnify=0\n")
-	assert_str(d.bot("settings", "get theme")).is_equal("theme=dark\n")
+		"ui_scale=1.0\nfont_scale=1.0\ntheme=light\nreduce_motion=0\ntoast_seconds=5.0\nremember_layout=1\ndock_magnify=1\n")
+	assert_str(d.bot("settings", "get theme")).is_equal("theme=light\n")
 	assert_str(d.bot("settings", "set font_scale 1.25")).is_equal("font_scale=1.25\n")
-	assert_str(d.bot("settings", "set dock_magnify true")).is_equal("dock_magnify=1\n")
+	assert_str(d.bot("settings", "set dock_magnify off")).is_equal("dock_magnify=0\n")
+	assert_bool(d.dock.magnify).is_false()
 	assert_str(d.bot("settings", "set theme high_contrast")).is_equal("theme=high_contrast\n")
 	assert_str(d.bot("settings", "path")).is_equal("path=%s\nexists=0\n" % DESK_PATH)
 	assert_str(d.bot("settings", "save")).is_equal("saved=%s\n" % DESK_PATH)
 	assert_str(d.bot("settings", "path")).contains("exists=1")
-	assert_str(d.bot("settings", "reset")).contains("theme=dark\n")
+	assert_str(d.bot("settings", "reset")).contains("theme=light\n")
 	assert_str(d.bot("settings", "get nope")).is_equal("error: unknown setting 'nope'\n")
 	assert_str(d.bot("settings", "set nope 1")).is_equal("error: unknown setting 'nope'\n")
 	assert_str(d.bot("settings", "set ui_scale 3")).starts_with("error: ui_scale must be between")
