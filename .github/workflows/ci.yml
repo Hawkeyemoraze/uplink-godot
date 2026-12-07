@@ -65,7 +65,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.linux == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # 45: build, the parity checks, the full smoke set, plot parity and the seed sweep now take about 30 min.
+    timeout-minutes: 45
     env:
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_MAXSIZE: 400M
