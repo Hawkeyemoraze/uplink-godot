@@ -11,6 +11,8 @@
 # lines that differ between seeds, for a build where the clock can't be frozen). Any other line that differs between data and
 # code, or exists in only one of them, is a failure. Also: in the data worlds every scene listed by
 # "plot data" must report "data" and every other scene "code"; in the code worlds all report "code".
+# The same for the special missions ("plotmission[SPECIALMISSION_*]" report lines against "plot missions",
+# data/plot/missions.json), and every mission in data must be built from data in at least one world.
 set -uo pipefail
 BIN_DIR=$(realpath "${1:-build/linux/bin}")
 OUT_DIR=$(realpath -m "${2:-build/plotparity}")
@@ -47,6 +49,7 @@ python3 -I - "$OUT_DIR" "${PLOT_PARITY_STRICT:-1}" <<'PY'
 import sys, os, re
 out, strict = sys.argv[1], sys.argv[2] == "1"
 SCENE = re.compile(r"plotscene\[(\d+\.\d+)\]=(\w+)")
+MISSION = re.compile(r"^(?:scene\[[\d.]+\]|harness\[\w+\])\.(?:run\d+\.)?plotmission\[(\w+)\]$")
 
 def load(name):
     d = {}
@@ -63,6 +66,7 @@ def varying(runs):
 
 diffs, warns, lines = [], [], []
 listed_all, from_data = set(), set()
+missions_all, missions_from_data, missions_built = set(), set(), set()
 for loyalty in "arc arunmor none arc+ arc_cancelsmail_visitsites_maidenflight none_revelationfile arunmor_maidenflight".split():
     data = [load("%s-data%d" % (loyalty, i)) for i in (1, 2, 3)]
     code = [load("%s-code%d" % (loyalty, i)) for i in (1, 2, 3)]
@@ -91,8 +95,27 @@ for loyalty in "arc arunmor none arc+ arc_cancelsmail_visitsites_maidenflight no
                 if name == "data" and "data" in hows:
                     from_data.add(scene)
 
+    # Special missions: "plotmissiondata[SPECIALMISSION_*]=1" lines (bot "plot missions") in the data worlds.
+    mlisted = {k[16:-1] for r in data for k in r if k.startswith("plotmissiondata[")}
+    missions_all |= mlisted
+    for name, runs in (("data", data), ("code", code)):
+        for i, r in enumerate(runs):
+            for k, v in r.items():
+                m = MISSION.match(k)
+                if not m:
+                    continue
+                mid = m.group(1)
+                missions_built.add(mid)
+                want = "data" if name == "data" and mid in mlisted else "code"
+                if v != want:
+                    diffs.append((loyalty, k, "%s world %d: built from %s" % (name, i + 1, v),
+                                  "expected " + want + (" (listed by plot missions)" if mid in mlisted else "")))
+                if name == "data" and v == "data":
+                    missions_from_data.add(mid)
+
     def compared(k):
-        return not k.startswith("plotdata[") and ".plotscene[" not in k
+        return not k.startswith("plotdata[") and ".plotscene[" not in k and \
+            not k.startswith("plotmissiondata[") and ".plotmission[" not in k
     rdata, rcode = varying(data), varying(code)
     keys = {k for k in set().union(*data, *code) if compared(k)}
     nfixed = 0
@@ -121,6 +144,10 @@ with open(os.path.join(out, "diff.txt"), "w", encoding="latin-1") as f:
         f.write(f"[{loyalty}] {k}\n  code: {cv}\n  data: {dv}\n")
 print(f"scenes in data (plot data): {len(listed_all)}" + (" (" + ", ".join(sorted(listed_all, key=lambda s: tuple(map(int, s.split("."))))) + ")" if listed_all else ""))
 print(f"scenes that ran from data: {len(from_data)}")
+print(f"special missions in data (plot missions): {len(missions_all)}" + (" (" + ", ".join(sorted(missions_all)) + ")" if missions_all else ""))
+print(f"special missions built from data: {len(missions_from_data)}; built in any world: {len(missions_built)}")
+for mid in sorted(missions_all - missions_from_data):
+    diffs.append(("all", "plotmission[%s]" % mid, "never built in a data world", "add a run that builds it"))
 for loyalty, k, v in warns[:10]:
     print(f"warn [{loyalty}] {k}: random in code, the same in every data world: {v[:120]}")
 if lines:

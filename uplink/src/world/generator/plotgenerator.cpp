@@ -635,7 +635,7 @@ bool PlotGenerator::PlayerContactsARC ( Message *msg )
 
 		game->GetWorld ()->GetPlayer ()->ChangeBalance ( 10000, "Anonymous donation" );
 
-		Mission *m = GenerateMission_MaidenFlight ();
+		Mission *m = RiPlotBuildSpecialMission ( *this, SPECIALMISSION_MAIDENFLIGHT );	// ReImagined (phase 6): data/plot/missions.json, else GenerateMission_MaidenFlight
 		if ( UplinkIncompatibleSaveGameAssert ( m, __FILE__, __LINE__ ) )
 			return false;
 
@@ -3051,6 +3051,7 @@ void PlotGenerator::Run_Act6Scene3 ()
 
 Mission *PlotGenerator::GenerateMission_Tracer ()
 {
+	RiPlotNoteMission ( SPECIALMISSION_TRACER, "code" );		// ReImagined (phase 6): plot report, mission built by this C++, not from data/plot/missions.json
 
     //
     // Generate our own fileserver
@@ -3154,6 +3155,7 @@ Mission *PlotGenerator::GenerateMission_Tracer ()
 
 Mission *PlotGenerator::GenerateMission_TakeMeToYourLeader ()
 {
+	RiPlotNoteMission ( SPECIALMISSION_TAKEMETOYOURLEADER, "code" );		// ReImagined (phase 6): plot report, mission built by this C++, not from data/plot/missions.json
 
     //
     // Look up the target systen
@@ -3261,6 +3263,7 @@ Mission *PlotGenerator::GenerateMission_TakeMeToYourLeader ()
 
 Mission *PlotGenerator::GenerateMission_ARCInfiltration ()
 {
+	RiPlotNoteMission ( SPECIALMISSION_ARCINFILTRATION, "code" );		// ReImagined (phase 6): plot report, mission built by this C++, not from data/plot/missions.json
 
     // Find the target computer
 
@@ -3396,6 +3399,7 @@ Mission *PlotGenerator::GenerateMission_ARCInfiltration ()
 
 Mission *PlotGenerator::GenerateMission_CounterAttack ()
 {
+	RiPlotNoteMission ( SPECIALMISSION_COUNTERATTACK, "code" );		// ReImagined (phase 6): plot report, mission built by this C++, not from data/plot/missions.json
 
     Computer *ourcomp = game->GetWorld ()->GetComputer ( NameGenerator::GenerateFileServerName("Arunmor") );
 	if ( UplinkIncompatibleSaveGameAssert (ourcomp, __FILE__, __LINE__) )
@@ -3483,6 +3487,7 @@ Mission *PlotGenerator::GenerateMission_CounterAttack ()
 
 Mission *PlotGenerator::GenerateMission_MaidenFlight ()
 {
+	RiPlotNoteMission ( SPECIALMISSION_MAIDENFLIGHT, "code" );		// ReImagined (phase 6): plot report, mission built by this C++, not from data/plot/missions.json
 
 	// Find the target computer
 
@@ -3530,6 +3535,7 @@ Mission *PlotGenerator::GenerateMission_MaidenFlight ()
 
 Mission *PlotGenerator::GenerateMission_Darwin ()
 {
+	RiPlotNoteMission ( SPECIALMISSION_DARWIN, "code" );		// ReImagined (phase 6): plot report, mission built by this C++, not from data/plot/missions.json
 
 //    Computer *target = game->GetWorld ()->GetComputer ( "Darwin Research Associates Central Mainframe" );
     Computer *target = game->GetWorld ()->GetComputer ( NameGenerator::GenerateLANName("Darwin Research Associates") );
@@ -3648,6 +3654,7 @@ Mission *PlotGenerator::GenerateMission_Darwin ()
 
 Mission *PlotGenerator::GenerateMission_SaveItForTheJury ()
 {
+	RiPlotNoteMission ( SPECIALMISSION_SAVEITFORTHEJURY, "code" );		// ReImagined (phase 6): plot report, mission built by this C++, not from data/plot/missions.json
 
     // Find the person who is to be jailed
 
@@ -3721,6 +3728,7 @@ Mission *PlotGenerator::GenerateMission_SaveItForTheJury ()
 
 Mission *PlotGenerator::GenerateMission_ShinyHammer ()
 {
+	RiPlotNoteMission ( SPECIALMISSION_SHINYHAMMER, "code" );		// ReImagined (phase 6): plot report, mission built by this C++, not from data/plot/missions.json
 
     //
     // Insert some interesting data onto Arunmor's system
@@ -3790,6 +3798,7 @@ Mission *PlotGenerator::GenerateMission_ShinyHammer ()
 
 Mission *PlotGenerator::GenerateMission_GrandTour ()
 {
+	RiPlotNoteMission ( SPECIALMISSION_GRANDTOUR, "code" );		// ReImagined (phase 6): plot report, mission built by this C++, not from data/plot/missions.json
 
     std::ostrstream details;
     details << UT ( "plot.in_your_email_inbox_you_will", "In your email inbox you will see two emails from us - one containing the final version "

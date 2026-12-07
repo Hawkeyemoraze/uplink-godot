@@ -58,7 +58,7 @@ C++ `UplinkIncompatibleSaveGameAssert` did.
 | `file` `{ computer, title, type, size, encrypted, compressed, version, softwaretype, grow_databank }` | `Data` + `databank.PutData` |
 | `screen` `{ computer, index, delete_existing, type: password / menu / generic / dialog / message, ... }` | building a `ComputerScreen` |
 | `widgets` `{ computer, screen, add, remove }` | `DialogScreen::AddWidget` / `RemoveWidget` |
-| `special_mission` `{ id: SPECIALMISSION_*, to: player / bbs / cond }` | `GenerateMission_*` then `GiveMission` / `CreateMission` (mission text is still C++) |
+| `special_mission` `{ id: SPECIALMISSION_*, to: player / bbs / cond }` | `GenerateMission_*` (from `data/plot/missions.json` when it is there, see below) then `GiveMission` / `CreateMission` |
 | `run_revelation` `{ computer, version, player_responsible, success }` | `PlotGenerator::RunRevelation` |
 | `add` `{ var: n }` | `++` / `+=` on a numeric plot variable |
 | `when_story_blocks_vanilla_offers` `{ then, else }` | `if ( RiStoryBlocksVanillaOffers () )` (B3 Sinkhole gate, scenes 2.1 and 2.3) |
@@ -84,6 +84,55 @@ A new op is a function plus `RI_PLOT_OP ( "name", Fn );` in its own file under
 `reimagined/plot/` (`plotops.h` has the helpers). Keep logic-heavy parts (sorting, searching)
 inside an op, mirroring the C++ exactly, and keep text and sequencing in data.
 
+## Special missions
+
+The nine `PlotGenerator::GenerateMission_*` functions (Tracer, TakeMeToYourLeader, ARCInfiltration,
+CounterAttack, MaidenFlight, Darwin, SaveItForTheJury, ShinyHammer, GrandTour) are entries in
+`data/plot/missions.json`, built by `reimagined/plot/plotmissions.cpp`. `RiPlotBuildSpecialMission ( plot, id )`
+builds from data when the id is there (and `RI_PLOT_FROM_CODE` is not set), else calls the C++ function.
+The `special_mission` op and `PlotGenerator::PlayerContactsARC` (Maiden Flight) go through it.
+`IsMissionComplete_*` stay in C++.
+
+```json
+{ "plot": { "missions": [
+  { "id": "SPECIALMISSION_TRACER", "do": [ step, ... ], "mission": [ { "setter": value }, ... ] } ] } }
+```
+
+`do` runs first, in the C++ order, and names the C++ locals (`ourcomp`, `target`, `poorsod`, ...):
+
+| Step | Mirrors |
+|---|---|
+| `computer` `{ as, new_file_server: company }` | `WorldGenerator::GenerateEmptyFileServer` |
+| `computer` `{ as, find: computer reference }` | `GetComputer ( NameGenerator::... )` |
+| `computer` `{ as, personal_pc_of: local person }` | `GeneratePersonalComputerName` cut to `MAX_COMPUTERNAME`, `GetComputer` |
+| `computer` `{ as, random_type: COMPUTER_TYPE_*, store_ip: var }` | `GetRandomComputer ( type )`, IP copied to the plot variable |
+| `person` `{ as, random: true, store_name: var }` | `GetRandomPerson`, name copied to the plot variable |
+| `file` `{ computer, title, type, size, encrypted, compressed, version, softwaretype }` | `Data` + `databank.PutData` |
+| `account` `{ computer, password, security }` | the `temp????` account: four `RandomNumber ( 26 )` (the C++ expression as it is), `Record`, `GenerateAccessCode`; sets locals `username`, `password`, `code` |
+| `format_databank` local | `databank.Format ()` |
+| `files` `{ computer, count, title, type, size, encrypted }` | the research files loop: title, then size, then encrypted (`{ random: n, add: k }` = `RandomNumber ( n ) + k`), grow the databank until it fits, `PutData` |
+
+A step that finds nothing shows the incompatible-save message and builds no mission, as the C++
+`UplinkIncompatibleSaveGameAssert ... return NULL` does (the two random picks of SaveItForTheJury,
+an `UplinkAssert` in C++, do the same instead of stopping the game).
+
+`mission` is the `Mission` setters in the C++ order: `type`, `completion` (5 values, `null` = NULL),
+`employer`, `contact`, `payment` (`n`, or `{ amount, max }` / `{ amount, max_factor }` = `(int) ( amount * factor )`),
+`difficulty`, `min_rating`, `accept_rating`, `description`, `details`, `full_details`, `why_so_much_money`,
+`how_secure`, `who_is_the_target`, `link` (local computer), `code` (`{ computer, code: "code" }`).
+
+Mission text adds to the scene text values: `{ "ip_of": local }`, `{ "name_of": local }` (computer or person),
+`{ "local": "username" }`, `{ "const": "PAYMENT_SPECIALMISSION_*" }` and whole numbers (printed as ints, like
+`<< 10`), `{ "special_mission_description": SPECIALMISSION_* }` (the C++ `MISSION_DESCRIPTION` table, kept
+in C++ because replies are matched against it), `{ "company_chars": local, "count": 4 }` (`%c%c%c%c` of the
+company name) and `{ "index": true }` (the file number in `files`). Payments are written by their
+`PAYMENT_SPECIALMISSION_*` names. Mods replace an entry by `id`; `"remove": true` brings back the C++.
+
+`plot report` prints `plotmission[SPECIALMISSION_*]=data|code` for each mission built (the C++ functions
+note `code` themselves) and `plot missions` lists the ids in data. The parity check requires `data` in the
+data worlds and `code` in the code worlds, and fails if a mission in data is never built from data in any
+run (the `maidenflight` runs build Maiden Flight in a `harness[maidenflight]` step).
+
 ## Moving a scene
 
 1. Copy the texts with `tools/dev/plot-cstr.py uplink/src/world/generator/plotgenerator.cpp <first> <last>`
@@ -94,8 +143,8 @@ inside an op, mirroring the C++ exactly, and keep text and sequencing in data.
 
 ## The parity check
 
-`tools/ci/plot-parity.sh` (CI Linux job, triage line `PLOT PARITY`) makes 24 worlds: loyalty ARC,
-Arunmor, none and `arc+`, seeds 1 to 3, scenes from data and from code. `core_plot_dump` runs bot
+`tools/ci/plot-parity.sh` (CI Linux job, triage line `PLOT PARITY`) makes 42 worlds: loyalty ARC,
+Arunmor, none and `arc+`, plus three flag runs for the act 1-3 branches, seeds 1 to 3, scenes and missions from data and from code. `core_plot_dump` runs bot
 `plot run-all <loyalty>` in each, which runs every scene in order and records what each one
 changed (news, mail, missions, scheduled scenes, plot state, people, computers' screens, files and
 logs). `RI_FROZEN_CLOCK=1` keeps real time out of world generation, so the same seed gives the

@@ -2,8 +2,11 @@
 // Revelation plot scenes (docs/reimagined/BOT.md, "Plot"; tools/ci/plot-parity.sh).
 //
 //   plot describe                  one key=value line per piece of PlotGenerator state
-//   plot report                    RiPlotDataReport (): which scenes ran from data, which from code
+//   plot report                    RiPlotDataReport (): which scenes ran from data, which from code, and
+//                                  for each special mission built, "plotmission[SPECIALMISSION_*]=data|code"
 //   plot data                      RiPlotDataSceneList (): one "A.S" line per scene defined in data
+//   plot missions                  RiPlotDataMissionList (): one "SPECIALMISSION_*" line per special
+//                                  mission defined in data (data/plot/missions.json)
 //   plot run-all <arc|arunmor|none>[+] [cancelsmail] [visitsites] [revelationfile] [maidenflight]
 //                                  (+: also the late act 5 branches, see RunAll)
 //                                  sets the player's loyalty, then runs every scene through
@@ -449,10 +452,6 @@ std::string RunAll ( const std::string &args )
         db.SetSize ( db.GetSize () + 4 );
         if ( !db.PutData ( data ) ) delete data;
     }
-    if ( maidenFlight ) {
-        Mission *m = RiPlotAccess::GenerateMission ( pg, SPECIALMISSION_MAIDENFLIGHT );
-        if ( m ) game->GetWorld ()->GetPlayer ()->GiveMission ( m );
-    }
 
     // The same date and random numbers in every run of one world, whatever ran before this command:
     // making the agent can move the clock by a second or so of real time.
@@ -466,6 +465,9 @@ std::string RunAll ( const std::string &args )
     Facts before;
     Snapshot ( before );
     std::vector<std::pair<int, int> > order;
+    // "maidenflight": a harness step before the first scene gives the player that mission, built as
+    // PlayerContactsARC builds it (RiPlotBuildSpecialMission), so its fields are in the dump.
+    if ( maidenFlight ) order.push_back ( std::make_pair ( 0, 1 ) );
     for ( size_t i = 0; i < sizeof ( kScenes ) / sizeof ( kScenes [0] ); ++i ) {
         order.push_back ( std::make_pair ( kScenes [i][0], kScenes [i][1] ) );
         if ( extra && kScenes [i][0] == 5 && kScenes [i][1] == 6 ) {
@@ -480,9 +482,13 @@ std::string RunAll ( const std::string &args )
         std::string id = Int ( act ) + "." + Int ( scene );
         int n = runs [id]++;
         std::string prefix = "scene[" + id + "]." + ( n ? "run" + Int ( n + 1 ) + "." : std::string () );
-        if ( act == 0 ) prefix = "harness[launch].";
+        if ( act == 0 ) prefix = scene == 1 ? "harness[maidenflight]." : "harness[launch].";
         RiPlotDataResetReport ();
-        if ( act == 0 ) {
+        if ( act == 0 && scene == 1 ) {
+            Mission *m = RiPlotBuildSpecialMission ( pg, SPECIALMISSION_MAIDENFLIGHT );
+            if ( m ) game->GetWorld ()->GetPlayer ()->GiveMission ( m );
+        }
+        else if ( act == 0 ) {
             Computer *comp = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE );
             if ( comp ) pg.RunRevelation ( comp->ip, RiPlotAccess::VersionRevelation ( pg ), false, 2 );
         }
@@ -510,11 +516,12 @@ std::string BotPlot ( const std::string &args )
     std::string cmd = args.substr ( 0, sp ), rest = sp == std::string::npos ? "" : args.substr ( sp + 1 );
     while ( !rest.empty () && rest [rest.size () - 1] == ' ' ) rest.erase ( rest.size () - 1 );
     if ( cmd == "data" ) return RiPlotDataSceneList ();
+    if ( cmd == "missions" ) return RiPlotDataMissionList ();
     if ( cmd == "report" ) return RiPlotDataReport ();
     if ( !game || !game->IsRunning () || !game->GetWorld () || !game->GetWorld ()->GetPlayer () ) return "error: no game running\n";
     if ( cmd == "describe" ) { Facts f; DescribePlot ( f, "" ); return FactsText ( f ); }
     if ( cmd == "run-all" ) return RunAll ( rest );
-    return "error: plot describe|report|data|run-all <arc|arunmor|none>[+]\n";
+    return "error: plot describe|report|data|missions|run-all <arc|arunmor|none>[+]\n";
 }
 
 struct PlotBotRegistrar { PlotBotRegistrar () { RiBotRegisterCommand ( "plot", BotPlot ); } };
