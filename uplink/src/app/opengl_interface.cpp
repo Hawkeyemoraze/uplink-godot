@@ -1427,7 +1427,7 @@ void button_click ( Button *button )
 
 }
 
-void button_assignbitmap ( char *name, char *standard_f )
+void button_assignbitmap ( char *name, const char *standard_f )		// ReImagined: const
 {
 
 	Button *button = EclGetButton ( name );
@@ -1836,7 +1836,7 @@ void draw_scrollbox  ( Button *button, bool highlighted, bool clicked )
 
 }
 
-void stextbox_scroll ( char *name, int newValue )
+void stextbox_scroll ( const char *name, int newValue )		// ReImagined: const
 {
 
     char name_box [256];

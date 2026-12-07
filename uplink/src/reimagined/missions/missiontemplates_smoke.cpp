@@ -164,12 +164,12 @@ static int Stage ( int stage, std::string &, std::string &error )
         auto find = [&]( Mission *mm ) { for ( int i = 0; i < cu->missions.Size (); ++i ) if ( cu->missions.GetData ( i ) == mm ) return i; return -1; };
         FAILIF ( find ( probe ) < 0, "probe contract not on the board" );
         int pay0 = probe->payment;
-        auto dbg = [&]( Mission *mm ) { return std::string ( mm->employer ) + " view=" + RiMissionViewText ( RiMissionViewOfName ( mm->employer ) ) + " tracked=" + std::to_string ( RiMissionIsTracked ( mm ) ) + " onboard=" + std::to_string ( find ( mm ) ) + " desc=" + mm->description + " " + RiMissionBot ( "tracked" ); };
+        auto dbg = [&]( Mission *mm ) { return std::string ( mm->employer ) + " view=" + RiMissionViewText ( RiMissionViewOfName ( mm->employer ) ) + " tracked=" + std::to_string ( RiMissionIsTracked ( mm ) ) + " onboard=" + std::to_string ( find ( mm ) ) + " desc=" + mm->description.str () + " " + RiMissionBot ( "tracked" ); };
 
         // 1. cash crunch: the fee is cut once.
         c->runway = 2.0;
         RiMissionsReactBoard ( true );
-        FAILIF ( find ( probe ) < 0 || probe->payment >= pay0 || strstr ( probe->description, "REVISED:" ) == NULL, "crunch did not cut the fee (%d -> %d) [%s] employer=%s view=%s onboard=%d tracked=%d %s", pay0, probe->payment, find ( probe ) < 0 ? "?" : probe->description, probe->employer, RiMissionViewText ( RiMissionViewOfName ( probe->employer ) ).c_str (), find ( probe ), RiMissionIsTracked ( probe ) ? 1 : 0, RiMissionBot ( "tracked" ).c_str () );
+        FAILIF ( find ( probe ) < 0 || probe->payment >= pay0 || strstr ( probe->description, "REVISED:" ) == NULL, "crunch did not cut the fee (%d -> %d) [%s] employer=%s view=%s onboard=%d tracked=%d %s", pay0, probe->payment, find ( probe ) < 0 ? "?" : probe->description, probe->employer.c_str (), RiMissionViewText ( RiMissionViewOfName ( probe->employer ) ).c_str (), find ( probe ), RiMissionIsTracked ( probe ) ? 1 : 0, RiMissionBot ( "tracked" ).c_str () );		// ReImagined: RiString
         int cut = probe->payment;
         RiMissionsReactBoard ( true );
         FAILIF ( probe->payment != cut, "a revised contract was revised again" );

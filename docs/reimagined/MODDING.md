@@ -570,6 +570,69 @@ chains and the investigation kind only appear in profiles created with B6 or lat
 profiles keep the vanilla contract mix (data weights still apply). Code-side guide for new
 kinds and the market hooks: `docs/reimagined/MISSIONS.md`.
 
+### Mission texts (phase 2)
+
+`data/missiontexts/*.json` holds the contract text of the vanilla mission kinds. Base file:
+`uplink/content/data/missiontexts/vanilla.json`, generated from `missiongenerator.cpp` by
+`tools/dev/extract-mission-texts.py` (`--check` fails when the two disagree; `--list "<generator signature>"`
+numbers a generator's text statements). The code still decides everything else: the target, payment,
+difficulty, files and accounts, and every random choice (with the same `rand ()` calls as before, so worlds
+stay the same). Only the words come from data.
+
+```json
+{
+    "format": 1,
+    "texts": {
+        "steal_single": {
+            "description": [ "Steal important data from a rival company's file server", "...", "..." ],
+            "details": "Payment for this job is {payment} credits.\n...",
+            "fulldetails": "Thankyou for working for {employer}.\n...{encryption}{compression}\nReturn the file via email to\n{contact}\n\nEND",
+            "encryption": [ "\nThe file will be encrypted.\n", "\nThe file will be heavily encrypted.\n" ],
+            "whysomuchmoney": "The files contain sensitive data."
+        },
+        "removeuser": { "remove": true }
+    }
+}
+```
+
+| Key in a kind | Meaning |
+|---|---|
+| `description`, `details`, `fulldetails` | The BBS line, the BBS details, the briefing after acceptance. |
+| `whysomuchmoney`, `howsecure`, `whoisthetarget` | Answers to the employer questions; only used where the code asks them (some only above a difficulty). |
+| any other name | A **part**, used inside a field or another part as `{name}` (for example `story`, `lan`, `encryption`). |
+
+* A value is a string, or an **array of strings when the code chooses one** (`description` of most kinds, `story`,
+  `whysomuchmoney` of `change_academic`...). The code picks the entry by its own random number or condition, so a mod
+  can reword entries but not add any: an array with fewer entries than the code needs falls back to the code's text for
+  that pick; a plain string is used for every choice. A part the code leaves out (no LAN, an unencrypted file) is empty.
+* `{token}` inserts a value the code computed. `{{` and `}}` are literal braces. The tokens of each kind are the ones
+  in `vanilla.json`: `payment`, `difficulty`, `rating`, `employer`, `contact` (the reply address), `target_name`,
+  `target_ip`, `target_company`, `filename`, `filesize`, `space`, `dump_name`, `dump_ip`, `username`, `password`,
+  `account_name`, `account_number`, `account_password`, `source_name`, `source_ip`, `source_account`,
+  `source_account_name`, `target_account`, `person`, `person_ip`, `bank_name`, `bank_ip`, `subject`, `class`,
+  `qualification`, `amount`, `date`, `due_date`, `reason`.
+* Merging: kinds merge by name, fields and parts replace one by one. `"remove": true` on a kind and `null` on a
+  field give that kind or field back to the code's text. So does a field that names an unknown token (reported once
+  as `DATA : missiontexts: ...` in `debug.log`).
+* `RI_MISSIONTEXT_FROM_CODE=1` ignores the files and uses the code's text everywhere.
+* Text is UTF-8 in the file and converted to Latin-1 like other data text. The vanilla strings are plain ASCII (the
+  extractor notes any other byte), so `vanilla.json` holds exactly the bytes of the C++ literals.
+* Kinds: `steal_single`, `steal_all`, `destroy_single`, `destroy_all`, `find_financial`, `change_academic`,
+  `change_social`, `change_criminal`, `frameuser`, `traceuser`, `payfine`, `tracehacker`, `changeaccount`,
+  `removecomputer`, `removeuser`. Data kinds of later features (B6, B8 DNS) keep their own text.
+* Translation: each piece goes through `UT ( "missions.text.<kind>.<name>", text )` (a list entry adds `.<n>`, 0 first)
+  before the tokens are filled in, so a locale file translates whole fields and keeps the `{tokens}`. Under a locale
+  other than English, a field whose pieces are all unchanged base text and have no such key keeps the code's text,
+  which is translated piece by piece (`missions.gen.*`, `LOCALIZATION.md`). A mod's own words stay English unless a
+  locale has their key.
+* Like the rest of the generators, changes show in contracts made after the change; contracts already in a save keep
+  their text.
+
+**Checking.** `tools/ci/missiontext-parity.sh` (CI, Linux job) runs the extractor's `--check`, then the bot
+command `mission text-parity seeds=10` in two worlds: every kind is generated with the code's text and with the data
+text from the same seed and must give the same contract, field by field (`BOT.md`). A third world with
+`RI_MISSIONTEXT_FROM_CODE=1` must take nothing from data.
+
 ## Saves
 
 * The **software shop** is rebuilt from the data every time a save loads, so

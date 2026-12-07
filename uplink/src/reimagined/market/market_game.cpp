@@ -108,16 +108,12 @@ void RiMarketPostNews ( int newstype, const char *company, const std::string &he
     CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
     if ( !cu ) return;
 
-    std::string h = headline;
-    if ( h.size () >= SIZE_NEWS_HEADLINE ) h.resize ( SIZE_NEWS_HEADLINE - 1 );
-
-    char data1 [SIZE_NEWS_DATA];
-    UplinkStrncpy ( data1, company ? company : " ", sizeof ( data1 ) );
+    std::string h = headline;                               // News::headline and data1 are RiString: never cut
 
     News *news = new News ();
-    news->SetHeadline ( (char *) h.c_str () );
+    news->SetHeadline ( h.c_str () );
     news->SetDetails ( (char *) body.c_str () );
-    news->SetData ( newstype, data1 );
+    news->SetData ( newstype, company ? company : " " );
     cu->CreateNews ( news );
 }
 
@@ -889,7 +885,7 @@ void RiMarketOnAllFilesStolen ( Computer *comp, Mission *mission, Person *thief 
     if ( !comp || !Ready () ) return;
     if ( Recently ( comp->companyname, "stolen", 12 ) ) return;
     RiMarketGet ().ApplyShock ( comp->companyname, RI_SHOCK_DATA_STOLEN, Severity (), IsPlayer ( thief ), false,
-                                mission ? mission->employer : NULL );
+                                mission ? mission->employer.c_str () : NULL );
 }
 
 void RiMarketOnAllFilesDeleted ( Computer *comp )

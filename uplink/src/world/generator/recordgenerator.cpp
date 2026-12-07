@@ -464,7 +464,7 @@ void RecordGenerator::GenerateRecord_Financial ( char *personname, int age )
 
 	Person *person = game->GetWorld ()->GetPerson ( personname );
 	UplinkAssert (person);
-	int accno = person->CreateNewAccount ( bank->ip, personname, NameGenerator::GeneratePassword (), balance, loan );
+	int accno = person->CreateNewAccount ( bank->ip, personname, NameGenerator::GeneratePassword (), balance, loan );		// ReImagined: RiString
 	person->rating.SetCreditRating ( financial_situation );
 
 	char accno_s [16];
@@ -505,8 +505,8 @@ void RecordGenerator::GenerateRecord_Financial ( char *personname, int age )
 							char source_data [128];
 							char target_data [128];
 							char s_amount [16];
-							UplinkSnprintf ( source_data, sizeof ( source_data ), "%s %d", target_bank->ip, target_acc->accountnumber );
-							UplinkSnprintf ( target_data, sizeof ( target_data ), "%s %d", bank->ip, myaccount->accountnumber );
+							UplinkSnprintf ( source_data, sizeof ( source_data ), "%s %d", target_bank->ip.c_str (), target_acc->accountnumber );		// ReImagined: .c_str () through "..."
+							UplinkSnprintf ( target_data, sizeof ( target_data ), "%s %d", bank->ip.c_str (), myaccount->accountnumber );		// ReImagined: .c_str () through "..."
 							UplinkSnprintf ( s_amount, sizeof ( s_amount ), "%d", amount );
 
 							AccessLog *source_log = new AccessLog ();
@@ -547,8 +547,8 @@ Record *RecordGenerator::GetSocialSecurity ( char *personname )
 	Computer *comp = game->GetWorld ()->GetComputer ( "International Social Security Database" );
 	UplinkAssert ( comp );
 
-	char *name = ( strcmp ( personname, "PLAYER" ) == 0 ?
-							game->GetWorld ()->GetPlayer ()->handle :
+	const char *name = ( strcmp ( personname, "PLAYER" ) == 0 ?		// ReImagined: const, RiString handle
+							game->GetWorld ()->GetPlayer ()->handle.c_str () :
 							personname );
 
 	Record *rec = comp->recordbank.GetRecordFromName ( name );
@@ -557,14 +557,14 @@ Record *RecordGenerator::GetSocialSecurity ( char *personname )
 
 }
 
-Record *RecordGenerator::GetCriminal ( char *personname )
+Record *RecordGenerator::GetCriminal ( const char *personname )		// ReImagined: const
 {
 
 	Computer *comp = game->GetWorld ()->GetComputer ( "Global Criminal Database" );
 	UplinkAssert ( comp );
 
-	char *name = ( strcmp ( personname, "PLAYER" ) == 0 ?
-							game->GetWorld ()->GetPlayer ()->handle :
+	const char *name = ( strcmp ( personname, "PLAYER" ) == 0 ?		// ReImagined: const, RiString handle
+							game->GetWorld ()->GetPlayer ()->handle.c_str () :
 							personname );
 
 	Record *rec = comp->recordbank.GetRecordFromName ( name );
@@ -579,8 +579,8 @@ Record *RecordGenerator::GetMedical ( char *personname )
 	Computer *comp = game->GetWorld ()->GetComputer ( "Central Medical Database" );
 	UplinkAssert ( comp );
 
-	char *name = ( strcmp ( personname, "PLAYER" ) == 0 ?
-							game->GetWorld ()->GetPlayer ()->handle :
+	const char *name = ( strcmp ( personname, "PLAYER" ) == 0 ?		// ReImagined: const, RiString handle
+							game->GetWorld ()->GetPlayer ()->handle.c_str () :
 							personname );
 
 	Record *rec = comp->recordbank.GetRecordFromName ( name );
@@ -595,8 +595,8 @@ Record *RecordGenerator::GetAcademic ( char *personname )
 	Computer *comp = game->GetWorld ()->GetComputer ( "International Academic Database" );
 	UplinkAssert ( comp );
 
-	char *name = ( strcmp ( personname, "PLAYER" ) == 0 ?
-							game->GetWorld ()->GetPlayer ()->handle :
+	const char *name = ( strcmp ( personname, "PLAYER" ) == 0 ?		// ReImagined: const, RiString handle
+							game->GetWorld ()->GetPlayer ()->handle.c_str () :
 							personname );
 
 	Record *rec = comp->recordbank.GetRecordFromName ( name );

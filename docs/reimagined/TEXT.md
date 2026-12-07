@@ -69,11 +69,11 @@ Scenario: `tools\bot\scenarios\text.ps1`.
 
 | Group | Fields | PR |
 |---|---|---|
-| infrastructure, people (part) | `Rating::owner`, `Connection::owner` | strings PR 1 |
-| people | `Person` name and hosts, `Agent::handle`, `Message` to/from/subject, scheduler events, plot generator names | |
-| companies and missions | `Company`, `Mission`, `News`, `Sale` | |
-| computers and screens | `Computer`, `VLocation`, `ComputerScreen` titles, `AccessLog`, `Data`, `BankAccount`, `PasswordScreen`, `Gateway`, `GatewayDef` | |
-| interface | interface, main menu, options and view buffers | |
+| infrastructure, people (part) | `Rating::owner`, `Connection::owner` | #11 |
+| people | `Person` name/localhost/remotehost/phonenumber, `Agent::handle`, `Message` to/from, `AccessLog` fromip/fromname, `BankAccount` name/password, `GameObituary::name`, scheduler events (seize gateway, attempt mission, shot by feds, arrest names; bank robbery IPs and account numbers), plot generator names and IPs, `DemoPlotGenerator::arcmissiontarget` (not saved, no probe) | | strings PR 2 |
+| companies and missions | `Company` name/boss/administrator, `Mission` employer/contact/description/completionA-E, `News` headline/data1/data2, `Sale::title`, `SharesViewScreenInterface::companyname` (+ mission description/completion builders in the generators now `std::string`) | | strings PR 2 |
+| computers and screens | `Computer` name/companyname/ip, `VLocation` ip/computer, `ComputerScreen` maintitle/subtitle/computer, `PasswordScreen::password`, `Data::title`, `Gateway::modemtype` (now a length-prefixed string on disk), `GatewayDef` name/description/filename/thumbnail, tool targets (`LanScan`, `SecurityBypass`, `ProxyDisable`, `FirewallDisable` ip, `VoiceAnalyser` personname/personip, `LanInterface::ip`); 15 probes. `AccessLog` and `BankAccount` go with the people group. Calls into still non-const `Person`/`BankAccount`/`TaskManager::RunSoftware` use `RiTextCopy` (`reimagined/text/ritextcopy.h`), `LogBank::TraceLog` a marked `const_cast`: drop them when those take `const char *` | | strings PR 2 |
+| interface | `Options` themeName/themeAuthor/themeTitle/themeDescription, `Option::name` (a name that fits keeps the old 64-byte slot in the options file; a longer one writes a marker slot plus a length-prefixed string), `OptionChange::name`, `GraphicOptionsInterface`/`GenericOptionsInterface::optionTYPE`, `RemoteInterface::security_name`, `ScrollBox::name` (scroll callbacks take `const char *`), `LanInterfaceHighlight::text`, `ConsoleScreenInterface::currentdir`, `ClientStatusInterface` hardware/hudupgrades/connection/ratings/criminal/financial, `ClientConnection` convictions/ip, smoke test `WorldFacts` handle/date; 1 probe (`option.name`; the rest are not saved, or `RemoteInterface::Load` builds the live remote screen). `App` paths and build constants stay fixed buffers (filled by OS calls) | | strings PR 2 |
 
 When every group is done, the `text` smoke mode will also require `text cuts` to stay at 0 in a world made with
 the `qps` pseudo-locale (+30% length).

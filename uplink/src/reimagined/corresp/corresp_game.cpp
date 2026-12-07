@@ -171,7 +171,7 @@ Person *RiCorrespEnsurePerson ( const std::string &contactid )
         // The phone system belongs to a company named after its owner (as GeneratePersonalComputer does it).
         if ( c->address.size () < SIZE_COMPANY_NAME && !world->GetCompany ( Ch ( c->address ) ) ) world->CreateCompany ( Ch ( c->address ) );
         Computer *phone = world->GetCompany ( Ch ( c->address ) ) ? WorldGenerator::GenerateVoicePhoneSystem ( Ch ( c->address ) ) : NULL;
-        if ( phone ) p->SetPhoneNumber ( phone->ip );
+        if ( phone ) p->SetPhoneNumber ( phone->ip );		// ReImagined: RiString
     }
     else if ( !c->phone.empty () && c->phone.size () < SIZE_VLOCATION_IP ) p->SetPhoneNumber ( Ch ( c->phone ) );
     return p;
@@ -180,7 +180,7 @@ Person *RiCorrespEnsurePerson ( const std::string &contactid )
 bool RiCorrespOnSend ( Message *msg )
 {
     if ( !msg || strcmp ( msg->from, "PLAYER" ) != 0 || !HaveWorld () ) return false;
-    if ( !RiContactByAddress ( msg->to ) ) return false;
+    if ( !RiContactByAddress ( msg->to.str () ) ) return false;
 
     RiOutgoingMail mail;
     mail.to = msg->to;

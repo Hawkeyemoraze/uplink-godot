@@ -162,8 +162,7 @@ void NewsScreenInterface::DrawNewsButton ( Button *button, bool highlighted, boo
         // Get the date and subject
 
 		char date [64];
-        char subject [256];        
-		UplinkStrncpy ( subject, news->headline, sizeof ( subject ) );
+        std::string subject = news->headline.str ();		// ReImagined: was char [256], never cut
 		UplinkStrncpy ( date, news->date.GetShortString (), sizeof ( date ) );
 
         // Get the first line of the news story
@@ -183,7 +182,7 @@ void NewsScreenInterface::DrawNewsButton ( Button *button, bool highlighted, boo
         // Draw the text items
 
 		SetColour ( "DefaultText" );
-		GciDrawText ( button->x + 110, button->y + 10, subject );
+		GciDrawText ( button->x + 110, button->y + 10, const_cast<char *> ( subject.c_str () ) );		// ReImagined: const_cast: Gucci only reads the text
 		GciDrawText ( button->x + 5, button->y + 10, date );
 
         SetColour ( "DimmedText" );
@@ -310,7 +309,7 @@ bool NewsScreenInterface::EscapeKeyPressed ()
 }
 
 
-void NewsScreenInterface::ScrollChange ( char *scrollname, int newValue )
+void NewsScreenInterface::ScrollChange ( const char *scrollname, int newValue )		// ReImagined: const
 {
 
     baseoffset = newValue;

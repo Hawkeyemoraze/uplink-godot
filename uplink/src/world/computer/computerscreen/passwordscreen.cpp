@@ -23,7 +23,7 @@ PasswordScreen::PasswordScreen()
 
 	nextpage = -1;
 	difficulty = 1;
-	memset( password, 0, sizeof ( password ) );
+	password = "";		// ReImagined: RiString
 
 }
 
@@ -39,11 +39,10 @@ void PasswordScreen::SetNextPage ( int newnextpage )
 
 }
 
-void PasswordScreen::SetPassword ( char *newpassword )
+void PasswordScreen::SetPassword ( const char *newpassword )		// ReImagined: const
 {
 
-	UplinkTextFits ( newpassword, SIZE_PASSWORDSCREEN_PASSWORD );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( password, newpassword, sizeof ( password ) );
+	password = newpassword;		// ReImagined: RiString
 
 }
 
@@ -63,16 +62,8 @@ bool PasswordScreen::Load  ( FILE *file )
 
 	if ( !FileReadData ( &nextpage, sizeof(nextpage), 1, file ) ) return false;
 
-	if ( strcmp( game->GetLoadedSavefileVer(), "SAV59" ) >= 0 ) {
-		if ( !LoadDynamicStringStatic ( password, sizeof(password), file ) ) return false;
-	}
-	else {
-		if ( !FileReadData ( password, sizeof(password), 1, file ) ) {
-			password [ sizeof(password) - 1 ] = '\0';
-			return false;
-		}
-		password [ sizeof(password) - 1 ] = '\0';
-	}
+	// ReImagined: RiString password; saves older than SAV59 (fixed size) are no longer read.
+	if ( !LoadDynamicStringPtr ( password, file ) ) return false;
 
 	if ( !FileReadData ( &difficulty, sizeof(difficulty), 1, file ) ) return false;
 
@@ -90,7 +81,7 @@ void PasswordScreen::Save  ( FILE *file )
 	ComputerScreen::Save ( file );
 
 	fwrite ( &nextpage, sizeof(nextpage), 1, file );
-	SaveDynamicString ( password, sizeof(password), file );
+	SaveDynamicString ( password, file );		// ReImagined: RiString, no length limit
 	fwrite ( &difficulty, sizeof(difficulty), 1, file );
 
 	SaveID_END ( file );
@@ -102,7 +93,7 @@ void PasswordScreen::Print ()
 
 	printf ( "PasswordScreen : \n" );
 	ComputerScreen::Print ();
-	printf ( "Nextpage = %d, Password = %s, Difficulty = %d\n", nextpage, password, difficulty );
+	printf ( "Nextpage = %d, Password = %s, Difficulty = %d\n", nextpage, password.c_str (), difficulty );		// ReImagined: .c_str () through "..."
 
 }
 	

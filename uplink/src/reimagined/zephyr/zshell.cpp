@@ -602,7 +602,7 @@ std::vector<StatusItem> StatusItems ()
 
     // connection (replaces the classic location line)
     if ( player->IsConnected () && player->GetRemoteHost () ) {
-        StatusItem it = TextItem ( player->GetRemoteHost ()->ip, GCI_FONT_MONO, RiPal ( RI_PAL_TEXT ) );
+        StatusItem it = TextItem ( player->GetRemoteHost ()->ip.str (), GCI_FONT_MONO, RiPal ( RI_PAL_TEXT ) );
         it.dot = true; it.dotColour = ZHex ( 0x2EE6A8 ); it.width += kDotW;
         items.push_back ( it );
 

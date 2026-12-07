@@ -181,11 +181,11 @@ std::string RiPlotText ( const RiJson *v, RiPlotCtx &ctx )
             std::string key = v->GetString ( "ut", "" ), en = RiUtf8ToLatin1 ( v->GetString ( "en", "" ) );
             return UT ( key.c_str (), en.c_str () );
         }
-        if ( v->Has ( "handle" ) ) {
+        if ( v->Has ( "handle" ) ) {            // { "handle": { "name": "PLAYER" } } is the player's handle
             Person *p = RiPlotPerson ( v->Get ( "handle" ), ctx );
             if ( !p ) return "";
-            if ( p->GetOBJECTID () != OID_AGENT ) { RiPlotWarn ( ctx, "line %d: %s is not an agent", v->line, p->name ); return p->name; }
-            return ( (Agent *) p )->handle;
+            if ( p->GetOBJECTID () != OID_AGENT && p->GetOBJECTID () != OID_PLAYER ) { RiPlotWarn ( ctx, "line %d: %s is not an agent", v->line, p->name.c_str () ); return p->name.str (); }
+            return ( (Agent *) p )->handle.str ();
         }
         if ( v->Has ( "name" ) ) {
             Person *p = RiPlotPerson ( v->Get ( "name" ), ctx );
@@ -269,7 +269,7 @@ bool RiPlotGetVar ( const std::string &name, RiPlotCtx &ctx, double *number, std
 {
     PlotGenerator &p = *ctx.plot;
     char buf [64];
-#define RI_STR(n, expr)  if ( name == n ) { *text = expr; *number = 0; return true; }
+#define RI_STR(n, expr)  if ( name == n ) { *text = ( expr ).str (); *number = 0; return true; }
 #define RI_NUM(n, expr)  if ( name == n ) { *number = (double) ( expr ); snprintf ( buf, sizeof ( buf ), "%g", *number ); *text = buf; return true; }
     RI_STR ( "act1scene3agent", RiPlotAccess::Act1Scene3Agent ( p ) )
     RI_STR ( "act1scene4agent", RiPlotAccess::Act1Scene4Agent ( p ) )
@@ -306,7 +306,7 @@ bool RiPlotSetVar ( const std::string &name, const RiJson &value, RiPlotCtx &ctx
 {
     PlotGenerator &p = *ctx.plot;
     double n = value.IsNumber () ? value.number : value.IsBool () ? ( value.boolean ? 1.0 : 0.0 ) : 0.0;
-#define RI_STR(nm, field, size)  if ( name == nm ) { std::string t = RiPlotText ( &value, ctx ); UplinkStrncpy ( field, t.c_str (), size ); return true; }
+#define RI_STR(nm, field, size)  if ( name == nm ) { std::string t = RiPlotText ( &value, ctx ); field = t; (void) ( size ); return true; }   // RiString: no length limit
 #define RI_INT(nm, ref)   if ( name == nm ) { ref = (int) n; return true; }
 #define RI_BOOL(nm, ref)  if ( name == nm ) { ref = n != 0.0; return true; }
 #define RI_FLT(nm, ref)   if ( name == nm ) { ref = (float) n; return true; }

@@ -760,7 +760,7 @@ void LogModifier::CreateExpandedInterface ()
 
 			log->Print ();
 
-			EclRegisterCaptionChange ( fromip, log->fromip );
+			EclRegisterCaptionChange ( fromip, const_cast<char *> ( log->fromip.c_str () ) );		// ReImagined: RiString; EclRegisterCaptionChange only reads (copies) it
 			if ( log->data1 ) EclRegisterCaptionChange ( data1, log->data1 );
 
 			logtype = log->TYPE;

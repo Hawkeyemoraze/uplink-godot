@@ -73,8 +73,8 @@ public:
 	void SetNextLoadGame ( const char *username );       // Set the username to load with the next call to LoadGame
 	void LoadGame ();                                    // Use the username set with SetNextLoadGame
 	void LoadGame ( char *username );
-	void SaveGame ( char *username );
-	void RetireGame ( char *username );
+	void SaveGame ( const char *username );		// ReImagined: const
+	void RetireGame ( const char *username );		// ReImagined: const
 	static DArray <char *> *ListExistingGames ();
 
 	Options *GetOptions ();

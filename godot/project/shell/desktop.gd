@@ -13,8 +13,16 @@ const Dock := preload("res://shell/dock/dock.gd")
 const NotificationCenter := preload("res://shell/notify/notification_center.gd")
 const AppRegistry := preload("res://shell/apps/app_registry.gd")
 const AssetRegistry := preload("res://assets/asset_registry.gd")
+const SettingsStore := preload("res://shell/settings/settings_store.gd")
+const SettingsPanel := preload("res://shell/settings/settings_panel.gd")
+const SETTINGS_ENV := "UPLINK_SHELL_SETTINGS"
+const LAYOUT_SAVE_DELAY := 0.5    # seconds after the last move/resize before the layout is written
+const Scene3DLayer := preload("res://shell/model/scene3d_layer.gd")
+const Shortcuts := preload("res://shell/input/shortcuts.gd")
+const UiDriver := preload("res://shell/bot/ui_driver.gd")
 
 var wm: Control
+var scene3d: SubViewportContainer   # 3D backdrop between the background and the wm (off by default)
 var dock: PanelContainer
 var notify: Control
 var apps: RefCounted
@@ -22,8 +30,14 @@ var assets: RefCounted
 var menu_bar: PanelContainer
 var menu_row: HBoxContainer      # main.gd adds status labels before the clock
 var clock_label: Label
+var shortcuts: Node               # keyboard shortcuts (shell/input/shortcuts.gd): ui keys / ui key
+var driver: RefCounted            # generic bot UI driver (shell/bot/ui_driver.gd): ui ctl <verb>
 var client: Node = null           # the command-layer CoreClient, set by main.gd (docs/reimagined/COMMANDS.md)
 var _providers := {}             # app id -> Callable returning the window's content Control
+var settings: RefCounted          # shell/settings/settings_store.gd, loaded in _ready
+var settings_path := ""           # "" = env UPLINK_SHELL_SETTINGS, else user://shell_settings.json; set before add_child
+var _settings_loaded := false
+var _save_in := -1.0              # seconds until a pending settings/layout save; < 0 = none
 
 
 func _init() -> void:
@@ -39,6 +53,9 @@ func _init() -> void:
 		push_error("assets/manifest.json did not load")
 
 	add_child(_background())
+	scene3d = Scene3DLayer.new()
+	scene3d.set_registry(assets)
+	add_child(scene3d)
 	wm = WindowManager.new()
 	wm.name = "wm"
 	add_child(wm)
@@ -58,9 +75,91 @@ func _init() -> void:
 	wm.window_focused.connect(func(id: String) -> void: dock.set_focused(id))
 	wm.window_minimized.connect(func(_id: String) -> void: dock.set_focused(wm.focused()))
 	notify.activated.connect(_on_toast_activated)
+	shortcuts = Shortcuts.new(self)
+	add_child(shortcuts)
+	driver = UiDriver.new(self)
+	# Leaving the dock by keyboard (Esc, or Enter on an app) gives focus back to the focused window.
+	dock.keyboard_left.connect(func(_activated: bool) -> void:
+		if wm.focused() != "":
+			wm.focus_content(wm.focused()))
+
+	settings = SettingsStore.new()
+	settings.changed.connect(_on_setting_changed)
+	register_content("settings", func() -> Control: return SettingsPanel.new(settings))
+	wm.window_opened.connect(_track_window)
+	wm.window_closed.connect(func(_id: String) -> void: _save_now())
 
 
-func _process(_delta: float) -> void:
+func _ready() -> void:
+	if not _settings_loaded:
+		_settings_loaded = true
+		var p := settings_path
+		if p == "":
+			p = OS.get_environment(SETTINGS_ENV)
+		if p == "":
+			p = SettingsStore.DEFAULT_PATH
+		if settings.load(p) != OK or not settings.errors.is_empty():
+			push_warning("shell settings %s: %s" % [p, ", ".join(settings.errors)])
+	apply_settings()
+
+
+func _exit_tree() -> void:
+	if _save_in >= 0.0:
+		_save_now()
+
+
+## Applies every setting: theme (font_scale, theme), window scale, reduce_motion, toast time.
+func apply_settings() -> void:
+	theme = ShellTheme.build_with({"font_scale": settings.get_value("font_scale"),
+		"theme": settings.get_value("theme")})
+	Tokens.reduce_motion = bool(settings.get_value("reduce_motion"))
+	notify.default_seconds = float(settings.get_value("toast_seconds"))
+	if is_inside_tree():
+		get_window().content_scale_factor = float(settings.get_value("ui_scale"))
+
+
+func _on_setting_changed(key: String) -> void:
+	if key in ["font_scale", "theme", "reduce_motion", "toast_seconds", "ui_scale"]:
+		apply_settings()
+	if _settings_loaded:
+		_save_in = LAYOUT_SAVE_DELAY
+
+
+## Records the window's rect in the settings layout whenever it moves, resizes or minimises.
+func _track_window(id: String) -> void:
+	var win: Control = wm.window(id)
+	if win == null:
+		return
+	var rec := func() -> void: _record_window(id)
+	win.item_rect_changed.connect(rec)
+	win.visibility_changed.connect(rec)
+
+
+func _record_window(id: String) -> void:
+	if not bool(settings.get_value("remember_layout")):
+		return
+	var win: Control = wm.window(id)
+	if win == null:
+		return
+	settings.record_window(id, Rect2(win.position, win.size), not win.visible)
+	_save_in = LAYOUT_SAVE_DELAY
+
+
+## Writes settings and layout now (window close, leaving the tree, debounce expiry).
+func _save_now() -> void:
+	_save_in = -1.0
+	if not _settings_loaded:
+		return
+	var err: Error = settings.save()
+	if err != OK:
+		push_warning("shell settings not saved to %s: %s" % [settings.path, error_string(err)])
+
+
+func _process(delta: float) -> void:
+	if _save_in >= 0.0:
+		_save_in -= delta
+		if _save_in < 0.0:
+			_save_now()
 	clock_label.text = Time.get_time_string_from_system().substr(0, 5)
 
 
@@ -104,11 +203,18 @@ func _build_menu_bar() -> void:
 	bell.text = "Notifications"
 	bell.flat = true
 	bell.pressed.connect(func() -> void: notify.toggle_panel())
+	var gear := Button.new()
+	gear.name = "btn_settings"
+	gear.text = "Settings"
+	gear.flat = true
+	gear.pressed.connect(func() -> void: open_app("settings"))
+	menu_row.add_child(gear)
 	menu_row.add_child(bell)
 	clock_label = Label.new()
 	clock_label.name = "clock"
 	menu_row.add_child(clock_label)
 	menu_bar.add_child(menu_row)
+	menu_bar.resized.connect(func() -> void: wm.set_top_inset(menu_bar.position.y + menu_bar.size.y))
 	add_child(menu_bar)
 
 
@@ -136,6 +242,11 @@ func open_app(id: String, opts: Dictionary = {}) -> Control:
 	if content == null:
 		content = apps.placeholder_content(id)
 	var o := opts.duplicate()
+	# A remembered rect (settings remember_layout) is used unless the caller places the window.
+	var saved: Dictionary = settings.layout_for(id) if bool(settings.get_value("remember_layout")) else {}
+	if not saved.is_empty() and not o.has("pos") and not o.has("size"):
+		o["pos"] = saved["pos"]
+		o["size"] = saved["size"]
 	if not o.has("size"):
 		o["size"] = Vector2(app.get("size", Tokens.WINDOW_MIN * 3))
 	win = wm.open(id, str(app.get("title", id)), content, o)
@@ -163,7 +274,7 @@ func _on_toast_activated(id: int) -> void:
 			return
 
 
-## Shell bot commands: ui <wm|dock|notify|apps|assets|theme|open> ...
+## Shell bot commands: ui <wm|dock|notify|apps|assets|theme|settings|scene3d|open|app|keys|key|ctl> ...
 func bot(component: String, args: String) -> String:
 	var r := _bot(component, args)
 	return r if r.ends_with("\n") or r == "" else r + "\n"
@@ -183,6 +294,10 @@ func _bot(component: String, args: String) -> String:
 			return assets.bot(args)
 		"theme":
 			return ShellTheme.bot(args, self)
+		"settings":
+			return settings.bot(args)
+		"scene3d":
+			return scene3d.bot(args)
 		"app":
 			var ap := args.strip_edges().split(" ", false, 1)
 			if ap.is_empty():
@@ -194,6 +309,12 @@ func _bot(component: String, args: String) -> String:
 			if c == null or not c.has_method("bot"):
 				return "error: app '%s' has no bot commands\n" % ap[0]
 			return str(c.call("bot", ap[1] if ap.size() > 1 else ""))
+		"keys":
+			return shortcuts.list_text()
+		"key":
+			return shortcuts.key_command(args)
+		"ctl":
+			return driver.run(args)
 		"open":
 			var id := args.strip_edges()
 			if id == "":

@@ -36,10 +36,10 @@ Person::Person()
 	age = -1;
 	photoindex = 0;
     voiceindex = 0;
-	UplinkStrncpy ( name, " ", sizeof ( name ) );
-	UplinkStrncpy ( localhost, " ", sizeof ( localhost ) );
-	UplinkStrncpy ( remotehost, " ", sizeof ( remotehost ) );
-	UplinkStrncpy ( phonenumber, " ", sizeof ( phonenumber ) );
+	name = " ";		// ReImagined: RiString
+	localhost = " ";		// ReImagined: RiString
+	remotehost = " ";		// ReImagined: RiString
+	phonenumber = " ";		// ReImagined: RiString
 
 	STATUS = PERSON_STATUS_NONE;
 
@@ -55,11 +55,10 @@ Person::~Person()
 
 }
 
-void Person::SetName ( char *newname )
+void Person::SetName ( const char *newname )		// ReImagined: const
 {
 
-	UplinkTextFits ( newname, SIZE_PERSON_NAME );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( name, newname, sizeof ( name ) );
+	name = newname;		// ReImagined: RiString, any length
 
 	connection.SetOwner ( name );
 	rating.SetOwner ( name );
@@ -87,31 +86,28 @@ void Person::SetVoiceIndex  ( int newindex )
 
 }
 
-void Person::SetLocalHost ( char *newip )
+void Person::SetLocalHost ( const char *newip )		// ReImagined: const
 {
 
-	UplinkTextFits ( newip, SIZE_VLOCATION_IP );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( localhost, newip, sizeof ( localhost ) );
+	localhost = newip;		// ReImagined: RiString, any length
 
 	UplinkAssert ( game->GetWorld ()->GetVLocation ( localhost ) );
 
 }
 
-void Person::SetRemoteHost ( char *newip )
+void Person::SetRemoteHost ( const char *newip )		// ReImagined: const
 {
 
-	UplinkTextFits ( newip, SIZE_VLOCATION_IP );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( remotehost, newip, sizeof ( remotehost ) );
+	remotehost = newip;		// ReImagined: RiString, any length
 
 	UplinkAssert ( game->GetWorld ()->GetVLocation ( remotehost ) );
 
 }
 
-void Person::SetPhoneNumber ( char *newphone )
+void Person::SetPhoneNumber ( const char *newphone )		// ReImagined: const
 {
 
-	UplinkTextFits ( newphone, SIZE_VLOCATION_IP );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( phonenumber, newphone, sizeof ( phonenumber ) );
+	phonenumber = newphone;		// ReImagined: RiString, any length
 
 	UplinkAssert ( game->GetWorld ()->GetVLocation ( phonenumber ) );
 
@@ -199,7 +195,7 @@ void Person::ChangeBalance ( int amount, char *description )
 
 		BankAccount *ba = BankAccount::GetAccount ( ip, accno );
 		if ( !ba ) {
-			UplinkAbortArgs( "Cannot find bank account, name='%s', ip='%s', accno='%s'", name, ip, accno );
+			UplinkAbortArgs( "Cannot find bank account, name='%s', ip='%s', accno='%s'", name.c_str (), ip, accno );
 		}
 		ba->ChangeBalance ( amount, description );
 		if ( this == game->GetWorld ()->GetPlayer () ) RiBotLedgerNote ( amount, description );	// ReImagined: exact money ledger for the bot
@@ -244,7 +240,7 @@ void Person::ChangeBalance ( int amount, char *description )
 
 }
 
-int Person::CreateNewAccount ( char *bankip, char *accname, char *password, int balance, int loan )
+int Person::CreateNewAccount ( const char *bankip, char *accname, char *password, int balance, int loan )		// ReImagined: const bankip
 {
 
 	// Get the bank in question
@@ -321,18 +317,18 @@ bool Person::Load  ( FILE *file )
 
 	LoadID ( file );
 
-	if ( !LoadDynamicStringStatic ( name, SIZE_PERSON_NAME, file ) ) return false;
-	if ( !LoadDynamicStringStatic ( localhost, SIZE_VLOCATION_IP, file ) ) return false;
-	if ( !LoadDynamicStringStatic ( remotehost, SIZE_VLOCATION_IP, file ) ) return false;
-	if ( !LoadDynamicStringStatic ( phonenumber, SIZE_VLOCATION_IP, file ) ) return false;
+	if ( !LoadDynamicStringPtr ( name, file ) ) return false;		// ReImagined: RiString, no length limit
+	if ( !LoadDynamicStringPtr ( localhost, file ) ) return false;		// ReImagined: RiString, no length limit
+	if ( !LoadDynamicStringPtr ( remotehost, file ) ) return false;		// ReImagined: RiString, no length limit
+	if ( !LoadDynamicStringPtr ( phonenumber, file ) ) return false;		// ReImagined: RiString, no length limit
 
 	if ( !game->GetWorld ()->locations.LookupTree ( localhost ) ) {
-		UplinkPrintAbortArgs ( "WARNING: Person::Load, Localhost IP '%s' already existing", localhost );
+		UplinkPrintAbortArgs ( "WARNING: Person::Load, Localhost IP '%s' already existing", localhost.c_str () );
 		return false;
 	}
 
 	if ( !game->GetWorld ()->locations.LookupTree ( remotehost ) ) {
-		UplinkPrintAbortArgs ( "WARNING: Person::Load, Remotehost IP '%s' already existing", remotehost );
+		UplinkPrintAbortArgs ( "WARNING: Person::Load, Remotehost IP '%s' already existing", remotehost.c_str () );
 		return false;
 	}
 
@@ -360,10 +356,10 @@ void Person::Save  ( FILE *file )
 
 	SaveID ( file );
 
-	SaveDynamicString ( name, SIZE_PERSON_NAME, file );
-	SaveDynamicString ( localhost, SIZE_VLOCATION_IP, file );
-	SaveDynamicString ( remotehost, SIZE_VLOCATION_IP, file );
-	SaveDynamicString ( phonenumber, SIZE_VLOCATION_IP, file );
+	SaveDynamicString ( name, file );		// ReImagined: RiString, no length limit
+	SaveDynamicString ( localhost, file );		// ReImagined: RiString, no length limit
+	SaveDynamicString ( remotehost, file );		// ReImagined: RiString, no length limit
+	SaveDynamicString ( phonenumber, file );		// ReImagined: RiString, no length limit
 
 	fwrite ( &age,		  sizeof (age),		    1, file );
 	fwrite ( &photoindex, sizeof (photoindex),  1, file );
@@ -386,8 +382,8 @@ void Person::Print ()
 {
 
 	printf ( "Person : " );
-	printf ( "name = %s, Age = %d, photoindex = %d, voiceindex = %d, status = %d\n", name, age, photoindex, voiceindex, STATUS );
-	printf ( "LocalHost : %s, RemoteHost : %s, Phone : %s\n", localhost, remotehost, phonenumber );
+	printf ( "name = %s, Age = %d, photoindex = %d, voiceindex = %d, status = %d\n", name.c_str (), age, photoindex, voiceindex, STATUS );
+	printf ( "LocalHost : %s, RemoteHost : %s, Phone : %s\n", localhost.c_str (), remotehost.c_str (), phonenumber.c_str () );
 
 	printf ( "Messages : \n" );
 	PrintLList ( (LList <UplinkObject *> *) &messages );

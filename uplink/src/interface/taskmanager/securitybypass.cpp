@@ -265,7 +265,7 @@ void SecurityBypass::SetTarget ( UplinkObject *uo, char *uos, int uoi )
 			targetobject = uo;
 			targetint = uoi;
 
-			UplinkStrncpy ( ip, game->GetWorld ()->GetPlayer ()->remotehost, sizeof ( ip ) );
+			ip = game->GetWorld ()->GetPlayer ()->remotehost;		// ReImagined: RiString
 
 
 			//

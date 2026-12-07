@@ -295,7 +295,7 @@ int RiSecurityV2Install ( Computer *comp, bool force )
 				                                            : InstallHighSecurity ( comp, def, difficulty );
 				if ( n > 0 )
 					printf ( "Security v2: placed \"%s\" (difficulty %d) on %s (%s)\n",
-					         def.id.c_str (), difficulty, comp->name, comp->ip );
+					         def.id.c_str (), difficulty, comp->name.c_str (), comp->ip.c_str () );
 				added += n;
 			}
 			break;

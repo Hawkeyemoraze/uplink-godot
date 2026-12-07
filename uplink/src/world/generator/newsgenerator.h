@@ -34,7 +34,7 @@ public:
 
 	static void ComputerHacked		( Computer *comp, AccessLog *al );					// Hacked by unknown person
 	static void ComputerDestroyed	( Computer *comp, bool filesdeleted );
-	static void AllFilesStolen		( Computer *comp, char *filetype, int totalfilesize );
+	static void AllFilesStolen		( Computer *comp, const char *filetype, int totalfilesize );		// ReImagined: const
 	static void AllFilesDeleted		( Computer *comp, char *filetype );
 
 	// Events related to people

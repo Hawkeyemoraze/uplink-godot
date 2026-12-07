@@ -101,9 +101,9 @@ int Stage ( int stage, std::string &shot, std::string &error )
     if ( stage == 1 ) {
         Connection *c = p->GetConnection ();
         c->Disconnect (); c->Reset ();
-        c->AddVLocation ( (char *) RiCondFindComputer ( "Training Range Relay Alpha" )->ip );
-        c->AddVLocation ( (char *) RiCondFindComputer ( "Training Range Relay Beta" )->ip );
-        c->AddVLocation ( (char *) RiCondFindComputer ( "Training Range Gate" )->ip );
+        c->AddVLocation ( RiCondFindComputer ( "Training Range Relay Alpha" )->ip );
+        c->AddVLocation ( RiCondFindComputer ( "Training Range Relay Beta" )->ip );
+        c->AddVLocation ( RiCondFindComputer ( "Training Range Gate" )->ip );
         c->Connect ();
         game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
         RiStoryUpdateNow ();

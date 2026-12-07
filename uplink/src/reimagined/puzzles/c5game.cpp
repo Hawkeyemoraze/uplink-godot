@@ -277,7 +277,7 @@ int RiC5Place ( const char *computer, const char *puzzleid, int node, int gatesc
 	else {
 		index = comp->AddComputerScreen ( ps );
 	}
-	printf ( "C5: placed \"%s\" node %d on %s (%s) at screen %d%s\n", puzzleid, node, comp->name, comp->ip, index,
+	printf ( "C5: placed \"%s\" node %d on %s (%s) at screen %d%s\n", puzzleid, node, comp->name.c_str (), comp->ip.c_str (), index,
 	         ps->gateindex >= 0 ? " (gate)" : "" );
 	return index;
 }
@@ -465,7 +465,7 @@ static bool Ungate ( Computer *comp, const char *only )
 		comp->screens.ChangeData ( ps, aside );
 		ps->SetGate ( -1, -1 );
 		ps->SetNextPage ( gate );        // a bookmark to the old puzzle index now just passes through
-		printf ( "C5: \"%s\" %s, screen %d of %s restored\n", ps->puzzleid, only ? "taken away" : "solved", gate, comp->name );
+		printf ( "C5: \"%s\" %s, screen %d of %s restored\n", ps->puzzleid, only ? "taken away" : "solved", gate, comp->name.c_str () );
 		any = true;
 	}
 	return any;

@@ -43,7 +43,7 @@ static Mission *Build ( Company *employer )
     int payment = 4000 + 500 * player->rating.uplinkrating;
 
     char contact [SIZE_PERSON_NAME];
-    UplinkSnprintf ( contact, sizeof ( contact ), "internal@%s.net", employer->name );
+    UplinkSnprintf ( contact, sizeof ( contact ), "internal@%s.net", employer->name.c_str () );		// ReImagined: RiString
 
     char description [128], details [512], full [1024];
     UtFormat ( description, sizeof ( description ), UT ( "reimagined.c1.bounty_description", "Find the agent who attacked {1}" ), employer->name );

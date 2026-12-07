@@ -21,6 +21,8 @@ const PANEL_W: float = TOAST_W + Tokens.SPACE_XL * 2                # 368
 
 ## When false, _process does not advance expiry (tests drive time with advance()).
 var auto_advance := true
+## Lifetime of a toast that does not pass opts.seconds (the desktop sets it from settings).
+var default_seconds: float = Tokens.TOAST_SECONDS
 
 var _next_id := 1
 var _last_id := 0
@@ -66,7 +68,7 @@ func notify(title: String, body := "", level := "info", opts := {}) -> int:
 	_next_id += 1
 	_last_id = id
 	var app: String = str(opts.get("app", ""))
-	var seconds: float = float(opts.get("seconds", Tokens.TOAST_SECONDS))
+	var seconds: float = float(opts.get("seconds", default_seconds))
 	if seconds < 0.0:
 		seconds = 0.0
 	_history.append({
@@ -80,7 +82,7 @@ func notify(title: String, body := "", level := "info", opts := {}) -> int:
 	_stack.add_child(node)
 	_stack.move_child(node, 0)
 	_toasts.push_front({"id": id, "remaining": seconds, "seconds": seconds, "node": node})
-	if node.is_inside_tree():
+	if node.is_inside_tree() and not Tokens.reduce_motion:
 		node.modulate.a = 0.0
 		node.create_tween().tween_property(node, "modulate:a", 1.0, Tokens.ANIM_NORMAL)
 	# Older toasts leave the screen but stay in history.
@@ -326,6 +328,7 @@ func _make_toast(id: int, title: String, body: String, level: String, app: Strin
 	var close := Button.new()
 	close.name = "toast_close_%d" % id
 	close.text = "×"
+	close.tooltip_text = "Dismiss"
 	close.flat = true
 	close.focus_mode = Control.FOCUS_NONE
 	close.size_flags_vertical = Control.SIZE_SHRINK_BEGIN

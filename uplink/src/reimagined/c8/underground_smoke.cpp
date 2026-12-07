@@ -130,7 +130,7 @@ static int StageExchangeOpen ( std::string &shot, std::string &error )
 {
     Computer *host = RiExchangeComputer ();
     FAILIF ( !host, "no computer for the Exchange" );
-    RiSmokeLog ( "underground: the Exchange lives on %s", host->name );
+    RiSmokeLog ( "underground: the Exchange lives on %s", host->name.c_str () );
     Reconnect ( host->ip );                         // the connect hook installs the Exchange
     int index = RiExchangeInstall ();
     FAILIF ( index < 0, "Exchange not installed" );

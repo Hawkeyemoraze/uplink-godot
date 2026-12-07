@@ -1,0 +1,304 @@
+# ReImagined (Godot shell): settings store, theme options, scaling and window layout
+# persistence (docs/reimagined/GODOT_SHELL.md, "Settings"). Runs without the game core.
+extends GdUnitTestSuite
+
+const SettingsStore := preload("res://shell/settings/settings_store.gd")
+const SettingsPanel := preload("res://shell/settings/settings_panel.gd")
+const ShellTheme := preload("res://shell/theme/shell_theme.gd")
+const Tokens := preload("res://shell/theme/tokens.gd")
+const Desktop := preload("res://shell/desktop.gd")
+
+const PATH := "user://test_shell_settings/settings.json"
+const DESK_PATH := "user://test_shell_settings/desktop.json"
+
+var _desks: Array[Control] = []
+
+
+func _rm(p: String) -> void:
+	for f in [p, p + ".tmp"]:
+		if FileAccess.file_exists(f):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(f))
+
+
+func before_test() -> void:
+	_rm(PATH)
+	_rm(DESK_PATH)
+
+
+func after_test() -> void:
+	for d in _desks:
+		if is_instance_valid(d):
+			d.free()
+	_desks.clear()
+	get_tree().root.content_scale_factor = 1.0
+	Tokens.reduce_motion = false
+	_rm(PATH)
+	_rm(DESK_PATH)
+
+
+func _desk() -> Control:
+	var d: Control = Desktop.new()
+	d.settings_path = DESK_PATH
+	d.size = Vector2(1440, 900)
+	add_child(d)
+	_desks.append(d)
+	return d
+
+
+# ---- store -----------------------------------------------------------------------------
+
+func test_defaults() -> void:
+	var s := SettingsStore.new()
+	assert_float(s.get_value("ui_scale")).is_equal(1.0)
+	assert_float(s.get_value("font_scale")).is_equal(1.0)
+	assert_str(s.get_value("theme")).is_equal("dark")
+	assert_bool(s.get_value("reduce_motion")).is_false()
+	assert_float(s.get_value("toast_seconds")).is_equal(Tokens.TOAST_SECONDS)
+	assert_bool(s.get_value("remember_layout")).is_true()
+	assert_bool(s.get_value("dock_magnify")).is_false()
+	assert_array(Array(s.keys())).is_equal(["ui_scale", "font_scale", "theme", "reduce_motion",
+		"toast_seconds", "remember_layout", "dock_magnify"])
+	assert_dict(s.layout_for("mail")).is_empty()
+
+
+func test_validation() -> void:
+	var s := SettingsStore.new()
+	assert_str(s.set_value("ui_scale", 1.5)).is_empty()
+	assert_float(s.get_value("ui_scale")).is_equal(1.5)
+	assert_str(s.set_value("ui_scale", 2.5)).contains("between")
+	assert_str(s.set_value("ui_scale", 0.5)).contains("between")
+	assert_str(s.set_value("ui_scale", "big")).contains("number")
+	assert_float(s.get_value("ui_scale")).is_equal(1.5)
+	assert_str(s.set_value("font_scale", "1.2")).is_empty()
+	assert_float(s.get_value("font_scale")).is_equal(1.2)
+	assert_str(s.set_value("font_scale", 1.7)).is_not_empty()
+	assert_str(s.set_value("theme", "high_contrast")).is_empty()
+	assert_str(s.set_value("theme", "pink")).contains("one of")
+	assert_str(s.get_value("theme")).is_equal("high_contrast")
+	assert_str(s.set_value("reduce_motion", "on")).is_empty()
+	assert_bool(s.get_value("reduce_motion")).is_true()
+	assert_str(s.set_value("reduce_motion", "maybe")).is_not_empty()
+	assert_str(s.set_value("toast_seconds", 0)).is_empty()
+	assert_str(s.set_value("toast_seconds", 31)).is_not_empty()
+	assert_str(s.set_value("nope", 1)).contains("unknown setting")
+
+
+func test_changed_signal_and_reset() -> void:
+	var s := SettingsStore.new()
+	var seen: Array[String] = []
+	s.changed.connect(func(k: String) -> void: seen.append(k))
+	s.set_value("ui_scale", 1.25)
+	s.set_value("ui_scale", 1.25)      # same value: no signal
+	s.set_value("ui_scale", 9.0)       # rejected: no signal
+	s.set_value("theme", "high_contrast")
+	assert_array(seen).is_equal(["ui_scale", "theme"])
+	s.record_window("mail", Rect2(1, 2, 300, 200))
+	s.reset()
+	assert_array(seen).is_equal(["ui_scale", "theme", "ui_scale", "theme"])
+	assert_float(s.get_value("ui_scale")).is_equal(1.0)
+	assert_dict(s.layout_for("mail")).is_empty()
+
+
+func test_atomic_save_and_reload() -> void:
+	var s := SettingsStore.new()
+	assert_int(s.load(PATH)).is_equal(OK)      # missing file: defaults
+	s.set_value("ui_scale", 1.25)
+	s.set_value("theme", "high_contrast")
+	s.set_value("dock_magnify", true)
+	s.record_window("mail", Rect2(40, 50, 600, 400), true)
+	assert_int(s.save()).is_equal(OK)
+	assert_bool(FileAccess.file_exists(PATH)).is_true()
+	assert_bool(FileAccess.file_exists(PATH + ".tmp")).is_false()
+	# Saving again replaces the existing file.
+	s.set_value("toast_seconds", 12)
+	assert_int(s.save()).is_equal(OK)
+	var r := SettingsStore.new()
+	assert_int(r.load(PATH)).is_equal(OK)
+	assert_array(r.errors).is_empty()
+	assert_float(r.get_value("ui_scale")).is_equal(1.25)
+	assert_str(r.get_value("theme")).is_equal("high_contrast")
+	assert_bool(r.get_value("dock_magnify")).is_true()
+	assert_float(r.get_value("toast_seconds")).is_equal(12.0)
+	var l := r.layout_for("mail")
+	assert_vector(l["pos"]).is_equal(Vector2(40, 50))
+	assert_vector(l["size"]).is_equal(Vector2(600, 400))
+	assert_bool(l["minimized"]).is_true()
+
+
+func test_bad_values_in_file_fall_back() -> void:
+	DirAccess.make_dir_recursive_absolute(PATH.get_base_dir())
+	var f := FileAccess.open(PATH, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"settings": {"ui_scale": 7, "theme": "high_contrast", "zzz": 1},
+		"layout": {"mail": {"pos": [1, 2]}}}))
+	f.close()
+	var s := SettingsStore.new()
+	assert_int(s.load(PATH)).is_equal(OK)
+	assert_int(s.errors.size()).is_equal(3)
+	assert_float(s.get_value("ui_scale")).is_equal(1.0)
+	assert_str(s.get_value("theme")).is_equal("high_contrast")
+	f = FileAccess.open(PATH, FileAccess.WRITE)
+	f.store_string("{not json")
+	f.close()
+	assert_int(s.load(PATH)).is_equal(ERR_PARSE_ERROR)
+	assert_str(s.get_value("theme")).is_equal("dark")
+
+
+func test_layout_round_trip_from_wm() -> void:
+	var d := _desk()
+	d.wm.open("mail", "Mail", null, {"pos": Vector2(100, 120), "size": Vector2(500, 300)})
+	d.wm.open("tools", "Tools", null, {"pos": Vector2(300, 200), "size": Vector2(400, 260)})
+	d.wm.minimize("tools")
+	var s := SettingsStore.new()
+	s.save_layout(d.wm)
+	assert_array(Array(s.layout_ids())).is_equal(["mail", "tools"])
+	assert_vector(s.layout_for("mail")["pos"]).is_equal(Vector2(100, 120))
+	assert_vector(s.layout_for("mail")["size"]).is_equal(Vector2(500, 300))
+	assert_bool(s.layout_for("mail")["minimized"]).is_false()
+	assert_bool(s.layout_for("tools")["minimized"]).is_true()
+
+
+# ---- theme -----------------------------------------------------------------------------
+
+func test_build_with_defaults_is_build() -> void:
+	var a := ShellTheme.build()
+	var b := ShellTheme.build_with({})
+	assert_int(b.default_font_size).is_equal(a.default_font_size)
+	assert_object(b.get_color("font_color", "Label")).is_equal(a.get_color("font_color", "Label"))
+	assert_int(b.get_font_size("font_size", "HeaderLabel")).is_equal(Tokens.FONT_L)
+
+
+func test_font_scale_scales_every_font() -> void:
+	var t := ShellTheme.build_with({"font_scale": 1.5})
+	assert_int(t.default_font_size).is_equal(roundi(Tokens.FONT_M * 1.5))
+	assert_int(t.get_font_size("font_size", "HeaderLabel")).is_equal(roundi(Tokens.FONT_L * 1.5))
+	assert_int(t.get_font_size("font_size", "DimLabel")).is_equal(roundi(Tokens.FONT_S * 1.5))
+
+
+func test_high_contrast_differs() -> void:
+	var dark := ShellTheme.build()
+	var hc := ShellTheme.build_with({"theme": "high_contrast"})
+	assert_object(hc.get_color("font_color", "Label")).is_equal(Tokens.HC_TEXT)
+	assert_object(hc.get_color("font_color", "DimLabel")).is_equal(Tokens.HC_TEXT_DIM)
+	var panel := hc.get_stylebox("panel", "PanelContainer") as StyleBoxFlat
+	assert_float(panel.bg_color.a).is_equal(1.0)
+	assert_object(panel.border_color).is_equal(Tokens.HC_BORDER)
+	var ring := hc.get_stylebox("focus", "Button") as StyleBoxFlat
+	assert_object(ring.border_color).is_equal(Tokens.HC_FOCUS)
+	assert_int(ring.border_width_top).is_equal(Tokens.HC_FOCUS_W)
+	assert_object((dark.get_stylebox("focus", "Button") as StyleBoxFlat).border_color).is_equal(Tokens.FOCUS)
+	assert_int(hc.default_font_size).is_equal(dark.default_font_size)
+
+
+# ---- panel -----------------------------------------------------------------------------
+
+func test_panel_controls_and_slider_updates_store() -> void:
+	var s := SettingsStore.new()
+	var p: Control = auto_free(SettingsPanel.new(s))
+	add_child(p)
+	for k in s.keys():
+		assert_object(p.find_child("set_" + k, true, false)).override_failure_message("set_" + k).is_not_null()
+	var slider := p.find_child("set_ui_scale", true, false) as HSlider
+	assert_float(slider.value).is_equal(1.0)
+	slider.value = 1.5
+	assert_float(s.get_value("ui_scale")).is_equal(1.5)
+	var cb := p.find_child("set_reduce_motion", true, false) as CheckBox
+	cb.button_pressed = true
+	assert_bool(s.get_value("reduce_motion")).is_true()
+	var ob := p.find_child("set_theme", true, false) as OptionButton
+	ob.select(1)
+	ob.item_selected.emit(1)
+	assert_str(s.get_value("theme")).is_equal("high_contrast")
+	# Store changes show in the form.
+	s.set_value("font_scale", 1.3)
+	assert_float((p.find_child("set_font_scale", true, false) as HSlider).value).is_equal(1.3)
+	assert_str((p.find_child("val_font_scale", true, false) as Label).text).is_equal("1.3")
+	(p.find_child("btn_reset", true, false) as Button).pressed.emit()
+	assert_float(slider.value).is_equal(1.0)
+	assert_str(p.bot("state")).contains("theme=dark\n")
+
+
+# ---- desktop ---------------------------------------------------------------------------
+
+func test_desktop_applies_settings() -> void:
+	var d := _desk()
+	assert_str(d.settings.path).is_equal(DESK_PATH)
+	d.settings.set_value("font_scale", 1.5)
+	assert_int(d.theme.default_font_size).is_equal(roundi(Tokens.FONT_M * 1.5))
+	d.settings.set_value("theme", "high_contrast")
+	assert_object(d.theme.get_color("font_color", "Label")).is_equal(Tokens.HC_TEXT)
+	d.settings.set_value("reduce_motion", true)
+	assert_bool(Tokens.reduce_motion).is_true()
+	d.settings.set_value("toast_seconds", 9)
+	var id: int = d.notify.notify("Hi")
+	assert_float(d.notify.remaining(id)).is_equal(9.0)
+	assert_float(d.notify.find_child("toast_%d" % id, true, false).modulate.a).is_equal(1.0)   # no fade-in
+	assert_str(d.bot("theme", "check")).contains("violations=0")
+
+
+func test_ui_scale_and_clamps() -> void:
+	var d := _desk()
+	d.settings.set_value("ui_scale", 2.0)
+	assert_float(d.get_window().content_scale_factor).is_equal(2.0)
+	d.open_app("mail")
+	d.wm.move("mail", Vector2(5000, 5000))
+	var w: Control = d.wm.window("mail")
+	assert_bool(Rect2(Vector2.ZERO, d.wm.size).encloses(Rect2(w.position, w.size))).is_true()
+	d.wm.resize("mail", Vector2(9000, 9000))
+	assert_bool(Rect2(Vector2.ZERO, d.wm.size).encloses(Rect2(w.position, w.size))).is_true()
+
+
+func test_desktop_restores_saved_window_rect() -> void:
+	var d := _desk()
+	d.open_app("mail")
+	d.wm.move("mail", Vector2(321, 210))
+	d.wm.resize("mail", Vector2(610, 330))
+	d.wm.close("mail")          # close saves the layout
+	assert_bool(FileAccess.file_exists(DESK_PATH)).is_true()
+	d.free()
+	var d2 := _desk()
+	var w: Control = d2.open_app("mail")
+	assert_vector(w.position).is_equal(Vector2(321, 210))
+	assert_vector(w.size).is_equal(Vector2(610, 330))
+	# An explicit position wins over the saved rect.
+	d2.wm.close("mail")
+	w = d2.open_app("mail", {"pos": Vector2(50, 120)})
+	assert_vector(w.position).is_equal(Vector2(50, 120))
+	# remember_layout off: default placement.
+	d2.wm.close("mail")
+	d2.settings.set_value("remember_layout", false)
+	w = d2.open_app("mail")
+	assert_vector(w.size).is_equal(Vector2(d2.apps.get_app("mail")["size"]))
+
+
+func test_settings_app_from_menu_bar() -> void:
+	var d := _desk()
+	var btn := d.menu_row.get_node("btn_settings") as Button
+	btn.pressed.emit()
+	var w: Control = d.wm.window("settings")
+	assert_object(w).is_not_null()
+	assert_object(w.find_child("set_ui_scale", true, false)).is_not_null()
+	assert_object(d.dock.get_button("settings")).is_null()
+	assert_str(d.bot("app", "settings state")).contains("ui_scale=1.0\n")
+
+
+# ---- bot -------------------------------------------------------------------------------
+
+func test_bot_formats_and_errors() -> void:
+	var d := _desk()
+	assert_str(d.bot("settings", "list")).is_equal(
+		"ui_scale=1.0\nfont_scale=1.0\ntheme=dark\nreduce_motion=0\ntoast_seconds=5.0\nremember_layout=1\ndock_magnify=0\n")
+	assert_str(d.bot("settings", "get theme")).is_equal("theme=dark\n")
+	assert_str(d.bot("settings", "set font_scale 1.25")).is_equal("font_scale=1.25\n")
+	assert_str(d.bot("settings", "set dock_magnify true")).is_equal("dock_magnify=1\n")
+	assert_str(d.bot("settings", "set theme high_contrast")).is_equal("theme=high_contrast\n")
+	assert_str(d.bot("settings", "path")).is_equal("path=%s\nexists=0\n" % DESK_PATH)
+	assert_str(d.bot("settings", "save")).is_equal("saved=%s\n" % DESK_PATH)
+	assert_str(d.bot("settings", "path")).contains("exists=1")
+	assert_str(d.bot("settings", "reset")).contains("theme=dark\n")
+	assert_str(d.bot("settings", "get nope")).is_equal("error: unknown setting 'nope'\n")
+	assert_str(d.bot("settings", "set nope 1")).is_equal("error: unknown setting 'nope'\n")
+	assert_str(d.bot("settings", "set ui_scale 3")).starts_with("error: ui_scale must be between")
+	assert_str(d.bot("settings", "set reduce_motion maybe")).starts_with("error: ")
+	assert_str(d.bot("settings", "set ui_scale")).starts_with("error: usage")
+	assert_str(d.bot("settings", "get")).starts_with("error: usage")
+	assert_str(d.bot("settings", "frob")).is_equal("error: unknown settings command 'frob'\n")

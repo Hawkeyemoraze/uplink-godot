@@ -60,7 +60,7 @@ bool Cmd_News ( const RiJson &args, RiCmdReply &reply )
         News *n = cu->GetNews ( i );
         if ( !n ) continue;
         items.Push ( RiJson::Object ().Set ( "index", RiJson::Num ( i ) ).Set ( "date", RiJson::Str ( Str ( n->date.GetLongString () ) ) )
-                     .Set ( "headline", RiJson::Str ( n->headline ) ).Set ( "details", RiJson::Str ( Str ( n->GetDetails () ) ) )
+                     .Set ( "headline", RiJson::Str ( n->headline.str () ) ).Set ( "details", RiJson::Str ( Str ( n->GetDetails () ) ) )
                      .Set ( "type", RiJson::Num ( n->NEWSTYPE ) ) );
     }
     reply.result.Set ( "count", RiJson::Num ( total ) ).Set ( "items", items );
@@ -91,7 +91,7 @@ void Ranked ( LList <Agent *> &sorted )
 
 RiJson AgentJson ( Agent *a, int rank, bool isPlayer )
 {
-    return RiJson::Object ().Set ( "rank", RiJson::Num ( rank ) ).Set ( "handle", RiJson::Str ( a->handle ) )
+    return RiJson::Object ().Set ( "rank", RiJson::Num ( rank ) ).Set ( "handle", RiJson::Str ( a->handle.str () ) )
         .Set ( "score", RiJson::Num ( a->rating.uplinkscore ) ).Set ( "rating", RiJson::Num ( a->rating.uplinkrating ) )
         .Set ( "rating_name", RiJson::Str ( Str ( Rating::GetUplinkRatingString ( a->rating.uplinkrating ) ) ) )
         .Set ( "status", RiJson::Str ( StatusName ( a->GetStatus () ) ) ).Set ( "player", RiJson::Bool ( isPlayer ) );

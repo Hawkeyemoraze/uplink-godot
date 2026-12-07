@@ -106,7 +106,7 @@ CompanyUplink *Uplink ( World *world ) { return (CompanyUplink *) world->GetComp
 void MeasureSaves ( const char *label )
 {
     World *world = game->GetWorld ();
-    snprintf ( s_handle, sizeof ( s_handle ), "%s", world->GetPlayer ()->handle );
+    snprintf ( s_handle, sizeof ( s_handle ), "%s", world->GetPlayer ()->handle.c_str () );
 
     std::vector<double> enc;
     for ( int i = 0; i < 3; ++i ) {

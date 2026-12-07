@@ -43,7 +43,7 @@ void buttonborder_draw ( Button *button, bool highlighted, bool clicked );
 
 void superhighlight_draw ( Button *button, bool highlighted, bool clicked );
 
-void button_assignbitmap  ( char *name,	char *standard_f );
+void button_assignbitmap  ( char *name,	const char *standard_f );		// ReImagined: const
 void button_assignbitmap  ( char *name,	Image *standard_i_ref );
 void button_assignbitmaps ( char *name, char *standard_f, char *highlighted_f, char *clicked_f );
 void button_assignbitmaps ( char *name, Image *standard_i_ref, Image *highlighted_i_ref, Image *clicked_i_ref );
@@ -68,7 +68,7 @@ void remove_stextbox ( char *name );
 
 void draw_stextbox	 ( Button *button, bool highlighted, bool clicked );
 void draw_scrollbox  ( Button *button, bool highlighted, bool clicked );
-void stextbox_scroll ( char *name, int newValue );
+void stextbox_scroll ( const char *name, int newValue );		// ReImagined: const
 
 //
 // Functions for modal message boxes

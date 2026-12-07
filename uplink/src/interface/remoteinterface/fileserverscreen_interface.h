@@ -42,7 +42,7 @@ protected:
 	                                       Data **data, int *size, int* memoryindex );
 
     static void CreateScrollBar ( int nbItems );
-    static void ScrollChange ( char *scrollname, int newValue );
+    static void ScrollChange ( const char *scrollname, int newValue );		// ReImagined: const
 
 	static void FileClick		( Button *button );
 	static void CloseClick		( Button *button );

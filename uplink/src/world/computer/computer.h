@@ -23,6 +23,7 @@
 #include "world/computer/security.h"
 #include "world/company/company.h"
 #include "world/vlocation.h"
+#include "reimagined/text/ristring.h"		// ReImagined: UTF-8 text fields
 
 #define SIZE_COMPUTER_NAME   64
 
@@ -76,9 +77,9 @@ public:
 
 	int TYPE;
 
-	char name		 [SIZE_COMPUTER_NAME];			
-	char companyname [SIZE_COMPANY_NAME];
-	char ip			 [SIZE_VLOCATION_IP];
+	RiString name;		 	// ReImagined: was char [SIZE_COMPUTER_NAME]
+	RiString companyname; 	// ReImagined: was char [SIZE_COMPANY_NAME]
+	RiString ip;			 	// ReImagined: was char [SIZE_VLOCATION_IP]
 
 	int tracespeed;
 	int traceaction;
@@ -102,9 +103,9 @@ public:
 	virtual ~Computer();
 
 	void SetTYPE        ( int newTYPE );
-	void SetName		( char *newname );
-	void SetCompanyName ( char *newname );
-	void SetIP			( char *newip );
+	void SetName		( const char *newname );		// ReImagined: const
+	void SetCompanyName ( const char *newname );		// ReImagined: const
+	void SetIP			( const char *newip );		// ReImagined: const
 	void SetTraceSpeed  ( int newtracespeed );
 	void SetTraceAction ( int newtraceaction );
 
@@ -127,9 +128,9 @@ public:
 	void UpdateRecentHacks ();						// Call me 4 times a month
 	int  NumRecentHacks ();
 
-    static void GenerateAccessCode( char *code, char *result, size_t resultsize );
-    static void GenerateAccessCode( char *name, char *code, char *result, size_t resultsize );
-    static void GenerateAccessCode( int accNo, char *code, char *result, size_t resultsize );
+    static void GenerateAccessCode( const char *code, char *result, size_t resultsize );		// ReImagined: const
+    static void GenerateAccessCode( const char *name, const char *code, char *result, size_t resultsize );		// ReImagined: const
+    static void GenerateAccessCode( int accNo, const char *code, char *result, size_t resultsize );		// ReImagined: const
 
 	// Common functions
 

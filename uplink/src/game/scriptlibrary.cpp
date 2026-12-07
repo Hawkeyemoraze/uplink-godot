@@ -79,7 +79,7 @@ void ScriptLibrary::RunScript ( int scriptindex )
 	     game && game->IsRunning () && game->GetWorld () && game->GetWorld ()->GetPlayer () &&
 	     strcmp ( game->GetWorld ()->GetPlayer ()->handle, "NEWAGENT" ) != 0 ) {
 		printf ( "ReImagined: first-run intro script %d skipped, agent %s is already playing\n",
-		         scriptindex, game->GetWorld ()->GetPlayer ()->handle );
+		         scriptindex, game->GetWorld ()->GetPlayer ()->handle.c_str () );		// ReImagined: RiString
 		const char *intro [] = { "start_localhost", "start_key", "start_keylink", "start_target", "start_lock", "start_locklink", "start_link" };
 		for ( size_t i = 0; i < sizeof ( intro ) / sizeof ( intro [0] ); ++i )
 			if ( EclGetButton ( (char *) intro [i] ) ) EclRemoveButton ( (char *) intro [i] );
@@ -190,7 +190,8 @@ void ScriptLibrary::Script10 ()
 
 	// Get the source and target values
 
-	char *source_ip    = comp->ip;
+	std::string source_ipcopy = comp->ip.str ();		// ReImagined: RiString
+	char *source_ip    = &source_ipcopy [0];
 	char *target_ip    = EclGetButton ( "t_ip_value 0 0" )->caption;
 	char *source_accno = EclGetButton ( "s_accno_value -1 -1" )->caption;	
 	char *target_accno = EclGetButton ( "t_accno_value 0 0" )->caption;
@@ -307,7 +308,7 @@ void ScriptLibrary::Script11 ()
 
 	// Create the account
 
-	int accno = game->GetWorld ()->GetPlayer ()->CreateNewAccount ( comp->ip, name, passwd, 0, 0 );
+	int accno = game->GetWorld ()->GetPlayer ()->CreateNewAccount ( comp->ip, name, passwd, 0, 0 );		// ReImagined: RiString
 	game->GetWorld ()->GetPlayer ()->GiveLink ( comp->ip );
 
 	// Log the player in as this person
@@ -770,7 +771,7 @@ void ScriptLibrary::Script33 ()
 
     Computer *bank = game->GetWorld ()->GetComputer ( NameGenerator::GenerateInternationalBankName("Uplink") );
 	UplinkAssert (bank);
-	int accno = game->GetWorld ()->GetPlayer ()->CreateNewAccount ( bank->ip, name, password, 
+	int accno = game->GetWorld ()->GetPlayer ()->CreateNewAccount ( bank->ip, name, password, 		// ReImagined: RiString
 																	0, PLAYER_START_BALANCE );
 	game->GetWorld ()->GetPlayer ()->GiveLink ( bank->ip );
 
@@ -1672,13 +1673,14 @@ void ScriptLibrary::Script71 ()
 	// Infer the internal services contact address
 
 	char personname [SIZE_PERSON_NAME];
-	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", employer->name );	
+	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", employer->name.c_str () );		// ReImagined: RiString
 
 	// 
 	// Generate a new computer to dump the files to
 	//
 
-	Computer *ourcomp = WorldGenerator::GenerateEmptyFileServer ( employer->name );
+	std::string employername = employer->name.str ();		// ReImagined: writable copy of the RiString name (the generator still takes char *; it only reads it)
+	Computer *ourcomp = WorldGenerator::GenerateEmptyFileServer ( &employername [0] );
 	UplinkAssert (ourcomp);
 
 	//
@@ -1847,7 +1849,7 @@ void ScriptLibrary::Script80 ()
 
                 int currentSystem = LanMonitor::currentSystem;
 
-                char *remotehost = game->GetWorld()->GetPlayer()->remotehost;
+                const char *remotehost = game->GetWorld()->GetPlayer()->remotehost;		// ReImagined: const
   	            VLocation *vl = game->GetWorld ()->GetVLocation ( remotehost );
 	            UplinkAssert (vl);
 	            Computer *comp = vl->GetComputer ();
@@ -1998,7 +2000,7 @@ void ScriptLibrary::Script82 ()
 
                 int currentSystem = LanMonitor::currentSystem;
 
-                char *remotehost = game->GetWorld()->GetPlayer()->remotehost;
+                const char *remotehost = game->GetWorld()->GetPlayer()->remotehost;		// ReImagined: const
   	            VLocation *vl = game->GetWorld ()->GetVLocation ( remotehost );
 	            UplinkAssert (vl);
 	            Computer *comp = vl->GetComputer ();
@@ -2087,7 +2089,7 @@ void ScriptLibrary::Script83 ()
 
                 int currentSystem = LanMonitor::currentSystem;
 
-                char *remotehost = game->GetWorld()->GetPlayer()->remotehost;
+                const char *remotehost = game->GetWorld()->GetPlayer()->remotehost;		// ReImagined: const
   	            VLocation *vl = game->GetWorld ()->GetVLocation ( remotehost );
 	            UplinkAssert (vl);
 	            Computer *comp = vl->GetComputer ();

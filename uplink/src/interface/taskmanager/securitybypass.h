@@ -18,6 +18,7 @@
 #include "world/vlocation.h"
 
 #include "interface/taskmanager/uplinktask.h"
+#include "reimagined/text/ristring.h"		// ReImagined: UTF-8 text fields
 
 
 class SecurityBypass : public UplinkTask
@@ -36,7 +37,7 @@ protected:
 
 protected:
 
-	char ip [SIZE_VLOCATION_IP];				// Target IP
+	RiString ip; 	// ReImagined: was char [SIZE_VLOCATION_IP] -- Target IP
 
 public:
 
