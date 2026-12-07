@@ -422,6 +422,12 @@ func _run_bot_smoke() -> void:
 	var map_state := bot("ui app network state")
 	_check(map_open.begins_with("network|") and not map_state.contains("locations=0\n"), "world map app shows the known links", map_state)
 	bot("ui wm close network")
+	# the Connection app (apps/connection): links, route builder, trace
+	var cn_open := bot("ui open connection")
+	var cn_state := bot("ui app connection state")
+	_check(cn_open.begins_with("connection|") and not cn_state.contains("links=0\n") and cn_state.contains("code=\n"),
+			"Connection app lists the links", cn_state)
+	bot("ui wm close connection")
 	var nid := bot("ui notify send success Shell ready|smoke check")
 	_check(nid.begins_with("id=") and bot("ui notify list").contains("|success|"), "notification shows", nid)
 	bot("ui notify advance 60")
