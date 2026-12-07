@@ -29,4 +29,7 @@ menu|uplink/src/interface uplink/src/app|menu / app
 botplay|uplink/src/reimagined/bot tools/bot|player-bot: real play, shortcut jobs, ledger
 pursuit|uplink/src/reimagined/pursuit uplink/src/world/player.cpp uplink/src/world/connection.cpp|trace pursuit
 cmdconnection|uplink/src/reimagined/cmd/cmd_connection.cpp uplink/src/reimagined/bot/filerows.cpp uplink/src/reimagined/bot/filerows.h|connection and remote commands (links, connect, disconnect, screen, files, logs)
+cmdagent|uplink/src/reimagined/cmd/cmd_agent.cpp uplink/src/reimagined/cmd/agent_ops uplink/src/reimagined/bot/bot_shop.cpp|agent commands: software, mail, missions, shop, heat
+cmdworld|uplink/src/reimagined/cmd/cmd_world.cpp uplink/src/reimagined/worldecon/worldecon_game.cpp uplink/src/reimagined/rivals/rivalgoals_game.cpp uplink/src/reimagined/pursuit/pursuit_game.cpp|world commands: game speed and save, gateway, economy and stocks, rivals, trace
+cmdremote|uplink/src/reimagined/cmd/cmd_remote.cpp uplink/src/interface/remoteinterface|remote screen commands (login, menu, back)
 text|uplink/src/reimagined/text uplink/src/app/serialise.h uplink/src/app/globals.h|UTF-8 text fields (RiString, cut counter)

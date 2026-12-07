@@ -85,6 +85,11 @@ bool RiCmdCheckArgs ( const char *spec, const RiJson &args, std::string &error )
 typedef bool (*RiCmdGameCheckFn) ();
 void RiCmdSetGameCheck ( RiCmdGameCheckFn fn );
 
+// The game side (cmd_game.cpp): an agent's session is on, running or paused in the game (HUD
+// pause, game.speed 0); false at the menu, after game over and before a game exists. Commands
+// look the player up only when this is true (paused is still a session, not a log-out).
+bool RiCmdInSession ();
+
 struct RiCmdRegistrar { RiCmdRegistrar ( const RiCmdSpec &spec ) { RiRegisterCommand ( spec ); } };
 
 #define RI_REGISTER_COMMAND(name, fn, args, flags, summary) \

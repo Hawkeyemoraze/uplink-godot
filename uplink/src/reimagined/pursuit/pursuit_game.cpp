@@ -222,25 +222,54 @@ void RiPursuitUpdate ()
     }
 }
 
-std::string RiPursuitReport ()
+bool RiPursuitGetInfo ( RiPursuitInfo &info )
 {
+    info = RiPursuitInfo ();
+    info.savedProgress = s_savedProgress;
+    info.savedHops = s_savedHops;
+    info.penaltyPending = s_penaltyPending;
+    if ( !game || !game->GetWorld () || !game->GetWorld ()->people.LookupTree ( "PLAYER" ) ) return false;
     Player *player = ThePlayer ();
-    if ( !player->IsConnected () ) return "connected=0\n" + RiPursuitSavedInfo ();
+    if ( !player ) return false;
+    info.fedsTier = RiHeatTier ( "feds" );
+    info.cpu = player->gateway.GetCPUSpeed ();
+    info.factor = s_lastFactor;
+    info.response = RiPursuitResponseName ( s_lastResponse );
+    if ( !player->IsConnected () ) return true;
     Connection *c = player->GetConnection ();
-    char buf [256];
-    snprintf ( buf, sizeof buf, "hops=%d\ntrace=%d\nprogress=%d\nfeds_tier=%d\ncpu=%d\nfactor=%.3f\nresponse=%s\nlockout_in=%lld\n",
-               c->GetSize (), c->TraceInProgress () ? 1 : 0, c->traceprogress, RiHeatTier ( "feds" ),
-               player->gateway.GetCPUSpeed (), s_lastFactor, RiPursuitResponseName ( s_lastResponse ),
-               s_lockoutAt ? s_lockoutAt - RiBounceSecondNow () : 0LL );
-    std::string out = buf;
-    if ( c->TraceInProgress () && c->traceprogress < c->GetSize () - 1 ) {
-        snprintf ( buf, sizeof buf, "remaining_seconds=%d\n", player->TimeRemaining () );
-        out += buf;
-    }
+    info.connected = true;
+    info.hops = c->GetSize ();
+    info.trace = c->TraceInProgress ();
+    info.progress = c->traceprogress;
+    info.lockoutIn = s_lockoutAt ? s_lockoutAt - RiBounceSecondNow () : 0LL;
+    if ( c->TraceInProgress () && c->traceprogress < c->GetSize () - 1 ) info.remainingSeconds = player->TimeRemaining ();
     for ( int i = 0; i < c->GetSize (); ++i ) {
         const char *ip = c->vlocations.GetData ( i );
-        snprintf ( buf, sizeof buf, "hop%d=%s|%s|%s\n", i, ip, RiPursuitIsCompromised ( ip ) ? "compromised" : "ok",
-                   i >= c->GetSize () - c->traceprogress - 1 ? "traced" : "clear" );
+        RiPursuitHop hop;
+        hop.ip = ip ? ip : "";
+        hop.compromised = ip && RiPursuitIsCompromised ( ip );
+        hop.traced = i >= c->GetSize () - c->traceprogress - 1;
+        info.route.push_back ( hop );
+    }
+    return true;
+}
+
+std::string RiPursuitReport ()
+{
+    RiPursuitInfo in;
+    RiPursuitGetInfo ( in );
+    if ( !in.connected ) return "connected=0\n" + RiPursuitSavedInfo ();
+    char buf [256];
+    snprintf ( buf, sizeof buf, "hops=%d\ntrace=%d\nprogress=%d\nfeds_tier=%d\ncpu=%d\nfactor=%.3f\nresponse=%s\nlockout_in=%lld\n",
+               in.hops, in.trace ? 1 : 0, in.progress, in.fedsTier, in.cpu, in.factor, in.response.c_str (), in.lockoutIn );
+    std::string out = buf;
+    if ( in.remainingSeconds >= 0 ) {
+        snprintf ( buf, sizeof buf, "remaining_seconds=%d\n", in.remainingSeconds );
+        out += buf;
+    }
+    for ( size_t i = 0; i < in.route.size (); ++i ) {
+        snprintf ( buf, sizeof buf, "hop%d=%s|%s|%s\n", (int) i, in.route [i].ip.c_str (), in.route [i].compromised ? "compromised" : "ok",
+                   in.route [i].traced ? "traced" : "clear" );
         out += buf;
     }
     return out;
