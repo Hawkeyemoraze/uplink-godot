@@ -157,8 +157,11 @@ rejects an unknown level; errors are `error: usage ...`, `error: unknown level`,
 ### Model viewer (`shell/model/model_viewer.gd`, extends `SubViewportContainer`)
 
 `load_model(path) -> Error` (res:// or absolute glTF/GLB, via the asset registry id or a path),
-`fit_camera()`, `set_spin(rad_per_s)`, `orbit(yaw, pitch)`, `zoom(f)`, mouse drag orbits and wheel zooms.
-State: `path, meshes, aabb, spin, yaw, pitch, distance`. Bot: `load <id|path> | orbit <yaw> <pitch> | zoom <f> | spin <r> | state`.
+`fit_camera()`, `set_spin(rad_per_s)`, `orbit(dyaw_deg, dpitch_deg)` (pitch clamped to -80..80), `zoom(f)` (above 1 moves
+closer, clamped to the fitted distance /4..x4), `clear()`; mouse drag orbits and wheel zooms through the same calls.
+A failed load also clears the previous model (`path` is then `""`). Signals `model_loaded(path)`, `model_failed(path, err)`.
+State: `path, meshes, aabb, spin, yaw, pitch, distance` (degrees). Bot: `load <id|path> | orbit <dyaw> <dpitch> | zoom <f> | spin <r> | fit | state`;
+every success replies with the state lines.
 
 ### Apps and assets
 
