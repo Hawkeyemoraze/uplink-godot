@@ -106,13 +106,17 @@ jobs:
       - name: Core API test (uplink_core, headless bot)
         run: tools/ci/coreapi-linux.sh build/linux/bin build/coreapi
 
+      # Phase 2: the original game's hand-made servers built from data match the C++ generators.
+      - name: Vanilla servers from data match the C++ generators (tools/ci/vanilla-parity.sh)
+        run: tools/ci/vanilla-parity.sh build/linux/bin build/parity
+
       - name: Smoke tests (boot to menu, save/load round trip)
         run: tools/ci/smoke-linux.sh build/linux/bin build/smoke
 
       # B1: the base game's data-defined servers exist in a new world and their screens draw.
       - name: Smoke test (B1 servers)
         env:
-          UPLINK_SMOKE_SERVERS: "IBI Case Files Database:0,1,4,5|Central Medical Database:0,2,3|DNS Root Server B:0,3|Meridian Telecom Call Records:0,1,5|Night Owl Exchange:0,1,2,3|HALCYON-7 Simulation Cluster:0,1,2,3,6|Perihelion Cold Store:0,2,3"
+          UPLINK_SMOKE_SERVERS: "IBI Case Files Database:0,1,4,5|Central Medical Database:0,2,3|DNS Root Server B:0,3|Meridian Telecom Call Records:0,1,5|Night Owl Exchange:0,1,2,3|HALCYON-7 Simulation Cluster:0,1,2,3,6|Perihelion Cold Store:0,2,3|Protovision Game Server:0,1,3|Introversion Software:0,1,2,8|OCP remote monitoring system:0|Steve Jackson Games Server:0|Global Criminal Database:0,1,4,7|International Social Security Database:0,2,5|International Academic Database:0,2,5|InterNIC:0,1,2,3|International Stock Market System:0,1,2,4,7,11|Uplink Public Access Server:0,1,2,3,5,10|Uplink Internal Services System:0,1,2,4,6,20,22|Uplink Test Machine:0,1,2|Uplink Credits Machine:0"
         run: tools/ci/smoke-linux.sh build/linux/bin build/smoke servers
 
       # Random-world crashes (story companies as employers, companies without a contact

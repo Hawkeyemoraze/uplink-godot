@@ -1,0 +1,359 @@
+// ReImagined: the game side of the sim/UI command layer (docs/reimagined/COMMANDS.md).
+//   - installs the "is an agent logged in" check and the event date stamp
+//   - the session watcher: diffs a few facts every frame (and before every event read)
+//     and emits typed events for what changed
+//   - commands game.state and events.since
+//   - text bot commands "cmd", "cmds" and "events", so the bot drives the same layer
+//   - smoke mode "commands"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string>
+
+#include "app/globals_defines.h"
+#include "game/game.h"
+#include "interface/interface.h"
+#include "interface/remoteinterface/remoteinterface.h"
+#include "world/world.h"
+#include "world/player.h"
+#include "world/message.h"
+#include "world/connection.h"
+#include "world/vlocation.h"
+#include "world/computer/computer.h"
+#include "world/computer/computerscreen/computerscreen.h"
+#include "world/company/mission.h"
+
+#include "reimagined/bot/bot.h"
+#include "reimagined/cmd/cmd.h"
+#include "reimagined/cmd/events.h"
+#include "reimagined/core/hooks.h"
+#include "reimagined/core/saveext.h"
+#include "reimagined/smoketest/smoketest.h"
+
+#include "mmgr.h"
+
+namespace {
+
+// NULL unless an agent is logged in. Never asserts: the command layer is asked at any time,
+// also halfway through a load, when the world exists but has no player yet.
+Player *ThePlayer ()
+{
+    if ( !game || !game->IsRunning () || !game->GetWorld () ) return NULL;
+    BTree <Person *> *node = game->GetWorld ()->people.LookupTree ( "PLAYER" );
+    return node && node->data ? (Player *) node->data : NULL;
+}
+
+bool GameRunning () { return ThePlayer () != NULL; }
+
+std::string Str ( const char *s ) { return s ? s : ""; }
+
+void Stamp ( RiJson &event )
+{
+    if ( GameRunning () ) event.Set ( "date", RiJson::Str ( Str ( game->GetWorld ()->date.GetLongString () ) ) );
+}
+
+// ---- facts shared by game.state and the watcher ----
+
+struct Facts
+{
+    bool running;
+    std::string handle, ip, computer, screenTitle, screenSubtitle;
+    int balance, rating, messages, missions, screen, traceProgress, traceSize, day;
+    bool connected, tracing;
+    Facts () : running ( false ), balance ( 0 ), rating ( 0 ), messages ( 0 ), missions ( 0 ), screen ( -1 ),
+               traceProgress ( 0 ), traceSize ( 0 ), day ( -1 ), connected ( false ), tracing ( false ) {}
+};
+
+Facts Read ()
+{
+    Facts f;
+    Player *p = ThePlayer ();
+    if ( !p ) return f;
+    f.running = true;
+    f.handle = Str ( p->handle );
+    f.balance = p->GetBalance ();
+    f.rating = p->rating.uplinkrating;
+    f.messages = p->messages.Size ();
+    f.missions = p->missions.Size ();
+    f.day = game->GetWorld ()->date.GetDay () + 31 * ( game->GetWorld ()->date.GetMonth () + 12 * game->GetWorld ()->date.GetYear () );
+    f.ip = Str ( p->remotehost );
+    Connection *c = p->GetConnection ();
+    if ( c ) {
+        f.connected = c->Connected ();
+        f.tracing = c->TraceInProgress ();
+        f.traceProgress = c->traceprogress;
+        f.traceSize = c->GetSize ();
+    }
+    VLocation *loc = p->GetRemoteHost ();
+    Computer *comp = loc ? loc->GetComputer () : NULL;
+    if ( comp ) f.computer = Str ( comp->name );
+    if ( game->GetInterface () ) {
+        RemoteInterface *ri = game->GetInterface ()->GetRemoteInterface ();
+        if ( ri ) {
+            f.screen = ri->currentscreenindex;
+            ComputerScreen *cs = comp ? comp->GetComputerScreen ( f.screen ) : NULL;
+            if ( cs ) { f.screenTitle = Str ( cs->maintitle ); f.screenSubtitle = Str ( cs->subtitle ); }
+        }
+    }
+    return f;
+}
+
+RiJson MessageJson ( Player *p, int i )
+{
+    RiJson j = RiJson::Object ();
+    Message *m = p->messages.ValidIndex ( i ) ? p->messages.GetData ( i ) : NULL;
+    j.Set ( "index", RiJson::Num ( i ) );
+    if ( m ) j.Set ( "from", RiJson::Str ( Str ( m->from ) ) ).Set ( "subject", RiJson::Str ( Str ( m->GetSubject () ) ) );
+    return j;
+}
+
+RiJson MissionJson ( Player *p, int i )
+{
+    RiJson j = RiJson::Object ();
+    Mission *m = p->missions.ValidIndex ( i ) ? p->missions.GetData ( i ) : NULL;
+    j.Set ( "index", RiJson::Num ( i ) );
+    if ( m ) j.Set ( "employer", RiJson::Str ( Str ( m->employer ) ) ).Set ( "pay", RiJson::Num ( m->payment ) )
+              .Set ( "description", RiJson::Str ( Str ( m->description ) ) );
+    return j;
+}
+
+// ---- the watcher ----
+
+Facts s_last;
+bool s_haveLast = false;
+
+void Watch ()
+{
+    Facts now = Read ();
+    if ( !s_haveLast ) { s_last = Facts (); s_haveLast = true; }
+    Facts &was = s_last;
+
+    if ( now.running != was.running || ( now.running && now.handle != was.handle ) ) {
+        if ( was.running ) RiEventEmit ( "session.ended", RiJson::Object ().Set ( "handle", RiJson::Str ( was.handle ) ) );
+        if ( now.running ) RiEventEmit ( "session.started", RiJson::Object ().Set ( "handle", RiJson::Str ( now.handle ) ) );
+        if ( !now.running ) { s_last = now; return; }
+        // A new session: what it already holds (saved mail, missions) is state, not news. Its
+        // balance is reported once; screen and connection are reported as changes below.
+        was = Facts ();
+        was.running = true; was.handle = now.handle;
+        was.balance = now.balance; was.rating = now.rating; was.messages = now.messages; was.missions = now.missions; was.day = now.day;
+        RiEventEmit ( "agent.balance", RiJson::Object ().Set ( "balance", RiJson::Num ( now.balance ) ).Set ( "change", RiJson::Num ( 0 ) ) );
+    }
+    if ( !now.running ) { s_last = now; return; }
+
+    Player *p = ThePlayer ();
+    if ( now.balance != was.balance )
+        RiEventEmit ( "agent.balance", RiJson::Object ().Set ( "balance", RiJson::Num ( now.balance ) ).Set ( "change", RiJson::Num ( now.balance - was.balance ) ) );
+    if ( now.rating != was.rating )
+        RiEventEmit ( "agent.rating", RiJson::Object ().Set ( "rating", RiJson::Num ( now.rating ) ).Set ( "change", RiJson::Num ( now.rating - was.rating ) ) );
+    if ( now.messages > was.messages )
+        for ( int i = was.messages; i < now.messages; ++i ) RiEventEmit ( "message.received", MessageJson ( p, i ) );
+    else if ( now.messages < was.messages )
+        RiEventEmit ( "message.removed", RiJson::Object ().Set ( "count", RiJson::Num ( now.messages ) ) );
+    if ( now.missions > was.missions )
+        for ( int i = was.missions; i < now.missions; ++i ) RiEventEmit ( "mission.added", MissionJson ( p, i ) );
+    else if ( now.missions < was.missions )
+        RiEventEmit ( "mission.removed", RiJson::Object ().Set ( "count", RiJson::Num ( now.missions ) ) );
+    if ( now.ip != was.ip || now.connected != was.connected )
+        RiEventEmit ( "connection.changed", RiJson::Object ().Set ( "ip", RiJson::Str ( now.ip ) ).Set ( "computer", RiJson::Str ( now.computer ) )
+                                                 .Set ( "connected", RiJson::Bool ( now.connected ) ).Set ( "hops", RiJson::Num ( now.traceSize ) ) );
+    if ( now.screen != was.screen || now.ip != was.ip )
+        RiEventEmit ( "screen.changed", RiJson::Object ().Set ( "screen", RiJson::Num ( now.screen ) ).Set ( "title", RiJson::Str ( now.screenTitle ) )
+                                             .Set ( "subtitle", RiJson::Str ( now.screenSubtitle ) ).Set ( "computer", RiJson::Str ( now.computer ) ) );
+    if ( now.tracing && !was.tracing )
+        RiEventEmit ( "trace.started", RiJson::Object ().Set ( "hops", RiJson::Num ( now.traceSize ) ) );
+    if ( now.tracing && now.traceProgress != was.traceProgress )
+        RiEventEmit ( "trace.progress", RiJson::Object ().Set ( "progress", RiJson::Num ( now.traceProgress ) ).Set ( "hops", RiJson::Num ( now.traceSize ) ) );
+    if ( !now.tracing && was.tracing )
+        RiEventEmit ( "trace.ended", RiJson::Object ().Set ( "progress", RiJson::Num ( now.traceProgress ) ) );
+    if ( now.day != was.day )
+        RiEventEmit ( "world.day", RiJson::Object () );
+    s_last = now;
+}
+
+void Watch_Tick () { Watch (); }
+RI_REGISTER_TICK ( Watch_Tick );
+
+// A new game or a load is starting: the session the watcher knew is over, even when the next
+// one has the same handle (log out, then load the same agent).
+void Watch_GameReset ()
+{
+    if ( s_haveLast && s_last.running ) RiEventEmit ( "session.ended", RiJson::Object ().Set ( "handle", RiJson::Str ( s_last.handle ) ) );
+    s_last = Facts ();
+    s_last.running = false;
+    s_haveLast = true;
+}
+
+struct Install
+{
+    Install ()
+    {
+        RiCmdSetGameCheck ( GameRunning );
+        RiEventSetStamp ( Stamp );
+        RiEventSetPollHook ( Watch );
+        RiAddGameResetListener ( Watch_GameReset );
+    }
+} s_install;
+
+// ---- commands ----
+
+bool Cmd_GameState ( const RiJson &, RiCmdReply &reply )
+{
+    Facts f = Read ();
+    RiJson &r = reply.result;
+    r.Set ( "running", RiJson::Bool ( f.running ) );
+    if ( !f.running ) return true;
+    RiJson trace = RiJson::Object ();
+    trace.Set ( "active", RiJson::Bool ( f.tracing ) ).Set ( "progress", RiJson::Num ( f.traceProgress ) ).Set ( "hops", RiJson::Num ( f.traceSize ) );
+    RiJson remote = RiJson::Object ();
+    remote.Set ( "ip", RiJson::Str ( f.ip ) ).Set ( "computer", RiJson::Str ( f.computer ) ).Set ( "connected", RiJson::Bool ( f.connected ) )
+          .Set ( "screen", RiJson::Num ( f.screen ) ).Set ( "title", RiJson::Str ( f.screenTitle ) ).Set ( "subtitle", RiJson::Str ( f.screenSubtitle ) );
+    r.Set ( "handle", RiJson::Str ( f.handle ) )
+     .Set ( "date", RiJson::Str ( Str ( game->GetWorld ()->date.GetLongString () ) ) )
+     .Set ( "balance", RiJson::Num ( f.balance ) )
+     .Set ( "rating", RiJson::Num ( f.rating ) )
+     .Set ( "missions", RiJson::Num ( f.missions ) )
+     .Set ( "messages", RiJson::Num ( f.messages ) )
+     .Set ( "remote", remote )
+     .Set ( "trace", trace );
+    return true;
+}
+RI_REGISTER_COMMAND ( "game.state", Cmd_GameState, "", 0, "Whether an agent is logged in; handle, date, balance, rating, counts, remote host, trace" );
+
+bool Cmd_EventsSince ( const RiJson &args, RiCmdReply &reply )
+{
+    int since = args.GetInt ( "since", 0 );
+    int max = args.GetInt ( "max", 256 );
+    if ( since < 0 ) return reply.Fail ( "bad_args", "since must be >= 0" );
+    reply.result = RiEventsSince ( since, max );
+    return true;
+}
+RI_REGISTER_COMMAND ( "events.since", Cmd_EventsSince, "since:int?,max:int?", 0, "Events after cursor 'since' (0 = all kept); pass back 'next'" );
+
+// ---- text bot bridge: the bot drives the same layer ----
+
+// cmd <name> [json args]     ->  the reply envelope as one JSON line
+std::string Bot_Cmd ( const std::string &line )
+{
+    size_t space = line.find ( ' ' );
+    std::string name = line.substr ( 0, space );
+    std::string args = space == std::string::npos ? "" : line.substr ( space + 1 );
+    if ( name.empty () ) return "error: usage cmd <name> [json args] (see cmds)\n";
+    size_t first = args.find_first_not_of ( " \t" );
+    std::string request = "{\"cmd\":" + RiJsonWrite ( RiJson::Str ( name ) ) + ",\"args\":" + ( first == std::string::npos ? std::string ( "{}" ) : args ) + "}";
+    return RiCmdRunText ( request ) + "\n";
+}
+
+// cmds [prefix]  ->  name|args|action|summary per line
+std::string Bot_Cmds ( const std::string &prefix )
+{
+    std::string out;
+    for ( int i = 0; i < RiCommandCount (); ++i ) {
+        const RiCmdSpec *s = RiGetCommand ( i );
+        if ( !prefix.empty () && std::string ( s->name ).compare ( 0, prefix.size (), prefix ) != 0 ) continue;
+        out += std::string ( s->name ) + "|" + s->args + "|" + ( ( s->flags & RI_CMD_ACTION ) ? "action" : "query" ) + "|" + s->summary + "\n";
+    }
+    return out;
+}
+
+// events [since]  ->  next=<n> dropped=<n>, then one JSON event per line
+std::string Bot_Events ( const std::string &args )
+{
+    long long since = atoll ( args.c_str () );
+    RiJson r = RiEventsSince ( since < 0 ? 0 : since, 512 );
+    char head [96];
+    snprintf ( head, sizeof ( head ), "next=%lld dropped=%lld\n", (long long) r.Get ( "next" )->number, (long long) r.Get ( "dropped" )->number );
+    std::string out = head;
+    const RiJson *events = r.Get ( "events" );
+    for ( size_t i = 0; events && i < events->items.size (); ++i ) out += RiJsonWrite ( events->items [i] ) + "\n";
+    return out;
+}
+
+struct BotReg
+{
+    BotReg () { RiBotRegisterCommand ( "cmd", Bot_Cmd ); RiBotRegisterCommand ( "cmds", Bot_Cmds ); RiBotRegisterCommand ( "events", Bot_Events ); }
+} s_botReg;
+
+// ---- smoke mode "commands" ----
+
+#define FAILIF(cond, ...) do { if ( cond ) { char b_ [900]; snprintf ( b_, sizeof ( b_ ), __VA_ARGS__ ); error = b_; return -1; } } while (0)
+
+bool HasEvent ( const RiJson &r, const char *type )
+{
+    const RiJson *events = r.Get ( "events" );
+    for ( size_t i = 0; events && i < events->items.size (); ++i )
+        if ( events->items [i].GetString ( "type", "" ) == type ) return true;
+    return false;
+}
+
+long long s_cursor = 0;
+int s_balanceBefore = 0;
+
+int Smoke_Stage ( int stage, std::string &, std::string &error )
+{
+    Player *p = ThePlayer ();
+    FAILIF ( !p, "no agent" );
+    if ( stage == 0 ) {
+        RiJson st = RiCmdRun ( "game.state", RiJson::Object () );
+        FAILIF ( !st.GetBool ( "ok", false ), "game.state: %s", RiJsonWrite ( st ).c_str () );
+        const RiJson *res = st.Get ( "result" );
+        FAILIF ( res->GetString ( "handle", "" ) != p->handle, "game.state handle: %s", RiJsonWrite ( st ).c_str () );
+        FAILIF ( res->GetInt ( "balance", -1 ) != p->GetBalance (), "game.state balance: %s", RiJsonWrite ( st ).c_str () );
+
+        // the text bot reaches the same layer
+        std::string viaBot = RiBotExecute ( "cmd game.state" );
+        FAILIF ( viaBot.find ( "\"ok\":true" ) == std::string::npos || viaBot.find ( p->handle ) == std::string::npos, "bot cmd: %s", viaBot.c_str () );
+        std::string list = RiBotExecute ( "cmds" );
+        FAILIF ( list.find ( "game.state|" ) == std::string::npos || list.find ( "events.since|" ) == std::string::npos, "cmds: %s", list.c_str () );
+
+        // the layer refuses bad requests with codes, not crashes
+        FAILIF ( RiBotExecute ( "cmd no.such" ).find ( "unknown_command" ) == std::string::npos, "unknown command not reported" );
+        FAILIF ( RiBotExecute ( "cmd events.since {\"since\":\"x\"}" ).find ( "bad_args" ) == std::string::npos, "bad arg type not reported" );
+        FAILIF ( RiBotExecute ( "cmd events.since {\"sinse\":1}" ).find ( "bad_args" ) == std::string::npos, "unknown arg not reported" );
+        FAILIF ( RiCmdRunText ( "not json" ).find ( "bad_request" ) == std::string::npos, "bad JSON not reported" );
+
+        RiJson all = RiEventsSince ( 0 );
+        FAILIF ( !HasEvent ( all, "session.started" ), "no session.started event: %s", RiJsonWrite ( all ).c_str () );
+        s_cursor = (long long) all.Get ( "next" )->number;
+        s_balanceBefore = p->GetBalance ();
+        char why [] = "Smoke test: command layer";
+        p->ChangeBalance ( 123, why );
+        return 300;
+    }
+    if ( stage == 1 ) {
+        RiJson r = RiEventsSince ( s_cursor );
+        const RiJson *events = r.Get ( "events" );
+        bool found = false;
+        for ( size_t i = 0; events && i < events->items.size (); ++i ) {
+            const RiJson &e = events->items [i];
+            if ( e.GetString ( "type", "" ) != "agent.balance" ) continue;
+            const RiJson *d = e.Get ( "data" );
+            found = d && d->GetInt ( "change", 0 ) == 123 && d->GetInt ( "balance", 0 ) == s_balanceBefore + 123 && !e.GetString ( "date", "" ).empty ();
+        }
+        FAILIF ( !found, "no agent.balance +123 event: %s", RiJsonWrite ( r ).c_str () );
+        long long next = (long long) r.Get ( "next" )->number;
+        FAILIF ( next <= s_cursor, "cursor did not move (%lld -> %lld)", s_cursor, next );
+        RiJson again = RiEventsSince ( next );
+        FAILIF ( HasEvent ( again, "agent.balance" ), "event delivered twice: %s", RiJsonWrite ( again ).c_str () );
+        std::string viaBot = RiBotExecute ( "events 0" );
+        FAILIF ( viaBot.find ( "\"type\":\"agent.balance\"" ) == std::string::npos, "bot events: %s", viaBot.c_str () );
+        RiSmokeLog ( "commands: %d commands, events up to %lld", RiCommandCount (), next );
+        s_cursor = next;
+        return 0;
+    }
+    return 0;
+}
+
+bool Smoke_AfterLoad ( std::string &error )
+{
+    RiJson r = RiEventsSince ( s_cursor );
+    if ( !HasEvent ( r, "session.started" ) ) { error = "no session.started after load: " + RiJsonWrite ( r ); return false; }
+    RiJson st = RiCmdRun ( "game.state", RiJson::Object () );
+    if ( !st.GetBool ( "ok", false ) || !st.Get ( "result" )->GetBool ( "running", false ) ) { error = "game.state after load: " + RiJsonWrite ( st ); return false; }
+    return true;
+}
+
+const RiSmokeMode kMode = { "commands", Smoke_Stage, Smoke_AfterLoad, NULL, 0, NULL };
+RI_REGISTER_SMOKE_MODE ( kMode );
+
+}   // namespace

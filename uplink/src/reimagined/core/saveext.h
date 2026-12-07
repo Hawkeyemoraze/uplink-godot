@@ -83,6 +83,11 @@ const RiSaveExtension *RiFindSaveExtension  ( const char *tag );
 // Called by the game. Not for feature code.
 
 void RiSaveExtResetAll ();                          // new game / before loading
+
+// Listeners told that a new game or a load is about to start (after every reset() ran), for
+// state that is not saved but belongs to one session, e.g. the command layer's event watcher.
+typedef void (*RiGameResetListenerFn) ();
+void RiAddGameResetListener ( RiGameResetListenerFn fn );
 bool RiSaveExtWriteChunk ( FILE *file );            // inside Game::Save, SAV63+
 bool RiSaveExtReadChunk  ( FILE *file );            // inside Game::Load, when the save is SAV63+
 

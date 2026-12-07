@@ -1,6 +1,7 @@
 # ReImagined CI triage: smoke mode (or log pattern) -> path prefixes that own it. Tab-free, "pattern|prefixes (space separated)|area".
 # Add a line when a new smoke mode ships (see docs/reimagined/DEVTOOLS.md).
 missiontemplates|uplink/src/reimagined/missions uplink/src/mission|missions (D2-c/B6)
+VANILLA PARITY|uplink/content/data/servers/vanilla.json uplink/content/data/companies/vanilla.json uplink/src/reimagined/world uplink/src/world/generator/worldgenerator.cpp|vanilla servers from data (phase 2)
 coreapi|uplink/src/reimagined/coreapi lib/gucci/gucci_sdl.cpp uplink/src/uplink.cpp|core API (uplink_core library)
 FAIL gdUnit4|godot/project tools/ci/godot-linux.sh|Godot unit tests (gdUnit4)
 GODOT BOT SMOKE|godot tools/ci/godot-linux.sh uplink/src/reimagined/coreapi|Godot front end
@@ -14,6 +15,7 @@ zephyr|uplink/src/reimagined/ui uplink/src/reimagined/zephyr|ZephyrOS shell / HU
 ui|uplink/src/reimagined/ui uplink/src/interface lib/eclipse|UI framework
 hardware|uplink/src/reimagined/hardware|hardware
 savejson|uplink/src/reimagined/core/savejson uplink/src/reimagined/savemeta uplink/src/reimagined/data/rijson|JSON save blocks (saves v2)
+commands|uplink/src/reimagined/cmd uplink/src/reimagined/coreapi|sim/UI command layer
 savefixtures|uplink/src/reimagined/save tests/reimagined/fixtures|saves
 saveload|uplink/src/reimagined/save uplink/src/world|saves
 playtest|uplink/src/reimagined/balance|balance

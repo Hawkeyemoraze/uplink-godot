@@ -617,3 +617,19 @@ else()
     target_compile_options(ri_savejson_tests PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME ri_savejson_tests COMMAND ri_savejson_tests)
+
+# ReImagined: the sim/UI command layer (docs/reimagined/COMMANDS.md): registry, argument checks, events.
+add_executable(ri_cmd_tests
+    test_cmd.cpp
+    ${RI_SRC}/reimagined/cmd/cmd.cpp
+    ${RI_SRC}/reimagined/cmd/events.cpp
+    ${RI_SRC}/reimagined/core/registrar.cpp
+    ${RI_SRC}/reimagined/data/rijson.cpp
+)
+target_include_directories(ri_cmd_tests PRIVATE ${RI_SRC})
+if(MSVC)
+    target_compile_options(ri_cmd_tests PRIVATE /W4)
+else()
+    target_compile_options(ri_cmd_tests PRIVATE -Wall -Wextra)
+endif()
+add_test(NAME ri_cmd_tests COMMAND ri_cmd_tests)

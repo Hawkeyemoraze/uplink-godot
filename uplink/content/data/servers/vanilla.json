@@ -1,0 +1,1972 @@
+// Phase 2: the original game's hand-made servers, as data. "vanilla": true builds each one where
+// WorldGenerator::GenerateSpecifics used to call its C++ function (docs/reimagined/MODDING.md).
+{
+    "format": 1,
+    "servers": [
+        {
+            "id": "vanilla-protovision",
+            "vanilla": true,
+            "name": "Protovision Game Server",
+            "company": "Protovision",
+            "title": "Protovision",
+            "ip": "284.345.42.283",
+            "trace_speed": 30,
+            "trace_action": ["disconnect", "legal"],
+            "screens": [
+                {
+                    "id": "login",
+                    "type": "password",
+                    "subtitle": "Game Server",
+                    "password": "joshua",
+                    "difficulty": -1,
+                    "next": "menu"
+                },
+                {
+                    "id": "menu",
+                    "type": "menu",
+                    "subtitle": "Main Menu",
+                    "options": [
+                        {"caption": "WarGames", "tooltip": " ", "next": "wargames", "security": 1},
+                        {"caption": "Hints", "tooltip": " ", "next": "hints", "security": 1}
+                    ]
+                },
+                {"id": "wargames", "type": "protovision", "subtitle": "WarGames", "next": "menu"},
+                {
+                    "id": "hints",
+                    "type": "message",
+                    "subtitle": "Hints",
+                    "text": ["Getting warmmmmm ;)", "What was the IP of Introversion Software again?"],
+                    "button": "OK",
+                    "next": "menu"
+                },
+                {
+                    "id": "nuclearwar",
+                    "type": "nuclearwar",
+                    "subtitle": "Global Thermonuclear War",
+                    "next": "menu"
+                }
+            ]
+        },
+        {
+            "id": "vanilla-ocp",
+            "vanilla": true,
+            "name": "OCP remote monitoring system",
+            "company": "OCP",
+            "title": "OCP",
+            "ip": "265.125.767.1",
+            "trace_speed": 0,
+            "trace_action": "none",
+            "contact": true,
+            "screens": [
+                {
+                    "id": "welcome",
+                    "type": "message",
+                    "subtitle": "Remote Monitoring System",
+                    "text": [
+                        "",
+                        "",
+                        "",
+                        "",
+                        "",
+                        "",
+                        "",
+                        "Serve the public trust",
+                        "Protect the innocent",
+                        "Uphold the law",
+                        "(Classified)"
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "vanilla-sjgames",
+            "vanilla": true,
+            "name": "Steve Jackson Games Server",
+            "company": "Steve Jackson Games",
+            "title": "Steve Jackson Games",
+            "ip": "849.23.459.24",
+            "trace_speed": 0,
+            "trace_action": "none",
+            "contact": true,
+            "screens": [
+                {
+                    "id": "welcome",
+                    "type": "message",
+                    "subtitle": "Public Access Server",
+                    "text": [
+                        "ATTENTION",
+                        "",
+                        "This computer system has been seized",
+                        "by the United States Secret Service",
+                        "in the interests of National Security.",
+                        "",
+                        "",
+                        "Your IP has been logged."
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "vanilla-introversion",
+            "vanilla": true,
+            "name": "Introversion Software",
+            "company": "Introversion Software",
+            "title": "Introversion Software",
+            "ip": "128.128.128.128",
+            "listed": false,
+            "trace_speed": 0,
+            "trace_action": "none",
+            "contact": true,
+            "screens": [
+                {
+                    "id": "welcome",
+                    "type": "message",
+                    "subtitle": "Internal Services",
+                    "text": [
+                        "Welcome, employee",
+                        "All design documents relating to the forthcoming Introversion title",
+                        "codenamed 'Uplink2: TERMINAL' are to be copied to this site",
+                        "for easy access by all employees.",
+                        "",
+                        "All data on this site is strictly confidential."
+                    ],
+                    "button": "OK",
+                    "next": "login"
+                },
+                {
+                    "id": "login",
+                    "type": "password",
+                    "subtitle": "Enter password",
+                    "password": "complex",
+                    "difficulty": 30,
+                    "vary": false,
+                    "next": "menu"
+                },
+                {
+                    "id": "menu",
+                    "type": "menu",
+                    "subtitle": "Project Uplink2 : TERMINAL",
+                    "options": [
+                        {"caption": "Introduction", "tooltip": "Introduction", "next": "intro"},
+                        {"caption": "Uplink", "tooltip": "Uplink", "next": "uplink"},
+                        {"caption": "Mission: Impossible", "tooltip": "Mission: Impossible", "next": "mi"},
+                        {"caption": "Johnny Mnemonic", "tooltip": "Johnny Mnemonic", "next": "jm"},
+                        {"caption": "The Holy Grail", "tooltip": "The Holy Grail", "next": "grail"},
+                        {"caption": "Other", "tooltip": "Other", "next": "other"}
+                    ]
+                },
+                {
+                    "id": "intro",
+                    "type": "message",
+                    "subtitle": "Introduction",
+                    "text": [
+                        "The aim of this site is to serve as a repository for all ideas and documents relating to the design of the next Uplink product, to be released by Introversion Software.",
+                        "",
+                        "Currently nothing is finalised, other than the sequel to Uplink must be a hacking tool of a similar nature to Uplink itself.",
+                        "",
+                        "If any employees have any good ideas, please email them to the company designer.  Please use his real-world address, as his Uplink email address is under almost constant surveillance from federal agents and hackers, and any good ideas will no doubt be stolen.",
+                        "",
+                        "Contact Chris at chris@introversion.co.uk"
+                    ],
+                    "button": "OK",
+                    "next": "menu"
+                },
+                {
+                    "id": "uplink",
+                    "type": "message",
+                    "subtitle": "Uplink",
+                    "text": [
+                        "At some point I would like one of our members to perform a postmortem on Uplink itself, and come up with a list of possible improvements.",
+                        "",
+                        "<todo>"
+                    ],
+                    "button": "OK",
+                    "next": "menu"
+                },
+                {
+                    "id": "mi",
+                    "type": "message",
+                    "subtitle": "Mission: Impossible",
+                    "text": [
+                        "One possible direction for Uplink to go is shown in the film Mission:Impossible, starring Tom Cruise when he was a much younger actor and long before his terrible accident.",
+                        "",
+                        "This film came out in the late 20th century, but the basic idea was that a squad of real people would enter the target site (eg a bank, corporation HQ etc) and they would be assisted by a tech guy on the outside.  The tech guy would be running Uplink2, and he would be able to see the agents moving around the target site.  He would have voice control over his squad.  He would need to open doors, block elevator shafts, override building security, distract guards etc.",
+                        "",
+                        "Success would attract agents with better skills who could rob more advanced buildings and sites. Failure would lead to the arrest of the Agents under the guys command."
+                    ],
+                    "button": "OK",
+                    "next": "menu"
+                },
+                {
+                    "id": "jm",
+                    "type": "message",
+                    "subtitle": "Johnny Mnemonic",
+                    "text": [
+                        "Around 15 years ago a film was released in what was then called Hollywood, called Johnny Mnemonic. The film was almost universally hated, however it did contain some fantastic visulisations of the Internet of 2010.  It is frequently hilarious to see how inaccurate those predictions were.",
+                        "",
+                        "Nevertheless, Uplink2 would look fantastic with a similar look. The Internet would be rendered in 3D, with major corporate computer systems appearing as huge 3D sky-scrapers.  Every tool and action would be extremely visual.",
+                        "",
+                        "It is thought that this feel would give Uplink2 a broader appeal, but would alienate the hard-core Uplink player who values its (semi) realism. In addition, it would require a team of artists to produce the 3d models."
+                    ],
+                    "button": "OK",
+                    "next": "menu"
+                },
+                {
+                    "id": "other",
+                    "type": "message",
+                    "subtitle": "Other ideas",
+                    "text": [
+                        "Assasination mission. The target is flying on a chartered flight. Agent has to hack into airport system and find out which flight the target is on. Then hack into air-traffic control and cause the plane to crash.",
+                        "",
+                        "Power grids. A terrorist group is planning to attack a bank, and will cut you in for 10 percent if you can cut the power to the bank vault at just the right moment.",
+                        "",
+                        "Remote control security drone.  The agent takes control of a security drone, viewing the world through a black-and-white CCTV camera in the room. ",
+                        "",
+                        "The agent takes control of a government owned satellite weapon, and uses it to destroy a target."
+                    ],
+                    "button": "OK ",
+                    "next": "menu"
+                },
+                {
+                    "id": "grail",
+                    "type": "message",
+                    "subtitle": "The Holy Grail",
+                    "text": [
+                        "The founder of Introversion Software believes the definitive version of Uplink could only be achieved as an online massively-muliplayer universe.  When a player launches Uplink2, it would connect to a global network of Uplink2 clients.  Each agent would be able to attack other Agent computer systems and steal things from them.  A number of 'core' systems would be run by Introversion Software, including most of the Government systems.  Agents would need to work in teams to properly hack the well guarded systems.",
+                        "",
+                        "Agents would also need to defend their own systems from hackers.  In effect, it would be similar in design to Napster - everyone can see everyone else on the Uplink Network.",
+                        "",
+                        "It is not clear what the legal situation would be - could anyone actually be prosecuted under this system?"
+                    ],
+                    "button": "Dream on",
+                    "next": "menu"
+                }
+            ]
+        },
+        {
+            "id": "vanilla-criminal",
+            "vanilla": true,
+            "name": "Global Criminal Database",
+            "company": "Government",
+            "ip": "785.234.87.124",
+            "trace_speed": 10,
+            "trace_action": ["disconnect", "legal"],
+            "security": [{"type": "proxy", "level": 1}, {"type": "monitor", "level": 1}],
+            "accounts": [
+                {"name": "admin", "password": "complex", "security": 1},
+                {"name": "readwrite", "password": "complex", "security": 2},
+                {"name": "readonly", "password": "random", "security": 4}
+            ],
+            "screens": [
+                {
+                    "id": "welcome",
+                    "type": "message",
+                    "subtitle": "Unauthorised Access will be punished",
+                    "text": [
+                        "This is a Government owned computer system - all attempts at",
+                        "illegal access will be severely punished to the full extent of the law.",
+                        "",
+                        "An Elliptic-Curve encryption cypher will be required for full system access.",
+                        "",
+                        "Valid User Accounts",
+                        "====================",
+                        "",
+                        "admin     - Complete system wide access",
+                        "readwrite  - Read/Write access to all records",
+                        "readonly   - Read only access to all records",
+                        ""
+                    ],
+                    "button": "Log in",
+                    "next": "gate"
+                },
+                {
+                    "id": "gate",
+                    "type": "highsecurity",
+                    "subtitle": "Authorisation required",
+                    "systems": [
+                        {"name": "UserID / password verification", "page": "login"},
+                        {"name": "Elliptic-Curve Encryption Cypher", "page": "cypher"}
+                    ],
+                    "next": "menu"
+                },
+                {
+                    "id": "login",
+                    "type": "userid",
+                    "subtitle": "Log in",
+                    "difficulty": 180,
+                    "vary": false,
+                    "next": "gate"
+                },
+                {
+                    "id": "cypher",
+                    "type": "cypher",
+                    "subtitle": "Enter elliptic-curve encryption cypher",
+                    "difficulty": 180,
+                    "vary": false,
+                    "next": "gate"
+                },
+                {
+                    "id": "menu",
+                    "type": "menu",
+                    "subtitle": "Main Menu",
+                    "options": [
+                        {"caption": "Search Records", "tooltip": "", "next": "search"},
+                        {
+                            "caption": "Edit Records",
+                            "tooltip": "",
+                            "next": "logs",
+                            "security": 1,
+                            "testgame": true
+                        },
+                        {"caption": "View Logs", "tooltip": "", "next": "logs", "security": 1},
+                        {"caption": "Security", "tooltip": "", "next": "security", "security": 1}
+                    ]
+                },
+                {"id": "records", "type": "records", "subtitle": "Criminal Records", "next": "menu"},
+                {"id": "logs", "type": "logs", "subtitle": "Access logs", "next": "menu"},
+                {
+                    "id": "search",
+                    "type": "dialog",
+                    "subtitle": "Search for Criminal Record",
+                    "widgets": [
+                        {
+                            "name": "name",
+                            "type": "textbox",
+                            "x": 150,
+                            "y": 200,
+                            "width": 200,
+                            "height": 15,
+                            "caption": "Enter name here",
+                            "tooltip": "Type the name of the person to search for here",
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "OK",
+                            "type": "scriptbutton",
+                            "x": 150,
+                            "y": 240,
+                            "width": 80,
+                            "height": 15,
+                            "caption": "OK",
+                            "tooltip": "Click here when done",
+                            "script": 15
+                        },
+                        {
+                            "name": "Cancel",
+                            "type": "nextpage",
+                            "x": 270,
+                            "y": 240,
+                            "width": 80,
+                            "height": 15,
+                            "caption": "Cancel",
+                            "tooltip": "Click here to return to the menu",
+                            "next": "menu"
+                        },
+                        {
+                            "name": "border1",
+                            "type": "basic",
+                            "x": 120,
+                            "y": 170,
+                            "width": 260,
+                            "height": 4,
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "border2",
+                            "type": "basic",
+                            "x": 120,
+                            "y": 266,
+                            "width": 260,
+                            "height": 4,
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "border3",
+                            "type": "basic",
+                            "x": 120,
+                            "y": 170,
+                            "width": 4,
+                            "height": 100,
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "border4",
+                            "type": "basic",
+                            "x": 380,
+                            "y": 170,
+                            "width": 4,
+                            "height": 100,
+                            "data1": 0,
+                            "data2": 0
+                        }
+                    ],
+                    "return_key": "OK",
+                    "escape_key": "Cancel"
+                },
+                {"id": "view", "type": "criminal", "subtitle": "View Criminal Records", "next": "menu"},
+                {"id": "security", "type": "security", "subtitle": "Security settings", "next": "menu"}
+            ]
+        },
+        {
+            "id": "vanilla-socialsecurity",
+            "vanilla": true,
+            "name": "International Social Security Database",
+            "company": "Government",
+            "title": "Social Security Database",
+            "ip": "653.76.235.432",
+            "trace_speed": 15,
+            "trace_action": ["disconnect", "fine"],
+            "security": [{"type": "proxy", "level": 1}, {"type": "monitor", "level": 1}],
+            "accounts": [
+                {"name": "admin", "password": "random", "security": 1, "fields": {"Social Security": "-1"}},
+                {
+                    "name": "readwrite",
+                    "password": "random",
+                    "security": 2,
+                    "fields": {"Social Security": "-1"}
+                },
+                {"name": "readonly", "password": "random", "security": 4, "fields": {"Social Security": "-1"}}
+            ],
+            "screens": [
+                {
+                    "id": "welcome",
+                    "type": "message",
+                    "subtitle": "Unauthorised Access will be punished",
+                    "text": [
+                        "This is a Government owned computer system - all attempts at",
+                        "illegal access will be severely punished to the full extent of the law.",
+                        "",
+                        "Valid User Accounts",
+                        "====================",
+                        "",
+                        "admin    - Complete system wide access",
+                        "readwrite  - Read/Write access to all records",
+                        "readonly  - Read only access to all records",
+                        ""
+                    ],
+                    "button": "Log in",
+                    "next": "login"
+                },
+                {
+                    "id": "login",
+                    "type": "userid",
+                    "subtitle": "Log in",
+                    "difficulty": 120,
+                    "vary": false,
+                    "next": "menu"
+                },
+                {
+                    "id": "menu",
+                    "type": "menu",
+                    "subtitle": "Main Menu",
+                    "options": [
+                        {"caption": "Search Records", "tooltip": "", "next": "search", "security": 3},
+                        {"caption": "View Records", "tooltip": "", "next": "records", "testgame": true},
+                        {"caption": "View Logs", "tooltip": "", "next": "logs", "security": 1}
+                    ]
+                },
+                {"id": "records", "type": "records", "subtitle": "Records", "next": "menu"},
+                {"id": "logs", "type": "logs", "subtitle": "Access logs", "next": "menu"},
+                {
+                    "id": "search",
+                    "type": "dialog",
+                    "subtitle": "Search for social security record",
+                    "widgets": [
+                        {
+                            "name": "name",
+                            "type": "textbox",
+                            "x": 150,
+                            "y": 200,
+                            "width": 200,
+                            "height": 15,
+                            "caption": "Enter name here",
+                            "tooltip": "Type the name of the person to search for here",
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "OK",
+                            "type": "scriptbutton",
+                            "x": 150,
+                            "y": 240,
+                            "width": 80,
+                            "height": 15,
+                            "caption": "OK",
+                            "tooltip": "Click here when done",
+                            "script": 17
+                        },
+                        {
+                            "name": "Cancel",
+                            "type": "nextpage",
+                            "x": 270,
+                            "y": 240,
+                            "width": 80,
+                            "height": 15,
+                            "caption": "Cancel",
+                            "tooltip": "Click here to return to the menu",
+                            "next": "menu"
+                        },
+                        {
+                            "name": "border1",
+                            "type": "basic",
+                            "x": 120,
+                            "y": 170,
+                            "width": 260,
+                            "height": 4,
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "border2",
+                            "type": "basic",
+                            "x": 120,
+                            "y": 266,
+                            "width": 260,
+                            "height": 4,
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "border3",
+                            "type": "basic",
+                            "x": 120,
+                            "y": 170,
+                            "width": 4,
+                            "height": 100,
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "border4",
+                            "type": "basic",
+                            "x": 380,
+                            "y": 170,
+                            "width": 4,
+                            "height": 100,
+                            "data1": 0,
+                            "data2": 0
+                        }
+                    ],
+                    "return_key": "OK",
+                    "escape_key": "Cancel"
+                },
+                {"id": "view", "type": "socialsecurity", "subtitle": "View record", "next": "menu"}
+            ]
+        },
+        {
+            "id": "vanilla-academic",
+            "vanilla": true,
+            "name": "International Academic Database",
+            "company": "Government",
+            "title": "International Academic Database",
+            "ip": "443.65.765.2",
+            "trace_speed": 35,
+            "trace_action": ["disconnect", "warningmail"],
+            "security": [{"type": "monitor", "level": 1}],
+            "accounts": [
+                {"name": "admin", "password": "random", "security": 1},
+                {"name": "readwrite", "password": "random", "security": 2},
+                {"name": "readonly", "password": "random", "security": 4}
+            ],
+            "screens": [
+                {
+                    "id": "welcome",
+                    "type": "message",
+                    "subtitle": "Unauthorised Access will be punished",
+                    "text": [
+                        "This is a Government owned computer system - all attempts at",
+                        "illegal access will be severely punished to the full extent of the law.",
+                        "",
+                        "Valid User Accounts",
+                        "====================",
+                        "",
+                        "admin    - Complete system wide access",
+                        "readwrite  - Read/Write access to all records",
+                        "readonly  - Read only access to all records",
+                        ""
+                    ],
+                    "button": "Log in",
+                    "next": "login"
+                },
+                {
+                    "id": "login",
+                    "type": "userid",
+                    "subtitle": "Log in",
+                    "difficulty": 90,
+                    "vary": false,
+                    "next": "menu"
+                },
+                {
+                    "id": "menu",
+                    "type": "menu",
+                    "subtitle": "Main Menu",
+                    "options": [
+                        {"caption": "Search Records", "tooltip": "", "next": "search", "security": 3},
+                        {"caption": "View Records", "tooltip": "", "next": "records", "testgame": true},
+                        {"caption": "View Logs", "tooltip": "", "next": "logs", "security": 1}
+                    ]
+                },
+                {"id": "records", "type": "records", "subtitle": "Academic Records", "next": "menu"},
+                {"id": "logs", "type": "logs", "subtitle": "Access logs", "next": "menu"},
+                {
+                    "id": "search",
+                    "type": "dialog",
+                    "subtitle": "Search for Academic record",
+                    "widgets": [
+                        {
+                            "name": "name",
+                            "type": "textbox",
+                            "x": 150,
+                            "y": 200,
+                            "width": 200,
+                            "height": 15,
+                            "caption": "Enter name here",
+                            "tooltip": "Type the name of the person to search for here",
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "OK",
+                            "type": "scriptbutton",
+                            "x": 150,
+                            "y": 240,
+                            "width": 80,
+                            "height": 15,
+                            "caption": "OK",
+                            "tooltip": "Click here when done",
+                            "script": 16
+                        },
+                        {
+                            "name": "Cancel",
+                            "type": "nextpage",
+                            "x": 270,
+                            "y": 240,
+                            "width": 80,
+                            "height": 15,
+                            "caption": "Cancel",
+                            "tooltip": "Click here to return to the menu",
+                            "next": "menu"
+                        },
+                        {
+                            "name": "border1",
+                            "type": "basic",
+                            "x": 120,
+                            "y": 170,
+                            "width": 260,
+                            "height": 4,
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "border2",
+                            "type": "basic",
+                            "x": 120,
+                            "y": 266,
+                            "width": 260,
+                            "height": 4,
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "border3",
+                            "type": "basic",
+                            "x": 120,
+                            "y": 170,
+                            "width": 4,
+                            "height": 100,
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "border4",
+                            "type": "basic",
+                            "x": 380,
+                            "y": 170,
+                            "width": 4,
+                            "height": 100,
+                            "data1": 0,
+                            "data2": 0
+                        }
+                    ],
+                    "return_key": "OK",
+                    "escape_key": "Cancel"
+                },
+                {"id": "view", "type": "academic", "subtitle": "View record", "next": "menu"}
+            ]
+        },
+        {
+            "id": "vanilla-internic",
+            "vanilla": true,
+            "name": "InterNIC",
+            "company": "Government",
+            "ip": "458.615.48.651",
+            "trace_speed": 15,
+            "trace_action": ["disconnect", "warningmail"],
+            "screens": [
+                {
+                    "id": "welcome",
+                    "type": "message",
+                    "subtitle": "InterNet Information Center",
+                    "text": [
+                        "Welcome to the Internet Information Center.",
+                        "",
+                        "Use of this service is free and open to all."
+                    ],
+                    "button": "OK",
+                    "next": "menu"
+                },
+                {
+                    "id": "menu",
+                    "type": "menu",
+                    "subtitle": "Main menu",
+                    "options": [
+                        {
+                            "caption": "Browse/Search",
+                            "tooltip": "Click here to use a list of all known IP's",
+                            "next": "list"
+                        },
+                        {"caption": "Admin", "tooltip": "Click here to modify the database", "next": "login"}
+                    ]
+                },
+                {"id": "list", "type": "links", "subtitle": "Search list", "links": "all", "next": "menu"},
+                {
+                    "id": "login",
+                    "type": "password",
+                    "subtitle": "Password authorisation required",
+                    "password": "random",
+                    "difficulty": 70,
+                    "vary": false,
+                    "next": "admin"
+                },
+                {
+                    "id": "admin",
+                    "type": "menu",
+                    "subtitle": "Admin menu",
+                    "options": [
+                        {
+                            "caption": "Access Logs",
+                            "tooltip": "Click here to view access logs",
+                            "next": "logs"
+                        },
+                        {"caption": "Exit", "tooltip": "Return to the main menu", "next": "menu"}
+                    ]
+                },
+                {"id": "logs", "type": "logs", "subtitle": "Log Screen", "next": "admin"}
+            ]
+        },
+        {
+            "id": "vanilla-stockmarket",
+            "vanilla": true,
+            "name": "International Stock Market System",
+            "company": "Government",
+            "ip": "456.789.159.459",
+            "trace_speed": 20,
+            "trace_action": ["disconnect", "legal"],
+            "security": [{"type": "proxy", "level": 1}, {"type": "monitor", "level": 1}],
+            "accounts": [
+                {"name": "admin", "password": "random", "security": 1},
+                {"name": "guest", "password": "guest", "security": 10}
+            ],
+            "screens": [
+                {
+                    "id": "welcome",
+                    "type": "message",
+                    "subtitle": "Welcome",
+                    "text": [
+                        "Welcome to the International Stock Market trading System.",
+                        "This system is open to all, however you will need an access account if you wish to trade in shares.",
+                        "",
+                        "Select 'new user' from the menu to create a new account.",
+                        "Log in as 'guest', password 'guest' to browse share prices.",
+                        "Otherwise, use your provided log in name and password.",
+                        "",
+                        ""
+                    ],
+                    "button": "OK",
+                    "next": "menu"
+                },
+                {
+                    "id": "menu",
+                    "type": "menu",
+                    "subtitle": "Main Menu",
+                    "options": [
+                        {
+                            "caption": "Log in",
+                            "tooltip": "Log in using an existing username and password",
+                            "next": "login"
+                        },
+                        {
+                            "caption": "New User",
+                            "tooltip": "Create a new user account to trade in shares",
+                            "next": "newuser"
+                        },
+                        {
+                            "caption": "Information",
+                            "tooltip": "Click for help information about this computer",
+                            "next": "welcome"
+                        }
+                    ]
+                },
+                {
+                    "id": "newuser",
+                    "type": "dialog",
+                    "subtitle": "New User",
+                    "widgets": [
+                        {
+                            "name": "name",
+                            "type": "basic",
+                            "x": 80,
+                            "y": 180,
+                            "width": 170,
+                            "height": 20,
+                            "caption": "Enter your name",
+                            "tooltip": "This is your name",
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "password",
+                            "type": "basic",
+                            "x": 80,
+                            "y": 210,
+                            "width": 170,
+                            "height": 20,
+                            "caption": "Enter your password",
+                            "tooltip": "You'll need this to access your account",
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "password2",
+                            "type": "basic",
+                            "x": 80,
+                            "y": 240,
+                            "width": 170,
+                            "height": 20,
+                            "caption": "Re-type your password",
+                            "tooltip": "For verification purposes",
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "nametext",
+                            "type": "textbox",
+                            "x": 270,
+                            "y": 180,
+                            "width": 170,
+                            "height": 20,
+                            "caption": "Fill this in",
+                            "tooltip": "Enter your name here",
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "passwordtext",
+                            "type": "passwordbox",
+                            "x": 270,
+                            "y": 210,
+                            "width": 170,
+                            "height": 20,
+                            "caption": "",
+                            "tooltip": "Enter your password here",
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "passwordtext2",
+                            "type": "passwordbox",
+                            "x": 270,
+                            "y": 240,
+                            "width": 170,
+                            "height": 20,
+                            "caption": "",
+                            "tooltip": "Re-type your password here",
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "create",
+                            "type": "scriptbutton",
+                            "x": 250,
+                            "y": 330,
+                            "width": 80,
+                            "height": 20,
+                            "caption": "Create",
+                            "tooltip": "Create this account",
+                            "script": 12,
+                            "string1": "",
+                            "string2": ""
+                        },
+                        {
+                            "name": "cancel",
+                            "type": "nextpage",
+                            "x": 350,
+                            "y": 330,
+                            "width": 80,
+                            "height": 20,
+                            "caption": "Cancel",
+                            "tooltip": "Cancel",
+                            "next": "menu",
+                            "string1": "",
+                            "string2": ""
+                        }
+                    ]
+                },
+                {
+                    "id": "created",
+                    "type": "message",
+                    "subtitle": "New user created",
+                    "text": [
+                        "Your new user account has been created successfully.",
+                        "You are now authorised to trade shares on this system."
+                    ],
+                    "button": "OK",
+                    "next": "usermenu"
+                },
+                {
+                    "id": "login",
+                    "type": "userid",
+                    "subtitle": "Enter username and password",
+                    "difficulty": 120,
+                    "vary": false,
+                    "next": "usermenu"
+                },
+                {
+                    "id": "usermenu",
+                    "type": "menu",
+                    "subtitle": "User Menu",
+                    "options": [
+                        {
+                            "caption": "Browse shares",
+                            "tooltip": "Browse a list of all shares available",
+                            "next": "shares"
+                        },
+                        {"caption": "Admin", "tooltip": "View the admin menu", "next": "admin", "security": 1}
+                    ]
+                },
+                {"type": "none"},
+                {
+                    "id": "shares",
+                    "type": "shares",
+                    "subtitle": "Browse Shares",
+                    "shares": "all",
+                    "next": "usermenu",
+                    "view": "share"
+                },
+                {
+                    "id": "admin",
+                    "type": "menu",
+                    "subtitle": "Admin menu",
+                    "options": [
+                        {
+                            "caption": "View records",
+                            "tooltip": "View all records on this system",
+                            "next": "records",
+                            "testgame": true
+                        },
+                        {
+                            "caption": "View logs",
+                            "tooltip": "View all access logs on this system",
+                            "next": "logs"
+                        },
+                        {"caption": "Done", "tooltip": "Return to the user menu", "next": "usermenu"}
+                    ]
+                },
+                {"id": "records", "type": "records", "subtitle": "Records", "next": "admin"},
+                {"id": "logs", "type": "logs", "subtitle": "Access logs", "next": "admin"},
+                {"id": "share", "type": "sharesview", "subtitle": "View share details", "next": "shares"}
+            ]
+        },
+        {
+            "id": "vanilla-uplink-publicaccess",
+            "vanilla": true,
+            "name": "Uplink Public Access Server",
+            "company": "Uplink",
+            "title": "Uplink",
+            "ip": "234.773.0.666",
+            "trace_speed": -1,
+            "trace_action": "none",
+            "targetable": false,
+            "screens": [
+                {
+                    "type": "message",
+                    "subtitle": "About us",
+                    "next": 1,
+                    "button": "OK",
+                    "text": [
+                        "Welcome to the Uplink Public Access Server.",
+                        "",
+                        "Uplink Corporation maintains the largest list of freelance agents in the world, and we have operated for the last decade with a flawless record of satisfied customers and successful agents.  Our company acts as an anonymous job centre, bringing corporations together with agents who can work for them.  Our company also provides rental of essential gateway computers to all agents, which allow unparalleled security in a high risk environment.",
+                        "",
+                        "You are here because you wish to join this company."
+                    ]
+                },
+                {
+                    "type": "menu",
+                    "subtitle": "Public server Main Menu",
+                    "options": [
+                        {"caption": "About Us", "tooltip": "Find out who we are and what we do", "next": 0},
+                        {
+                            "caption": "Register as an Agent",
+                            "tooltip": "Click to register yourself as a new Uplink Agent",
+                            "next": 2
+                        }
+                    ]
+                },
+                {
+                    "type": "dialog",
+                    "subtitle": "Registration",
+                    "widgets": [
+                        {
+                            "name": "caption1",
+                            "type": "caption",
+                            "x": 100,
+                            "y": 110,
+                            "width": 380,
+                            "height": 270,
+                            "caption": [
+                                "Your Uplink membership package includes : ",
+                                "",
+                                "- A Gateway computer at a secure location.  You will connect to this machine from your home computer when you are working for Uplink.  You can have it upgraded at a later stage if necessary.",
+                                "",
+                                "- A low interest loan of 3000 credits with Uplink International Bank, to get you started.",
+                                "",
+                                "- Access to our Bulletin Board system - the usual place for Uplink Agents to find work.",
+                                "",
+                                "- You will be officially rated as an Uplink Agent, and we will monitor your progress.  As your rating increases you will find new avenues of work become available."
+                            ],
+                            "tooltip": "",
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "cancel",
+                            "type": "nextpage",
+                            "x": 160,
+                            "y": 380,
+                            "width": 100,
+                            "height": 20,
+                            "caption": "Cancel",
+                            "tooltip": "Cancel registration",
+                            "data2": 0,
+                            "next": 1
+                        },
+                        {
+                            "name": "continue",
+                            "type": "nextpage",
+                            "x": 270,
+                            "y": 380,
+                            "width": 100,
+                            "height": 20,
+                            "caption": "Continue",
+                            "tooltip": "Continue registration",
+                            "data2": 0,
+                            "next": 3
+                        }
+                    ],
+                    "return_key": "continue"
+                },
+                {
+                    "type": "dialog",
+                    "title": "Uplink Registration",
+                    "subtitle": "Create your agent profile",
+                    "widgets": [
+                        {
+                            "name": "name",
+                            "type": "basic",
+                            "x": 80,
+                            "y": 140,
+                            "width": 170,
+                            "height": 20,
+                            "caption": "Enter your name",
+                            "tooltip": "Enter the name you wish to use",
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "password",
+                            "type": "basic",
+                            "x": 80,
+                            "y": 170,
+                            "width": 170,
+                            "height": 20,
+                            "caption": "Enter your password",
+                            "tooltip": "You will need this to access the Uplink Services Machine",
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "password2",
+                            "type": "basic",
+                            "x": 80,
+                            "y": 200,
+                            "width": 170,
+                            "height": 20,
+                            "caption": "Re-type your password",
+                            "tooltip": "For verification purposes",
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "nametext",
+                            "type": "textbox",
+                            "x": 270,
+                            "y": 140,
+                            "width": 170,
+                            "height": 20,
+                            "caption": "Fill this in",
+                            "tooltip": "Enter your name here",
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "passwordtext",
+                            "type": "passwordbox",
+                            "x": 270,
+                            "y": 170,
+                            "width": 170,
+                            "height": 20,
+                            "caption": "",
+                            "tooltip": "Enter your password here",
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "passwordtext2",
+                            "type": "passwordbox",
+                            "x": 270,
+                            "y": 200,
+                            "width": 170,
+                            "height": 20,
+                            "caption": "",
+                            "tooltip": "Re-type your password here",
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "moretext",
+                            "type": "caption",
+                            "x": 80,
+                            "y": 285,
+                            "width": 360,
+                            "height": 100,
+                            "caption": "Uplink Corporation will not ask for any more personal details.  In the event of you being charged with illegal operations, our corporation will be forced to disavow all knowledge of your actions, however you will be safe from arrest as your real world address will never be stored.",
+                            "tooltip": "",
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "continue",
+                            "type": "scriptbutton",
+                            "x": 270,
+                            "y": 400,
+                            "width": 100,
+                            "height": 20,
+                            "caption": "Done",
+                            "tooltip": "Click here when finished",
+                            "script": 33,
+                            "next": -1
+                        }
+                    ],
+                    "return_key": "continue"
+                },
+                {"type": "nearestgateway", "subtitle": "Local gateway selection", "next": 9},
+                {
+                    "type": "dialog",
+                    "title": "Uplink Registration",
+                    "subtitle": "Your Gateway computer",
+                    "widgets": [
+                        {
+                            "name": "caption1",
+                            "type": "caption",
+                            "x": 100,
+                            "y": 130,
+                            "width": 380,
+                            "height": 270,
+                            "caption": [
+                                "Registration is now taking place.",
+                                "",
+                                "As part of your membership, we will assign you a Gateway computer system in your chosen server room.  This will act as your jumping off point to the rest of the Net.  When you next log in you will connect directly from your home computer to this gateway machine, and from there to the rest of the world.",
+                                "",
+                                "Should any of your actions be traced back to your Gateway, Uplink Corporation will disavow any knowledge of your actions and will destroy your account.  Your Gateway machine will also be destroyed.",
+                                "",
+                                "Rental of your Gateway computer will cost 300 credits a month."
+                            ],
+                            "tooltip": "",
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "continue",
+                            "type": "scriptbutton",
+                            "x": 270,
+                            "y": 380,
+                            "width": 100,
+                            "height": 20,
+                            "caption": "Done",
+                            "tooltip": "Click here when finished",
+                            "script": 34,
+                            "next": 6,
+                            "script_testgame": 36
+                        }
+                    ],
+                    "return_key": "continue"
+                },
+                {
+                    "type": "dialog",
+                    "widgets": [
+                        {
+                            "name": "connecting",
+                            "type": "caption",
+                            "width": 370,
+                            "height": 20,
+                            "caption": "",
+                            "tooltip": "",
+                            "x_from_right": 370,
+                            "y_from_bottom": 30,
+                            "data1": 0,
+                            "data2": 0
+                        }
+                    ],
+                    "title": " ",
+                    "subtitle": " "
+                },
+                {"type": "none"},
+                {"type": "none"},
+                {"type": "codecard", "subtitle": "Code card verification", "next": 5},
+                {
+                    "type": "dialog",
+                    "subtitle": "Gateway connection failed",
+                    "widgets": [
+                        {
+                            "name": "caption1",
+                            "type": "caption",
+                            "x": 100,
+                            "y": 130,
+                            "width": 400,
+                            "height": 270,
+                            "caption": [
+                                "We have been unable to connect you to your Gateway computer.",
+                                "",
+                                "This may be due to a fault in out communications lines, and if this is the case then we apologise and ask you to try again later.",
+                                "",
+                                "We are aware that Uplink Agents occasionally suffer 'difficulties' with their Gateway systems and sometimes require a new one as a result.  If this is the case, click YES below and we will assign you a new gateway.  (There will be an administrative charge of 1000 credits if you take this action.)  Otherwise, click NO to log off and try again later.",
+                                "",
+                                "Rent a new Gateway computer?"
+                            ],
+                            "tooltip": "",
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "yes",
+                            "type": "scriptbutton",
+                            "x": 170,
+                            "y": 380,
+                            "width": 100,
+                            "height": 20,
+                            "caption": "YES",
+                            "tooltip": "Click here to rent a new Gateway",
+                            "script": 50,
+                            "next": 4
+                        },
+                        {
+                            "name": "no",
+                            "type": "scriptbutton",
+                            "x": 300,
+                            "y": 380,
+                            "width": 100,
+                            "height": 20,
+                            "caption": "NO",
+                            "tooltip": "Click here to log out",
+                            "script": 51,
+                            "next": -1
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "vanilla-uplink-internal",
+            "vanilla": true,
+            "name": "Uplink Internal Services System",
+            "company": "Uplink",
+            "title": "Uplink",
+            "ip": "128.185.0.8",
+            "trace_speed": 5,
+            "trace_action": ["disconnect", "legal"],
+            "security": [{"type": "proxy", "level": 5}, {"type": "firewall", "level": 5}, {"type": "monitor", "level": 5}],
+            "accounts": [{"name": "admin", "password": "complex", "security": 1}],
+            "databank_size": 100,
+            "files": [
+                {
+                    "title": "Uplink_Agent_List",
+                    "type": "program",
+                    "size": 2,
+                    "version": 1.0,
+                    "software_type": 10
+                },
+                {"title": "Uplink_Agent_Data 0.dat", "size": 5, "encrypted": 7},
+                {"title": "Uplink_Agent_Data 1.dat", "size": 5, "encrypted": 7},
+                {"title": "Uplink_Agent_Data 2.dat", "size": 5, "encrypted": 7},
+                {"title": "Uplink_Agent_Data 3.dat", "size": 5, "encrypted": 7},
+                {"title": "Uplink_Agent_Data 5.dat", "size": 5, "encrypted": 7},
+                {"title": "Uplink_Agent_Data 6.dat", "size": 5, "encrypted": 7},
+                {"title": "Uplink_Agent_Data 7.dat", "size": 5, "encrypted": 7},
+                {"title": "Uplink_Agent_Data 8.dat", "size": 5, "encrypted": 7},
+                {"title": "Uplink_Agent_Data 9.dat", "size": 5, "encrypted": 7}
+            ],
+            "screens": [
+                {
+                    "type": "userid",
+                    "subtitle": "Internal Services System",
+                    "next": 1,
+                    "difficulty": 300,
+                    "vary": false
+                },
+                {
+                    "type": "menu",
+                    "subtitle": "Internal Services Main Menu",
+                    "options": [
+                        {"caption": "News Server", "tooltip": "Read the latest news", "next": 11},
+                        {"caption": "Mission list", "tooltip": "View a list of available missions", "next": 4},
+                        {"caption": "Software upgrades", "tooltip": "Buy new Software", "next": 6},
+                        {"caption": "Hardware upgrades", "tooltip": "Buy new Hardware", "next": 7},
+                        {
+                            "caption": "Gateway upgrades",
+                            "tooltip": "Exchange your gateway for a better model",
+                            "next": 8
+                        },
+                        {
+                            "caption": "Rankings",
+                            "tooltip": "View the scores of the finest Uplink agents",
+                            "next": 12
+                        },
+                        {"caption": "Help", "tooltip": "Read documents on a wide range of skills", "next": 20},
+                        {
+                            "caption": "Admin",
+                            "tooltip": "Access Administrator services (security level 1 required)",
+                            "next": 13,
+                            "security": 1
+                        }
+                    ]
+                },
+                {
+                    "type": "menu",
+                    "subtitle": "Administrator services",
+                    "options": [
+                        {
+                            "caption": "Access fileserver",
+                            "tooltip": "Upload or Download files",
+                            "next": 14,
+                            "security": 1
+                        },
+                        {
+                            "caption": "Access security",
+                            "tooltip": "View settings for security systems",
+                            "next": 9,
+                            "security": 1
+                        },
+                        {
+                            "caption": "Access logs",
+                            "tooltip": "View all activity logs for this computer",
+                            "next": 10,
+                            "security": 1
+                        },
+                        {"caption": "Main Menu", "tooltip": "Return to the Main Menu", "next": 1}
+                    ]
+                },
+                {"type": "none"},
+                {"type": "bbs", "next": 1, "contact": 5, "title": " ", "subtitle": " "},
+                {"type": "contact", "next": 4, "title": " ", "subtitle": " "},
+                {"type": "swsales", "subtitle": "Software sales", "next": 1},
+                {"type": "hwsales", "subtitle": "Hardware sales", "next": 1},
+                {"type": "changegateway", "subtitle": "Exchange gateway", "next": 1},
+                {"type": "security", "subtitle": "Security Systems", "next": 2},
+                {"type": "logs", "target": "access", "subtitle": "Access Logs", "next": 2},
+                {"type": "news", "subtitle": "News server", "next": 1},
+                {"type": "rankings", "subtitle": "Agent Rankings", "next": 1},
+                {
+                    "type": "cypher",
+                    "subtitle": "Enter Elliptic-Curve encryption cypher",
+                    "difficulty": 300,
+                    "vary": false,
+                    "next": 2
+                },
+                {"type": "files", "subtitle": "File server", "next": 2},
+                {"type": "none"},
+                {"type": "none"},
+                {"type": "none"},
+                {"type": "none"},
+                {"type": "none"},
+                {
+                    "type": "menu",
+                    "subtitle": "Help/",
+                    "options": [
+                        {
+                            "caption": "Getting Started",
+                            "tooltip": "If you're new to this, you should read this section",
+                            "next": 40
+                        },
+                        {
+                            "caption": "Secure Connections",
+                            "tooltip": "Info on establishing secure, untraceable connections",
+                            "next": 21
+                        },
+                        {
+                            "caption": "Gateway Computers",
+                            "tooltip": "Info on the usage of your Gateway computer",
+                            "next": 28
+                        },
+                        {
+                            "caption": "Security Systems",
+                            "tooltip": "Info on the various security systems in use",
+                            "next": 35
+                        },
+                        {"caption": "Main Menu", "tooltip": "Return to main menu", "next": 1}
+                    ]
+                },
+                {
+                    "type": "menu",
+                    "title": "Uplink Help",
+                    "subtitle": "Help/Secure Connections",
+                    "options": [
+                        {"caption": "Introduction", "tooltip": "Introduction", "next": 22},
+                        {
+                            "caption": "Call bouncing",
+                            "tooltip": "Info on routing your call through multiple servers",
+                            "next": 23
+                        },
+                        {
+                            "caption": "Active Traces",
+                            "tooltip": "Info on the Active Traces that can be employed to track you",
+                            "next": 24
+                        },
+                        {
+                            "caption": "Passive Traces",
+                            "tooltip": "Info on the Passive Traces that can be employed to track you",
+                            "next": 25
+                        },
+                        {
+                            "caption": "Trace tracking",
+                            "tooltip": "Info on ways to monitor traces on your connection",
+                            "next": 26
+                        },
+                        {
+                            "caption": "Active Tips",
+                            "tooltip": "How to avoid being traced by active traces",
+                            "next": 48
+                        },
+                        {
+                            "caption": "Passive Tips",
+                            "tooltip": "How to avoid being traced by passive traces",
+                            "next": 27
+                        },
+                        {"caption": "Help Menu", "tooltip": "Return to help menu", "next": 20}
+                    ]
+                },
+                {
+                    "type": "message",
+                    "title": "Secure connections",
+                    "subtitle": "Help/Secure Connections/Introduction",
+                    "text": [
+                        "When you connect to a computer from your links screen, a direct connection is established between  your Gateway and the computer.  This type of connection is very easy to trace back to your Gateway.  If a connection is traced back to your Gateway, you will receive blame for the crime and risk legal action.  ",
+                        "",
+                        "This section of the help files will teach you to establish safe connections that cannot be traced back to you."
+                    ],
+                    "button": "Return",
+                    "next": 21
+                },
+                {
+                    "type": "message",
+                    "title": "Secure connections",
+                    "subtitle": "Help/Secure Connections/Call bouncing",
+                    "text": [
+                        "The first step in establishing a secure untracable connection is to route your connection through multiple servers all over the world.  In order to trace you, the agents on the target machine will be forced to trace each link individually, which takes time.  They will get you eventually, but it will take much longer and you will have warning before they finally get back to you.  ",
+                        "",
+                        "Call bouncing can be set up from the main map screen - simply click on each location to route the call through, clicking finally on the target as the final node in the chain.  Then click on the connect button to establish the connection."
+                    ],
+                    "button": "Return",
+                    "next": 21
+                },
+                {
+                    "type": "message",
+                    "title": "Secure connections",
+                    "subtitle": "Help/Secure Connections/Active traces",
+                    "text": [
+                        "Whenever you begin to act suspiciously, the target machine will begin to trace you.  Many computers are running security software which begins a trace on certain key actions - such as trying hundreds of passwords very fast (eg a Dictionary Hacker), deleting logs or use of the admin account.  ",
+                        "",
+                        "Whilst you are connected you will be traced with an Active Trace - the agents on the target machine trace the physical lines that you are using.  This method can result in a trace back to your Gateway in as little as one minute.  You can see an active trace as it happens on your mini-map, which should provide ample warning before the trace completes.  You are strongly advised to disconnect before an active trace is completed."
+                    ],
+                    "button": "Return",
+                    "next": 21
+                },
+                {
+                    "type": "message",
+                    "title": "Secure connections",
+                    "subtitle": "Help/Secure Connections/Passive traces",
+                    "text": [
+                        "Whenever you use call bouncing to connect to a computer, you will leave logs behind on each computer used.  Normally this is not a problem, but this information can be used against you.  If you disconnect before an active trace has completed, the company that owned that computer may begin a Passive Trace. ",
+                        "",
+                        "They will dig up any logs left by you and trace you that way.  It can take longer - usually several hours, but the results can be just as severe.  Because of this, you should make every effort to delete the logs you leave.",
+                        "",
+                        "You never need to delete all the logs on every system you bounce through.  Deleting the logs on one system will be sufficient to break the chain and prevent traces from proceding."
+                    ],
+                    "button": "Return",
+                    "next": 21
+                },
+                {
+                    "type": "message",
+                    "title": "Secure connections",
+                    "subtitle": "Help/Secure Connections/Trace tracking",
+                    "text": [
+                        "Whilst you are hacking, it is inevitable that people will attempt to trace you.  It is very important that you avoid being traced - this of course requires that you know how close you are to being traced at any point.",
+                        "",
+                        "If you purchase the relevent HUD upgrade (from the software sales screen), the mini-map will show you the progress of any Active Traces visually.  You can also purchase software such as the Trace Tracker which will sit in the corner of your screen and will report on the progress of any active traces.  Some later versions even report the time you have remaining before you are traced. "
+                    ],
+                    "button": "Return",
+                    "next": 21
+                },
+                {
+                    "type": "message",
+                    "title": "Secure connections",
+                    "subtitle": "Help/Secure Connections/Passive Tips",
+                    "text": [
+                        "There are several methods of preventing Passive traces from coming back to you.  Here are some suggestions. ",
+                        "First, it is best to delete any logs left behind on the target machine.  This is not always possible though, (you may be forced to disconnect quickly) and it is not always successful.",
+                        "",
+                        "If you can establish one link in the chain on a computer that you can access easily, you can erase the logs on that machine after every call bounce.  This requires admin access on a low security system.  Academic systems are ideal for this due to the low consequence if caught.",
+                        "",
+                        "Another common trick is to route through a financial or government system.  These companies are typically very resistive to opening their logs to other agents, due to the sensitivity of their data. "
+                    ],
+                    "button": "Return",
+                    "next": 21
+                },
+                {
+                    "type": "menu",
+                    "title": "Uplink help",
+                    "subtitle": "Help/Gateway Computers",
+                    "options": [
+                        {
+                            "caption": "Introduction",
+                            "tooltip": "Introduction to the use of Gateway computers",
+                            "next": 29
+                        },
+                        {
+                            "caption": "Why use Gateways",
+                            "tooltip": "Info on the purpose of the Gateway",
+                            "next": 30
+                        },
+                        {
+                            "caption": "Physical specs",
+                            "tooltip": "Info on the physical specifications of a Gateway computer",
+                            "next": 31
+                        },
+                        {
+                            "caption": "Upgrading your Gateway",
+                            "tooltip": "Info on how to maintain your Gateway computer",
+                            "next": 32
+                        },
+                        {"caption": "Return to Help Menu", "tooltip": "Return to the help menu", "next": 20}
+                    ]
+                },
+                {
+                    "type": "message",
+                    "title": "Gateway computers",
+                    "subtitle": "Help/Gateway Computers/Introduction",
+                    "text": [
+                        "When an Uplink agent logs on to his local machine, the Uplink software on his computer establishes a direct connection to his Gateway computer and runs the Uplink Operating System on that Gateway.  This allows each agent to retain a safe distance from his jumping off point onto the Web.  This gives Uplink Agents virtual anonymity in the world - there is no way to trace an agent from a Gateway.",
+                        "",
+                        "A gateway also provides the processor power, storage and high bandwidth connection necessary for an Uplink agent to complete his tasks.",
+                        "Gateway computers are rented to Uplink Agents as part of the contract and are stored in secure server rooms around the world."
+                    ],
+                    "button": "Return",
+                    "next": 28
+                },
+                {
+                    "type": "message",
+                    "title": "Gateway computers",
+                    "subtitle": "Help/Gateway Computers/Why use Gateways",
+                    "text": [
+                        "A gateway computer gives total physical anonymity to all Uplink Agents who use them.  A gateway computer is programmed to automatically disconnect any connection that has been traced back to the Gateway, thus ensuring that an agents physical location can never be determined.  Gateway computers keep no logs of access.  Further more, there is no record of which real person uses which username.  This means that, in a worse case scenario when a connection is traced back to a Gateway, any federal agents inspecting the Gateway will be able to determine the username but not the real person who uses that username.",
+                        "Unfortunately, when this happens it is often necessary for Uplink Corporation to disavow the agent in question, in order to avoid any legal consequences.  That user's account and rating will be deleted, and his gateway will be given to another agent."
+                    ],
+                    "button": "Return",
+                    "next": 28
+                },
+                {
+                    "type": "message",
+                    "title": "Gateway computers",
+                    "subtitle": "Help/Gateway Computers/Physical specifications",
+                    "text": [
+                        "Uplink Corporation owns several large offices around the world, which are used to house hundreds of Gateway computers.  These computers are openly connected to the phone network, allowing Agents to connect to them from any local computer.  The buildings are under 24 hour guard.  Engineering teams from Uplink Corporation routinely service the computers inside, installing new hardware when requested.",
+                        "",
+                        "As such, the physical specifications of each machine can vary drastically.  With enough money, an Uplink Agent could upgrade his Gateway to enormous power.  Typically a Gateway contains an inbound modem (to allow the agent to dial in), a high speed processor and large quantities of memory storage, and a high speed broadband connection to the Net."
+                    ],
+                    "button": "Return",
+                    "next": 28
+                },
+                {
+                    "type": "message",
+                    "title": "Gateway Computers",
+                    "subtitle": "Help/Gateway Computers/Upgrading your gateway",
+                    "text": [
+                        "You can order new hardware upgrades for your Gateway from the Hardware Menu on the Uplink Internal Services Machine.  All hardware will be installed within 24 hours by a certified Uplink technician.  Available upgrades include faster processors, more memory capacity, higher speed connections to the Net, and many more.",
+                        "",
+                        "You can also add extra security to your Gateway by buying security camera's, laser trip wires etc, which will inform you if your Gateway is about to be seized by Federal Agents.  This can give you warning, allowing you to destroy any incriminating evidence.  You can even fit your Gateway to self-destruct on your command.  In this case, Federal Agents have no way of finding out who was using the Gateway - allowing you to keep your username and established reputation.  "
+                    ],
+                    "button": "Return",
+                    "next": 28
+                },
+                {"type": "none"},
+                {"type": "none"},
+                {
+                    "type": "menu",
+                    "title": "Uplink Help",
+                    "subtitle": "Help/Security Systems",
+                    "options": [
+                        {"caption": "Introduction", "tooltip": "Introduction to security systems", "next": 36},
+                        {
+                            "caption": "the Proxy",
+                            "tooltip": "Information on the Proxy security system",
+                            "next": 37
+                        },
+                        {
+                            "caption": "the Firewall",
+                            "tooltip": "Information on the Firewall security system",
+                            "next": 38
+                        },
+                        {
+                            "caption": "the Monitor",
+                            "tooltip": "Information on the Monitor security system",
+                            "next": 49
+                        },
+                        {
+                            "caption": "Voice print ID Systems",
+                            "tooltip": "Information on voice print security",
+                            "next": 50
+                        },
+                        {
+                            "caption": "Elliptic Curve Systems",
+                            "tooltip": "Information on the Elliptic Curve system",
+                            "next": 51
+                        },
+                        {"caption": "Help Menu", "tooltip": "Return to the help menu", "next": 20}
+                    ]
+                },
+                {
+                    "type": "message",
+                    "title": "Security Systems Help",
+                    "subtitle": "Help/Security Systems/Introduction",
+                    "text": [
+                        "As you accept more work from Uplink Corporation you will encounter more and more security systems of different types and strengths.  All security systems are designed with one primary goal - to keep you out, and as an Agent you must learn to bypass them.",
+                        "",
+                        "Most systems can be simply disabled once Administrative access has been gained, but this method is considered unprofessional and is 'noisy' - most systems will detect this act and will begin tracing your connection immediately.",
+                        "In nearly all cases a better method exists - most systems can be bypassed or fooled in some way."
+                    ],
+                    "button": "Return",
+                    "next": 35
+                },
+                {
+                    "type": "message",
+                    "title": "Security Systems Help",
+                    "subtitle": "Help/Security Systems/the Proxy",
+                    "text": [
+                        "The primary purpose of the Proxy server is to stop unauthorised users from modifying records or logs.  A system with a good Proxy server will permit you to examine records and logs but will not allow you to change them.  As such, you will not be able to remove any logs of your actions, nor will you be able to make any alterations to any records on the target system.",
+                        "",
+                        "Proxy servers are extremely popular on government data systems (such as the social security database) and other systems were the data itself is sensitive.  They can be bypassed simply by disabling them on the target computer (which will typically require admin access) or by running a Proxy_Disable tool.  Both of these methods will cause you to get noticed.  You can also bypass them silently with more advanced software tools and a Connection Analyser."
+                    ],
+                    "button": "Return",
+                    "next": 35
+                },
+                {
+                    "type": "message",
+                    "title": "Security Systems Help",
+                    "subtitle": "Help/Security Systems/the Firewall",
+                    "text": [
+                        "The primary purpose of the firewall is to prevent unauthorised usage of files on the target system.  A good Firewall will stop you from copying, deleting or downloading any files in existence on the target computer.",
+                        "",
+                        "Firewalls are common on File Servers or any system where the contents of the files are sensitive or valuable. They can be bypassed simply by disabling them on the target computer (which will typically require admin access) or by running a Firewall_Disable tool.  Both of these methods will cause you to get noticed.  You can also bypass them silently with more advanced software tools and a Connection Analyser."
+                    ],
+                    "button": "Return",
+                    "next": 35
+                },
+                {"type": "none"},
+                {
+                    "type": "menu",
+                    "title": "Uplink Help",
+                    "subtitle": "Help/Getting Started",
+                    "options": [
+                        {"caption": "Introduction", "tooltip": "What this section is about", "next": 41},
+                        {
+                            "caption": "Basic tools",
+                            "tooltip": "Information on the first software tools to buy",
+                            "next": 42
+                        },
+                        {
+                            "caption": "the Connection",
+                            "tooltip": "Information on opening a connection to a target",
+                            "next": 43
+                        },
+                        {
+                            "caption": "Password Breaking",
+                            "tooltip": "Information on breaking the opening password",
+                            "next": 44
+                        },
+                        {
+                            "caption": "Stealing",
+                            "tooltip": "Information on stealing the files you need",
+                            "next": 45
+                        },
+                        {"caption": "Hide", "tooltip": "Information on covering your tracks", "next": 46},
+                        {
+                            "caption": "Missions",
+                            "tooltip": "Information on getting new mission contracts",
+                            "next": 47
+                        },
+                        {"caption": "Help Menu", "tooltip": "Return to the help menu", "next": 20}
+                    ]
+                },
+                {
+                    "type": "message",
+                    "title": "Getting Started",
+                    "subtitle": "Help/Getting Started/Introduction",
+                    "text": [
+                        "This section of the help documents is designed to help new Uplink Agents with their first few hours online.",
+                        "",
+                        "We will start with the Uplink Test Mission.  You will notice this mission has already been given to you (it is given to all new agents) and you can read the details by clicking on its icon at the bottom right of the screen.  This mission is the perfect opportunity to test yourself against real computer defenses, without risking jail time.",
+                        "",
+                        "We will go over the basic equipment needed, how to do the mission, and how to aquire more missions afterwards."
+                    ],
+                    "button": "Return",
+                    "next": 40
+                },
+                {
+                    "type": "message",
+                    "title": "Getting Started",
+                    "subtitle": "Help/Getting Started/Basic Tools",
+                    "text": [
+                        "The basic tools that you will require for the Uplink Test mission will also be required for almost every other type of mission, so you will not be wasting your money when you buy these.  We recommend you purchase these tools immediately as they will be essential.",
+                        "",
+                        "Password Breaker (V1.0) - You will need this to break through password protection screens.",
+                        "Log Deleter (V1.0) - For removing traces of your actions.",
+                        "Trace Tracker (V2.0) - Will allow you to monitor your communication lines, so you will know when you are about to be traced.  We recommend version 2.0 for beginners as it will show you the percentage of your connection that has been traced.",
+                        "",
+                        "You can purchase all of these items with your starting loan, from the 'Software Sales' section of this site."
+                    ],
+                    "button": "Return",
+                    "next": 40,
+                    "mail_to_me": true
+                },
+                {
+                    "type": "message",
+                    "title": "Getting Started",
+                    "subtitle": "Help/Getting Started/The Connection",
+                    "text": [
+                        "The Uplink Test Mission requires you to connect to the Uplink Test Machine and steal a file.  You should not connect directly to it - they would be able to trace you very quickly.  Instead, you should bounce our call around the world.",
+                        "Open the Communications map by clicking on the world map, top right.  Click on a few other nodes to bounce through them.  Bounce through at least 3 other nodes before the Uplink Test Machine.  Click on the connect button to connect to the target computer.",
+                        "",
+                        "Now would be a good time to start up your TraceTracker  (click the software menu bottom left).  This tool will tell you if you are being traced.  Once you start hacking, you'll have a couple of minutes before they trace you and cut you off.  In the real world, this would get you in trouble."
+                    ],
+                    "button": "Return",
+                    "next": 40,
+                    "mail_to_me": true
+                },
+                {
+                    "type": "message",
+                    "title": "Getting Started",
+                    "subtitle": "Help/Getting Started/Password breaking",
+                    "text": [
+                        "Once connected to the Uplink Test Machine, you will see the main log in screen.  Since you do not have security clearence to use this machine, you will need to hack through this screen.  Passwords can be broken in one of two ways - either using a dictionary hacker (which tries every english word from a large dictionary) or a password cracker, which takes longer but can break non-english-word passwords.  ",
+                        "",
+                        "Run your Password Breaker and target the password box.  It will take around 10 seconds to break this password (security is low) and they will begin tracing you immediately."
+                    ],
+                    "button": "Return",
+                    "next": 40,
+                    "mail_to_me": true
+                },
+                {
+                    "type": "message",
+                    "title": "Getting Started",
+                    "subtitle": "Help/Getting Started/Stealing the file",
+                    "text": [
+                        "Once you are in the system, you should have no trouble accessing the file server and downloading the file you need.  (Use the file copier and download the file 'uplink test data' into your memory banks.)  In many cases this might not be so easy - you may find that Firewall or Proxy systems are running, which will prevent you from just copying files easily.  You will learn to bypass these in time.",
+                        "",
+                        "Once you've got the file, disconnect from the system as soon as possible.",
+                        "You can now send it to the employer (by clicking on 'reply' in the mission screen) and receive your payment, which in this case will be zero (it was only a test after all)."
+                    ],
+                    "button": "Return",
+                    "next": 40,
+                    "mail_to_me": true
+                },
+                {
+                    "type": "message",
+                    "title": "Getting Started",
+                    "subtitle": "Help/Getting Started/Covering your tracks",
+                    "text": [
+                        "The final step in any hack is to cover your tracks.  Access the log banks and run your log deleter.  Remember to keep an eye on the trace tracker.  Locate the logs that you have created from your actions (especially the ones that detail where your connection came from) and target your log deleter on them.  The logs will be deleted but will leave a clear marker behind.  More advanced versions of the log deleter can cover your tracks better, but this will be sufficient for now.",
+                        "",
+                        "In the real world of hacking, you would probably not delete the logs on the target machine - you would not have time.  Instead, you would bounce your connection through a system on which you have admin access.  After the hack, you would connect to that system and remove those logs in safety - breaking the chain of logs between yourself and the target."
+                    ],
+                    "button": "Return",
+                    "next": 40,
+                    "mail_to_me": true
+                },
+                {
+                    "type": "message",
+                    "title": "Getting Started",
+                    "subtitle": "Help/Getting Started/Future missions",
+                    "text": "The Uplink test mission is the easiest mission you will ever attempt.  Once you feel good enough, connect to the Uplink Internal Services Machine and go to the Missions section.  You will see some missions that are already available.  You may be able to auto-accept some of them, and you will need to contact the employer to accept others.  As your rating increases, more and more missions will appear here.  You will find that you will need to upgrade your hardware and software before the more complex missions can be attempted.",
+                    "button": "Return",
+                    "next": 40,
+                    "mail_to_me": true
+                },
+                {
+                    "type": "message",
+                    "title": "Secure connections",
+                    "subtitle": "Help/Secure Connections/Active Tips",
+                    "text": [
+                        "There are several important points to keep in mind when setting up connections. If done correctly, you can give yourself the extra few seconds need to get the job done without being caught.",
+                        "",
+                        "Firstly, bouncing through a random computer will not work against any reasonably secure system. They will be able to trace through that link in seconds.",
+                        "If you bounce through a system that you have already compromised, and have an access account available, the trace will take much longer.",
+                        "If you bounce through a system on which you have Admin access, the trace will take longer still.",
+                        "In general, the higher security the system you bounce through, the longer it will take to trace through that link.",
+                        "",
+                        "It is worth keeping in mind that you can lose your username and password login on a system if you route through it too many times."
+                    ],
+                    "button": "Return",
+                    "next": 21
+                },
+                {
+                    "type": "message",
+                    "title": "Security Systems Help",
+                    "subtitle": "Help/Security Systems/the Monitor",
+                    "text": [
+                        "Monitor systems are designed to detect unauthorised activity. They are usually triggered when a user attempts to hack a password, or makes use of the Admin account, or starts deleting files. Once they have detected illegal activity they will sound the alarm and start an Active Trace on your connection. They will also flag your logs as suspicious.",
+                        "",
+                        "Monitor systems will also periodically check the other security systems running locally, to see if they have been disabled.",
+                        "",
+                        "You can bypass a monitor system with a connection Analyser HUD upgrade and a Monitor Bypass.  This will allow you to hack without being noticed."
+                    ],
+                    "button": "Return",
+                    "next": 35
+                },
+                {
+                    "type": "message",
+                    "title": "Security Systems Help",
+                    "subtitle": "Help/Security Systems/Voice Print ID",
+                    "text": [
+                        "Many systems that require a specific person to log in use Voice Print technology.  The users voice is first sampled and analysed by the company, then digitised and encrypted onto their system.  When that person logs in, he reproduces a certain phrase or set of words.  These are then analysed and compared.",
+                        "",
+                        "Recent advances in this area have made it very difficult to crack.  For many years Digital Approximation software was capable of defeating these systems, but this is no longer the case.  In most modern systems, the only real way is to obtain a sample of the users voice directly.  Agents can then use Voice Analysis software to reproduce the phrase digitally from that sample."
+                    ],
+                    "button": "Return",
+                    "next": 35
+                },
+                {
+                    "type": "message",
+                    "title": "Security Systems Help",
+                    "subtitle": "Help/Security Systems/Elliptic Curve Security",
+                    "text": [
+                        "Faced with the growing threat of hackers, many companies have begun using Elliptic Curve Cryptography.  A user on a system must input a large block of data in sequence, synchronised with the system.  This cannot be done by hand - the timings must be perfect. Elliptic Curve Cryptography is popular due to the large amount of CPU power needed to force crack it.",
+                        "",
+                        "However, as with all cryptography, even this system can be broken given enough time and CPU cycles.  Agents can use the Decypher software tool to force crack one of these systems, but a fast CPU rig will be required."
+                    ],
+                    "button": "Return",
+                    "next": 35
+                }
+            ]
+        },
+        {
+            "id": "vanilla-uplink-test",
+            "vanilla": true,
+            "name": "Uplink Test Machine",
+            "company": "Uplink",
+            "title": "Uplink",
+            "ip": "128.185.0.4",
+            "trace_speed": 30,
+            "trace_action": "disconnect",
+            "security": [{"type": "monitor", "level": 1}],
+            "accounts": [{"name": "admin", "password": "rosebud", "security": 1}],
+            "databank_size": 20,
+            "files": [
+                {"title": "Uplink test data", "size": 6},
+                {"title": "Random file", "size": 3, "encrypted": 4, "compressed": 1},
+                {"title": "Sample program", "type": "program", "size": 2}
+            ],
+            "screens": [
+                {
+                    "type": "message",
+                    "subtitle": "Welcome to the Uplink Test Machine",
+                    "text": [
+                        "This will be your first opportunity to hack into a real computer system with real defenses. There is no point in trying to hack a real computer system until you can do the Uplink Test in your sleep.",
+                        "",
+                        "You will be traced during your attempts, so remember to monitor the communications lines, however no action will be taken against you should you be traced.",
+                        "",
+                        "HINT : Never connect directly to your target server.  Bounce your connection around the world - it will make you much harder to track and give you longer to complete your work.",
+                        "Remember that you will leave logs on the computers you use as relays (which can be traced back to you) - ideally your connection should use a computer which allows you easy and risk free log access, so you can erase your tracks without fear of punishment.",
+                        ""
+                    ],
+                    "button": "Start the test",
+                    "next": 1
+                },
+                {"type": "userid", "subtitle": "Test machine", "difficulty": 30, "vary": false, "next": 2},
+                {
+                    "type": "menu",
+                    "subtitle": "Test machine Main Menu",
+                    "options": [
+                        {"caption": "Access fileserver", "tooltip": "", "next": 4},
+                        {"caption": "View Logs", "tooltip": "", "next": 3},
+                        {"caption": "Console", "tooltip": "", "next": 5}
+                    ]
+                },
+                {
+                    "type": "logs",
+                    "target": "access",
+                    "title": "Uplink Test Machine",
+                    "subtitle": "Access logs",
+                    "next": 2
+                },
+                {"type": "files", "title": "Uplink Test Machine", "subtitle": "File Server", "next": 2},
+                {"type": "console", "title": "Uplink Test Machine", "subtitle": "Console", "next": 2}
+            ]
+        },
+        {
+            "id": "vanilla-uplink-credits",
+            "vanilla": true,
+            "name": "Uplink Credits Machine",
+            "company": "Uplink",
+            "title": "Uplink",
+            "ip": "128.185.0.2",
+            "trace_speed": 0,
+            "trace_action": "none",
+            "screens": [
+                {
+                    "type": "message",
+                    "subtitle": "The Credits Machine",
+                    "text": [
+                        "Produced by INTROVERSION SOFTWARE",
+                        "",
+                        "Chris 'Abandon' Delay",
+                        "Mark 'Monkey' Morris",
+                        "Tom 'Blissfully-ignorant' Arundel",
+                        "",
+                        "WITH HELP FROM",
+                        "John 'Rotton-smell' Knottenbelt'",
+                        "Gareth 'D-V-D' Sidebottom'",
+                        "",
+                        "DEVELOPMENT TIME : 816 days",
+                        "SOURCE CODE SIZE : 93102 lines",
+                        "",
+                        "A-N-D  C-O-U-N-T-I-N-G"
+                    ]
+                }
+            ]
+        }
+    ]
+}

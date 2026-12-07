@@ -21,7 +21,8 @@ environment variable `UPLINK_BOT_DIR` names an existing folder. Use a throwaway 
 | `software`, `run <title>` | programs you own; start one, then `click` its target |
 | `missions`, `messages`, `links [text]`, `heat` | your missions, mail, known addresses and heat |
 | `econ ...`, `stock ...` | the living economy: prices, treasuries, news, contracts, payouts, trading (`WORLDECON.md`) |
-| `newagent [handle] [background=<id>] [city=<Name_With_Underscores>]`, `newagent cities` | from the login menu: new world, register and log in a fresh agent (what the playtest-all bot session uses). Refused while an agent is logged in |
+| `world describe <computer>`, `world describe-company <name>`, `world describe-fixed`, `world vanilla` | one `key=value` line per fact about a computer or company (screens, accounts, security, files); the hand-made vanilla companies; which of them the last world built from data (`MODDING.md`, "Vanilla servers in data") |
+| `newagent [handle] [background=<id>] [city=<Name_With_Underscores>]`, `newagent cities` | from the login menu (`UPLINK_SEED=<n>` fixes the world): new world, register and log in a fresh agent (what the playtest-all bot session uses). Refused while an agent is logged in |
 | `play start [hops]\|step\|auto\|set bail\|hops <n>\|stats\|log` | **real play**: plays a paid contract through the real screens and tools with the trace live (see *Real play*) |
 | `job list\|take\|do <n>\|auto [count]\|stats` | **shortcut** (no cracking, no game time, no trace): plays paid contracts end to end (see *Paid jobs*) |
 | `shop`, `buy <title> [version]`, `route <ip> [hops]`, `peek <ip>` | the software list with prices, a purchase, a bounce route plus connect, and a computer's user records (debugging) |
@@ -36,6 +37,8 @@ Scenarios: `tools\bot\scenarios\rivals.ps1`, `tools\bot\scenarios\rivalsui.ps1`.
 Saves v2 (`SAVES.md`, "JSON blocks"): `savejson list|dump [tag]|roundtrip|stats`. Scenario: `tools\bot\scenarios\savejson.ps1`.
 
 UTF-8 text fields (`TEXT.md`): `text probes|roundtrip [name]|cuts [reset]|sample`. Scenario: `tools\bot\scenarios\text.ps1`.
+Command layer (`COMMANDS.md`): `cmd <name> [json args]` runs a named command and prints its JSON envelope, `cmds [prefix]` lists them,
+`events [since]` reads the event stream. New game features should add commands there (the Godot UI uses the same ones). Scenario: `tools\bot\scenarios\commands.ps1`.
 
 Features add their own commands with `RiBotRegisterCommand` (`reimagined/bot/bot.h`).
 

@@ -4,6 +4,7 @@
 
 #include <godot_cpp/classes/image.hpp>
 #include <godot_cpp/classes/node.hpp>
+#include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
 #include <godot_cpp/variant/string.hpp>
 
@@ -20,6 +21,12 @@ public:
 	void step(int frames);
 	bool is_finished() const;
 	String execute(const String &line);
+	// The command layer (docs/reimagined/COMMANDS.md): command("game.state", {}) returns the
+	// reply envelope as a Dictionary; events(cursor, max) returns {next, dropped, events}.
+	// The *_json forms take and give the raw JSON text.
+	Dictionary command(const String &name, const Dictionary &args);
+	String command_json(const String &request);
+	Dictionary events(int64_t since, int max);
 	void set_capture(bool on);
 	Ref<Image> get_frame() const;
 	void mouse(int button, bool down, int x, int y);

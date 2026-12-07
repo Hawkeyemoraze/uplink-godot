@@ -11,6 +11,8 @@
 #include <string>
 #include <vector>
 
+#include "app/app.h"
+#include "options/options.h"
 #include "game/game.h"
 #include "game/data/data.h"
 
@@ -234,7 +236,8 @@ const NamedValue kGenericScreens[] = {
     { "voicephone", SCREEN_VOICEPHONE }, { "faith", SCREEN_FAITHSCREEN },
     { "nearestgateway", SCREEN_NEARESTGATEWAY }, { "changegateway", SCREEN_CHANGEGATEWAY },
     { "codecard", SCREEN_CODECARD }, { "radiotransmitter", SCREEN_RADIOTRANSMITTER },
-    { "sharesview", SCREEN_SHARESVIEWSCREEN }, { NULL, 0 } };
+    { "sharesview", SCREEN_SHARESVIEWSCREEN }, { "protovision", SCREEN_PROTOVISION },
+    { "nuclearwar", SCREEN_NUCLEARWAR }, { NULL, 0 } };
 
 int TraceAction ( const RiJson *v, int def, const std::string &source )
 {
@@ -531,7 +534,7 @@ void AddAccounts ( Computer *comp, const RiJson *list, PasswordMap &passwords, c
 
 void AddFiles ( Computer *comp, const RiJson &j, const std::string &source )
 {
-    struct File { std::string title; int type, size, enc, comp; };
+    struct File { std::string title; int type, size, enc, comp; float version; int swtype; };
     std::vector<File> files;
     const RiJson *list = j.Get ( "files" );
     if ( list && list->IsArray () ) {
@@ -547,6 +550,9 @@ void AddFiles ( Computer *comp, const RiJson &j, const std::string &source )
                 file.size = Num ( f, "size", 1 + NumberGenerator::RandomNumber ( 8 ) );
                 file.enc  = Num ( f, "encrypted", 0 );
                 file.comp = Num ( f, "compressed", 0 );
+                const RiJson *ver = f.Get ( "version" );                 // phase 2: as vanilla's SetDetails
+                file.version = ver && ver->IsNumber () ? (float) ver->number : 1.0f;
+                file.swtype = Num ( f, "software_type", SOFTWARETYPE_NONE );
                 if ( file.title.empty () || file.size < 1 ) continue;
                 files.push_back ( file );
             }
@@ -563,6 +569,8 @@ void AddFiles ( Computer *comp, const RiJson &j, const std::string &source )
         if ( file.size < 1 ) file.size = 1;
         file.enc  = NumberGenerator::RandomNumber ( 2 ) ? NumberGenerator::RandomNumber ( 5 ) : 0;
         file.comp = NumberGenerator::RandomNumber ( 2 ) ? NumberGenerator::RandomNumber ( 5 ) : 0;
+        file.version = 1.0f;
+        file.swtype = SOFTWARETYPE_NONE;
         files.push_back ( file );
     }
 
@@ -576,7 +584,7 @@ void AddFiles ( Computer *comp, const RiJson &j, const std::string &source )
     for ( size_t i = 0; i < files.size (); ++i ) {
         Data *data = new Data ();
         data->SetTitle ( Ch ( files[i].title ) );
-        data->SetDetails ( files[i].type, files[i].size, files[i].enc, files[i].comp );
+        data->SetDetails ( files[i].type, files[i].size, files[i].enc, files[i].comp, files[i].version, files[i].swtype );
         if ( !comp->databank.PutData ( data ) ) delete data;
     }
 }
@@ -710,6 +718,9 @@ ComputerScreen *BuildScreen ( const RiJson &s, ScreenBuild &b )
         if ( list && list->IsArray () ) {
             for ( size_t i = 0; i < list->items.size (); ++i ) {
                 const RiJson &o = list->items[i];
+#ifndef TESTGAME
+                if ( o.GetBool ( "testgame", false ) ) continue;      // phase 2: options vanilla only had in TESTGAME builds
+#endif
                 std::string caption = Str ( o, "caption", "?" ), tip = Str ( o, "tooltip" );
                 ms->AddOption ( Ch ( caption ), Ch ( tip ), Page ( o, "next", 0, b ), Num ( o, "security", 10 ) );
             }
@@ -731,9 +742,19 @@ ComputerScreen *BuildScreen ( const RiJson &s, ScreenBuild &b )
                 int data1 = Num ( w, "data1", -1 ), data2 = Num ( w, "data2", -1 );
                 if ( wtype == WIDGET_NEXTPAGE || wtype == WIDGET_IMAGEBUTTON ) data1 = Page ( w, "next", data1, b );
                 if ( wtype == WIDGET_SCRIPTBUTTON ) { data1 = Num ( w, "script", data1 ); data2 = Page ( w, "next", data2, b ); }
+#ifdef TESTGAME
+                if ( wtype == WIDGET_SCRIPTBUTTON && w.Has ( "script_testgame" ) ) data1 = Num ( w, "script_testgame", data1 );
+#endif
+                // Phase 2: "x_from_right" / "y_from_bottom" place a widget from the screen edge, as vanilla's
+                // "connecting" caption does (screen size from the options when the world is made).
+                int wx = Num ( w, "x", 0 ), wy = Num ( w, "y", 0 );
+                if ( w.Has ( "x_from_right" ) )  wx = app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" ) - Num ( w, "x_from_right", 0 );
+                if ( w.Has ( "y_from_bottom" ) ) wy = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" ) - Num ( w, "y_from_bottom", 0 );
                 std::string s1 = Str ( w, "string1" ), s2 = Str ( w, "string2" );
-                ds->AddWidget ( Ch ( name ), wtype, Num ( w, "x", 0 ), Num ( w, "y", 0 ), Num ( w, "width", 80 ), Num ( w, "height", 15 ),
-                                Ch ( caption ), Ch ( tip ), data1, data2, s1.empty () ? NULL : Ch ( s1 ), s2.empty () ? NULL : Ch ( s2 ) );
+                // An explicit "" (as vanilla passes for some buttons) is kept; a missing string is NULL.
+                ds->AddWidget ( Ch ( name ), wtype, wx, wy, Num ( w, "width", 80 ), Num ( w, "height", 15 ),
+                                Ch ( caption ), Ch ( tip ), data1, data2, s1.empty () && !w.Has ( "string1" ) ? NULL : Ch ( s1 ),
+                                s2.empty () && !w.Has ( "string2" ) ? NULL : Ch ( s2 ) );
             }
         }
         std::string ret = Str ( s, "return_key" ), esc = Str ( s, "escape_key" );
@@ -809,6 +830,8 @@ void AddScreens ( Computer *comp, const RiJson &j, const PasswordMap &passwords,
         if ( !id.empty () ) b.ids[id] = (int) i;
     }
     for ( size_t i = 0; i < list->items.size (); ++i ) {
+        // Phase 2: "type": "none" leaves the index empty (vanilla's stock market has no screen 6).
+        if ( Lower ( list->items[i].GetString ( "type", "" ) ) == "none" ) continue;
         ComputerScreen *cs = BuildScreen ( list->items[i], b );
         if ( !cs ) {
             MessageScreen *ms = new MessageScreen ();
@@ -887,6 +910,9 @@ Computer *BuildServer ( const Entry &e, bool lazy = false )
     ApplyComputerFields ( comp, j, COMPUTER_TYPE_UNKNOWN, 15, COMPUTER_TRACEACTION_DISCONNECT, e.source );
     game->GetWorld ()->CreateComputer ( comp );
 
+    // Phase 2: "contact": true puts the company's "internal@<company>.net" address on this server.
+    if ( j.GetBool ( "contact", false ) ) EnsureInternalContact ( company, comp );
+
     PasswordMap passwords;
     AddAccounts ( comp, j.Get ( "accounts" ), passwords, e.source );
     AddScreens ( comp, j, passwords, e.source );
@@ -932,10 +958,14 @@ void BuildCompany ( const Entry &e )
     int alignment = Num ( j, "alignment", (int) NumberGenerator::RandomNormalNumber ( COMPANYALIGNMENT_AVERAGE, COMPANYALIGNMENT_RANGE ) );
     int type      = Lookup ( kCompanyTypes, j.Get ( "type" ), COMPANYTYPE_COMMERCIAL, e.source, "company type" );
 
+    std::string boss = Str ( j, "boss" );
+    if ( boss.size () >= SIZE_PERSON_NAME ) { Warn ( e.source, j.line, "boss name is too long (ignored)" ); boss.clear (); }
+
     const RiJson *servers = j.Get ( "servers" );
     if ( !servers ) {
         // The vanilla set: public access, internal services, mainframe, LAN, terminals, contact address.
-        WorldGenerator::GenerateCompany ( Ch ( name ), size, type, growth, alignment );
+        Company *c = WorldGenerator::GenerateCompany ( Ch ( name ), size, type, growth, alignment );
+        if ( c && !boss.empty () ) c->SetBoss ( Ch ( boss ) );
         return;
     }
 
@@ -945,6 +975,7 @@ void BuildCompany ( const Entry &e )
     company->SetTYPE ( type );
     company->SetGrowth ( growth );
     company->SetAlignment ( alignment );
+    if ( !boss.empty () ) company->SetBoss ( Ch ( boss ) );
     game->GetWorld ()->CreateCompany ( company );
 
     if ( servers->IsArray () ) {
@@ -952,10 +983,13 @@ void BuildCompany ( const Entry &e )
     }
     else Warn ( e.source, servers->line, "\"servers\" must be an array" );
 
-    // Contact address on the public access server, as the vanilla generator does.
-    char *pas = NameGenerator::GeneratePublicAccessServerName ( Ch ( name ) );
-    Computer *comp = game->GetWorld ()->GetComputer ( pas );
-    EnsureInternalContact ( name, comp );
+    // Contact address on the public access server, as the vanilla generator does. "contact": false
+    // leaves it to a server of the company ("contact": true there), like the vanilla OCP server.
+    if ( j.GetBool ( "contact", true ) ) {
+        char *pas = NameGenerator::GeneratePublicAccessServerName ( Ch ( name ) );
+        Computer *comp = game->GetWorld ()->GetComputer ( pas );
+        EnsureInternalContact ( name, comp );
+    }
     company->Grow ( 0 );
 }
 
@@ -1176,15 +1210,74 @@ int RiWorldDataCount ( const char *kind )
     return 0;
 }
 
+// Phase 2: entries marked "vanilla": true stand in for a hand-written WorldGenerator function and
+// are built at its place in GenerateSpecifics (RiWorldBuildVanilla), never in the loops below.
+static bool IsVanilla ( const Entry &e ) { return e.json.GetBool ( "vanilla", false ); }
+
+static bool VanillaFromCode ()
+{
+    const char *v = getenv ( "RI_VANILLA_FROM_CODE" );
+    return v && *v && strcmp ( v, "0" ) != 0;
+}
+
+static const Entry *FindEntry ( const Collection &c, const std::string &key )
+{
+    for ( size_t i = 0; i < c.entries.size (); ++i ) if ( c.entries[i].key == key ) return &c.entries[i];
+    return NULL;
+}
+
+// Which vanilla groups the last world built from data and which from code ("world vanilla").
+static std::vector<std::string> s_vanillaReport;
+static bool s_vanillaReportDone = false;
+
+static bool VanillaResult ( const char *company, const char *const *serverIds, bool fromData )
+{
+    if ( s_vanillaReportDone ) { s_vanillaReport.clear (); s_vanillaReportDone = false; }
+    std::string key = company ? company : ( serverIds && serverIds[0] ? serverIds[0] : "?" );
+    s_vanillaReport.push_back ( "vanilla[" + key + "]=" + ( fromData ? "data" : "code" ) );
+    return fromData;
+}
+
+std::string RiWorldVanillaReport ()
+{
+    std::string out;
+    for ( size_t i = 0; i < s_vanillaReport.size (); ++i ) out += s_vanillaReport[i] + "\n";
+    return out;
+}
+
+static bool BuildVanilla ( const char *company, const char *const *serverIds );
+
+bool RiWorldBuildVanilla ( const char *company, const char *const *serverIds )
+{
+    return VanillaResult ( company, serverIds, BuildVanilla ( company, serverIds ) );
+}
+
+static bool BuildVanilla ( const char *company, const char *const *serverIds )
+{
+    if ( VanillaFromCode () ) return false;
+    // The whole group comes from data or none of it does, so a mod that removes one entry
+    // gets the vanilla function back instead of half a company.
+    const Entry *ce = company ? FindEntry ( g_companies, company ) : NULL;
+    if ( company && ( !ce || !IsVanilla ( *ce ) || !ce->json.GetBool ( "enabled", true ) ) ) return false;
+    for ( int i = 0; serverIds && serverIds[i]; ++i ) {
+        const Entry *se = FindEntry ( g_servers, serverIds[i] );
+        if ( !se || !IsVanilla ( *se ) || !se->json.GetBool ( "enabled", true ) ) return false;
+    }
+    if ( ce ) BuildCompany ( *ce );
+    for ( int i = 0; serverIds && serverIds[i]; ++i ) BuildServer ( *FindEntry ( g_servers, serverIds[i] ) );
+    return true;
+}
+
 void RiWorldGenerateSpecifics ()
 {
-    for ( size_t i = 0; i < g_companies.entries.size (); ++i ) BuildCompany ( g_companies.entries[i] );
-    for ( size_t i = 0; i < g_servers.entries.size (); ++i )   BuildServer ( g_servers.entries[i] );
+    for ( size_t i = 0; i < g_companies.entries.size (); ++i ) if ( !IsVanilla ( g_companies.entries[i] ) ) BuildCompany ( g_companies.entries[i] );
+    for ( size_t i = 0; i < g_servers.entries.size (); ++i )   if ( !IsVanilla ( g_servers.entries[i] ) ) BuildServer ( g_servers.entries[i] );
     for ( size_t i = 0; i < g_lans.entries.size (); ++i )      BuildLan ( g_lans.entries[i] );
 }
 
 void RiWorldAfterGenerateAll ()
 {
+    s_vanillaReportDone = true;     // the next world starts a new report
     Player *player = game->GetWorld ()->GetPlayer ();
     for ( size_t i = 0; i < g_servers.entries.size (); ++i ) {
         const RiJson &j = g_servers.entries[i].json;
