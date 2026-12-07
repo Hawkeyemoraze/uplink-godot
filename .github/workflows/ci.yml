@@ -110,7 +110,7 @@ jobs:
       - name: Core API test (uplink_core, headless bot)
         run: tools/ci/coreapi-linux.sh build/linux/bin build/coreapi
 
-      # Phase 2: the original game's hand-made servers built from data match the C++ generators.
+      # Phase 2: the original game's hand-made servers and the story companies built from data match the C++ generators.
       - name: Vanilla servers from data match the C++ generators (tools/ci/vanilla-parity.sh)
         run: tools/ci/vanilla-parity.sh build/linux/bin build/parity
 
