@@ -1,0 +1,292 @@
+// ReImagined (phase 2, data-driven world): a plain-text description of computers and companies,
+// one "key=value" line each, for comparing worlds. Bot command:
+//
+//   world describe <computer name>     one computer
+//   world describe-company <name>      one company, its computers and its contact addresses
+//   world describe-fixed               every company the vanilla generator makes by hand
+//                                      (Player, Government, Uplink, ...) with all their computers
+//   world vanilla                      which of those the last world built from data, which from code
+//
+// tools/ci/vanilla-parity.sh compares "describe-fixed" for a world whose vanilla servers come from
+// data against one where they come from the C++ generators (RI_VANILLA_FROM_CODE=1).
+// Values that are random in both (passwords, positions, people) are found by running two seeds.
+
+#include "stdafx.h"
+#include <stdio.h>
+#include <string.h>
+#include <algorithm>
+#include <string>
+#include <vector>
+#include "game/game.h"
+#include "world/world.h"
+#include "world/person.h"
+#include "world/vlocation.h"
+#include "world/company/company.h"
+#include "world/computer/computer.h"
+#include "world/computer/databank.h"
+#include "world/computer/logbank.h"
+#include "world/computer/recordbank.h"
+#include "world/computer/security.h"
+#include "world/computer/securitysystem.h"
+#include "world/computer/computerscreen/genericscreen.h"
+#include "world/computer/computerscreen/messagescreen.h"
+#include "world/computer/computerscreen/menuscreen.h"
+#include "world/computer/computerscreen/dialogscreen.h"
+#include "world/computer/computerscreen/passwordscreen.h"
+#include "world/computer/computerscreen/useridscreen.h"
+#include "world/computer/computerscreen/logscreen.h"
+#include "world/computer/computerscreen/bbsscreen.h"
+#include "world/computer/computerscreen/linksscreen.h"
+#include "world/computer/computerscreen/shareslistscreen.h"
+#include "world/computer/computerscreen/cypherscreen.h"
+#include "world/computer/computerscreen/highsecurityscreen.h"
+#include "world/computer/computerscreen/disconnectedscreen.h"
+#include "reimagined/bot/bot.h"
+#include "reimagined/world/worlddescribe.h"
+#include "reimagined/world/worlddata.h"
+
+namespace {
+
+std::string Esc ( const char *s )
+{
+    std::string out;
+    if ( !s ) return "(null)";
+    for ( const char *p = s; *p; ++p ) {
+        if ( *p == '\n' ) out += "\\n";
+        else if ( *p == '\r' ) out += "\\r";
+        else if ( *p == '\\' ) out += "\\\\";
+        else out += *p;
+    }
+    return out;
+}
+
+void Line ( std::string &out, const std::string &key, const std::string &value ) { out += key + "=" + value + "\n"; }
+void Line ( std::string &out, const std::string &key, const char *value ) { Line ( out, key, Esc ( value ) ); }
+void Line ( std::string &out, const std::string &key, int value ) { char b [32]; snprintf ( b, sizeof b, "%d", value ); Line ( out, key, std::string ( b ) ); }
+
+std::string Idx ( const std::string &prefix, int i ) { char b [32]; snprintf ( b, sizeof b, "[%d]", i ); return prefix + b; }
+
+void DescribeScreen ( std::string &out, const std::string &k, ComputerScreen *cs )
+{
+    if ( !cs ) { Line ( out, k, "none" ); return; }
+    Line ( out, k + ".title", cs->maintitle );
+    Line ( out, k + ".subtitle", cs->subtitle );
+    if ( MessageScreen *s = dynamic_cast<MessageScreen *> ( cs ) ) {
+        Line ( out, k + ".class", "message" );
+        Line ( out, k + ".text", s->textmessage );
+        Line ( out, k + ".button", s->buttonmessage );
+        Line ( out, k + ".next", s->nextpage );
+        Line ( out, k + ".mail_to_me", (int) s->mailthistome );
+    }
+    else if ( PasswordScreen *s = dynamic_cast<PasswordScreen *> ( cs ) ) {
+        Line ( out, k + ".class", "password" );
+        Line ( out, k + ".password", s->password );
+        Line ( out, k + ".difficulty", s->difficulty );
+        Line ( out, k + ".next", s->nextpage );
+    }
+    else if ( UserIDScreen *s = dynamic_cast<UserIDScreen *> ( cs ) ) {
+        Line ( out, k + ".class", "userid" );
+        Line ( out, k + ".difficulty", s->difficulty );
+        Line ( out, k + ".next", s->nextpage );
+    }
+    else if ( CypherScreen *s = dynamic_cast<CypherScreen *> ( cs ) ) {
+        Line ( out, k + ".class", "cypher" );
+        Line ( out, k + ".difficulty", s->difficulty );
+        Line ( out, k + ".next", s->nextpage );
+    }
+    else if ( HighSecurityScreen *s = dynamic_cast<HighSecurityScreen *> ( cs ) ) {
+        Line ( out, k + ".class", "highsecurity" );
+        for ( int i = 0; i < s->systems.Size (); ++i ) {
+            MenuScreenOption *o = s->systems.GetData ( i );
+            Line ( out, Idx ( k + ".system", i ), Esc ( o->caption.c_str () ) + " -> " + std::to_string ( o->nextpage ) );
+        }
+        Line ( out, k + ".next", s->nextpage );
+    }
+    else if ( MenuScreen *s = dynamic_cast<MenuScreen *> ( cs ) ) {
+        Line ( out, k + ".class", "menu" );
+        for ( int i = 0; i < s->NumOptions (); ++i )
+            Line ( out, Idx ( k + ".option", i ), Esc ( s->GetCaption ( i ) ) + " | " + Esc ( s->GetTooltip ( i ) ) +
+                   " -> " + std::to_string ( s->GetNextPage ( i ) ) + " security " + std::to_string ( s->GetSecurity ( i ) ) );
+    }
+    else if ( DialogScreen *s = dynamic_cast<DialogScreen *> ( cs ) ) {
+        Line ( out, k + ".class", "dialog" );
+        for ( int i = 0; i < s->widgets.Size (); ++i ) {
+            DialogScreenWidget *w = s->widgets.GetData ( i );
+            char b [256];
+            snprintf ( b, sizeof b, " type %d at %d,%d size %dx%d data %d,%d", w->WIDGETTYPE, w->x, w->y, w->width, w->height, w->data1, w->data2 );
+            Line ( out, Idx ( k + ".widget", i ), Esc ( w->GetName () ) + " | " + Esc ( w->GetCaption () ) + " | " + Esc ( w->GetTooltip () ) +
+                   " | " + Esc ( w->GetStringData1 () ) + " | " + Esc ( w->GetStringData2 () ) + b );
+        }
+        Line ( out, k + ".return_key", s->returnkeybutton );
+        Line ( out, k + ".escape_key", s->escapekeybutton );
+    }
+    else if ( LogScreen *s = dynamic_cast<LogScreen *> ( cs ) ) {
+        Line ( out, k + ".class", "logs" );
+        Line ( out, k + ".target", s->TARGET );
+        Line ( out, k + ".next", s->nextpage );
+    }
+    else if ( LinksScreen *s = dynamic_cast<LinksScreen *> ( cs ) ) {
+        Line ( out, k + ".class", "links" );
+        Line ( out, k + ".links", s->SCREENTYPE );
+        Line ( out, k + ".next", s->nextpage );
+    }
+    else if ( BBSScreen *s = dynamic_cast<BBSScreen *> ( cs ) ) {
+        Line ( out, k + ".class", "bbs" );
+        Line ( out, k + ".next", s->nextpage );
+        Line ( out, k + ".contact", s->contactpage );
+    }
+    else if ( SharesListScreen *s = dynamic_cast<SharesListScreen *> ( cs ) ) {
+        Line ( out, k + ".class", "shares" );
+        Line ( out, k + ".shares", s->SCREENTYPE );
+        Line ( out, k + ".next", s->nextpage );
+        Line ( out, k + ".view", s->viewpage );
+    }
+    else if ( DisconnectedScreen *s = dynamic_cast<DisconnectedScreen *> ( cs ) ) {
+        Line ( out, k + ".class", "disconnected" );
+        Line ( out, k + ".text", s->textmessage );
+        Line ( out, k + ".next", s->nextpage );
+    }
+    else if ( GenericScreen *s = dynamic_cast<GenericScreen *> ( cs ) ) {
+        Line ( out, k + ".class", "generic" );
+        Line ( out, k + ".screen_type", s->SCREEN_TYPE );
+        Line ( out, k + ".next", s->nextpage );
+    }
+    else Line ( out, k + ".class", std::string ( "other:" ) + Esc ( cs->GetID () ) );
+}
+
+void DescribeRecords ( std::string &out, const std::string &k, Computer *comp )
+{
+    // Accounts (records with a Password) in full; other records (one per person, usually) as a
+    // count and the field names they use, since their values come from the people in the world.
+    int others = 0, accounts = 0;
+    std::vector<std::string> fields;
+    for ( int i = 0; i < comp->recordbank.records.Size (); ++i ) {
+        Record *r = comp->recordbank.records.GetData ( i );
+        if ( !r ) continue;
+        DArray<char *> *names = r->fields.ConvertIndexToDArray ();
+        DArray<char *> *values = r->fields.ConvertToDArray ();
+        bool account = r->GetField ( (char *) RECORDBANK_PASSWORD ) != NULL;
+        std::string desc;
+        for ( int f = 0; f < names->Size (); ++f ) {
+            if ( !names->ValidIndex ( f ) ) continue;
+            if ( account ) desc += Esc ( names->GetData ( f ) ) + ":" + Esc ( values->GetData ( f ) ) + "; ";
+            else if ( std::find ( fields.begin (), fields.end (), names->GetData ( f ) ) == fields.end () ) fields.push_back ( names->GetData ( f ) );
+        }
+        delete names;
+        delete values;
+        if ( account ) Line ( out, Idx ( k + ".account", accounts++ ), desc );
+        else ++others;
+    }
+    std::sort ( fields.begin (), fields.end () );
+    std::string list;
+    for ( size_t i = 0; i < fields.size (); ++i ) list += ( i ? "," : "" ) + Esc ( fields[i].c_str () );
+    Line ( out, k + ".records", others );
+    Line ( out, k + ".record_fields", list );
+}
+
+} // namespace
+
+std::string RiWorldDescribeComputer ( Computer *comp )
+{
+    std::string out;
+    if ( !comp ) return "error: no such computer\n";
+    std::string k = std::string ( "computer[" ) + comp->name + "]";
+    Line ( out, k + ".company", comp->companyname );
+    Line ( out, k + ".ip", comp->ip );
+    VLocation *vl = game->GetWorld ()->GetVLocation ( comp->ip );
+    if ( vl ) {
+        Line ( out, k + ".listed", (int) vl->listed );
+        Line ( out, k + ".pos", std::to_string ( vl->x ) + "," + std::to_string ( vl->y ) );
+    }
+    Line ( out, k + ".type", comp->TYPE );
+    Line ( out, k + ".trace_speed", comp->tracespeed );
+    Line ( out, k + ".trace_action", comp->traceaction );
+    Line ( out, k + ".targetable", (int) comp->istargetable );
+    Line ( out, k + ".externally_open", (int) comp->isexternallyopen );
+    for ( int i = 0; i < comp->security.NumSystems (); ++i ) {
+        SecuritySystem *s = comp->security.GetSystem ( i );
+        if ( s ) Line ( out, Idx ( k + ".security", i ), std::to_string ( s->TYPE ) + " level " + std::to_string ( s->level ) );
+    }
+    for ( int i = 0; i < comp->screens.Size (); ++i )
+        DescribeScreen ( out, Idx ( k + ".screen", i ), comp->screens.ValidIndex ( i ) ? comp->screens.GetData ( i ) : NULL );
+    DescribeRecords ( out, k, comp );
+    int files = 0;
+    int nfiles = comp->databank.NumDataFiles ();
+    for ( int i = 0; files < nfiles && i < 100000; ++i ) {
+        Data *d = comp->databank.GetDataFile ( i );
+        if ( !d ) continue;
+        Line ( out, Idx ( k + ".file", files++ ), Esc ( d->title ) + " type " + std::to_string ( d->TYPE ) + " size " + std::to_string ( d->size ) +
+               " enc " + std::to_string ( d->encrypted ) + " comp " + std::to_string ( d->compressed ) );
+    }
+    Line ( out, k + ".databank_size", comp->databank.GetSize () );
+    int logs = 0;
+    for ( int i = 0; i < comp->logbank.logs.Size (); ++i ) if ( comp->logbank.logs.ValidIndex ( i ) ) ++logs;
+    Line ( out, k + ".logs", logs );
+    return out;
+}
+
+std::string RiWorldDescribeCompany ( const char *name )
+{
+    Company *c = game->GetWorld ()->GetCompany ( (char *) name );
+    if ( !c ) return std::string ( "error: no company '" ) + name + "'\n";
+    std::string out, k = std::string ( "company[" ) + c->name + "]";
+    Line ( out, k + ".type", c->TYPE );
+    Line ( out, k + ".size", c->size );
+    Line ( out, k + ".growth", c->growth );
+    Line ( out, k + ".alignment", c->alignment );
+    Line ( out, k + ".boss", c->boss );
+    Line ( out, k + ".administrator", c->administrator );
+
+    std::vector<std::string> names, contacts;
+    DArray<Computer *> *comps = game->GetWorld ()->computers.ConvertToDArray ();
+    for ( int i = 0; i < comps->Size (); ++i )
+        if ( comps->ValidIndex ( i ) && strcmp ( comps->GetData ( i )->companyname, c->name ) == 0 ) names.push_back ( comps->GetData ( i )->name );
+    delete comps;
+    std::sort ( names.begin (), names.end () );
+    for ( size_t i = 0; i < names.size (); ++i ) {
+        Computer *comp = game->GetWorld ()->GetComputer ( (char *) names[i].c_str () );
+        out += RiWorldDescribeComputer ( comp );
+        // Contact addresses ("internal@<company>.net" and the like) that live on this computer.
+        DArray<Person *> *people = game->GetWorld ()->people.ConvertToDArray ();
+        for ( int p = 0; p < people->Size (); ++p ) {
+            if ( !people->ValidIndex ( p ) ) continue;
+            Person *person = people->GetData ( p );
+            if ( strchr ( person->name, '@' ) && strcmp ( person->localhost, comp->ip ) == 0 ) contacts.push_back ( std::string ( person->name ) + " on " + comp->name );
+        }
+        delete people;
+    }
+    std::sort ( contacts.begin (), contacts.end () );
+    for ( size_t i = 0; i < contacts.size (); ++i ) Line ( out, Idx ( k + ".contact", (int) i ), contacts[i] );
+    return out;
+}
+
+const char *const kRiFixedCompanies [] = {
+    "Player", "Government", "Uplink", "Protovision", "OCP", "Steve Jackson Games", "Introversion Software", NULL };
+
+std::string RiWorldDescribeFixed ()
+{
+    std::string out;
+    for ( int i = 0; kRiFixedCompanies[i]; ++i ) out += RiWorldDescribeCompany ( kRiFixedCompanies[i] );
+    return out;
+}
+
+namespace {
+
+std::string BotWorld ( const std::string &args )
+{
+    if ( !game || !game->IsRunning () ) return "error: no game running\n";
+    size_t sp = args.find ( ' ' );
+    std::string cmd = args.substr ( 0, sp ), rest = sp == std::string::npos ? "" : args.substr ( sp + 1 );
+    if ( cmd == "describe" && !rest.empty () ) {
+        Computer *comp = game->GetWorld ()->GetComputer ( (char *) rest.c_str () );
+        return comp ? RiWorldDescribeComputer ( comp ) : "error: no computer '" + rest + "'\n";
+    }
+    if ( cmd == "describe-company" && !rest.empty () ) return RiWorldDescribeCompany ( rest.c_str () );
+    if ( cmd == "describe-fixed" ) return RiWorldDescribeFixed ();
+    if ( cmd == "vanilla" ) return RiWorldVanillaReport ();
+    return "error: world describe <computer>|describe-company <name>|describe-fixed|vanilla\n";
+}
+
+struct WorldDescribeReg { WorldDescribeReg () { RiBotRegisterCommand ( "world", BotWorld ); } } s_reg;
+
+} // namespace

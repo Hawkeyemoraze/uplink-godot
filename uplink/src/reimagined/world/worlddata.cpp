@@ -234,7 +234,8 @@ const NamedValue kGenericScreens[] = {
     { "voicephone", SCREEN_VOICEPHONE }, { "faith", SCREEN_FAITHSCREEN },
     { "nearestgateway", SCREEN_NEARESTGATEWAY }, { "changegateway", SCREEN_CHANGEGATEWAY },
     { "codecard", SCREEN_CODECARD }, { "radiotransmitter", SCREEN_RADIOTRANSMITTER },
-    { "sharesview", SCREEN_SHARESVIEWSCREEN }, { NULL, 0 } };
+    { "sharesview", SCREEN_SHARESVIEWSCREEN }, { "protovision", SCREEN_PROTOVISION },
+    { "nuclearwar", SCREEN_NUCLEARWAR }, { NULL, 0 } };
 
 int TraceAction ( const RiJson *v, int def, const std::string &source )
 {
@@ -887,6 +888,9 @@ Computer *BuildServer ( const Entry &e, bool lazy = false )
     ApplyComputerFields ( comp, j, COMPUTER_TYPE_UNKNOWN, 15, COMPUTER_TRACEACTION_DISCONNECT, e.source );
     game->GetWorld ()->CreateComputer ( comp );
 
+    // Phase 2: "contact": true puts the company's "internal@<company>.net" address on this server.
+    if ( j.GetBool ( "contact", false ) ) EnsureInternalContact ( company, comp );
+
     PasswordMap passwords;
     AddAccounts ( comp, j.Get ( "accounts" ), passwords, e.source );
     AddScreens ( comp, j, passwords, e.source );
@@ -932,10 +936,14 @@ void BuildCompany ( const Entry &e )
     int alignment = Num ( j, "alignment", (int) NumberGenerator::RandomNormalNumber ( COMPANYALIGNMENT_AVERAGE, COMPANYALIGNMENT_RANGE ) );
     int type      = Lookup ( kCompanyTypes, j.Get ( "type" ), COMPANYTYPE_COMMERCIAL, e.source, "company type" );
 
+    std::string boss = Str ( j, "boss" );
+    if ( boss.size () >= SIZE_PERSON_NAME ) { Warn ( e.source, j.line, "boss name is too long (ignored)" ); boss.clear (); }
+
     const RiJson *servers = j.Get ( "servers" );
     if ( !servers ) {
         // The vanilla set: public access, internal services, mainframe, LAN, terminals, contact address.
-        WorldGenerator::GenerateCompany ( Ch ( name ), size, type, growth, alignment );
+        Company *c = WorldGenerator::GenerateCompany ( Ch ( name ), size, type, growth, alignment );
+        if ( c && !boss.empty () ) c->SetBoss ( Ch ( boss ) );
         return;
     }
 
@@ -945,6 +953,7 @@ void BuildCompany ( const Entry &e )
     company->SetTYPE ( type );
     company->SetGrowth ( growth );
     company->SetAlignment ( alignment );
+    if ( !boss.empty () ) company->SetBoss ( Ch ( boss ) );
     game->GetWorld ()->CreateCompany ( company );
 
     if ( servers->IsArray () ) {
@@ -952,10 +961,13 @@ void BuildCompany ( const Entry &e )
     }
     else Warn ( e.source, servers->line, "\"servers\" must be an array" );
 
-    // Contact address on the public access server, as the vanilla generator does.
-    char *pas = NameGenerator::GeneratePublicAccessServerName ( Ch ( name ) );
-    Computer *comp = game->GetWorld ()->GetComputer ( pas );
-    EnsureInternalContact ( name, comp );
+    // Contact address on the public access server, as the vanilla generator does. "contact": false
+    // leaves it to a server of the company ("contact": true there), like the vanilla OCP server.
+    if ( j.GetBool ( "contact", true ) ) {
+        char *pas = NameGenerator::GeneratePublicAccessServerName ( Ch ( name ) );
+        Computer *comp = game->GetWorld ()->GetComputer ( pas );
+        EnsureInternalContact ( name, comp );
+    }
     company->Grow ( 0 );
 }
 
@@ -1176,15 +1188,74 @@ int RiWorldDataCount ( const char *kind )
     return 0;
 }
 
+// Phase 2: entries marked "vanilla": true stand in for a hand-written WorldGenerator function and
+// are built at its place in GenerateSpecifics (RiWorldBuildVanilla), never in the loops below.
+static bool IsVanilla ( const Entry &e ) { return e.json.GetBool ( "vanilla", false ); }
+
+static bool VanillaFromCode ()
+{
+    const char *v = getenv ( "RI_VANILLA_FROM_CODE" );
+    return v && *v && strcmp ( v, "0" ) != 0;
+}
+
+static const Entry *FindEntry ( const Collection &c, const std::string &key )
+{
+    for ( size_t i = 0; i < c.entries.size (); ++i ) if ( c.entries[i].key == key ) return &c.entries[i];
+    return NULL;
+}
+
+// Which vanilla groups the last world built from data and which from code ("world vanilla").
+static std::vector<std::string> s_vanillaReport;
+static bool s_vanillaReportDone = false;
+
+static bool VanillaResult ( const char *company, const char *const *serverIds, bool fromData )
+{
+    if ( s_vanillaReportDone ) { s_vanillaReport.clear (); s_vanillaReportDone = false; }
+    std::string key = company ? company : ( serverIds && serverIds[0] ? serverIds[0] : "?" );
+    s_vanillaReport.push_back ( "vanilla[" + key + "]=" + ( fromData ? "data" : "code" ) );
+    return fromData;
+}
+
+std::string RiWorldVanillaReport ()
+{
+    std::string out;
+    for ( size_t i = 0; i < s_vanillaReport.size (); ++i ) out += s_vanillaReport[i] + "\n";
+    return out;
+}
+
+static bool BuildVanilla ( const char *company, const char *const *serverIds );
+
+bool RiWorldBuildVanilla ( const char *company, const char *const *serverIds )
+{
+    return VanillaResult ( company, serverIds, BuildVanilla ( company, serverIds ) );
+}
+
+static bool BuildVanilla ( const char *company, const char *const *serverIds )
+{
+    if ( VanillaFromCode () ) return false;
+    // The whole group comes from data or none of it does, so a mod that removes one entry
+    // gets the vanilla function back instead of half a company.
+    const Entry *ce = company ? FindEntry ( g_companies, company ) : NULL;
+    if ( company && ( !ce || !IsVanilla ( *ce ) || !ce->json.GetBool ( "enabled", true ) ) ) return false;
+    for ( int i = 0; serverIds && serverIds[i]; ++i ) {
+        const Entry *se = FindEntry ( g_servers, serverIds[i] );
+        if ( !se || !IsVanilla ( *se ) || !se->json.GetBool ( "enabled", true ) ) return false;
+    }
+    if ( ce ) BuildCompany ( *ce );
+    for ( int i = 0; serverIds && serverIds[i]; ++i ) BuildServer ( *FindEntry ( g_servers, serverIds[i] ) );
+    return true;
+}
+
 void RiWorldGenerateSpecifics ()
 {
-    for ( size_t i = 0; i < g_companies.entries.size (); ++i ) BuildCompany ( g_companies.entries[i] );
-    for ( size_t i = 0; i < g_servers.entries.size (); ++i )   BuildServer ( g_servers.entries[i] );
+    for ( size_t i = 0; i < g_companies.entries.size (); ++i ) if ( !IsVanilla ( g_companies.entries[i] ) ) BuildCompany ( g_companies.entries[i] );
+    for ( size_t i = 0; i < g_servers.entries.size (); ++i )   if ( !IsVanilla ( g_servers.entries[i] ) ) BuildServer ( g_servers.entries[i] );
     for ( size_t i = 0; i < g_lans.entries.size (); ++i )      BuildLan ( g_lans.entries[i] );
 }
 
 void RiWorldAfterGenerateAll ()
 {
+    s_vanillaReportDone = true;     // the next world starts a new report
     Player *player = game->GetWorld ()->GetPlayer ();
     for ( size_t i = 0; i < g_servers.entries.size (); ++i ) {
         const RiJson &j = g_servers.entries[i].json;
