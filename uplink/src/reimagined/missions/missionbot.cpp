@@ -11,6 +11,8 @@
 //   mission accept <n>           take BBS contract n into the player's list
 //   mission done <n> [text]      mail the employer as if finished: completes it if its check passes
 //   mission tracked              tracked contract and open chain counts, the B6 flag
+//   mission texts [reload|set k n i text]  contract texts loaded from data/missiontexts/ (missiontext.h)
+//   mission text-parity [seeds=N] [kind ...]  data texts give the same contracts as the C++ texts (missiontext_parity.cpp)
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -35,6 +37,7 @@
 #include "reimagined/missions/missiondata.h"
 #include "reimagined/missions/missionreact.h"
 #include "reimagined/missions/missionregistry.h"
+#include "reimagined/missions/missiontext.h"
 #include "reimagined/missions/missiontwists.h"
 
 #include "mmgr.h"
@@ -287,9 +290,11 @@ static std::string BotMission ( const std::string &args )
     if ( sub == "react" )     return React ();
     if ( sub == "accept" )    return Accept ( w );
     if ( sub == "done" )      return Done ( w );
+    if ( sub == "texts" )     return RiMissionTextBot ( args.substr ( args.find ( "texts" ) + 5 ) );     // phase 2: data/missiontexts/
+    if ( sub == "text-parity" ) return RiMissionTextParity ( Join ( w, 1 ) );
     if ( sub == "tracked" )   return F ( "tracked=%d chains=%d b6=%d kinds=%d\n", RiMissionTrackedCount (), RiMissionChainCount (),
                                          RiMissionTwistsEnabled () ? 1 : 0, RiMissionKindCount () );
-    return "mission templates|twists|view <company>|gen <id|chain:id> [company]|roll <n>|board|react|accept <n>|done <n> [text]|tracked";
+    return "mission templates|twists|view <company>|gen <id|chain:id> [company]|roll <n>|board|react|accept <n>|done <n> [text]|tracked|texts [reload|set ...]|text-parity [seeds=N] [kind ...]";
 }
 
 std::string RiMissionBot ( const std::string &args ) { return BotMission ( args ); }
