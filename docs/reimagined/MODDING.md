@@ -457,6 +457,33 @@ The base game's own new servers are data too, one file per feature in
 | `medical.json` | The **Central Medical Database** (content cut from the original game; its generator was never called), rebuilt as data at its original IP 432.543.12.544. User ID login (difficulty 120), proxy and monitor 1, 25 s trace with a fine. A medical record for every person: date of birth, blood type, allergies, history, prescriptions, physician. New agents start with a link to it. |
 
 
+### Vanilla servers in data (phase 2)
+
+The original game's hand-made companies and servers are moving out of `WorldGenerator` into
+`data/companies/vanilla.json` and `data/servers/vanilla.json`, one group per PR. An entry with
+`"vanilla": true` is built at the exact place in `WorldGenerator::GenerateSpecifics` where its C++
+function used to run (so later code that looks it up still finds it), never in the normal loop.
+If a mod removes or disables any entry of a group, that whole group falls back to the C++ function.
+
+| Group (company) | Server ids | Moved in |
+|---|---|---|
+| Protovision | `vanilla-protovision` | phase 2 step 1 |
+| OCP | `vanilla-ocp` | phase 2 step 1 |
+| Steve Jackson Games | `vanilla-sjgames` | phase 2 step 1 |
+| Introversion Software | `vanilla-introversion` | phase 2 step 1 |
+
+Fields added for this: on a company, `boss` and `"contact": false` (no `internal@<name>.net` on its
+public access server); on a server, `"contact": true` (put that address on this server); screen
+types `protovision` and `nuclearwar`.
+
+**Checking a move.** `tools/ci/vanilla-parity.sh` (CI, Linux job) makes three worlds with the groups
+from data and three with `RI_VANILLA_FROM_CODE=1` (the C++ functions), describes every hand-made
+company with the bot command `world describe-fixed`, and fails on any line that differs. Lines that
+change from seed to seed (passwords, positions, random LANs) are skipped. `world vanilla` tells
+which groups the last world built from data; the script also fails if a group silently fell back
+to code. Bot commands: `world describe <computer>`, `world describe-company <name>`,
+`world describe-fixed`, `world vanilla` (`BOT.md`).
+
 ## Missions (D2-c)
 
 `data/missions/*.json` decides which contracts appear on the Uplink BBS. Base file:
