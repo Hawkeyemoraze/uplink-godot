@@ -501,12 +501,16 @@ func _run_bot_smoke() -> void:
 	var moved := bot("ui wm drag hardware -40 30")
 	_check(not moved.begins_with("error") and moved != before, "window drags", moved)
 	bot("ui wm move hardware %d %d" % [MODEL_WINDOW_POS.x, MODEL_WINDOW_POS.y])
+	# every dock app has a scene now: pretend the Browser is not built to check the placeholder path
+	var browser_scene: String = desktop.apps.get_app("browser").get("scene", "")
+	desktop.apps.get_app("browser")["scene"] = ""
 	var opened := bot("ui open browser")
 	_check(opened.begins_with("browser|1|1|") and desktop.wm.window("browser").find_child("placeholder_browser", true, false) != null,
 			"dock app opens a placeholder window", opened)
 	_check(bot("ui dock state").contains("running=") and bot("ui dock list").contains("browser|1|1|"),
 			"dock marks the open app running and focused", bot("ui dock list"))
 	_check(bot("ui wm close browser") == "closed=browser\n", "window closes")
+	desktop.apps.get_app("browser")["scene"] = browser_scene
 	# the Monitor app (apps/monitor): the agent's state from game.state
 	var mon := bot("ui open monitor")
 	var mon_state := bot("ui app monitor state")
@@ -525,6 +529,36 @@ func _run_bot_smoke() -> void:
 			and not up_state.contains("hardware=0\n") and bot("ui app uplink list software").contains("Password_Breaker|"),
 			"Uplink services app shows news, rankings, software and hardware", up_state)
 	bot("ui wm close uplink")
+	# the Gateway app (apps/gateway): what gateway.state reports
+	var gw_open := bot("ui open gateway")
+	var gw_state := bot("ui app gateway state")
+	_check(gw_open.begins_with("gateway|") and gw_state.contains("code=\n") and not gw_state.contains("model=\n") and not gw_state.contains("parts=0\n"),
+			"Gateway app shows the gateway", gw_state)
+	bot("ui wm close gateway")
+	# the Market app (apps/market): the exchange through econ.* and stock.*
+	var mk_open := bot("ui open market")
+	var mk_state := bot("ui app market state")
+	_check(mk_open.begins_with("market|") and not mk_state.contains("companies=0\n") and not mk_state.contains("selected=\n") and mk_state.contains("code=\n"),
+			"Market app lists the companies", mk_state)
+	bot("ui wm close market")
+	# the Connection app (apps/connection): links, route builder, trace
+	var cn_open := bot("ui open connection")
+	var cn_state := bot("ui app connection state")
+	_check(cn_open.begins_with("connection|") and not cn_state.contains("links=0\n") and cn_state.contains("code=\n"),
+			"Connection app lists the links", cn_state)
+	bot("ui wm close connection")
+	# the Browser app (apps/browser): the remote screen the core has open
+	var br_open := bot("ui open browser")
+	var br_state := bot("ui app browser state")
+	_check(br_open.begins_with("browser|") and not br_state.contains("kind=\n") and br_state.contains("code=\n"),
+			"Browser app shows the remote screen", br_state)
+	bot("ui wm close browser")
+	# the Tools app (apps/tools): programs in memory and running tasks
+	var tl_open := bot("ui open tools")
+	var tl_state := bot("ui app tools state")
+	_check(tl_open.begins_with("tools|") and not tl_state.contains("programs=0\n") and tl_state.contains("code=\n"),
+			"Tools app lists the programs", tl_state)
+	bot("ui wm close tools")
 	var nid := bot("ui notify send success Shell ready|smoke check")
 	_check(nid.begins_with("id=") and bot("ui notify list").contains("|success|"), "notification shows", nid)
 	bot("ui notify advance 60")
