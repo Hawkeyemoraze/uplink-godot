@@ -11,10 +11,18 @@ extends SubViewportContainer
 ##   v.set_spin(0.5)                 # rad/s around the vertical axis, 0 stops
 ## Left-drag orbits and the wheel zooms, through the same functions the bot uses.
 ## Angles (yaw, pitch) are degrees everywhere; spin is radians per second.
+## 2D and 3D (GODOT_SHELL.md, "2D and 3D"): add_marker() pins labels to 3D points (model_overlay.gd),
+## pick() finds the mesh under a point, a left click without a drag emits mesh_clicked(name),
+## highlight() tints a mesh, play_animation() runs a glTF animation if the model has any.
 ## Bot: load <id|path> | orbit <dyaw_deg> <dpitch_deg> | zoom <f> | spin <rad_per_s> | fit | state
+##      | meshes | pick <x> <y> | click <x> <y> | highlight <mesh>|off | anims | play <name>|stop
+##      | markers | mark <id> <node|x,y,z> [text...] | unmark <id>
 
 signal model_loaded(path: String)
 signal model_failed(path: String, err: Error)
+signal mesh_clicked(mesh_name: String)
+
+const ModelOverlay := preload("res://shell/model/model_overlay.gd")
 
 const Tokens := preload("res://shell/theme/tokens.gd")
 const AssetRegistry := preload("res://assets/asset_registry.gd")
@@ -34,6 +42,8 @@ const WHEEL_ZOOM := 1.1
 const LIGHT_ENERGY := 1.4
 const FILL_ENERGY := 0.5
 const AMBIENT_ENERGY := 0.8
+const CLICK_SLOP := 4.0             # px a press may move and still count as a click
+const HIGHLIGHT_ALPHA := 0.45
 
 var viewport: SubViewport
 var camera: Camera3D
@@ -48,7 +58,13 @@ var spin := 0.0
 var target := Vector3.ZERO
 var distance_min := DISTANCE_MIN
 var distance_max := DISTANCE_MAX
+var overlay: Control                # model_overlay.gd, child "markers"
 var _model: Node = null
+var _highlighted := ""
+var _highlight_mat: StandardMaterial3D
+var _press_pos := Vector2.ZERO
+var _press_moved := 0.0
+var _pressing := false
 
 
 func _init() -> void:
@@ -95,6 +111,10 @@ func _init() -> void:
 	viewport.add_child(model_root)
 	_apply_camera()
 
+	overlay = ModelOverlay.new()
+	overlay.viewer = self
+	add_child(overlay)
+
 
 func _process(delta: float) -> void:
 	if spin != 0.0:
@@ -124,6 +144,26 @@ func resolve(path_or_id: String) -> String:
 func load_model(path_or_id: String) -> Error:
 	clear()
 	var file := resolve(path_or_id.strip_edges())
+	var got := instantiate_gltf(file)
+	var err: Error = got["err"]
+	if err != OK:
+		model_failed.emit(path_or_id, err)
+		return err
+	var scene: Node = got["scene"]
+	scene.name = "model"
+	model_root.add_child(scene)
+	_model = scene
+	path = file
+	fit_camera()
+	update_markers()
+	model_loaded.emit(path)
+	return OK
+
+
+## Builds the scene of a .gltf/.glb file (res:// or absolute): {err: Error, scene: Node or null}.
+## Never throws; the caller owns (and must free) the scene. Shared by the thumbnail and the
+## scene3d layer.
+static func instantiate_gltf(file: String) -> Dictionary:
 	var err := OK
 	var scene: Node = null
 	if file == "":
@@ -142,16 +182,7 @@ func load_model(path_or_id: String) -> Error:
 			scene = doc.generate_scene(gstate)
 			if scene == null:
 				err = ERR_PARSE_ERROR
-	if err != OK:
-		model_failed.emit(path_or_id, err)
-		return err
-	scene.name = "model"
-	model_root.add_child(scene)
-	_model = scene
-	path = file
-	fit_camera()
-	model_loaded.emit(path)
-	return OK
+	return {"err": err, "scene": scene}
 
 
 ## Removes the current model (freed at once).
@@ -160,40 +191,53 @@ func clear() -> void:
 		model_root.remove_child(child)
 		child.free()
 	_model = null
+	_highlighted = ""
 	path = ""
 
 
 ## Every MeshInstance3D of the current model.
 func meshes() -> Array[MeshInstance3D]:
 	var out: Array[MeshInstance3D] = []
-	_collect_meshes(model_root, out)
+	_collect_meshes_static(model_root, out)
 	return out
-
-
-func _collect_meshes(n: Node, out: Array[MeshInstance3D]) -> void:
-	if n is MeshInstance3D:
-		out.append(n as MeshInstance3D)
-	for child in n.get_children():
-		_collect_meshes(child, out)
 
 
 ## Combined AABB of all meshes in model_root space (works outside the scene tree too).
 func model_aabb() -> AABB:
+	return aabb_of(model_root)
+
+
+## Combined AABB of every MeshInstance3D under `root`, in `root`'s space (no scene tree needed).
+static func aabb_of(root: Node) -> AABB:
 	var box := AABB()
 	var first := true
-	for mi in meshes():
+	var found: Array[MeshInstance3D] = []
+	_collect_meshes_static(root, found)
+	for mi in found:
 		if mi.mesh == null:
 			continue
-		var xf := Transform3D.IDENTITY
-		var n: Node = mi
-		while n != null and n != model_root:
-			if n is Node3D:
-				xf = (n as Node3D).transform * xf
-			n = n.get_parent()
-		var b: AABB = xf * mi.mesh.get_aabb()
+		var b: AABB = transform_to(root, mi) * mi.mesh.get_aabb()
 		box = b if first else box.merge(b)
 		first = false
 	return box
+
+
+## Transform from `node`'s space to `root`'s space (product of the Node3D transforms between).
+static func transform_to(root: Node, node: Node) -> Transform3D:
+	var xf := Transform3D.IDENTITY
+	var n: Node = node
+	while n != null and n != root:
+		if n is Node3D:
+			xf = (n as Node3D).transform * xf
+		n = n.get_parent()
+	return xf
+
+
+static func _collect_meshes_static(n: Node, out: Array[MeshInstance3D]) -> void:
+	if n is MeshInstance3D:
+		out.append(n as MeshInstance3D)
+	for child in n.get_children():
+		_collect_meshes_static(child, out)
 
 
 # ---- camera --------------------------------------------------------------------------
@@ -256,10 +300,22 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
 		if mm.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			_press_moved += mm.relative.length()
 			drag(mm.relative)
 			accept_event()
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.pressed:
+				_pressing = true
+				_press_pos = mb.position
+				_press_moved = 0.0
+			elif _pressing:
+				_pressing = false
+				if _press_moved <= CLICK_SLOP and mb.position.distance_to(_press_pos) <= CLICK_SLOP:
+					click_at(mb.position)
+			accept_event()
+			return
 		if not mb.pressed:
 			return
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
@@ -275,25 +331,194 @@ func drag(relative: Vector2) -> void:
 	orbit(-relative.x * DRAG_DEG_PER_PX, relative.y * DRAG_DEG_PER_PX)
 
 
+# ---- 2D and 3D: viewport mapping, picking, highlight, animations, markers -------------
+
+## Viewer-local px for a point in SubViewport px (they differ when the viewport is shrunk).
+func viewport_to_local(p: Vector2) -> Vector2:
+	var vs := Vector2(viewport.size)
+	if vs.x <= 0.0 or vs.y <= 0.0 or size.x <= 0.0 or size.y <= 0.0:
+		return p
+	return p * size / vs
+
+
+func local_to_viewport(p: Vector2) -> Vector2:
+	var vs := Vector2(viewport.size)
+	if vs.x <= 0.0 or vs.y <= 0.0 or size.x <= 0.0 or size.y <= 0.0:
+		return p
+	return p * vs / size
+
+
+## Names of the model's meshes (MeshInstance3D node names), in tree order.
+func mesh_names() -> PackedStringArray:
+	var out := PackedStringArray()
+	for mi in meshes():
+		out.append(str(mi.name))
+	return out
+
+
+func _mesh(mesh_name: String) -> MeshInstance3D:
+	for mi in meshes():
+		if str(mi.name) == mesh_name:
+			return mi
+	return null
+
+
+## The nearest mesh under `pos` (viewer-local px), "" for none. A ray from the camera is tested
+## against each mesh's AABB, then its triangles. Needs the viewer in the scene tree.
+func pick(pos: Vector2) -> String:
+	if not is_inside_tree() or not camera.is_inside_tree():
+		return ""
+	var vp := local_to_viewport(pos)
+	var origin := camera.project_ray_origin(vp)
+	var dir := camera.project_ray_normal(vp)
+	var best := ""
+	var best_d := INF
+	for mi in meshes():
+		if mi.mesh == null or not mi.visible:
+			continue
+		var xf: Transform3D = model_root.transform * transform_to(model_root, mi)
+		var inv := xf.affine_inverse()
+		var lo: Vector3 = inv * origin
+		var ld: Vector3 = (inv.basis * dir).normalized()
+		if mi.mesh.get_aabb().grow(0.001).intersects_ray(lo, ld) == null:
+			continue
+		var faces := mi.mesh.get_faces()
+		for i in range(0, faces.size() - 2, 3):
+			var hit: Variant = Geometry3D.ray_intersects_triangle(lo, ld, faces[i], faces[i + 1], faces[i + 2])
+			if hit == null:
+				continue
+			var d := origin.distance_to(xf * (hit as Vector3))
+			if d < best_d:
+				best_d = d
+				best = str(mi.name)
+	return best
+
+
+## What a click does: pick, emit mesh_clicked when a mesh is hit. Returns the mesh name or "".
+func click_at(pos: Vector2) -> String:
+	var hit := pick(pos)
+	if hit != "":
+		mesh_clicked.emit(hit)
+	return hit
+
+
+## Tints one mesh with an overlay material (FOCUS colour); "" clears. false if no such mesh.
+func highlight(mesh_name: String) -> bool:
+	if mesh_name != "" and _mesh(mesh_name) == null:
+		return false
+	for mi in meshes():
+		if mi.material_overlay == _highlight_mat:
+			mi.material_overlay = null
+	_highlighted = mesh_name
+	if mesh_name == "":
+		return true
+	if _highlight_mat == null:
+		_highlight_mat = StandardMaterial3D.new()
+		_highlight_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_highlight_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_highlight_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_highlight_mat.albedo_color = Color(Tokens.FOCUS, HIGHLIGHT_ALPHA)
+	_mesh(mesh_name).material_overlay = _highlight_mat
+	return true
+
+
+func highlighted() -> String:
+	return _highlighted
+
+
+## The model's AnimationPlayer, null when it has none (most models).
+func animation_player() -> AnimationPlayer:
+	if _model == null:
+		return null
+	if _model is AnimationPlayer:
+		return _model as AnimationPlayer
+	return _find_player(_model)
+
+
+func _find_player(n: Node) -> AnimationPlayer:
+	for child in n.get_children():
+		if child is AnimationPlayer:
+			return child as AnimationPlayer
+		var deeper := _find_player(child)
+		if deeper != null:
+			return deeper
+	return null
+
+
+## Animation names of the model (empty when it has no AnimationPlayer).
+func animations() -> PackedStringArray:
+	var ap := animation_player()
+	var out := PackedStringArray()
+	if ap == null:
+		return out
+	for a in ap.get_animation_list():
+		if str(a) != "RESET":
+			out.append(str(a))
+	out.sort()
+	return out
+
+
+## Plays (looping) a glTF animation. ERR_UNAVAILABLE without an AnimationPlayer,
+## ERR_DOES_NOT_EXIST for an unknown name. "" stops.
+func play_animation(anim: String) -> Error:
+	var ap := animation_player()
+	if ap == null:
+		return ERR_UNAVAILABLE
+	if anim == "":
+		ap.stop()
+		return OK
+	if not ap.has_animation(anim):
+		return ERR_DOES_NOT_EXIST
+	var a := ap.get_animation(anim)
+	a.loop_mode = Animation.LOOP_LINEAR
+	ap.play(anim)
+	return OK
+
+
+func playing() -> String:
+	var ap := animation_player()
+	return str(ap.current_animation) if ap != null and ap.is_playing() else ""
+
+
+## Markers (model_overlay.gd): anchor is a Vector3 in model space or a node name in the model.
+func add_marker(id: String, anchor: Variant, text: String = "") -> bool:
+	return overlay.add_marker(id, anchor, text)
+
+
+func remove_marker(id: String) -> bool:
+	return overlay.remove_marker(id)
+
+
+func marker(id: String) -> Control:
+	return overlay.marker(id)
+
+
+func update_markers() -> int:
+	return overlay.update_markers()
+
+
 # ---- state, bot, snapshot ------------------------------------------------------------
 
 func state() -> Dictionary:
 	return {
 		"path": path, "meshes": meshes().size(), "aabb": model_aabb(), "spin": spin,
 		"yaw": yaw, "pitch": pitch, "distance": distance,
+		"highlight": _highlighted, "animation": playing(), "markers": overlay.ids().size(),
 	}
 
 
 func _state_text() -> String:
 	var s := state()
 	var b: AABB = s["aabb"]
-	return "path=%s\nmeshes=%d\naabb=%.3f,%.3f,%.3f,%.3f,%.3f,%.3f\nspin=%.3f\nyaw=%.2f\npitch=%.2f\ndistance=%.3f\n" % [
+	return "path=%s\nmeshes=%d\naabb=%.3f,%.3f,%.3f,%.3f,%.3f,%.3f\nspin=%.3f\nyaw=%.2f\npitch=%.2f\ndistance=%.3f\nhighlight=%s\nanimation=%s\nmarkers=%d\n" % [
 		s["path"], s["meshes"], b.position.x, b.position.y, b.position.z, b.size.x, b.size.y, b.size.z,
-		s["spin"], s["yaw"], s["pitch"], s["distance"]]
+		s["spin"], s["yaw"], s["pitch"], s["distance"], s["highlight"], s["animation"], s["markers"]]
 
 
 ## Bot: load <id|path> | orbit <dyaw_deg> <dpitch_deg> | zoom <f> | spin <rad_per_s> | fit | state
-## Every command except errors answers with the state lines.
+## answer with the state lines; meshes | anims (one name per line), pick|click <x> <y> (mesh=),
+## highlight <mesh>|off (highlight=), play <name>|stop (animation=), markers | mark ... (id|x|y|visible),
+## unmark <id> (removed=). Errors start with "error: ".
 func bot(args: String) -> String:
 	var words := args.strip_edges().split(" ", false)
 	var cmd := words[0] if words.size() > 0 else "state"
@@ -321,6 +546,54 @@ func bot(args: String) -> String:
 			set_spin(words[1].to_float())
 		"fit":
 			fit_camera()
+		"meshes":
+			var names := mesh_names()
+			return "\n".join(names) + "\n" if names.size() > 0 else ""
+		"pick", "click":
+			if words.size() < 3 or not words[1].is_valid_float() or not words[2].is_valid_float():
+				return "error: usage: %s <x> <y>\n" % cmd
+			var at := Vector2(words[1].to_float(), words[2].to_float())
+			return "mesh=%s\n" % (pick(at) if cmd == "pick" else click_at(at))
+		"highlight":
+			if words.size() < 2:
+				return "error: usage: highlight <mesh>|off\n"
+			var which := "" if words[1] == "off" else words[1]
+			if not highlight(which):
+				return "error: no mesh '%s'\n" % words[1]
+			return "highlight=%s\n" % _highlighted
+		"anims":
+			var anims := animations()
+			return "\n".join(anims) + "\n" if anims.size() > 0 else ""
+		"play", "stop":
+			if cmd == "play" and words.size() < 2:
+				return "error: usage: play <animation>\n"
+			var anim := words[1] if cmd == "play" else ""
+			var aerr := play_animation(anim)
+			if aerr == ERR_UNAVAILABLE:
+				return "error: model has no animations\n"
+			if aerr != OK:
+				return "error: no animation '%s'\n" % anim
+			return "animation=%s\n" % playing()
+		"markers":
+			update_markers()
+			return overlay.lines()
+		"mark":
+			if words.size() < 3:
+				return "error: usage: mark <id> <node|x,y,z> [text...]\n"
+			var anchor: Variant = words[2]
+			var xyz := words[2].split(",")
+			if xyz.size() == 3 and xyz[0].is_valid_float() and xyz[1].is_valid_float() and xyz[2].is_valid_float():
+				anchor = Vector3(xyz[0].to_float(), xyz[1].to_float(), xyz[2].to_float())
+			var text := " ".join(words.slice(3))
+			if not add_marker(words[1], anchor, text):
+				return "error: bad marker '%s'\n" % words[1]
+			return overlay.lines()
+		"unmark":
+			if words.size() < 2:
+				return "error: usage: unmark <id>\n"
+			if not remove_marker(words[1]):
+				return "error: no marker '%s'\n" % words[1]
+			return "removed=%s\n" % words[1]
 		_:
 			return "error: unknown model command '%s'\n" % cmd
 	return _state_text()

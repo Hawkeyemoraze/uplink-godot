@@ -9,5 +9,6 @@
 	{"id": "gateway", "title": "Gateway", "icon": "gateway", "scene": "", "size": [600, 460], "dock": true},
 	{"id": "market", "title": "Market", "icon": "market", "scene": "", "size": [680, 500], "dock": true},
 	{"id": "classic", "title": "Classic gateway", "icon": "terminal", "scene": "", "size": [840, 680], "dock": true, "builtin": true},
-	{"id": "hardware", "title": "Hardware (3D)", "icon": "hardware", "scene": "", "size": [480, 420], "dock": true, "builtin": true}
+	{"id": "hardware", "title": "Hardware (3D)", "icon": "hardware", "scene": "", "size": [480, 420], "dock": true, "builtin": true},
+	{"id": "settings", "title": "Settings", "icon": "tools", "scene": "", "size": [520, 460], "dock": false, "builtin": true}
 ]
