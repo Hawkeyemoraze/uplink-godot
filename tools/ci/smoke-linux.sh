@@ -24,6 +24,9 @@ export RI_SAVE_FIXTURES=${RI_SAVE_FIXTURES:-$(cd "$(dirname "${BASH_SOURCE[0]}")
 export UPLINK_NO_DIALOGS=1
 
 TIMEOUT_SEC=${SMOKE_TIMEOUT_SEC:-120}
+# SMOKE_LOCALE=qps runs every mode under that locale ("!locale qps": the pseudo-locale finds English-only checks).
+LOCALE_ARGS=()
+[ -n "${SMOKE_LOCALE:-}" ] && LOCALE_ARGS=("!locale" "$SMOKE_LOCALE")
 mkdir -p "$OUT_DIR"
 export SDL_AUDIODRIVER=${SDL_AUDIODRIVER:-dummy}
 
@@ -41,7 +44,7 @@ for mode in "${MODES[@]}"; do
     # Outer timeout is a backstop; the game has its own watchdog (exit code 2).
     ( cd "$BIN_DIR" && HOME="$home" timeout $((TIMEOUT_SEC + 30)) \
         xvfb-run -a -s "-screen 0 1024x768x24" \
-        ./uplink -graphics_fullscreen \
+        ./uplink -graphics_fullscreen "${LOCALE_ARGS[@]}" \
         "--smoketest=$mode" "--smoketest-out=$out" "--smoketest-timeout=$TIMEOUT_SEC" \
         > "$out/console.log" 2>&1 )
     rc=$?
