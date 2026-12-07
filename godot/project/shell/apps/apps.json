@@ -1,0 +1,13 @@
+[
+	{"id": "monitor", "title": "Monitor", "icon": "", "scene": "", "size": [520, 380], "dock": true},
+	{"id": "network", "title": "Network", "icon": "", "scene": "", "size": [760, 520], "dock": true},
+	{"id": "connection", "title": "Connection", "icon": "", "scene": "", "size": [560, 420], "dock": true},
+	{"id": "tools", "title": "Tools", "icon": "", "scene": "", "size": [560, 440], "dock": true},
+	{"id": "mail", "title": "Mail", "icon": "", "scene": "", "size": [680, 480], "dock": true},
+	{"id": "missions", "title": "Missions", "icon": "", "scene": "", "size": [640, 480], "dock": true},
+	{"id": "browser", "title": "Browser", "icon": "", "scene": "", "size": [820, 600], "dock": true},
+	{"id": "gateway", "title": "Gateway", "icon": "", "scene": "", "size": [600, 460], "dock": true},
+	{"id": "market", "title": "Market", "icon": "", "scene": "", "size": [680, 500], "dock": true},
+	{"id": "classic", "title": "Classic gateway", "icon": "", "scene": "", "size": [840, 680], "dock": true, "builtin": true},
+	{"id": "hardware", "title": "Hardware (3D)", "icon": "", "scene": "", "size": [480, 420], "dock": true, "builtin": true}
+]
