@@ -33,6 +33,11 @@ struct RiPlotAccess
     // Special-mission generators and helpers the interpreter may call by name.
     static Mission *GenerateMission ( PlotGenerator &p, int id );
     static bool IncompatibleSaveGameAssert ( bool condition, const char *file, int line );
+
+    // Acts 5 and 6 (plotops_act56.cpp).
+    static void PlayerFailsSpecialMission ( PlotGenerator &p, int id ) { p.PlayerFailsSpecialMission ( id ); }
+    static void PlayerCompletesSpecialMission ( PlotGenerator &p, int id ) { p.PlayerCompletesSpecialMission ( id ); }
+    static void RunAct5Scene6 ( PlotGenerator &p ) { p.Run_Act5Scene6 (); }
 };
 
 #endif
