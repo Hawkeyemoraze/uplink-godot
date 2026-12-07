@@ -31,6 +31,14 @@ int  RiWorldSetting ( const char *key, int def );
 
 // --- generation hooks ------------------------------------------------------
 
+// Phase 2 (vanilla servers in data): called where WorldGenerator::GenerateSpecifics would call one
+// of its hand-written Generate* functions. If data defines the company (may be NULL) and every
+// listed server id with "vanilla": true, builds them now and returns true; otherwise returns false
+// and the caller runs the C++ function. RI_VANILLA_FROM_CODE=1 forces false (tools/ci/vanilla-parity.sh).
+bool RiWorldBuildVanilla ( const char *company, const char *const *serverIds );
+// One line per call above in the last world: "vanilla[<company>]=data" or "=code" (bot "world vanilla").
+std::string RiWorldVanillaReport ();
+
 // End of WorldGenerator::GenerateSpecifics: data companies, then servers, then LANs.
 void RiWorldGenerateSpecifics ();
 

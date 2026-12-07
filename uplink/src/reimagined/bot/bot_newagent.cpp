@@ -18,6 +18,7 @@
 #include "interface/interface.h"
 #include "interface/remoteinterface/remoteinterface.h"
 #include "mainmenu/mainmenu.h"
+#include "options/options.h"
 #include "world/world.h"
 #include "world/player.h"
 #include "world/vlocation.h"
@@ -61,6 +62,10 @@ static std::string BotNewAgent ( const std::string &args )
     if ( !game ) return "error: no game object";
     if ( game->IsRunning () && game->GetWorld () && game->GetWorld ()->GetPlayer () && strcmp ( game->GetWorld ()->GetPlayer ()->handle, "NEWAGENT" ) != 0 ) return "error: a game is already running (log out to the menu first)";
 
+    {   // UPLINK_SEED=<n> fixes the random world, as in the smoke tests (the game seeds from the clock otherwise)
+        const char *seedEnv = getenv ( "UPLINK_SEED" );
+        if ( seedEnv && *seedEnv ) srand ( (unsigned) strtoul ( seedEnv, NULL, 10 ) );
+    }
     ScriptLibrary::RunScript ( 90 );                  // new game, as the login screen does it
     if ( !game->IsRunning () ) return "error: new game did not start";
     game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
@@ -78,6 +83,7 @@ static std::string BotNewAgent ( const std::string &args )
     ScriptLibrary::RunScript ( 33 );                  // the registration Done button
     Player *pl = game->GetWorld ()->GetPlayer ();
     if ( strcmp ( pl->handle, handle.c_str () ) != 0 ) return "error: registration did not complete";
+    app->GetOptions ()->SetOptionValue ( "game_firsttime", 0 );   // the first game happened (Script42 does this in the intro)
 
     if ( !city.empty () ) {
         bool def = game->GetWorldMapType () == Game::defconworldmap;
@@ -92,7 +98,17 @@ static std::string BotNewAgent ( const std::string &args )
     return "ok handle=" + handle + " background=" + ( background.empty () ? "none" : background ) + " city=" + ( city.empty () ? "default" : city );
 }
 
-struct NewAgentRegistrar { NewAgentRegistrar () { RiBotRegisterCommand ( "newagent", BotNewAgent ); } };
+// "option <name>": the value of one game option (read only), e.g. game_firsttime after newagent.
+static std::string BotOption ( const std::string &args )
+{
+    if ( !app || !app->GetOptions () ) return "error: no options";
+    if ( args.empty () ) return "error: usage option <name>";
+    Option *o = app->GetOptions ()->GetOption ( (char *) args.c_str () );
+    if ( !o ) return "error: unknown option " + args;
+    return args + "=" + std::to_string ( o->value );
+}
+
+struct NewAgentRegistrar { NewAgentRegistrar () { RiBotRegisterCommand ( "newagent", BotNewAgent ); RiBotRegisterCommand ( "option", BotOption ); } };
 static NewAgentRegistrar g_newAgent;
 
 } // namespace

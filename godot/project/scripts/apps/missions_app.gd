@@ -1,10 +1,13 @@
 extends VBoxContainer
 ## Missions app (docs/reimagined/GODOT.md): the agent's accepted missions, built only on
-## CoreClient (docs/reimagined/COMMANDS.md). The list and the details pane come from
-## `missions.list`, re-read when a `mission.*` or `session.*` event arrives (or after a resync),
-## never per frame. The bot reads what this app shows (bot_rows, bot_open).
+## CoreClient (docs/reimagined/COMMANDS.md). A shell app (docs/reimagined/GODOT_SHELL.md):
+## `missions_app.tscn` is the "scene" of "missions" in shell/apps/apps.json; shell_ready(desktop)
+## hands over desktop.client. The list and the details pane come from `missions.list`, re-read
+## when a `mission.*` or `session.*` event arrives (or after a resync), never per frame.
+## Bot: `ui app missions [rows | open <row>]` (bot()), `ui missions [open <row>]` in main.gd.
 
 var client: Node = null
+var desktop: Control = null
 var rows: Array[Dictionary] = []   # what the list shows, in order: missions.list items
 var selected := -1                 # row shown in the details pane, -1 = none
 var details_text := ""             # the text the details pane shows
@@ -16,8 +19,11 @@ var details: RichTextLabel
 
 func _init() -> void:
 	name = "missions_app"
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var split := VSplitContainer.new()
+	split.name = "split"
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(split)
 
@@ -33,45 +39,66 @@ func _init() -> void:
 	tree.select_mode = Tree.SELECT_ROW
 	tree.custom_minimum_size = Vector2(0, 150)
 	tree.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	tree.add_theme_stylebox_override("panel", _glass_box())
-	tree.item_selected.connect(func() -> void:
-		var it := tree.get_selected()
-		if it != null:
-			_show(int(it.get_metadata(0))))
+	tree.item_selected.connect(_on_item_selected)
 	split.add_child(tree)
 
+	var frame := PanelContainer.new()     # themed panel (SURFACE) around the details
+	frame.name = "mission_details_frame"
+	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	details = RichTextLabel.new()
 	details.name = "mission_details"
 	details.bbcode_enabled = false
 	details.selection_enabled = true
 	details.custom_minimum_size = Vector2(0, 120)
 	details.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	details.add_theme_stylebox_override("normal", _glass_box())
-	split.add_child(details)
+	frame.add_child(details)
+	split.add_child(frame)
+	_clear()
 
 
-func _glass_box() -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.02, 0.05, 0.09, 0.55)
-	sb.set_corner_radius_all(6)
-	sb.set_content_margin_all(6)
-	return sb
+## Shell hook: called once after the window opens.
+func shell_ready(desk: Control) -> void:
+	desktop = desk
+	setup(desk.get("client"))
 
 
-## Connects to the client's events and reads the list once.
+## Connects to the client's events and reads the list once (tests pass a stand-in client).
 func setup(core_client: Node) -> void:
+	_disconnect()
 	client = core_client
-	if client == null:
-		return
-	client.event.connect(_on_event)
-	client.resync.connect(func(_dropped: int) -> void: refresh())
+	if client != null:
+		client.event.connect(_on_event)
+		client.resync.connect(_on_resync)
 	refresh()
+
+
+func _exit_tree() -> void:
+	_disconnect()
+
+
+func _disconnect() -> void:
+	if client == null or not is_instance_valid(client):
+		return
+	if client.event.is_connected(_on_event):
+		client.event.disconnect(_on_event)
+	if client.resync.is_connected(_on_resync):
+		client.resync.disconnect(_on_resync)
 
 
 func _on_event(ev: Dictionary) -> void:
 	var t := str(ev.get("type", ""))
 	if t.begins_with("mission.") or t.begins_with("session."):
 		refresh()
+
+
+func _on_resync(_dropped: int) -> void:
+	refresh()
+
+
+func _on_item_selected() -> void:
+	var it := tree.get_selected()
+	if it != null:
+		_show(int(it.get_metadata(0)))
 
 
 ## Re-reads missions.list and rebuilds the list; keeps the open row when it still exists.
@@ -129,9 +156,19 @@ func _clear() -> void:
 	details.text = "No mission selected" if not rows.is_empty() else "No missions"
 
 
-# ---- bot ("ui missions" in main.gd) --------------------------------------------------
+# ---- bot ("ui app missions ..." through the shell, "ui missions ..." in main.gd) ------
 
-## rows=<n>, then row|index|employer|pay|description per row the list shows.
+## "" / "rows" -> bot_rows(); "open <row>" -> bot_open(row).
+func bot(args: String) -> String:
+	var sub := args.strip_edges().split(" ", false)
+	if sub.is_empty() or (sub.size() == 1 and sub[0] == "rows"):
+		return bot_rows()
+	if sub[0] == "open" and sub.size() == 2 and sub[1].is_valid_int():
+		return bot_open(int(sub[1]))
+	return "error: usage: missions [rows | open <row>]\n"
+
+
+## rows=<n> selected=<row>, then row|index|employer|pay|description per row the list shows.
 func bot_rows() -> String:
 	var out := "rows=%d selected=%d\n" % [rows.size(), selected]
 	for i in rows.size():

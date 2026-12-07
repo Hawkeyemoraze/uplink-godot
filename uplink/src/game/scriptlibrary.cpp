@@ -71,6 +71,23 @@
 void ScriptLibrary::RunScript ( int scriptindex )
 {
 
+	// ReImagined: the first-run intro (patch install 45-47, then the start sequence 30-32 that
+	// ends in NewGame) runs on timers. If an agent was registered meanwhile (bot "newagent", a
+	// host such as the Godot front end), the intro's NewGame wiped that agent about 20 seconds in.
+	if ( ( ( scriptindex >= 30 && scriptindex <= 32 ) || ( scriptindex >= 45 && scriptindex <= 47 ) ) &&
+	     game && game->IsRunning () && game->GetWorld () && game->GetWorld ()->GetPlayer () &&
+	     strcmp ( game->GetWorld ()->GetPlayer ()->handle, "NEWAGENT" ) != 0 ) {
+		printf ( "ReImagined: first-run intro script %d skipped, agent %s is already playing\n",
+		         scriptindex, game->GetWorld ()->GetPlayer ()->handle );
+		const char *intro [] = { "start_localhost", "start_key", "start_keylink", "start_target", "start_lock", "start_locklink", "start_link" };
+		for ( size_t i = 0; i < sizeof ( intro ) / sizeof ( intro [0] ); ++i )
+			if ( EclGetButton ( (char *) intro [i] ) ) EclRemoveButton ( (char *) intro [i] );
+		// Script42 clears this when a first game boots the gateway; this path never reaches it,
+		// so every later launch replayed the intro instead of showing the login screen.
+		app->GetOptions ()->SetOptionValue ( "game_firsttime", 0 );
+		return;
+	}
+
 	switch ( scriptindex ) {
 
 		case 1			:			Script1 ();			break;

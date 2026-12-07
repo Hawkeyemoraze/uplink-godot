@@ -1,0 +1,25 @@
+{
+	"models": {
+		"rack": "res://models/rack.gltf",
+		"terminal": "res://models/terminal.gltf"
+	},
+	"icons": {
+		"browser": "res://assets/icons/browser.png",
+		"connection": "res://assets/icons/connection.png",
+		"gateway": "res://assets/icons/gateway.png",
+		"hardware": "res://assets/icons/hardware.png",
+		"logo": "res://assets/icons/logo.png",
+		"mail": "res://assets/icons/mail.png",
+		"market": "res://assets/icons/market.png",
+		"missions": "res://assets/icons/missions.png",
+		"monitor": "res://assets/icons/monitor.png",
+		"network": "res://assets/icons/network.png",
+		"terminal": "res://assets/icons/terminal.png",
+		"tools": "res://assets/icons/tools.png"
+	},
+	"scenes": {
+		"desktop": "res://main.tscn",
+		"mail": "res://scripts/apps/mail_app.tscn",
+		"missions": "res://scripts/apps/missions_app.tscn"
+	}
+}

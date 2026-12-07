@@ -457,6 +457,46 @@ The base game's own new servers are data too, one file per feature in
 | `medical.json` | The **Central Medical Database** (content cut from the original game; its generator was never called), rebuilt as data at its original IP 432.543.12.544. User ID login (difficulty 120), proxy and monitor 1, 25 s trace with a fine. A medical record for every person: date of birth, blood type, allergies, history, prescriptions, physician. New agents start with a link to it. |
 
 
+### Vanilla servers in data (phase 2)
+
+The original game's hand-made companies and servers are moving out of `WorldGenerator` into
+`data/companies/vanilla.json` and `data/servers/vanilla.json`, one group per PR. An entry with
+`"vanilla": true` is built at the exact place in `WorldGenerator::GenerateSpecifics` where its C++
+function used to run (so later code that looks it up still finds it), never in the normal loop.
+If a mod removes or disables any entry of a group, that whole group falls back to the C++ function.
+
+| Group (company) | Server ids | Moved in |
+|---|---|---|
+| Protovision | `vanilla-protovision` | phase 2 step 1 |
+| OCP | `vanilla-ocp` | phase 2 step 1 |
+| Steve Jackson Games | `vanilla-sjgames` | phase 2 step 1 |
+| Introversion Software | `vanilla-introversion` | phase 2 step 1 |
+| (Government) | `vanilla-criminal`, `vanilla-socialsecurity`, `vanilla-academic` | phase 2 step 2 |
+| (Government) | `vanilla-internic`, `vanilla-stockmarket` | phase 2 step 3 |
+| (Uplink) | `vanilla-uplink-publicaccess`, `vanilla-uplink-internal`, `vanilla-uplink-test`, `vanilla-uplink-credits` (one group) | phase 2 step 4 |
+
+Fields added for this: on a company, `boss` and `"contact": false` (no `internal@<name>.net` on its
+public access server); on a server, `"contact": true` (put that address on this server); screen
+types `protovision` and `nuclearwar`; a menu option with `"testgame": true` only exists in TESTGAME
+builds (the vanilla debug options); a screen `{ "type": "none" }` leaves its index empty (the vanilla
+stock market has no screen 6); a dialog widget's `"string1": ""` is kept as an empty string, while a
+missing one is none; a widget's `x_from_right` / `y_from_bottom` place it from the screen edge (screen
+size from the options when the world is made), and `script_testgame` replaces `script` in TESTGAME builds;
+a file's `version` (default 1.0) and `software_type` (number, default 0) are as vanilla's `Data::SetDetails`.
+
+Still in C++ on purpose: the player's gateway (`GenerateLocalMachine`), the Uplink company object with
+its software and hardware sales (already from `data/software` and `data/hardware`), the Uplink bank and
+the per-company template servers (`GeneratePublicAccessServer` and friends, used for every company). A group with no company (the Government databases) is reported by
+its first server id.
+
+**Checking a move.** `tools/ci/vanilla-parity.sh` (CI, Linux job) makes three worlds with the groups
+from data and three with `RI_VANILLA_FROM_CODE=1` (the C++ functions), describes every hand-made
+company with the bot command `world describe-fixed`, and fails on any line that differs. Lines that
+change from seed to seed (passwords, positions, random LANs) are skipped. `world vanilla` tells
+which groups the last world built from data; the script also fails if a group silently fell back
+to code. Bot commands: `world describe <computer>`, `world describe-company <name>`,
+`world describe-fixed`, `world vanilla` (`BOT.md`).
+
 ## Missions (D2-c)
 
 `data/missions/*.json` decides which contracts appear on the Uplink BBS. Base file:
