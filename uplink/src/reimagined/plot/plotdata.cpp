@@ -181,10 +181,10 @@ std::string RiPlotText ( const RiJson *v, RiPlotCtx &ctx )
             std::string key = v->GetString ( "ut", "" ), en = RiUtf8ToLatin1 ( v->GetString ( "en", "" ) );
             return UT ( key.c_str (), en.c_str () );
         }
-        if ( v->Has ( "handle" ) ) {
+        if ( v->Has ( "handle" ) ) {            // { "handle": { "name": "PLAYER" } } is the player's handle
             Person *p = RiPlotPerson ( v->Get ( "handle" ), ctx );
             if ( !p ) return "";
-            if ( p->GetOBJECTID () != OID_AGENT ) { RiPlotWarn ( ctx, "line %d: %s is not an agent", v->line, p->name ); return p->name; }
+            if ( p->GetOBJECTID () != OID_AGENT && p->GetOBJECTID () != OID_PLAYER ) { RiPlotWarn ( ctx, "line %d: %s is not an agent", v->line, p->name ); return p->name; }
             return ( (Agent *) p )->handle;
         }
         if ( v->Has ( "name" ) ) {
