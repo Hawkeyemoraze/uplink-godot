@@ -465,7 +465,7 @@ void LanGenerator::SanityCheckLAN ( LanComputer *comp )
                             ComputerScreen *nextPage = comp->screens.GetData(mso->nextpage);
                             if ( nextPage->GetOBJECTID () == OID_MENUSCREEN ) {
 
-                                printf ( "ERROR Screen %d Points to %d at %s", i, mso->nextpage, comp->companyname );
+                                printf ( "ERROR Screen %d Points to %d at %s", i, mso->nextpage, comp->companyname.c_str () );		// ReImagined: .c_str () through "..."
 
                             }
 
@@ -1751,7 +1751,7 @@ int LanGenerator::GenerateModem ( LanComputer *comp, LanCluster *cluster, int x,
     // New modem virtual location
 
 	char computername [SIZE_COMPUTER_NAME];
-	UplinkSnprintf ( computername, sizeof ( computername ), "%s LAN Dial Up access", comp->companyname );
+	UplinkSnprintf ( computername, sizeof ( computername ), "%s LAN Dial Up access", comp->companyname.c_str () );		// ReImagined: .c_str () through "..."
 
 	int mapx, mapy;
     WorldGenerator::GenerateValidMapPos ( mapx, mapy );

@@ -68,7 +68,7 @@ bool FileServerScreenInterface::EscapeKeyPressed ()
 {
 
 	char name [128 + SIZE_VLOCATION_IP + 1];
-	UplinkSnprintf ( name, sizeof ( name ), "fileserverscreen_click %d %s", GetComputerScreen ()->nextpage, GetComputerScreen ()->GetComputer ()->ip );
+	UplinkSnprintf ( name, sizeof ( name ), "fileserverscreen_click %d %s", GetComputerScreen ()->nextpage, GetComputerScreen ()->GetComputer ()->ip.c_str () );		// ReImagined: .c_str () through "..."
     Button *button = EclGetButton (name);
     
 	if ( button )
@@ -269,7 +269,7 @@ int FileServerScreenInterface::GetInfoRowDisplayDataBank ( DataBank *db, int fil
 
 }
 
-void FileServerScreenInterface::ScrollChange ( char *scrollname, int newValue )
+void FileServerScreenInterface::ScrollChange ( const char *scrollname, int newValue )		// ReImagined: const
 {
 
     baseoffset = newValue;
@@ -330,7 +330,7 @@ void FileServerScreenInterface::FileDraw ( Button *button, bool highlighted, boo
 
 		glColor4f ( 1.0f, 1.0f, 1.0f, 1.0f );
 
-		GciDrawText ( button->x, button->y + 10, data->title );
+		GciDrawText ( button->x, button->y + 10, const_cast<char *> ( data->title.c_str () ) );		// ReImagined: const_cast: the library only reads it
 
 		char size [64];
 		UtFormat ( size, sizeof ( size ), UT("remote.fileserverscreen.gigaquads", "{1} GigaQuads"), UtArg ( (int) ( data->size ) ) );		// ReImagined (D1-bulk)
@@ -457,7 +457,7 @@ void FileServerScreenInterface::Create ( ComputerScreen *newcs )
 		// Create the close button
 
 		char name [128 + SIZE_VLOCATION_IP + 1];
-		UplinkSnprintf ( name, sizeof ( name ), "fileserverscreen_click %d %s", GetComputerScreen ()->nextpage, GetComputerScreen ()->GetComputer ()->ip );
+		UplinkSnprintf ( name, sizeof ( name ), "fileserverscreen_click %d %s", GetComputerScreen ()->nextpage, GetComputerScreen ()->GetComputer ()->ip.c_str () );		// ReImagined: .c_str () through "..."
 		EclRegisterButton ( 421, 121, 13, 13, "", UT("remote.fileserverscreen.close_the_file_server_screen_tip", "Close the File Server Screen"), name );		// ReImagined (D1-bulk)
 		button_assignbitmaps ( name, "close.tif", "close_h.tif", "close_c.tif" );
 		EclRegisterButtonCallback ( name, CloseClick );
@@ -510,7 +510,7 @@ void FileServerScreenInterface::Remove ()
             ScrollBox::RemoveScrollBox( "fileserverscreen_scroll" );
 
 		char name [128 + SIZE_VLOCATION_IP + 1];
-		UplinkSnprintf ( name, sizeof ( name ), "fileserverscreen_click %d %s", GetComputerScreen ()->nextpage, GetComputerScreen ()->GetComputer ()->ip );
+		UplinkSnprintf ( name, sizeof ( name ), "fileserverscreen_click %d %s", GetComputerScreen ()->nextpage, GetComputerScreen ()->GetComputer ()->ip.c_str () );		// ReImagined: .c_str () through "..."
 		EclRemoveButton ( name );
 
 	}

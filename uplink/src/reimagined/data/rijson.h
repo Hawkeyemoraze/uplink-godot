@@ -51,6 +51,7 @@ public:
     static RiJson Array  ()                     { RiJson j; j.type = ARRAY; return j; }
     static RiJson Num    ( double v )           { RiJson j; j.type = NUMBER; j.number = v; return j; }
     static RiJson Str    ( const std::string &v ) { RiJson j; j.type = STRING; j.string = v; return j; }
+    static RiJson Str    ( const char *v )        { return Str ( std::string ( v ? v : "" ) ); }   // also takes an RiString field (TEXT.md)
     static RiJson Bool   ( bool v )             { RiJson j; j.type = BOOL; j.boolean = v; return j; }
     // Sets (or replaces) an object member and returns *this, so calls chain.
     RiJson &Set  ( const char *key, const RiJson &value );

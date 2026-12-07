@@ -13,6 +13,7 @@
 
 #include "world/vlocation.h"
 #include "interface/taskmanager/uplinktask.h"
+#include "reimagined/text/ristring.h"		// ReImagined: UTF-8 text fields
 
 class LanComputer;
 
@@ -33,7 +34,7 @@ protected:
 	int progress;
 	int numticksrequired;
 
-	char ip [SIZE_VLOCATION_IP];
+	RiString ip; 	// ReImagined: was char [SIZE_VLOCATION_IP]
 
 protected:
 

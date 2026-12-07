@@ -214,7 +214,7 @@ static std::string NewsList ( int n )
     int total = cu->news.Size (), shown = 0;
     for ( int i = 0; i < total && shown < n; ++i, ++shown ) {                    // CreateNews puts the newest first
         News *ne = cu->news.GetData ( i );
-        if ( ne ) out += F ( "%d|%s|%s|type=%d|%s\n", i, ne->date.GetShortString (), ne->headline, ne->NEWSTYPE, ne->data1 );
+        if ( ne ) out += F ( "%d|%s|%s|type=%d|%s\n", i, ne->date.GetShortString (), ne->headline.c_str (), ne->NEWSTYPE, ne->data1.c_str () );		// ReImagined: RiString
     }
     return out;
 }
@@ -231,7 +231,7 @@ static std::string Contracts ( int n )
         Mission *ms = cu->missions.GetData ( i );
         if ( !ms ) continue;
         const RiMktCompany *c = m.Find ( ms->employer );
-        out += F ( "%d|%s|type=%d|pay=%d|budget=%.0f|hiring=%.2f|stress=%s\n", i, ms->employer, ms->TYPE, ms->payment,
+        out += F ( "%d|%s|type=%d|pay=%d|budget=%.0f|hiring=%.2f|stress=%s\n", i, ms->employer.c_str (), ms->TYPE, ms->payment,		// ReImagined: RiString
                    e.ContractBudget ( ms->employer ), c ? e.HiringFactor ( *c ) : 1.0, c ? StressName ( e.Stress ( *c ) ) : "n/a" );
         ++shown;
     }

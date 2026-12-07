@@ -49,23 +49,21 @@ Message::~Message()
 
 }
 
-void Message::SetTo	( char *newto )
+void Message::SetTo	( const char *newto )		// ReImagined: const
 {
 
-	UplinkTextFits ( newto, SIZE_PERSON_NAME );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( to, newto, sizeof ( to ) );
+	to = newto;		// ReImagined: RiString, any length
 
 }
 
-void Message::SetFrom ( char *newfrom )
+void Message::SetFrom ( const char *newfrom )		// ReImagined: const
 {
 
-	UplinkTextFits ( newfrom, SIZE_PERSON_NAME );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( from, newfrom, sizeof ( from ) );
+	from = newfrom;		// ReImagined: RiString, any length
 
 }
 
-void Message::SetSubject ( char *newsubject )
+void Message::SetSubject ( const char *newsubject )		// ReImagined: const
 {
 
 	if ( subject ) delete [] subject;
@@ -74,7 +72,7 @@ void Message::SetSubject ( char *newsubject )
 
 }
 
-void Message::SetBody ( char *newbody )
+void Message::SetBody ( const char *newbody )		// ReImagined: const
 {
 
 	if ( body ) delete [] body;
@@ -90,7 +88,7 @@ void Message::SetDate ( Date *newdate )
 
 }
 
-void Message::GiveLink ( char *ip )
+void Message::GiveLink ( const char *ip )		// ReImagined: const
 {
 
 	size_t theipsize = SIZE_VLOCATION_IP;
@@ -101,7 +99,7 @@ void Message::GiveLink ( char *ip )
 
 }
 
-void Message::GiveCode ( char *ip, char *code )
+void Message::GiveCode ( const char *ip, char *code )		// ReImagined: const
 {
 
 	char *thecode = new char [strlen(code)+1];
@@ -177,8 +175,8 @@ bool Message::Load ( FILE *file )
 
 	LoadID ( file );
 
-	if ( !LoadDynamicStringStatic ( to, SIZE_PERSON_NAME, file ) ) return false;
-	if ( !LoadDynamicStringStatic ( from, SIZE_PERSON_NAME, file ) ) return false;
+	if ( !LoadDynamicStringPtr ( to, file ) ) return false;		// ReImagined: RiString, no length limit
+	if ( !LoadDynamicStringPtr ( from, file ) ) return false;		// ReImagined: RiString, no length limit
 
 	if ( subject ) {
 		delete [] subject;
@@ -207,8 +205,8 @@ void Message::Save ( FILE *file )
 
 	SaveID ( file );
 
-	SaveDynamicString ( to, SIZE_PERSON_NAME, file );
-	SaveDynamicString ( from, SIZE_PERSON_NAME, file );
+	SaveDynamicString ( to, file );		// ReImagined: RiString, no length limit
+	SaveDynamicString ( from, file );		// ReImagined: RiString, no length limit
 
 	SaveDynamicString ( subject, file );
 	SaveDynamicString ( body, file );
@@ -226,8 +224,8 @@ void Message::Print ()
 {
 
 	printf ( "Message : \n" );
-	printf ( "\tTo   = %s\n", to );
-	printf ( "\tFrom = %s\n", from );
+	printf ( "\tTo   = %s\n", to.c_str () );
+	printf ( "\tFrom = %s\n", from.c_str () );
 	printf ( "\tSubject = %s\n", subject );
 	printf ( "\tbody = %s\n", body );
 

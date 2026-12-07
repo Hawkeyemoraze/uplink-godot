@@ -201,8 +201,8 @@ bool CaptureScreen ( const char *name )
 
 // Facts that must survive a save/load round trip.
 struct WorldFacts {
-	char handle [64];
-	char date [64];
+	std::string handle;                 // strings phase: was char [64]
+	std::string date;                   // strings phase: was char [64]
 	int  balance, rating;
 	int  computers, people, companies, locations;
 	int  missions, messages, links;
@@ -213,8 +213,8 @@ void GatherFacts ( WorldFacts &f )
 {
 	World  *world  = game->GetWorld ();
 	Player *player = world->GetPlayer ();
-	snprintf ( f.handle, sizeof ( f.handle ), "%s", player->handle );
-	snprintf ( f.date,   sizeof ( f.date ),   "%s", world->date.GetLongString () );
+	f.handle = player->handle.str ();
+	f.date   = world->date.GetLongString ();
 	f.balance   = player->GetBalance ();
 	f.rating    = player->rating.uplinkrating;
 	f.computers = world->computers.Size ();
@@ -231,7 +231,7 @@ void LogFacts ( const char *label, const WorldFacts &f )
 {
 	Log ( "%s: handle=%s date='%s' balance=%d rating=%d computers=%d people=%d "
 	      "companies=%d locations=%d missions=%d messages=%d links=%d",
-	      label, f.handle, f.date, f.balance, f.rating, f.computers, f.people,
+	      label, f.handle.c_str (), f.date.c_str (), f.balance, f.rating, f.computers, f.people,
 	      f.companies, f.locations, f.missions, f.messages, f.links );
 }
 
@@ -342,7 +342,7 @@ void StepServers ( int )
 	conn->Connect ();
 	game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
 	game->GetInterface ()->GetRemoteInterface ()->RunScreen ( shot.screen, comp );
-	Log ( "server %s (%s) screen %d", comp->name, comp->ip, shot.screen );
+	Log ( "server %s (%s) screen %d", comp->name.c_str (), comp->ip.c_str (), shot.screen );
 	GciTimerFunc ( 1200, StepServerCapture, 0 );
 }
 
@@ -372,7 +372,7 @@ void StepFeatures ( int )
 	Connection *c = game->GetWorld ()->GetPlayer ()->GetConnection ();
 	c->Disconnect (); c->Reset (); c->AddVLocation ( bank->ip ); c->Connect ();
 	game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
-	CHECK ( RiRouteLast ().size () >= 1 && RiRouteLast ().back () == bank->ip,
+	CHECK ( RiRouteLast ().size () >= 1 && RiRouteLast ().back () == bank->ip.str (),
 	        "connecting did not record the last route (size %d)", (int) RiRouteLast ().size () );
 	CHECK ( !RiRouteReconnectLast (), "redial while connected should be refused" );
 	size_t hopsBefore = RiRouteLast ().size ();
@@ -381,7 +381,7 @@ void StepFeatures ( int )
 	CHECK ( (size_t) c->vlocations.Size () == hopsBefore, "redial rebuilt a route of %d hops, recorded %d", c->vlocations.Size (), (int) hopsBefore );
 
 	std::vector<std::string> hops;
-	hops.push_back ( "1.2.3.4" ); hops.push_back ( bank->ip );
+	hops.push_back ( "1.2.3.4" ); hops.push_back ( bank->ip.str () );
 	CHECK ( RiRouteSave ( "SmokeRoute", hops ), "could not save a route" );
 	RiCredRemember ( bank->ip, "smokeuser", "smokepass" );
 	RiCredRemember ( bank->ip, "smokeuser", "smokepass" );     // duplicate must not stack
@@ -681,7 +681,7 @@ void StepRegister ( int )
 	ScriptLibrary::RunScript ( 33 );   // the registration "Done" button
 
 	CHECK ( strcmp ( game->GetWorld ()->GetPlayer ()->handle, AGENT_NAME ) == 0,
-	        "player handle is '%s' after registration", game->GetWorld ()->GetPlayer ()->handle );
+	        "player handle is '%s' after registration", game->GetWorld ()->GetPlayer ()->handle.c_str () );
 	Log ( "registered agent %s", AGENT_NAME );
 
 	if ( s_mode == MODE_SERVERS ) { GciTimerFunc ( 1000, StepServers, 0 ); return; }
@@ -773,7 +773,7 @@ void StepSecurityBank ( int )
 	c->AddVLocation ( s_bank->ip );
 	c->Connect ();
 	game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
-	Log ( "connected to bank %s (%s)", s_bank->name, s_bank->ip );
+	Log ( "connected to bank %s (%s)", s_bank->name.c_str (), s_bank->ip.c_str () );
 
 	for ( int i = 0; i < s_bank->screens.Size (); ++i ) {
 		if ( !s_bank->screens.ValidIndex ( i ) ) continue;
@@ -990,7 +990,7 @@ void StepPuzzleOpen ( int )
 		s_puzzleIndex = RiC5Place ( s_puzzleComp->name, id );
 	}
 	CHECK ( s_puzzleIndex >= 0, "could not place %s", id );
-	Log ( "placed C5 puzzle %s on %s at screen %d", id, s_puzzleComp->name, s_puzzleIndex );
+	Log ( "placed C5 puzzle %s on %s at screen %d", id, s_puzzleComp->name.c_str (), s_puzzleIndex );
 	ri->SetSecurity ( (char *) "Smoke", 1 );
 	ri->RunScreen ( s_puzzleIndex, s_puzzleComp );
 	PuzzleHackScreenInterface *si = PuzzleHackScreenInterface::Current ();
@@ -1094,7 +1094,7 @@ bool CheckPuzzlesAfterLoad ()
 
 void StepSave ( int )
 {
-	snprintf ( s_handle, sizeof ( s_handle ), "%s", game->GetWorld ()->GetPlayer ()->handle );
+	snprintf ( s_handle, sizeof ( s_handle ), "%s", game->GetWorld ()->GetPlayer ()->handle.c_str () );
 
 	// Real save path: users dir, encrypted .usr
 	GatherFacts ( s_beforeSave );
@@ -1139,8 +1139,8 @@ void StepLoad ( int )
 	LogFacts ( "after load ", after );
 
 	const WorldFacts &before = s_beforeSave;
-	CHECK ( strcmp ( before.handle, after.handle ) == 0, "handle changed: %s -> %s", before.handle, after.handle );
-	CHECK ( strcmp ( before.date, after.date ) == 0,     "date changed: %s -> %s", before.date, after.date );
+	CHECK ( before.handle == after.handle, "handle changed: %s -> %s", before.handle.c_str (), after.handle.c_str () );
+	CHECK ( before.date == after.date,     "date changed: %s -> %s", before.date.c_str (), after.date.c_str () );
 	CHECK ( before.balance   == after.balance,   "balance changed: %d -> %d", before.balance, after.balance );
 	CHECK ( before.rating    == after.rating,    "rating changed: %d -> %d", before.rating, after.rating );
 	CHECK ( before.computers == after.computers, "computer count changed: %d -> %d", before.computers, after.computers );

@@ -15,6 +15,7 @@
 // ============================================================================
 
 #include "app/uplinkobject.h"
+#include "reimagined/text/ristring.h"		// ReImagined: UTF-8 text fields
 #include "world/date.h"
 
 #define SIZE_NEWS_HEADLINE	256		// ReImagined: was 128 (saved as a length-prefixed string, old saves still load)
@@ -42,11 +43,11 @@ protected:
 public:
 
 	Date date;
-	char headline [SIZE_NEWS_HEADLINE];
+	RiString headline; 		// ReImagined: was char [SIZE_NEWS_HEADLINE]
 	
 	int NEWSTYPE;
-	char data1 [SIZE_NEWS_DATA];
-	char data2 [SIZE_NEWS_DATA];
+	RiString data1; 		// ReImagined: was char [SIZE_NEWS_DATA]
+	RiString data2; 		// ReImagined: was char [SIZE_NEWS_DATA]
 
 public:
 
@@ -54,12 +55,12 @@ public:
 	~News ();
 
 	void SetDate     ( Date *newdate );
-	void SetHeadline ( char *newheadline );
+	void SetHeadline ( const char *newheadline );		// ReImagined: const
 	void SetDetails  ( char *newdetails );
 
 	char *GetDetails ();
 
-	void SetData ( int newNEWSTYPE, char *newdata1 = NULL, char *newdata2 = NULL );
+	void SetData ( int newNEWSTYPE, const char *newdata1 = NULL, const char *newdata2 = NULL );		// ReImagined: const
 
 	// Common functions
 

@@ -45,6 +45,7 @@
 
 #include "reimagined/missions/missionregistry.h"		// ReImagined (D2-c): mission kinds from data
 #include "reimagined/missions/missiontwists.h"		// ReImagined (B6): timed / multi-stage contracts
+#include "reimagined/missions/missiontext.h"		// ReImagined (phase 2, mission texts): contract text from data
 #include "reimagined/localization/localization.h"		// ReImagined (D1-bulk part 2): generated mission text through UT()
 
 #include "mmgr.h"
@@ -300,20 +301,22 @@ Mission *MissionGenerator::Generate_StealSingleFile ( Company *employer, Compute
 	// Infer the internal services contact address
 
 	char personname [SIZE_PERSON_NAME];
-	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", employer->name );
+	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", employer->name.c_str () );		// ReImagined: RiString
 
 
 	// Generate the fields of the mission
 
-	char description [SIZE_MISSION_DESCRIPTION];
+	std::string description;		// ReImagined: was char [SIZE_MISSION_DESCRIPTION], never cut
 	std::ostrstream details;
 	std::ostrstream fulldetails;
+	RiMissionText ritext ( "steal_single" );		// ReImagined (phase 2, mission texts): data/missiontexts/ (reimagined/missions/missiontext.h)
 
-	switch ( NumberGenerator::RandomNumber ( 3 ) + 1 ) {
+	int ri_variant = NumberGenerator::RandomNumber ( 3 );		// ReImagined (phase 2, mission texts): the choice is also handed to RiMissionText
+	switch ( ri_variant + 1 ) {		// ReImagined (phase 2, mission texts)
 
-		case 1 :		UplinkStrncpy ( description,  UT ( "missions.gen.steal_important_data_from_a_rival", "Steal important data from a rival company's file server" ), sizeof ( description ) );		break;		// ReImagined (D1-bulk)
-		case 2 :		UplinkStrncpy ( description,  UT ( "missions.gen.access_a_remote_system_and_copy", "Access a remote system and copy important data files" ), sizeof ( description ) );			break;		// ReImagined (D1-bulk)
-		case 3 :		UplinkStrncpy ( description,  UT ( "missions.gen.gain_access_to_a_rival_system", "Gain access to a rival system and steal research files" ), sizeof ( description ) );			break;		// ReImagined (D1-bulk)
+		case 1 :		description = UT ( "missions.gen.steal_important_data_from_a_rival", "Steal important data from a rival company's file server" );		break;		// ReImagined (D1-bulk)
+		case 2 :		description = UT ( "missions.gen.access_a_remote_system_and_copy", "Access a remote system and copy important data files" );			break;		// ReImagined (D1-bulk)
+		case 3 :		description = UT ( "missions.gen.gain_access_to_a_rival_system", "Gain access to a rival system and steal research files" );			break;		// ReImagined (D1-bulk)
 
 	}
 
@@ -361,7 +364,7 @@ Mission *MissionGenerator::Generate_StealSingleFile ( Company *employer, Compute
 	mission->SetDifficulty   ( difficulty );
 	mission->SetMinRating    ( minrating );
 	mission->SetAcceptRating ( acceptrating );
-	mission->SetDescription  ( description );
+	mission->SetDescription  ( description.c_str () );		// ReImagined: std::string
 	mission->SetDetails		 ( details.str () );
 	mission->SetFullDetails  ( fulldetails.str () );
 	if ( difficulty > 3 )		mission->SetWhySoMuchMoney ( UT ( "missions.gen.the_files_contain_sensitive_data", "The files contain sensitive data." ) );		// ReImagined (D1-bulk)
@@ -372,6 +375,21 @@ Mission *MissionGenerator::Generate_StealSingleFile ( Company *employer, Compute
 	fulldetails.rdbuf()->freeze( 0 );
 	//delete [] details.str ();
 	//delete [] fulldetails.str ();
+
+	// ReImagined (phase 2, mission texts): the values the text above used, then the data text replaces it
+	ritext.Set ( "payment", payment );
+	ritext.Set ( "difficulty", difficulty );
+	ritext.Set ( "rating", Rating::GetUplinkRatingString ( acceptrating ) );
+	ritext.Set ( "filesize", datasize );
+	ritext.Set ( "employer", employer->name );
+	ritext.Set ( "target_name", target->name );
+	ritext.Set ( "target_ip", target->ip );
+	ritext.Set ( "filename", datatitle );
+	ritext.Set ( "contact", personname );
+	ritext.Pick ( "description", ri_variant );
+	ritext.Pick ( "encryption", encrypted >= 5 ? 1 : encrypted > 0 ? 0 : -1 );
+	ritext.Pick ( "compression", compressed >= 5 ? 1 : compressed > 0 ? 0 : -1 );
+	ritext.Apply ( mission );
 
 	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
 	UplinkAssert ( cu );
@@ -412,13 +430,14 @@ Mission *MissionGenerator::Generate_StealAllFiles ( Company *employer, Computer 
 	// Infer the internal services contact address
 
 	char personname [SIZE_PERSON_NAME];
-	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", employer->name );
+	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", employer->name.c_str () );		// ReImagined: RiString
 
 	//
 	// Generate a new computer to dump the files to
 	//
 
-	Computer *ourcomp = WorldGenerator::GenerateEmptyFileServer ( employer->name );
+	std::string employername = employer->name.str ();		// ReImagined: writable copy of the RiString name (the generator still takes char *; it only reads it)
+	Computer *ourcomp = WorldGenerator::GenerateEmptyFileServer ( &employername [0] );
 	UplinkAssert (ourcomp);
 
 	//
@@ -499,9 +518,10 @@ Mission *MissionGenerator::Generate_StealAllFiles ( Company *employer, Computer 
     //
 	// Generate the fields of the mission
 
-	char description [SIZE_MISSION_DESCRIPTION];
+	std::string description;		// ReImagined: was char [SIZE_MISSION_DESCRIPTION], never cut
 	std::ostrstream details;
 	std::ostrstream fulldetails;
+	RiMissionText ritext ( "steal_all" );		// ReImagined (phase 2, mission texts): data/missiontexts/ (reimagined/missions/missiontext.h)
 
 
 	details << UT ( "missions.gen.payment_for_this_job_is", "Payment for this job is " ) << payment << UT ( "missions.gen.credits", " credits.\n" )		// ReImagined (D1-bulk)
@@ -516,25 +536,25 @@ Mission *MissionGenerator::Generate_StealAllFiles ( Company *employer, Computer 
     details << '\x0';
 
 
-	char completionA [SIZE_VLOCATION_IP];								// IP
-	char completionB [SIZE_DATA_TITLE];									// Data title or ALL
-	char completionC [SIZE_VLOCATION_IP];								// IP of our dump machine
+	std::string completionA; // IP		// ReImagined: was char [SIZE_VLOCATION_IP], never cut
+	std::string completionB; // Data title or ALL		// ReImagined: was char [SIZE_DATA_TITLE], never cut
+	std::string completionC; // IP of our dump machine		// ReImagined: was char [SIZE_VLOCATION_IP], never cut
 	char completionD [8];												// Numfiles TotalSize
-	char completionE [16];												// TYPE of data
+	std::string completionE; // TYPE of data		// ReImagined: was char [16], never cut
 
 	char whoisthetarget [128];
-	UplinkSnprintf ( whoisthetarget, sizeof ( whoisthetarget ), "The data is owned by %s", target->companyname );
+	UplinkSnprintf ( whoisthetarget, sizeof ( whoisthetarget ), "The data is owned by %s", target->companyname.c_str () );		// ReImagined: .c_str () through "..."
 
-	UplinkStrncpy ( completionA, target->ip, sizeof ( completionA ) );
-	UplinkStrncpy ( completionB, "ALL", sizeof ( completionB ) );
-	UplinkStrncpy ( completionC, ourcomp->ip, sizeof ( completionC ) );
+	completionA = target->ip;		// ReImagined: std::string
+	completionB = "ALL";		// ReImagined: std::string
+	completionC = ourcomp->ip;		// ReImagined: std::string
 	UplinkSnprintf ( completionD, sizeof ( completionD ), "%d %d", numfiles, totalsize );
 
 	if ( missiontype == 1 ) {
 
-		UplinkStrncpy ( description, UT ( "missions.gen.steal_valuable_scientific_research_documents", "Steal valuable scientific research documents" ), sizeof ( description ) );		// ReImagined (D1-bulk)
+		description = UT ( "missions.gen.steal_valuable_scientific_research_documents", "Steal valuable scientific research documents" );		// ReImagined (D1-bulk)
 
-		UplinkStrncpy ( completionE, "SCIENTIFIC", sizeof ( completionE ) );
+		completionE = "SCIENTIFIC";		// ReImagined: std::string
 
 		fulldetails << UT ( "missions.gen.due_to_a_lack_of_enthusiasm", "Due to a lack of enthusiasm on the part of our recruitment department, "		// ReImagined (D1-bulk)
 					   "one of our market competitors has pulled several months ahead with "
@@ -548,7 +568,7 @@ Mission *MissionGenerator::Generate_StealAllFiles ( Company *employer, Computer 
 	}
 	else if ( missiontype == 2 ) {
 
-		UplinkStrncpy ( description, UT ( "missions.gen.copy_large_and_secure_corporate_database", "Copy large and secure corporate database" ), sizeof ( description ) );		// ReImagined (D1-bulk)
+		description = UT ( "missions.gen.copy_large_and_secure_corporate_database", "Copy large and secure corporate database" );		// ReImagined (D1-bulk)
 
 		fulldetails << UT ( "missions.gen.our_establishment_is_very_anxious_to", "Our establishment is very anxious to find out more about the inner workings "		// ReImagined (D1-bulk)
 					   "of one of our rivals, and we have determined after several weeks of investigation "
@@ -557,14 +577,14 @@ Mission *MissionGenerator::Generate_StealAllFiles ( Company *employer, Computer 
 					   "These files will be well protected and encrypted - you will need to break this "
 					   "security, before copying the stolen database to our own fileserver, location below.\n\n" );
 
-		UplinkStrncpy ( completionE, "CORPORATE", sizeof ( completionE ) );
+		completionE = "CORPORATE";		// ReImagined: std::string
 
 	}
 	else if ( missiontype == 3 ) {
 
-		UplinkStrncpy ( completionE, "CUSTOMER", sizeof ( completionE ) );
+		completionE = "CUSTOMER";		// ReImagined: std::string
 
-		UplinkStrncpy ( description, UT ( "missions.gen.break_into_high_security_system_and", "Break into High Security System and steal customer records" ), sizeof ( description ) );		// ReImagined (D1-bulk)
+		description = UT ( "missions.gen.break_into_high_security_system_and", "Break into High Security System and steal customer records" );		// ReImagined (D1-bulk)
 
 		fulldetails << UT ( "missions.gen.it_has_come_to_our_attention", "It has come to our attention that one of our competitors has amassed an extensive "		// ReImagined (D1-bulk)
 					   "customer database which would prove to be of great help to our market research team.  "
@@ -574,9 +594,9 @@ Mission *MissionGenerator::Generate_StealAllFiles ( Company *employer, Computer 
 	}
 	else if ( missiontype == 4 ) {
 
-		UplinkStrncpy ( completionE, "SOFTWARE", sizeof ( completionE ) );
+		completionE = "SOFTWARE";		// ReImagined: std::string
 
-		UplinkStrncpy ( description, UT ( "missions.gen.copy_proprietary_source_code_database", "Copy proprietary source code database" ), sizeof ( description ) );		// ReImagined (D1-bulk)
+		description = UT ( "missions.gen.copy_proprietary_source_code_database", "Copy proprietary source code database" );		// ReImagined (D1-bulk)
 
 		fulldetails << UT ( "missions.gen.as_you_may_be_aware_we", "As you may be aware we are currently in direct competition with another rival corporation "		// ReImagined (D1-bulk)
 					   "to develop a software product which will no doubt dominate the market once released.  "
@@ -607,14 +627,14 @@ Mission *MissionGenerator::Generate_StealAllFiles ( Company *employer, Computer 
 	// Insert the mission
 	Mission *mission = new Mission ();
 	mission->SetTYPE		 ( MISSION_STEALFILE );
-	mission->SetCompletion   ( completionA, completionB, completionC, completionD, completionE );
+	mission->SetCompletion   ( completionA.c_str (), completionB.c_str (), completionC.c_str (), completionD, completionE.c_str () );		// ReImagined: std::string
 	mission->SetEmployer     ( employer->name );
 	mission->SetContact      ( personname );
 	mission->SetPayment      ( payment, (int) ( payment * 1.1 ) );
 	mission->SetDifficulty   ( difficulty );
 	mission->SetMinRating    ( minrating );
 	mission->SetAcceptRating ( acceptrating );
-	mission->SetDescription  ( description );
+	mission->SetDescription  ( description.c_str () );		// ReImagined: std::string
 	mission->SetDetails		 ( details.str () );
 	mission->SetFullDetails  ( fulldetails.str () );
 	mission->SetWhySoMuchMoney ( UT ( "missions.gen.there_will_be_a_lot_of", "There will be a lot of data to copy" ) );		// ReImagined (D1-bulk)
@@ -628,6 +648,23 @@ Mission *MissionGenerator::Generate_StealAllFiles ( Company *employer, Computer 
 	fulldetails.rdbuf()->freeze( 0 );
 	//delete [] details.str ();
 	//delete [] fulldetails.str ();
+
+	// ReImagined (phase 2, mission texts): the values the text above used, then the data text replaces it
+	ritext.Set ( "payment", payment );
+	ritext.Set ( "difficulty", difficulty );
+	ritext.Set ( "rating", Rating::GetUplinkRatingString ( acceptrating ) );
+	ritext.Set ( "space", 10 * int (totalsize / 10) );
+	ritext.Set ( "target_name", target->name );
+	ritext.Set ( "target_ip", target->ip );
+	ritext.Set ( "dump_name", ourcomp->name );
+	ritext.Set ( "dump_ip", ourcomp->ip );
+	ritext.Set ( "username", username );
+	ritext.Set ( "password", password );
+	ritext.Set ( "target_company", target->companyname );
+	ritext.Pick ( "description", missiontype - 1 );
+	ritext.Pick ( "story", missiontype - 1 );
+	ritext.Pick ( "lan", target->TYPE == COMPUTER_TYPE_LAN ? 0 : -1 );
+	ritext.Apply ( mission );
 
 	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
 	UplinkAssert ( cu );
@@ -722,21 +759,23 @@ Mission *MissionGenerator::Generate_DestroySingleFile ( Company *employer, Compu
 	// Infer the internal services contact address
 
 	char personname [SIZE_PERSON_NAME];
-	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", employer->name );
+	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", employer->name.c_str () );		// ReImagined: RiString
 
 
 	// Generate the fields of the mission
 
-	char description [SIZE_MISSION_DESCRIPTION];
+	std::string description;		// ReImagined: was char [SIZE_MISSION_DESCRIPTION], never cut
 	std::ostrstream details;
 	std::ostrstream fulldetails;
+	RiMissionText ritext ( "destroy_single" );		// ReImagined (phase 2, mission texts): data/missiontexts/ (reimagined/missions/missiontext.h)
 
 
-	switch ( NumberGenerator::RandomNumber ( 3 ) + 1 ) {
+	int ri_variant = NumberGenerator::RandomNumber ( 3 );		// ReImagined (phase 2, mission texts): the choice is also handed to RiMissionText
+	switch ( ri_variant + 1 ) {		// ReImagined (phase 2, mission texts)
 
-		case 1 :		UplinkStrncpy ( description, UT ( "missions.gen.find_and_destroy_crucial_data_on", "Find and destroy crucial data on a mainframe" ), sizeof ( description ) );				break;		// ReImagined (D1-bulk)
-		case 2 :		UplinkStrncpy ( description, UT ( "missions.gen.break_into_a_rival_computer_system", "Break into a rival computer system and sabotage files" ), sizeof ( description ) );		break;		// ReImagined (D1-bulk)
-		case 3 :		UplinkStrncpy ( description, UT ( "missions.gen.hack_into_a_computer_and_delete", "Hack into a computer and delete key files" ), sizeof ( description ) );					break;		// ReImagined (D1-bulk)
+		case 1 :		description = UT ( "missions.gen.find_and_destroy_crucial_data_on", "Find and destroy crucial data on a mainframe" );				break;		// ReImagined (D1-bulk)
+		case 2 :		description = UT ( "missions.gen.break_into_a_rival_computer_system", "Break into a rival computer system and sabotage files" );		break;		// ReImagined (D1-bulk)
+		case 3 :		description = UT ( "missions.gen.hack_into_a_computer_and_delete", "Hack into a computer and delete key files" );					break;		// ReImagined (D1-bulk)
 
 	}
 
@@ -761,10 +800,10 @@ Mission *MissionGenerator::Generate_DestroySingleFile ( Company *employer, Compu
 				<< "END"
 				<< '\x0';
 
-	char completionA [SIZE_VLOCATION_IP];
-	char completionB [SIZE_DATA_TITLE];
-	UplinkStrncpy ( completionA, target->ip, sizeof ( completionA ) );
-	UplinkStrncpy ( completionB, datatitle, sizeof ( completionB ) );
+	std::string completionA;		// ReImagined: was char [SIZE_VLOCATION_IP], never cut
+	std::string completionB;		// ReImagined: was char [SIZE_DATA_TITLE], never cut
+	completionA = target->ip;		// ReImagined: std::string
+	completionB = datatitle;		// ReImagined: std::string
 
 	Date postdate;
 	postdate.SetDate ( &(game->GetWorld ()->date) );
@@ -774,14 +813,14 @@ Mission *MissionGenerator::Generate_DestroySingleFile ( Company *employer, Compu
 	// Insert the mission
 	Mission *mission = new Mission ();
 	mission->SetTYPE		 ( MISSION_DESTROYFILE );
-	mission->SetCompletion   ( completionA, completionB, NULL, NULL, NULL );
+	mission->SetCompletion   ( completionA.c_str (), completionB.c_str (), NULL, NULL, NULL );		// ReImagined: std::string
 	mission->SetEmployer     ( employer->name );
 	mission->SetContact      ( personname );
 	mission->SetPayment      ( payment, (int) ( payment * 1.1 ) );
 	mission->SetDifficulty   ( difficulty );
 	mission->SetMinRating    ( minrating );
 	mission->SetAcceptRating ( acceptrating );
-	mission->SetDescription  ( description );
+	mission->SetDescription  ( description.c_str () );		// ReImagined: std::string
 	mission->SetDetails		 ( details.str () );
 	mission->SetFullDetails  ( fulldetails.str () );
 	if ( difficulty > 4 )		mission->SetWhySoMuchMoney ( UT ( "missions.gen.the_data_will_be_well_protected", "The data will be well protected." ) );		// ReImagined (D1-bulk)
@@ -792,6 +831,19 @@ Mission *MissionGenerator::Generate_DestroySingleFile ( Company *employer, Compu
 	fulldetails.rdbuf()->freeze( 0 );
 	//delete [] details.str ();
 	//delete [] fulldetails.str ();
+
+	// ReImagined (phase 2, mission texts): the values the text above used, then the data text replaces it
+	ritext.Set ( "payment", payment );
+	ritext.Set ( "difficulty", difficulty );
+	ritext.Set ( "rating", Rating::GetUplinkRatingString ( acceptrating ) );
+	ritext.Set ( "employer", employer->name );
+	ritext.Set ( "target_name", target->name );
+	ritext.Set ( "target_ip", target->ip );
+	ritext.Set ( "filename", datatitle );
+	ritext.Set ( "filesize", datasize );
+	ritext.Set ( "contact", personname );
+	ritext.Pick ( "description", ri_variant );
+	ritext.Apply ( mission );
 
 	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
 	UplinkAssert ( cu );
@@ -832,14 +884,15 @@ Mission *MissionGenerator::Generate_DestroyAllFiles ( Company *employer, Compute
 	// Infer the internal services contact address
 
 	char personname [SIZE_PERSON_NAME];
-	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", employer->name );
+	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", employer->name.c_str () );		// ReImagined: RiString
 
 
 	// Generate the fields of the mission
 
-	char description [SIZE_MISSION_DESCRIPTION];
+	std::string description;		// ReImagined: was char [SIZE_MISSION_DESCRIPTION], never cut
 	std::ostrstream details;
 	std::ostrstream fulldetails;
+	RiMissionText ritext ( "destroy_all" );		// ReImagined (phase 2, mission texts): data/missiontexts/ (reimagined/missions/missiontext.h)
 
 
 	details << UT ( "missions.gen.payment_for_this_job_is", "Payment for this job is " ) << payment << UT ( "missions.gen.credits", " credits.\n" )		// ReImagined (D1-bulk)
@@ -852,14 +905,14 @@ Mission *MissionGenerator::Generate_DestroyAllFiles ( Company *employer, Compute
 	details	<< '\x0';
 
 
-	char completionA [SIZE_VLOCATION_IP];								// IP
-	char completionB [SIZE_DATA_TITLE];									// Data title or ALL
-	char completionC [16];												// Type of file
-	UplinkStrncpy ( completionA, target->ip, sizeof ( completionA ) );
-	UplinkStrncpy ( completionB, "ALL", sizeof ( completionB ) );
+	std::string completionA; // IP		// ReImagined: was char [SIZE_VLOCATION_IP], never cut
+	std::string completionB; // Data title or ALL		// ReImagined: was char [SIZE_DATA_TITLE], never cut
+	std::string completionC; // Type of file		// ReImagined: was char [16], never cut
+	completionA = target->ip;		// ReImagined: std::string
+	completionB = "ALL";		// ReImagined: std::string
 
 	char whoisthetarget [128];
-	UplinkSnprintf ( whoisthetarget, sizeof ( whoisthetarget ), "The data is owned by %s", target->companyname );
+	UplinkSnprintf ( whoisthetarget, sizeof ( whoisthetarget ), "The data is owned by %s", target->companyname.c_str () );		// ReImagined: .c_str () through "..."
 
 	int type = NumberGenerator::RandomNumber ( 4 ) + 1;
 
@@ -908,7 +961,7 @@ Mission *MissionGenerator::Generate_DestroyAllFiles ( Company *employer, Compute
 
 	if ( type == 1 ) {
 
-		UplinkStrncpy ( description, UT ( "missions.gen.destroy_scientific_research_currently_in_progress", "Destroy scientific research currently in progress" ), sizeof ( description ) );		// ReImagined (D1-bulk)
+		description = UT ( "missions.gen.destroy_scientific_research_currently_in_progress", "Destroy scientific research currently in progress" );		// ReImagined (D1-bulk)
 
 		fulldetails << UT ( "missions.gen.one_of_our_competitors_has_unfortunately", "One of our competitors has unfortunately gained a lead "		// ReImagined (D1-bulk)
 					   "and has nearly completed some scientific research which will "
@@ -917,35 +970,35 @@ Mission *MissionGenerator::Generate_DestroyAllFiles ( Company *employer, Compute
 					   "you find on their file server.  You must also ensure all backups "
 					   "are totally wiped out.\n" );
 
-		UplinkStrncpy ( completionC, "SCIENTIFIC", sizeof ( completionC ) );
+		completionC = "SCIENTIFIC";		// ReImagined: std::string
 
 	}
 	else if ( type == 2 ) {
 
-		UplinkStrncpy ( description, UT ( "missions.gen.destroy_corporate_data_of_a_rival", "Destroy corporate data of a rival company" ), sizeof ( description ) );		// ReImagined (D1-bulk)
+		description = UT ( "missions.gen.destroy_corporate_data_of_a_rival", "Destroy corporate data of a rival company" );		// ReImagined (D1-bulk)
 
 		fulldetails << UT ( "missions.gen.we_are_becoming_tired_of_the", "We are becoming tired of the competition provided by a "		// ReImagined (D1-bulk)
 					   "rival firm and we have decided to put an end to their activities.\n"
 					   "Break into their main computer system (ip below) and destroy ALL files "
 					   "on their system.\n" );
 
-		UplinkStrncpy ( completionC, "CORPORATE", sizeof ( completionC ) );
+		completionC = "CORPORATE";		// ReImagined: std::string
 
 	}
 	else if ( type == 3 ) {
 
-		UplinkStrncpy ( description, UT ( "missions.gen.destroy_customer_records_on_a_sales", "Destroy customer records on a sales system" ), sizeof ( description ) );		// ReImagined (D1-bulk)
+		description = UT ( "missions.gen.destroy_customer_records_on_a_sales", "Destroy customer records on a sales system" );		// ReImagined (D1-bulk)
 
 		fulldetails << UT ( "missions.gen.we_are_in_direct_competition_with", "We are in direct competition with another rival sales system and "		// ReImagined (D1-bulk)
 					   "wish to bring our conflict to a quick end.  Break into their primary "
 					   "sales system shown below and delete all files on their computer.\n" );
 
-		UplinkStrncpy ( completionC, "CUSTOMER", sizeof ( completionC ) );
+		completionC = "CUSTOMER";		// ReImagined: std::string
 
 	}
 	else if ( type == 4 ) {
 
-		UplinkStrncpy ( description, UT ( "missions.gen.destroy_rival_software_in_development", "Destroy rival software in development" ), sizeof ( description ) );		// ReImagined (D1-bulk)
+		description = UT ( "missions.gen.destroy_rival_software_in_development", "Destroy rival software in development" );		// ReImagined (D1-bulk)
 
 		fulldetails << UT ( "missions.gen.as_you_may_be_aware_we_2", "As you may be aware we are trying to promote our new software system "		// ReImagined (D1-bulk)
 					   "but another corporation has developed a rival tool which we feel may "
@@ -953,7 +1006,7 @@ Mission *MissionGenerator::Generate_DestroyAllFiles ( Company *employer, Compute
 					   "and destroy ALL files you find.  You must also ensure all backups are "
 					   "totally destroyed.\n" );
 
-		UplinkStrncpy ( completionC, "SOFTWARE", sizeof ( completionC ) );
+		completionC = "SOFTWARE";		// ReImagined: std::string
 
 	}
 
@@ -979,14 +1032,14 @@ Mission *MissionGenerator::Generate_DestroyAllFiles ( Company *employer, Compute
 	// Insert the mission
 	Mission *mission = new Mission ();
 	mission->SetTYPE		 ( MISSION_DESTROYFILE );
-	mission->SetCompletion   ( completionA, completionB, completionC, NULL, NULL );
+	mission->SetCompletion   ( completionA.c_str (), completionB.c_str (), completionC.c_str (), NULL, NULL );		// ReImagined: std::string
 	mission->SetEmployer     ( employer->name );
 	mission->SetContact      ( personname );
 	mission->SetPayment      ( payment, (int) ( payment * 1.1 ) );
 	mission->SetDifficulty   ( difficulty );
 	mission->SetMinRating    ( minrating );
 	mission->SetAcceptRating ( acceptrating );
-	mission->SetDescription  ( description );
+	mission->SetDescription  ( description.c_str () );		// ReImagined: std::string
 	mission->SetDetails		 ( details.str () );
 	mission->SetFullDetails  ( fulldetails.str () );
 	mission->SetWhySoMuchMoney ( UT ( "missions.gen.the_data_will_be_well_protected", "The data will be well protected." ) );		// ReImagined (D1-bulk)
@@ -998,6 +1051,19 @@ Mission *MissionGenerator::Generate_DestroyAllFiles ( Company *employer, Compute
 	fulldetails.rdbuf()->freeze( 0 );
 	//delete [] details.str ();
 	//delete [] fulldetails.str ();
+
+	// ReImagined (phase 2, mission texts): the values the text above used, then the data text replaces it
+	ritext.Set ( "payment", payment );
+	ritext.Set ( "difficulty", difficulty );
+	ritext.Set ( "rating", Rating::GetUplinkRatingString ( acceptrating ) );
+	ritext.Set ( "target_name", target->name );
+	ritext.Set ( "target_ip", target->ip );
+	ritext.Set ( "contact", personname );
+	ritext.Set ( "target_company", target->companyname );
+	ritext.Pick ( "description", type - 1 );
+	ritext.Pick ( "story", type - 1 );
+	ritext.Pick ( "lan", target->TYPE == COMPUTER_TYPE_LAN ? 0 : -1 );
+	ritext.Apply ( mission );
 
 	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
 	UplinkAssert ( cu );
@@ -1055,7 +1121,7 @@ Mission *MissionGenerator::Generate_FindData_FinancialRecord ( Company *employer
 
 
 	char personname [SIZE_PERSON_NAME];					// Person to send completion email to
-	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", employer->name );
+	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", employer->name.c_str () );		// ReImagined: RiString
 
 	//
 	// Get the account of a person at this bank computer
@@ -1073,15 +1139,16 @@ Mission *MissionGenerator::Generate_FindData_FinancialRecord ( Company *employer
 	//
 
 	char completionA [128];							// bankIP accountNum
-    char completionB [32];                          // Field required
-    char completionC [128];                         // Name of person responsible (only type3)
+    std::string completionB; // Field required		// ReImagined: was char [32], never cut
+    std::string completionC; // Name of person responsible (only type3)		// ReImagined: was char [128], never cut
 
-    UplinkSnprintf ( completionA, sizeof ( completionA ), "%s %d", target->ip, taccount->accountnumber );
-    UplinkStrncpy ( completionC, "Unused", sizeof ( completionC ) );
+    UplinkSnprintf ( completionA, sizeof ( completionA ), "%s %d", target->ip.c_str (), taccount->accountnumber );		// ReImagined: .c_str () through "..."
+    completionC = "Unused";		// ReImagined: std::string
 
-	char description [SIZE_MISSION_DESCRIPTION];
+	std::string description;		// ReImagined: was char [SIZE_MISSION_DESCRIPTION], never cut
 	std::ostrstream details;
 	std::ostrstream fulldetails;
+	RiMissionText ritext ( "find_financial" );		// ReImagined (phase 2, mission texts): data/missiontexts/ (reimagined/missions/missiontext.h)
 
 	details << UT ( "missions.gen.payment_for_this_job_is", "Payment for this job is " ) << payment << UT ( "missions.gen.credits", " credits.\n" )		// ReImagined (D1-bulk)
 			<< UT ( "missions.gen.this_job_has_been_assigned_an", "This job has been assigned an Uplink difficulty of " ) << difficulty << ".\n"		// ReImagined (D1-bulk)
@@ -1104,7 +1171,7 @@ Mission *MissionGenerator::Generate_FindData_FinancialRecord ( Company *employer
 
 	if ( missiontype == 1 ) {
 
-		UplinkStrncpy ( description, UT ( "missions.gen.find_financial_details_of_one_of", "Find financial details of one of our associates" ), sizeof ( description ) );		// ReImagined (D1-bulk)
+		description = UT ( "missions.gen.find_financial_details_of_one_of", "Find financial details of one of our associates" );		// ReImagined (D1-bulk)
 
 		fulldetails << UT ( "missions.gen.we_are_interested_in_this_man", "We are interested in this man's bank balance.\n" )		// ReImagined (D1-bulk)
 					<< UT ( "missions.gen.open_his_account_and_send_his", "Open his account and send his balance to us.\n" )		// ReImagined (D1-bulk)
@@ -1115,12 +1182,12 @@ Mission *MissionGenerator::Generate_FindData_FinancialRecord ( Company *employer
 //		balance = rec->GetField ( "Balance" );
 //		if ( !balance ) return NULL;
 
-		UplinkStrncpy ( completionB, "Balance", sizeof ( completionB ) );
+		completionB = "Balance";		// ReImagined: std::string
 
 	}
 	else if ( missiontype == 2 ) {
 
-		UplinkStrncpy ( description, UT ( "missions.gen.client_interested_in_financial_data_on", "Client interested in financial data on an enemy" ), sizeof ( description ) );		// ReImagined (D1-bulk)
+		description = UT ( "missions.gen.client_interested_in_financial_data_on", "Client interested in financial data on an enemy" );		// ReImagined (D1-bulk)
 
 		fulldetails << UT ( "missions.gen.we_are_interested_in_this_man_2", "We are interested in this man's financial situation.\n" )		// ReImagined (D1-bulk)
 					<< UT ( "missions.gen.open_his_account_and_determine_the", "Open his account and determine the size of his loan. Send this information to us.\n" )		// ReImagined (D1-bulk)
@@ -1131,7 +1198,7 @@ Mission *MissionGenerator::Generate_FindData_FinancialRecord ( Company *employer
 //		loan = rec->GetField ( "Loan" );
 //		if ( !loan ) return NULL;
 
-		UplinkStrncpy ( completionB, "Loan", sizeof ( completionB ) );
+		completionB = "Loan";		// ReImagined: std::string
 
 	}
 	else if ( missiontype == 3 ) {
@@ -1159,9 +1226,9 @@ Mission *MissionGenerator::Generate_FindData_FinancialRecord ( Company *employer
 		Person *transferer = game->GetWorld ()->GetPerson ( taccount->name );
 		UplinkAssert (transferer);
 
-		bool success = taccount->TransferMoney ( target->ip, taccountno, receiver->ip, raccountno, amount, transferer );
+		bool success = taccount->TransferMoney ( target->ip, taccountno, receiver->ip, raccountno, amount, transferer );		// ReImagined: RiString
 
-		UplinkStrncpy ( description, UT ( "missions.gen.trace_a_recent_balance_transfer", "Trace a recent balance transfer" ), sizeof ( description ) );		// ReImagined (D1-bulk)
+		description = UT ( "missions.gen.trace_a_recent_balance_transfer", "Trace a recent balance transfer" );		// ReImagined (D1-bulk)
 
 		fulldetails << UT ( "missions.gen.this_individual_is_the_subject_of", "This individual is the subject of an internal investigation into corruption:\n" )		// ReImagined (D1-bulk)
 					<< UT ( "missions.gen.name", "NAME : " ) << taccount->name << "\n"		// ReImagined (D1-bulk)
@@ -1169,8 +1236,8 @@ Mission *MissionGenerator::Generate_FindData_FinancialRecord ( Company *employer
 					<< UT ( "missions.gen.he_recently_transfered_a_sizable_amount", "He recently transfered a sizable amount of money to another account." )		// ReImagined (D1-bulk)
 					<< UT ( "missions.gen.trace_this_account_and_find_the", "Trace this account and find the name of the receiver of this money." );		// ReImagined (D1-bulk)
 
-        UplinkStrncpy ( completionB, "TraceTransfer", sizeof ( completionB ) );
-		UplinkStrncpy ( completionC, raccount->name, sizeof ( completionC ) );
+        completionB = "TraceTransfer";		// ReImagined: std::string
+		completionC = raccount->name;		// ReImagined: std::string
 
 	}
 	else {
@@ -1203,14 +1270,14 @@ Mission *MissionGenerator::Generate_FindData_FinancialRecord ( Company *employer
 
 	Mission *mission = new Mission ();
 	mission->SetTYPE		 ( MISSION_FINDDATA );
-	mission->SetCompletion   ( completionA, completionB, completionC, NULL, NULL );
+	mission->SetCompletion   ( completionA, completionB.c_str (), completionC.c_str (), NULL, NULL );		// ReImagined: std::string
 	mission->SetEmployer     ( employer->name );
 	mission->SetContact      ( personname );
 	mission->SetPayment      ( payment, (int) ( payment * 1.1 ) );
 	mission->SetDifficulty   ( difficulty );
 	mission->SetMinRating    ( minrating );
 	mission->SetAcceptRating ( acceptrating );
-	mission->SetDescription  ( description );
+	mission->SetDescription  ( description.c_str () );		// ReImagined: std::string
 	mission->SetDetails		 ( details.str () );
 	mission->SetFullDetails  ( fulldetails.str () );
 	mission->SetWhySoMuchMoney ( UT ( "missions.gen.the_data_is_highly_personal_and", "The data is highly personal, and well protected" ) );		// ReImagined (D1-bulk)
@@ -1222,6 +1289,19 @@ Mission *MissionGenerator::Generate_FindData_FinancialRecord ( Company *employer
 	fulldetails.rdbuf()->freeze( 0 );
 	//delete [] details.str ();
 	//delete [] fulldetails.str ();
+
+	// ReImagined (phase 2, mission texts): the values the text above used, then the data text replaces it
+	ritext.Set ( "payment", payment );
+	ritext.Set ( "difficulty", difficulty );
+	ritext.Set ( "rating", Rating::GetUplinkRatingString ( acceptrating ) );
+	ritext.Set ( "target_name", target->name );
+	ritext.Set ( "target_ip", target->ip );
+	ritext.Set ( "account_name", taccount->name );
+	ritext.Set ( "account_number", taccount->accountnumber );
+	ritext.Set ( "contact", personname );
+	ritext.Pick ( "description", missiontype - 1 );
+	ritext.Pick ( "story", missiontype - 1 );
+	ritext.Apply ( mission );
 
 	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
 	UplinkAssert ( cu );
@@ -1279,11 +1359,12 @@ Mission *MissionGenerator::Generate_ChangeData_AcademicRecord ( Company *employe
 
 
 	char personname [SIZE_PERSON_NAME];					// Person to send completion email to
-	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", employer->name );
+	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", employer->name.c_str () );		// ReImagined: RiString
 
-	char description [SIZE_MISSION_DESCRIPTION];
+	std::string description;		// ReImagined: was char [SIZE_MISSION_DESCRIPTION], never cut
 	std::ostrstream details;
 	std::ostrstream fulldetails;
+	RiMissionText ritext ( "change_academic" );		// ReImagined (phase 2, mission texts): data/missiontexts/ (reimagined/missions/missiontext.h)
 
 	details << UT ( "missions.gen.payment_for_this_job_is", "Payment for this job is " ) << payment << UT ( "missions.gen.credits", " credits.\n" )		// ReImagined (D1-bulk)
 			<< UT ( "missions.gen.this_job_has_been_assigned_an", "This job has been assigned an Uplink difficulty of " ) << difficulty << ".\n"		// ReImagined (D1-bulk)
@@ -1298,9 +1379,9 @@ Mission *MissionGenerator::Generate_ChangeData_AcademicRecord ( Company *employe
 
 	Person *person = NULL;							// Person whom mission affects
 
-	char completionA [SIZE_VLOCATION_IP];			// IP
-	char completionB [SIZE_PERSON_NAME];			// Target person
-	char completionC [64];							// Field to be changed
+	std::string completionA; // IP		// ReImagined: was char [SIZE_VLOCATION_IP], never cut
+	std::string completionB; // Target person		// ReImagined: was char [SIZE_PERSON_NAME], never cut
+	std::string completionC; // Field to be changed		// ReImagined: was char [64], never cut
 	char completionD [64];							// Word that must appear in the field
 	char completionE [64];							// Word that must appear in the field
 
@@ -1353,13 +1434,15 @@ Mission *MissionGenerator::Generate_ChangeData_AcademicRecord ( Company *employe
 
 		}
 
-		UplinkStrncpy ( description, UT ( "missions.gen.generate_a_university_degree_for_a", "Generate a University Degree for a friend" ), sizeof ( description ) );		// ReImagined (D1-bulk)
+		description = UT ( "missions.gen.generate_a_university_degree_for_a", "Generate a University Degree for a friend" );		// ReImagined (D1-bulk)
 
 		fulldetails	<< UT ( "missions.gen.provide_this_person_with_the_following", "Provide this person with the following University Degree:\n" )		// ReImagined (D1-bulk)
 					<< UT ( "missions.gen.university_degree", "UNIVERSITY DEGREE :\n" )		// ReImagined (D1-bulk)
 					<< UT ( "missions.gen.subject", "   SUBJECT : " ) << degreesubject << "\n"		// ReImagined (D1-bulk)
 					<< UT ( "missions.gen.class", "   CLASS   : " ) << degreelevel << "\n";		// ReImagined (D1-bulk)
-		UplinkStrncpy ( completionC, "University", sizeof ( completionC ) );
+		completionC = "University";		// ReImagined: std::string
+		ritext.Set ( "subject", degreesubject );		// ReImagined (phase 2, mission texts)
+		ritext.Set ( "class", degreelevel );		// ReImagined (phase 2, mission texts)
 		UplinkStrncpy ( completionD, degreesubject, sizeof ( completionD ) );
 		UplinkSnprintf ( completionE, sizeof ( completionE ), "%d", degreelevel );
 
@@ -1381,9 +1464,9 @@ Mission *MissionGenerator::Generate_ChangeData_AcademicRecord ( Company *employe
 		person = game->GetWorld ()->GetPerson ( personname );
 		UplinkAssert (person);
 
-		UplinkStrncpy ( description, UT ( "missions.gen.improve_our_associates_academic_standing", "Improve our associates' academic standing" ), sizeof ( description ) );		// ReImagined (D1-bulk)
+		description = UT ( "missions.gen.improve_our_associates_academic_standing", "Improve our associates' academic standing" );		// ReImagined (D1-bulk)
 		fulldetails << UT ( "missions.gen.this_person_requires_a_first_class", "This person requires a first class degree.\n" );		// ReImagined (D1-bulk)
-		UplinkStrncpy ( completionC, "University", sizeof ( completionC ) );
+		completionC = "University";		// ReImagined: std::string
 		UplinkSnprintf ( completionD, sizeof ( completionD ), "%d", 1 );
 		UplinkSnprintf ( completionE, sizeof ( completionE ), "%d", 1 );						// Always needs a 1st
 
@@ -1405,10 +1488,10 @@ Mission *MissionGenerator::Generate_ChangeData_AcademicRecord ( Company *employe
 		person = game->GetWorld ()->GetPerson ( personname );
 		UplinkAssert (person);
 
-		UplinkStrncpy ( description, UT ( "missions.gen.help_us_prove_a_fellow_employee", "Help us prove a fellow employee is over-rated" ), sizeof ( description ) );		// ReImagined (D1-bulk)
+		description = UT ( "missions.gen.help_us_prove_a_fellow_employee", "Help us prove a fellow employee is over-rated" );		// ReImagined (D1-bulk)
 		fulldetails << UT ( "missions.gen.we_feel_this_person_scored_slightly", "We feel this person scored slightly too highly at his degree." )		// ReImagined (D1-bulk)
 					<< UT ( "missions.gen.give_him_a_3rd_class_replacement", "Give him a 3rd class replacement.\n" );		// ReImagined (D1-bulk)
-		UplinkStrncpy ( completionC, "University", sizeof ( completionC ) );
+		completionC = "University";		// ReImagined: std::string
 		UplinkSnprintf ( completionD, sizeof ( completionD ), "%d", 3 );
 		UplinkSnprintf ( completionE, sizeof ( completionE ), "%d", 3 );						// Always needs a 3rd
 
@@ -1447,10 +1530,11 @@ Mission *MissionGenerator::Generate_ChangeData_AcademicRecord ( Company *employe
 		person = game->GetWorld ()->GetPerson ( personname );
 		UplinkAssert (person);
 
-		UplinkStrncpy ( description, UT ( "missions.gen.qualifications_required_for_wealthy_professional", "Qualifications required for wealthy professional" ), sizeof ( description ) );		// ReImagined (D1-bulk)
+		description = UT ( "missions.gen.qualifications_required_for_wealthy_professional", "Qualifications required for wealthy professional" );		// ReImagined (D1-bulk)
 		fulldetails << UT ( "missions.gen.this_individual_urgently_requires_a", "This individual urgently requires a \n" )		// ReImagined (D1-bulk)
 					<< "'" << qualification << UT ( "missions.gen.qualification_adding_to_his_record", "' Qualification adding to his record." );		// ReImagined (D1-bulk)
-		UplinkStrncpy ( completionC, "Other", sizeof ( completionC ) );
+		completionC = "Other";		// ReImagined: std::string
+		ritext.Set ( "qualification", qualification );		// ReImagined (phase 2, mission texts)
 		UplinkStrncpy ( completionD, qualification, sizeof ( completionD ) );
 		UplinkStrncpy ( completionE, qualification, sizeof ( completionE ) );
 
@@ -1468,8 +1552,8 @@ Mission *MissionGenerator::Generate_ChangeData_AcademicRecord ( Company *employe
 	// Generate the remaining fields of the mission
 	//
 
-	UplinkStrncpy ( completionA, target->ip, sizeof ( completionA ) );
-	UplinkStrncpy ( completionB, person->name, sizeof ( completionB ) );
+	completionA = target->ip;		// ReImagined: std::string
+	completionB = person->name;		// ReImagined: std::string
 
 	fulldetails	<< UT ( "missions.gen.target_individual", "\nTARGET INDIVIDUAL :\n" )		// ReImagined (D1-bulk)
 				<< UT ( "missions.gen.name_2", "   NAME    : " ) << person->name << "\n"		// ReImagined (D1-bulk)
@@ -1494,14 +1578,14 @@ Mission *MissionGenerator::Generate_ChangeData_AcademicRecord ( Company *employe
 
 	Mission *mission = new Mission ();
 	mission->SetTYPE		 ( MISSION_CHANGEDATA );
-	mission->SetCompletion   ( completionA, completionB, completionC, completionD, completionE );
+	mission->SetCompletion   ( completionA.c_str (), completionB.c_str (), completionC.c_str (), completionD, completionE );		// ReImagined: std::string
 	mission->SetEmployer     ( employer->name );
 	mission->SetContact      ( personname );
 	mission->SetPayment      ( payment, (int) ( payment * 1.1 ) );
 	mission->SetDifficulty   ( difficulty );
 	mission->SetMinRating    ( minrating );
 	mission->SetAcceptRating ( acceptrating );
-	mission->SetDescription  ( description );
+	mission->SetDescription  ( description.c_str () );		// ReImagined: std::string
 	mission->SetDetails		 ( details.str () );
 	mission->SetFullDetails  ( fulldetails.str () );
 	mission->SetWhySoMuchMoney ( whysomuchmoney );
@@ -1513,6 +1597,19 @@ Mission *MissionGenerator::Generate_ChangeData_AcademicRecord ( Company *employe
 	fulldetails.rdbuf()->freeze( 0 );
 	//delete [] details.str ();
 	//delete [] fulldetails.str ();
+
+	// ReImagined (phase 2, mission texts): the values the text above used, then the data text replaces it
+	ritext.Set ( "payment", payment );
+	ritext.Set ( "difficulty", difficulty );
+	ritext.Set ( "rating", Rating::GetUplinkRatingString ( acceptrating ) );
+	ritext.Set ( "target_name", target->name );
+	ritext.Set ( "target_ip", target->ip );
+	ritext.Set ( "person", person->name );
+	ritext.Set ( "contact", personname );
+	ritext.Pick ( "description", missiontype - 1 );
+	ritext.Pick ( "story", missiontype - 1 );
+	ritext.Pick ( "whysomuchmoney", missiontype - 1 );
+	ritext.Apply ( mission );
 
 	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
 	UplinkAssert ( cu );
@@ -1551,11 +1648,12 @@ Mission *MissionGenerator::Generate_ChangeData_SocialSecurity ( Company *employe
 
 
 	char personname [SIZE_PERSON_NAME];					// Person to send completion email to
-	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", employer->name );
+	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", employer->name.c_str () );		// ReImagined: RiString
 
-	char description [SIZE_MISSION_DESCRIPTION];
+	std::string description;		// ReImagined: was char [SIZE_MISSION_DESCRIPTION], never cut
 	std::ostrstream details;
 	std::ostrstream fulldetails;
+	RiMissionText ritext ( "change_social" );		// ReImagined (phase 2, mission texts): data/missiontexts/ (reimagined/missions/missiontext.h)
 
 	details << UT ( "missions.gen.payment_for_this_job_is", "Payment for this job is " ) << payment << UT ( "missions.gen.credits", " credits.\n" )		// ReImagined (D1-bulk)
 			<< UT ( "missions.gen.this_job_has_been_assigned_an", "This job has been assigned an Uplink difficulty of " ) << difficulty << ".\n"		// ReImagined (D1-bulk)
@@ -1570,11 +1668,11 @@ Mission *MissionGenerator::Generate_ChangeData_SocialSecurity ( Company *employe
 
 	Person *person = NULL;							// Person whom mission affects
 
-	char completionA [SIZE_VLOCATION_IP];			// IP
-	char completionB [SIZE_PERSON_NAME];			// Target person
-	char completionC [64];							// Field to be changed
-	char completionD [64];							// Word that must appear in the field
-	char completionE [64];							// Word that must appear in the field
+	std::string completionA; // IP		// ReImagined: was char [SIZE_VLOCATION_IP], never cut
+	std::string completionB; // Target person		// ReImagined: was char [SIZE_PERSON_NAME], never cut
+	std::string completionC; // Field to be changed		// ReImagined: was char [64], never cut
+	std::string completionD; // Word that must appear in the field		// ReImagined: was char [64], never cut
+	std::string completionE; // Word that must appear in the field		// ReImagined: was char [64], never cut
 
 
 	int missiontype = NumberGenerator::RandomNumber ( 2 ) + 1;
@@ -1599,11 +1697,11 @@ Mission *MissionGenerator::Generate_ChangeData_SocialSecurity ( Company *employe
 		person = game->GetWorld ()->GetPerson ( personname );
 		UplinkAssert (person);
 
-		UplinkStrncpy ( description, UT ( "missions.gen.falsify_a_social_security_document", "Falsify a Social Security document" ), sizeof ( description ) );		// ReImagined (D1-bulk)
+		description = UT ( "missions.gen.falsify_a_social_security_document", "Falsify a Social Security document" );		// ReImagined (D1-bulk)
 		fulldetails << UT ( "missions.gen.the_man_below_is_living_too", "The man below is living too easily.  Change his Personal Status to read 'Deceased'.\n" );		// ReImagined (D1-bulk)
-		UplinkStrncpy ( completionC, "Personal Status", sizeof ( completionC ) );
-		UplinkStrncpy ( completionD, "Deceased", sizeof ( completionD ) );
-		UplinkStrncpy ( completionE, "Deceased", sizeof ( completionE ) );
+		completionC = "Personal Status";		// ReImagined: std::string
+		completionD = "Deceased";		// ReImagined: std::string
+		completionE = "Deceased";		// ReImagined: std::string
 
 	}
 	else if ( missiontype == 2 ) {
@@ -1621,12 +1719,12 @@ Mission *MissionGenerator::Generate_ChangeData_SocialSecurity ( Company *employe
 		person = game->GetWorld ()->GetPerson ( personname );
 		UplinkAssert (person);
 
-		UplinkStrncpy ( description, UT ( "missions.gen.create_part_of_a_new_identity", "Create part of a new identity" ), sizeof ( description ) );		// ReImagined (D1-bulk)
+		description = UT ( "missions.gen.create_part_of_a_new_identity", "Create part of a new identity" );		// ReImagined (D1-bulk)
 		fulldetails << UT ( "missions.gen.the_man_below_recently_passed_away", "The man below recently passed away and we wish to use his identity ourselves. "		// ReImagined (D1-bulk)
 					   "Change his Personal Status to 'Employed'.\n" );
-		UplinkStrncpy ( completionC, "Personal Status", sizeof ( completionC ) );
-		UplinkStrncpy ( completionD, "Employed", sizeof ( completionD ) );
-		UplinkStrncpy ( completionE, "Employed", sizeof ( completionE ) );
+		completionC = "Personal Status";		// ReImagined: std::string
+		completionD = "Employed";		// ReImagined: std::string
+		completionE = "Employed";		// ReImagined: std::string
 
 	}
 
@@ -1634,8 +1732,8 @@ Mission *MissionGenerator::Generate_ChangeData_SocialSecurity ( Company *employe
 	// Generate the remaining fields of the mission
 	//
 
-	UplinkStrncpy ( completionA, target->ip, sizeof ( completionA ) );
-	UplinkStrncpy ( completionB, person->name, sizeof ( completionB ) );
+	completionA = target->ip;		// ReImagined: std::string
+	completionB = person->name;		// ReImagined: std::string
 
 	fulldetails	<< UT ( "missions.gen.target_individual", "\nTARGET INDIVIDUAL :\n" )		// ReImagined (D1-bulk)
 				<< UT ( "missions.gen.name_2", "   NAME    : " ) << person->name << "\n"		// ReImagined (D1-bulk)
@@ -1660,14 +1758,14 @@ Mission *MissionGenerator::Generate_ChangeData_SocialSecurity ( Company *employe
 
 	Mission *mission = new Mission ();
 	mission->SetTYPE		 ( MISSION_CHANGEDATA );
-	mission->SetCompletion   ( completionA, completionB, completionC, completionD, completionE );
+	mission->SetCompletion   ( completionA.c_str (), completionB.c_str (), completionC.c_str (), completionD.c_str (), completionE.c_str () );		// ReImagined: std::string
 	mission->SetEmployer     ( employer->name );
 	mission->SetContact      ( personname );
 	mission->SetPayment      ( payment, (int) ( payment * 1.1 ) );
 	mission->SetDifficulty   ( difficulty );
 	mission->SetMinRating    ( minrating );
 	mission->SetAcceptRating ( acceptrating );
-	mission->SetDescription  ( description );
+	mission->SetDescription  ( description.c_str () );		// ReImagined: std::string
 	mission->SetDetails		 ( details.str () );
 	mission->SetFullDetails  ( fulldetails.str () );
 	mission->SetWhySoMuchMoney ( UT ( "missions.gen.we_need_to_use_the_social", "We need to use the Social Security record very soon" ) );		// ReImagined (D1-bulk)
@@ -1680,6 +1778,18 @@ Mission *MissionGenerator::Generate_ChangeData_SocialSecurity ( Company *employe
 	fulldetails.rdbuf()->freeze( 0 );
 	//delete [] details.str ();
 	//delete [] fulldetails.str ();
+
+	// ReImagined (phase 2, mission texts): the values the text above used, then the data text replaces it
+	ritext.Set ( "payment", payment );
+	ritext.Set ( "difficulty", difficulty );
+	ritext.Set ( "rating", Rating::GetUplinkRatingString ( acceptrating ) );
+	ritext.Set ( "target_name", target->name );
+	ritext.Set ( "target_ip", target->ip );
+	ritext.Set ( "person", person->name );
+	ritext.Set ( "contact", personname );
+	ritext.Pick ( "description", missiontype - 1 );
+	ritext.Pick ( "story", missiontype - 1 );
+	ritext.Apply ( mission );
 
 	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
 	UplinkAssert ( cu );
@@ -1719,11 +1829,12 @@ Mission *MissionGenerator::Generate_ChangeData_CriminalRecord ( Company *employe
 
 
 	char personname [SIZE_PERSON_NAME];					// Person to send completion email to
-	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", employer->name );
+	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", employer->name.c_str () );		// ReImagined: RiString
 
-	char description [SIZE_MISSION_DESCRIPTION];
+	std::string description;		// ReImagined: was char [SIZE_MISSION_DESCRIPTION], never cut
 	std::ostrstream details;
 	std::ostrstream fulldetails;
+	RiMissionText ritext ( "change_criminal" );		// ReImagined (phase 2, mission texts): data/missiontexts/ (reimagined/missions/missiontext.h)
 
 	details << UT ( "missions.gen.payment_for_this_job_is", "Payment for this job is " ) << payment << UT ( "missions.gen.credits", " credits.\n" )		// ReImagined (D1-bulk)
 			<< UT ( "missions.gen.this_job_has_been_assigned_an", "This job has been assigned an Uplink difficulty of " ) << difficulty << ".\n"		// ReImagined (D1-bulk)
@@ -1738,11 +1849,11 @@ Mission *MissionGenerator::Generate_ChangeData_CriminalRecord ( Company *employe
 
 	Person *person = NULL;							// Person whom mission affects
 
-	char completionA [SIZE_VLOCATION_IP];			// IP
-	char completionB [SIZE_PERSON_NAME];			// Target person
-	char completionC [64];							// Field to be changed
-	char completionD [64];							// Word that must appear in the field
-	char completionE [64];							// Word that must appear in the field
+	std::string completionA; // IP		// ReImagined: was char [SIZE_VLOCATION_IP], never cut
+	std::string completionB; // Target person		// ReImagined: was char [SIZE_PERSON_NAME], never cut
+	std::string completionC; // Field to be changed		// ReImagined: was char [64], never cut
+	std::string completionD; // Word that must appear in the field		// ReImagined: was char [64], never cut
+	std::string completionE; // Word that must appear in the field		// ReImagined: was char [64], never cut
 
 	char whoisthetarget [128];
 
@@ -1756,7 +1867,7 @@ Mission *MissionGenerator::Generate_ChangeData_CriminalRecord ( Company *employe
 
 	if ( missiontype == 1 ) {
 
-		UplinkStrncpy ( description, UT ( "missions.gen.help_to_discredit_one_of_our", "Help to discredit one of our rivals" ), sizeof ( description ) );		// ReImagined (D1-bulk)
+		description = UT ( "missions.gen.help_to_discredit_one_of_our", "Help to discredit one of our rivals" );		// ReImagined (D1-bulk)
 
 		Record *record = target->recordbank.GetRandomRecord ( "Convictions = None" );
 		if ( !record ) return NULL;
@@ -1774,16 +1885,16 @@ Mission *MissionGenerator::Generate_ChangeData_CriminalRecord ( Company *employe
 					<< UT ( "missions.gen.open_his_criminal_record_and_give", "Open his Criminal Record and give him a conviction for " )		// ReImagined (D1-bulk)
 					<< UT ( "missions.gen.robbery", "Robbery." );		// ReImagined (D1-bulk)
 
-		UplinkStrncpy ( completionC, "Convictions", sizeof ( completionC ) );
-		UplinkStrncpy ( completionD, "Robbery", sizeof ( completionD ) );
-		UplinkStrncpy ( completionE, "Robbery", sizeof ( completionE ) );
+		completionC = "Convictions";		// ReImagined: std::string
+		completionD = "Robbery";		// ReImagined: std::string
+		completionE = "Robbery";		// ReImagined: std::string
 
 		UplinkStrncpy ( whoisthetarget, UT ( "missions.gen.we_wouldn_t_want_to_give", "We wouldn't want to give his name out just yet." ), sizeof ( whoisthetarget ) );		// ReImagined (D1-bulk)
 
 	}
 	else if ( missiontype == 2 ) {
 
-		UplinkStrncpy ( description, UT ( "missions.gen.help_to_stop_a_hacker_from", "Help to stop a hacker from ever working again" ), sizeof ( description ) );		// ReImagined (D1-bulk)
+		description = UT ( "missions.gen.help_to_stop_a_hacker_from", "Help to stop a hacker from ever working again" );		// ReImagined (D1-bulk)
 
 		Record *record = target->recordbank.GetRandomRecord ( "Convictions = None" );
 		if ( !record ) return NULL;
@@ -1804,16 +1915,16 @@ Mission *MissionGenerator::Generate_ChangeData_CriminalRecord ( Company *employe
 					<< UT ( "missions.gen.open_his_criminal_record_and_give_2", "Open his Criminal Record and give him a new conviction for " )		// ReImagined (D1-bulk)
 					<< UT ( "missions.gen.high_tech_fraud", "High tech fraud." );		// ReImagined (D1-bulk)
 
-		UplinkStrncpy ( completionC, "Convictions", sizeof ( completionC ) );
-		UplinkStrncpy ( completionD, "High tech fraud", sizeof ( completionD ) );
-		UplinkStrncpy ( completionE, "High tech fraud", sizeof ( completionE ) );
+		completionC = "Convictions";		// ReImagined: std::string
+		completionD = "High tech fraud";		// ReImagined: std::string
+		completionE = "High tech fraud";		// ReImagined: std::string
 
 		UplinkStrncpy ( whoisthetarget, UT ( "missions.gen.a_hacker_who_has_attacked_us", "A hacker who has attacked us before." ), sizeof ( whoisthetarget ) );		// ReImagined (D1-bulk)
 
 	}
 	else if ( missiontype == 3 ) {
 
-		UplinkStrncpy ( description, UT ( "missions.gen.clear_a_criminal_record", "Clear a criminal record" ), sizeof ( description ) );		// ReImagined (D1-bulk)
+		description = UT ( "missions.gen.clear_a_criminal_record", "Clear a criminal record" );		// ReImagined (D1-bulk)
 
 		Record *record = target->recordbank.GetRandomRecord ( "Convictions ! None" );
 		if ( !record ) return NULL;
@@ -1832,9 +1943,9 @@ Mission *MissionGenerator::Generate_ChangeData_CriminalRecord ( Company *employe
 					<< "\n\n"
 					<< UT ( "missions.gen.target_individual_2", "Target individual : " ) << personname;		// ReImagined (D1-bulk)
 
-		UplinkStrncpy ( completionC, "Convictions", sizeof ( completionC ) );
-		UplinkStrncpy ( completionD, "None", sizeof ( completionD ) );
-		UplinkStrncpy ( completionE, "None", sizeof ( completionE ) );
+		completionC = "Convictions";		// ReImagined: std::string
+		completionD = "None";		// ReImagined: std::string
+		completionE = "None";		// ReImagined: std::string
 
 		UplinkStrncpy ( whoisthetarget, UT ( "missions.gen.just_a_friend_of_ours_who", "Just a friend of ours who needs help." ), sizeof ( whoisthetarget ) );		// ReImagined (D1-bulk)
 
@@ -1844,8 +1955,8 @@ Mission *MissionGenerator::Generate_ChangeData_CriminalRecord ( Company *employe
 	// Generate the remaining fields of the mission
 	//
 
-	UplinkStrncpy ( completionA, target->ip, sizeof ( completionA ) );
-	UplinkStrncpy ( completionB, person->name, sizeof ( completionB ) );
+	completionA = target->ip;		// ReImagined: std::string
+	completionB = person->name;		// ReImagined: std::string
 
 	fulldetails	<< UT ( "missions.gen.send_a_notice_of_completion_to_2", "\nSend a notice of completion to\n" )		// ReImagined (D1-bulk)
 				<< personname << "\n"
@@ -1864,14 +1975,14 @@ Mission *MissionGenerator::Generate_ChangeData_CriminalRecord ( Company *employe
 
 	Mission *mission = new Mission ();
 	mission->SetTYPE		 ( MISSION_CHANGEDATA );
-	mission->SetCompletion   ( completionA, completionB, completionC, completionD, completionE );
+	mission->SetCompletion   ( completionA.c_str (), completionB.c_str (), completionC.c_str (), completionD.c_str (), completionE.c_str () );		// ReImagined: std::string
 	mission->SetEmployer     ( employer->name );
 	mission->SetContact      ( personname );
 	mission->SetPayment      ( payment, (int) ( payment * 1.1 ) );
 	mission->SetDifficulty   ( difficulty );
 	mission->SetMinRating    ( minrating );
 	mission->SetAcceptRating ( acceptrating );
-	mission->SetDescription  ( description );
+	mission->SetDescription  ( description.c_str () );		// ReImagined: std::string
 	mission->SetDetails		 ( details.str () );
 	mission->SetFullDetails  ( fulldetails.str () );
 	if ( missiontype == 1 || missiontype == 2 ) mission->SetWhySoMuchMoney ( UT ( "missions.gen.the_target_may_have_friends", "The target may have friends." ) );		// ReImagined (D1-bulk)
@@ -1885,6 +1996,20 @@ Mission *MissionGenerator::Generate_ChangeData_CriminalRecord ( Company *employe
 	fulldetails.rdbuf()->freeze( 0 );
 	//delete [] details.str ();
 	//delete [] fulldetails.str ();
+
+	// ReImagined (phase 2, mission texts): the values the text above used, then the data text replaces it
+	ritext.Set ( "payment", payment );
+	ritext.Set ( "difficulty", difficulty );
+	ritext.Set ( "rating", Rating::GetUplinkRatingString ( acceptrating ) );
+	ritext.Set ( "target_name", target->name );
+	ritext.Set ( "target_ip", target->ip );
+	ritext.Set ( "person", person->name );
+	ritext.Set ( "contact", personname );
+	ritext.Pick ( "description", missiontype - 1 );
+	ritext.Pick ( "story", missiontype - 1 );
+	ritext.Pick ( "whysomuchmoney", missiontype == 3 ? 1 : 0 );
+	ritext.Pick ( "whoisthetarget", missiontype - 1 );
+	ritext.Apply ( mission );
 
 	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
 	UplinkAssert ( cu );
@@ -1955,14 +2080,15 @@ Mission *MissionGenerator::Generate_TraceUser_MoneyTransfer ( Company *employer,
 
 
 	char personname [SIZE_PERSON_NAME];					// Person to send completion email to
-	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", employer->name );
+	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", employer->name.c_str () );		// ReImagined: RiString
 
 
-	char description [SIZE_MISSION_DESCRIPTION];
+	std::string description;		// ReImagined: was char [SIZE_MISSION_DESCRIPTION], never cut
 	std::ostrstream details;
 	std::ostrstream fulldetails;
+	RiMissionText ritext ( "traceuser" );		// ReImagined (phase 2, mission texts): data/missiontexts/ (reimagined/missions/missiontext.h)
 
-	UplinkStrncpy ( description, UT ( "missions.gen.trace_an_unauthorised_money_transfer", "Trace an unauthorised money transfer" ), sizeof ( description ) );		// ReImagined (D1-bulk)
+	description = UT ( "missions.gen.trace_an_unauthorised_money_transfer", "Trace an unauthorised money transfer" );		// ReImagined (D1-bulk)
 
 	details << UT ( "missions.gen.payment_for_this_job_is", "Payment for this job is " ) << payment << UT ( "missions.gen.credits", " credits.\n" )		// ReImagined (D1-bulk)
 			<< UT ( "missions.gen.this_job_has_been_assigned_an", "This job has been assigned an Uplink difficulty of " ) << difficulty << ".\n"		// ReImagined (D1-bulk)
@@ -2012,7 +2138,7 @@ Mission *MissionGenerator::Generate_TraceUser_MoneyTransfer ( Company *employer,
 	mission->SetDifficulty   ( difficulty );
 	mission->SetMinRating    ( minrating );
 	mission->SetAcceptRating ( acceptrating );
-	mission->SetDescription  ( description );
+	mission->SetDescription  ( description.c_str () );		// ReImagined: std::string
 	mission->SetDetails		 ( details.str () );
 	mission->SetFullDetails  ( fulldetails.str () );
 	if ( !game->IsRunning () ) mission->SetCreateDate   ( &postdate );
@@ -2028,6 +2154,19 @@ Mission *MissionGenerator::Generate_TraceUser_MoneyTransfer ( Company *employer,
 	fulldetails.rdbuf()->freeze( 0 );
 	//delete [] details.str ();
 	//delete [] fulldetails.str ();
+
+	// ReImagined (phase 2, mission texts): the values the text above used, then the data text replaces it
+	ritext.Set ( "payment", payment );
+	ritext.Set ( "difficulty", difficulty );
+	ritext.Set ( "rating", Rating::GetUplinkRatingString ( acceptrating ) );
+	ritext.Set ( "source_name", source->name );
+	ritext.Set ( "source_ip", source->ip );
+	ritext.Set ( "account_number", sacc->accountnumber );
+	ritext.Set ( "account_password", sacc->password );
+	ritext.Set ( "amount", amount );
+	ritext.Set ( "date", game->GetWorld ()->date.GetShortString () );
+	ritext.Set ( "contact", personname );
+	ritext.Apply ( mission );
 
 	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
 	UplinkAssert ( cu );
@@ -2062,30 +2201,31 @@ Mission *MissionGenerator::Generate_PayFine ( Person *person, Company *company, 
 	//
 
 	char personname [SIZE_PERSON_NAME];					// Person to send completion email to
-	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", company->name );
+	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", company->name.c_str () );		// ReImagined: RiString
 
 	//
 	// Fill in the fields of the mission
 	//
 
-	char completionA [64];							// Person name who pays the fine
+	std::string completionA; // Person name who pays the fine		// ReImagined: was char [64], never cut
 	char completionB [64];							// (Target account) IP ACCNO
 	char completionC [16];							// Amount to transfer
 
-	UplinkStrncpy ( completionA, person->name, sizeof ( completionA ) );
-	if ( strcmp ( person->name, "PLAYER" ) == 0 ) UplinkStrncpy ( completionA, game->GetWorld ()->GetPlayer ()->handle, sizeof ( completionA ) );
+	completionA = person->name;		// ReImagined: std::string
+	if ( strcmp ( person->name, "PLAYER" ) == 0 ) completionA = game->GetWorld ()->GetPlayer ()->handle;		// ReImagined: std::string
 
-	UplinkSnprintf ( completionB, sizeof ( completionB ), "%s %d", bank->ip, account->accountnumber );
+	UplinkSnprintf ( completionB, sizeof ( completionB ), "%s %d", bank->ip.c_str (), account->accountnumber );		// ReImagined: .c_str () through "..."
 	UplinkSnprintf ( completionC, sizeof ( completionC ), "%d", amount );
 
 	//
 	// Create the descriptive text
 	//
 
-	char description [128];
+	char description [128];		// ReImagined: a number and 13 characters always fit; kept as UplinkSnprintf for tools/dev/extract-mission-texts.py
 	UplinkSnprintf ( description, sizeof ( description ), "Pay a %dc fine", amount );
 
 	std::ostrstream fulldetails;
+	RiMissionText ritext ( "payfine" );		// ReImagined (phase 2, mission texts): data/missiontexts/ (reimagined/missions/missiontext.h)
 	fulldetails << reason
 				<< "\n\n"
 				<< UT ( "missions.gen.as_a_result_of_this_action", "As a result of this action you are legally required to pay a fine to the following account. " )		// ReImagined (D1-bulk)
@@ -2116,7 +2256,7 @@ Mission *MissionGenerator::Generate_PayFine ( Person *person, Company *company, 
 
 	Mission *mission = new Mission ();
 	mission->SetTYPE		 ( MISSION_PAYFINE );
-	mission->SetCompletion   ( completionA, completionB, completionC, NULL, NULL );
+	mission->SetCompletion   ( completionA.c_str (), completionB, completionC, NULL, NULL );		// ReImagined: std::string
 	mission->SetDueDate		 ( duedate );
 	mission->SetEmployer     ( company->name );
 	mission->SetContact      ( personname );
@@ -2131,6 +2271,16 @@ Mission *MissionGenerator::Generate_PayFine ( Person *person, Company *company, 
 
 	fulldetails.rdbuf()->freeze( 0 );
 	//delete [] fulldetails.str ();
+
+	// ReImagined (phase 2, mission texts): the values the text above used, then the data text replaces it
+	ritext.Set ( "amount", amount );
+	ritext.Set ( "bank_name", bank->name );
+	ritext.Set ( "bank_ip", bank->ip );
+	ritext.Set ( "account_number", account->accountnumber );
+	ritext.Set ( "due_date", duedate->GetLongString () );
+	ritext.Set ( "contact", personname );
+	ritext.Set ( "reason", reason );
+	ritext.Apply ( mission );
 
 	return mission;
 
@@ -2167,19 +2317,21 @@ Mission *MissionGenerator::Generate_FrameUser ( Company *employer, Person *perso
 
 
 	char personname [SIZE_PERSON_NAME];					// Person to send completion email to
-	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", employer->name );
+	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", employer->name.c_str () );		// ReImagined: RiString
 
 
-	char description [SIZE_MISSION_DESCRIPTION];
+	std::string description;		// ReImagined: was char [SIZE_MISSION_DESCRIPTION], never cut
 	std::ostrstream details;
 	std::ostrstream fulldetails;
+	RiMissionText ritext ( "frameuser" );		// ReImagined (phase 2, mission texts): data/missiontexts/ (reimagined/missions/missiontext.h)
+	ritext.Set ( "payment", payment );		// ReImagined (phase 2, mission texts)
 
-	char completionA [SIZE_MISSION_COMPLETION];									// Target name
-	char completionB [SIZE_MISSION_COMPLETION];									// Type of crime
-	char completionC [SIZE_MISSION_COMPLETION];									// IP of target (if applicable)
+	std::string completionA; // Target name		// ReImagined: was char [SIZE_MISSION_COMPLETION], never cut
+	std::string completionB; // Type of crime		// ReImagined: was char [SIZE_MISSION_COMPLETION], never cut
+	std::string completionC; // IP of target (if applicable)		// ReImagined: was char [SIZE_MISSION_COMPLETION], never cut
 
 
-	UplinkStrncpy ( completionA, person->name, sizeof ( completionA ) );
+	completionA = person->name;		// ReImagined: std::string
 
 	details << UT ( "missions.gen.payment_for_this_job_is", "Payment for this job is " ) << payment << UT ( "missions.gen.credits", " credits.\n" )		// ReImagined (D1-bulk)
 			<< UT ( "missions.gen.this_job_has_been_assigned_an", "This job has been assigned an Uplink difficulty of " ) << difficulty << ".\n"		// ReImagined (D1-bulk)
@@ -2197,7 +2349,7 @@ Mission *MissionGenerator::Generate_FrameUser ( Company *employer, Person *perso
 
 	if ( missiontype == 1 ) {									// Frame a user for hacking
 
-		UplinkStrncpy ( description, UT ( "missions.gen.frame_a_user_for_computer_crimes", "Frame a user for computer crimes" ), sizeof ( description ) );		// ReImagined (D1-bulk)
+		description = UT ( "missions.gen.frame_a_user_for_computer_crimes", "Frame a user for computer crimes" );		// ReImagined (D1-bulk)
 
 		fulldetails << UT ( "missions.gen.a_member_of_the_public_has", "A member of the public has been interfering with our plans recently "		// ReImagined (D1-bulk)
 					   "and we believe his arrest and conviction for computer crimes will put "
@@ -2205,12 +2357,12 @@ Mission *MissionGenerator::Generate_FrameUser ( Company *employer, Person *perso
 					   "Perform a break in on a high-priority computer system and ensure that "
 					   "this man is charged with the crime.  He must be jailed for several years.\n" );
 
-		UplinkStrncpy ( completionB, "HACKING", sizeof ( completionB ) );
+		completionB = "HACKING";		// ReImagined: std::string
 
 	}
 	else if ( missiontype == 2 ) {
 
-		UplinkStrncpy ( description, UT ( "missions.gen.frame_a_man_for_bank_fraud", "Frame a man for bank fraud" ), sizeof ( description ) );		// ReImagined (D1-bulk)
+		description = UT ( "missions.gen.frame_a_man_for_bank_fraud", "Frame a man for bank fraud" );		// ReImagined (D1-bulk)
 
 		BankComputer *bank = (BankComputer *) WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_PUBLICBANKSERVER );
 		UplinkAssert (bank);
@@ -2225,15 +2377,17 @@ Mission *MissionGenerator::Generate_FrameUser ( Company *employer, Person *perso
 					   << bank->name << UT ( "missions.gen.ip_5", "\n"		// ReImagined (D1-bulk)
 					   "IP: " ) << bank->ip << "\n";
 
-		UplinkStrncpy ( completionB, "FINANCIAL", sizeof ( completionB ) );
-		UplinkStrncpy ( completionC, bank->ip, sizeof ( completionC ) );
+		completionB = "FINANCIAL";		// ReImagined: std::string
+		completionC = bank->ip;		// ReImagined: std::string
+		ritext.Set ( "bank_name", bank->name );		// ReImagined (phase 2, mission texts)
+		ritext.Set ( "bank_ip", bank->ip );		// ReImagined (phase 2, mission texts)
 
 		payment = (int) ( payment * 1.2 );
 
 	}
 	else if ( missiontype == 3 ) {
 
-		UplinkStrncpy ( description, UT ( "missions.gen.frame_a_user_for_destruction_of", "Frame a user for destruction of data." ), sizeof ( description ) );		// ReImagined (D1-bulk)
+		description = UT ( "missions.gen.frame_a_user_for_destruction_of", "Frame a user for destruction of data." );		// ReImagined (D1-bulk)
 
 		Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE );
 		UplinkAssert (target);
@@ -2247,8 +2401,10 @@ Mission *MissionGenerator::Generate_FrameUser ( Company *employer, Person *perso
 					   << target->name << UT ( "missions.gen.ip_5", "\n"		// ReImagined (D1-bulk)
 					   "IP: " ) << target->ip << "\n";
 
-		UplinkStrncpy ( completionB, "DESTROYALL", sizeof ( completionB ) );
-		UplinkStrncpy ( completionC, target->ip, sizeof ( completionC ) );
+		completionB = "DESTROYALL";		// ReImagined: std::string
+		completionC = target->ip;		// ReImagined: std::string
+		ritext.Set ( "target_name", target->name );		// ReImagined (phase 2, mission texts)
+		ritext.Set ( "target_ip", target->ip );		// ReImagined (phase 2, mission texts)
 
 		payment = (int) ( payment * 1.2 );
 
@@ -2281,14 +2437,14 @@ Mission *MissionGenerator::Generate_FrameUser ( Company *employer, Person *perso
 
 	Mission *m = new Mission ();
 	m->SetTYPE		   ( MISSION_FRAMEUSER );
-	m->SetCompletion   ( completionA, completionB, missiontype == 1 ? NULL : completionC, NULL, NULL );
+	m->SetCompletion   ( completionA.c_str (), completionB.c_str (), missiontype == 1 ? NULL : completionC.c_str (), NULL, NULL );		// ReImagined: std::string
 	m->SetEmployer     ( employer->name );
 	m->SetContact      ( personname );
 	m->SetPayment      ( payment, (int) ( payment * 1.1 ) );
 	m->SetDifficulty   ( difficulty );
 	m->SetMinRating    ( minrating );
 	m->SetAcceptRating ( acceptrating );
-	m->SetDescription  ( description );
+	m->SetDescription  ( description.c_str () );		// ReImagined: std::string
 	m->SetDetails	   ( details.str () );
 	m->SetFullDetails  ( fulldetails.str () );
 	m->SetWhySoMuchMoney ( UT ( "missions.gen.his_employer_and_friends_may_come", "His employer and friends may come after you." ) );		// ReImagined (D1-bulk)
@@ -2298,12 +2454,23 @@ Mission *MissionGenerator::Generate_FrameUser ( Company *employer, Person *perso
 	else if ( missiontype == 2 ) m->SetHowSecure ( UT ( "missions.gen.banks_always_have_very_high_security", "Banks always have very high security." ) );		// ReImagined (D1-bulk)
 
     m->GiveLink ( person->localhost );
-	if ( missiontype == 2 || missiontype == 3 ) m->GiveLink ( completionC );
+	if ( missiontype == 2 || missiontype == 3 ) m->GiveLink ( completionC.c_str () );		// ReImagined: std::string
 
 	details.rdbuf()->freeze( 0 );
 	fulldetails.rdbuf()->freeze( 0 );
 	//delete [] details.str ();
 	//delete [] fulldetails.str ();
+
+	// ReImagined (phase 2, mission texts): the values the text above used, then the data text replaces it
+	ritext.Set ( "difficulty", difficulty );
+	ritext.Set ( "rating", Rating::GetUplinkRatingString ( acceptrating ) );
+	ritext.Set ( "person", person->name );
+	ritext.Set ( "person_ip", person->localhost );
+	ritext.Set ( "contact", personname );
+	ritext.Pick ( "description", missiontype - 1 );
+	ritext.Pick ( "story", missiontype - 1 );
+	ritext.Pick ( "howsecure", missiontype - 1 );
+	ritext.Apply ( m );
 
 	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
 	UplinkAssert ( cu );
@@ -2325,7 +2492,7 @@ Mission *MissionGenerator::Generate_TraceHacker ( Mission *completedmission, Per
 
 	// ReImagined: host-name-only contracts (B8 DNS LAN jobs) carry no link; the target is completionA.
 	// Without this, finishing one crashed here (found by the balance playtest).
-	char *hackedip = completedmission->links.ValidIndex (0) ? completedmission->links.GetData (0) : completedmission->completionA;
+	const char *hackedip = completedmission->links.ValidIndex (0) ? completedmission->links.GetData (0) : completedmission->completionA.c_str ();		// ReImagined: const (RiString)
 	VLocation *vl = hackedip ? game->GetWorld ()->GetVLocation ( hackedip ) : NULL;
 	if ( !vl ) return NULL;										// ReImagined: nothing to trace
 	Computer *comp = vl->GetComputer ();
@@ -2392,7 +2559,7 @@ Mission *MissionGenerator::Generate_TraceHacker	( Computer *hacked, Person *hack
 	// Look up the owner
 	//
 
-	char *companyname = hacked->companyname;
+	const char *companyname = hacked->companyname;		// ReImagined: const
 
 	char contact [SIZE_PERSON_NAME];
 	UplinkSnprintf ( contact, sizeof ( contact ), "internal@%s.net", companyname );
@@ -2401,11 +2568,12 @@ Mission *MissionGenerator::Generate_TraceHacker	( Computer *hacked, Person *hack
 	// Fill in the text fields
 	//
 
-	char description [SIZE_MISSION_DESCRIPTION];
+	std::string description;		// ReImagined: was char [SIZE_MISSION_DESCRIPTION], never cut
 	std::ostrstream details;
 	std::ostrstream fulldetails;
+	RiMissionText ritext ( "tracehacker" );		// ReImagined (phase 2, mission texts): data/missiontexts/ (reimagined/missions/missiontext.h)
 
-	UplinkStrncpy ( description, UT ( "missions.gen.trace_a_hacker_who_recently_broke", "Trace a hacker who recently broke into our systems" ), sizeof ( description ) );		// ReImagined (D1-bulk)
+	description = UT ( "missions.gen.trace_a_hacker_who_recently_broke", "Trace a hacker who recently broke into our systems" );		// ReImagined (D1-bulk)
 
 	details << UT ( "missions.gen.payment_for_this_job_is", "Payment for this job is " ) << payment << UT ( "missions.gen.credits", " credits.\n" )		// ReImagined (D1-bulk)
 			<< UT ( "missions.gen.this_job_has_been_assigned_an", "This job has been assigned an Uplink difficulty of " ) << difficulty << ".\n"		// ReImagined (D1-bulk)
@@ -2443,7 +2611,7 @@ Mission *MissionGenerator::Generate_TraceHacker	( Computer *hacked, Person *hack
 	m->SetDifficulty   ( difficulty );
 	m->SetMinRating    ( minrating );
 	m->SetAcceptRating ( acceptrating );
-	m->SetDescription  ( description );
+	m->SetDescription  ( description.c_str () );		// ReImagined: std::string
 	m->SetDetails	   ( details.str () );
 	m->SetFullDetails  ( fulldetails.str () );
 	m->GiveLink        ( hacked->ip );
@@ -2464,6 +2632,18 @@ Mission *MissionGenerator::Generate_TraceHacker	( Computer *hacked, Person *hack
 	fulldetails.rdbuf()->freeze( 0 );
 	//delete [] details.str ();
 	//delete [] fulldetails.str ();
+
+	// ReImagined (phase 2, mission texts): the values the text above used, then the data text replaces it
+	ritext.Set ( "payment", payment );
+	ritext.Set ( "difficulty", difficulty );
+	ritext.Set ( "rating", Rating::GetUplinkRatingString ( acceptrating ) );
+	ritext.Set ( "target_name", hacked->name );
+	ritext.Set ( "target_ip", hacked->ip );
+	ritext.Set ( "date", game->GetWorld ()->date.GetShortString () );
+	ritext.Set ( "contact", contact );
+	ritext.Pick ( "account", provideaccount ? 0 : -1 );
+	if ( provideaccount ) { ritext.Set ( "username", username ); ritext.Set ( "password", password ); }
+	ritext.Apply ( m );
 
 	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
 	UplinkAssert ( cu );
@@ -2508,7 +2688,7 @@ Mission *MissionGenerator::Generate_ChangeAccount ( Company *employer, Computer 
 
 
 	char personname [SIZE_PERSON_NAME];					// Person to send completion email to
-	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", employer->name );
+	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", employer->name.c_str () );		// ReImagined: RiString
 
 	//
 	// Choose random bank accounts on the
@@ -2544,17 +2724,18 @@ Mission *MissionGenerator::Generate_ChangeAccount ( Company *employer, Computer 
 	char completionD [16];							// Amount in source account
 	char completionE [16];							// Amount in target account
 
-	UplinkSnprintf ( completionA, sizeof ( completionA ), "%s %d", source->ip, sourceaccount->accountnumber );
-	UplinkSnprintf ( completionB, sizeof ( completionB ), "%s %d", target->ip, targetaccount->accountnumber );
+	UplinkSnprintf ( completionA, sizeof ( completionA ), "%s %d", source->ip.c_str (), sourceaccount->accountnumber );		// ReImagined: .c_str () through "..."
+	UplinkSnprintf ( completionB, sizeof ( completionB ), "%s %d", target->ip.c_str (), targetaccount->accountnumber );		// ReImagined: .c_str () through "..."
 	UplinkSnprintf ( completionC, sizeof ( completionC ), "%d", amount_to_transfer );
 	UplinkSnprintf ( completionD, sizeof ( completionD ), "%d", sourceaccount->balance );
 	UplinkSnprintf ( completionE, sizeof ( completionE ), "%d", targetaccount->balance );
 	
-	char description [SIZE_MISSION_DESCRIPTION];
+	std::string description;		// ReImagined: was char [SIZE_MISSION_DESCRIPTION], never cut
 	std::ostrstream details;
 	std::ostrstream fulldetails;
+	RiMissionText ritext ( "changeaccount" );		// ReImagined (phase 2, mission texts): data/missiontexts/ (reimagined/missions/missiontext.h)
 
-	UplinkStrncpy ( description, UT ( "missions.gen.our_esteemed_colleague_wishes_to_make", "Our esteemed colleague wishes to make a donation." ), sizeof ( description ) );		// ReImagined (D1-bulk)
+	description = UT ( "missions.gen.our_esteemed_colleague_wishes_to_make", "Our esteemed colleague wishes to make a donation." );		// ReImagined (D1-bulk)
 
 	details << UT ( "missions.gen.payment_for_this_job_is", "Payment for this job is " ) << payment << UT ( "missions.gen.credits", " credits.\n" )		// ReImagined (D1-bulk)
 			<< UT ( "missions.gen.this_job_has_been_assigned_an", "This job has been assigned an Uplink difficulty of " ) << difficulty << ".\n"		// ReImagined (D1-bulk)
@@ -2600,7 +2781,7 @@ Mission *MissionGenerator::Generate_ChangeAccount ( Company *employer, Computer 
 	mission->SetDifficulty   ( difficulty );
 	mission->SetMinRating    ( minrating );
 	mission->SetAcceptRating ( acceptrating );
-	mission->SetDescription  ( description );
+	mission->SetDescription  ( description.c_str () );		// ReImagined: std::string
 	mission->SetDetails		 ( details.str () );
 	mission->SetFullDetails  ( fulldetails.str () );
 	mission->SetWhySoMuchMoney ( UT ( "missions.gen.financial_systems_are_always_well_guarded", "Financial systems are always well guarded." ) );		// ReImagined (D1-bulk)
@@ -2613,6 +2794,21 @@ Mission *MissionGenerator::Generate_ChangeAccount ( Company *employer, Computer 
 	fulldetails.rdbuf()->freeze( 0 );
 	//delete [] details.str ();
 	//delete [] fulldetails.str ();
+
+	// ReImagined (phase 2, mission texts): the values the text above used, then the data text replaces it
+	ritext.Set ( "payment", payment );
+	ritext.Set ( "difficulty", difficulty );
+	ritext.Set ( "rating", Rating::GetUplinkRatingString ( acceptrating ) );
+	ritext.Set ( "source_name", source->name );
+	ritext.Set ( "source_ip", source->ip );
+	ritext.Set ( "source_account", sourceaccount->accountnumber );
+	ritext.Set ( "source_account_name", sourceaccount->name );
+	ritext.Set ( "amount", amount_to_transfer );
+	ritext.Set ( "target_name", target->name );
+	ritext.Set ( "target_ip", target->ip );
+	ritext.Set ( "target_account", targetaccount->accountnumber );
+	ritext.Set ( "contact", personname );
+	ritext.Apply ( mission );
 
 	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
 	UplinkAssert ( cu );
@@ -2649,17 +2845,18 @@ Mission *MissionGenerator::Generate_RemoveComputer ( Company *employer, Computer
 
 
 	char personname [SIZE_PERSON_NAME];					// Person to send completion email to
-	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", employer->name );
+	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", employer->name.c_str () );		// ReImagined: RiString
 
 	//
 	// Fill in the fields
 	//
 
-	char description [SIZE_MISSION_DESCRIPTION];
+	std::string description;		// ReImagined: was char [SIZE_MISSION_DESCRIPTION], never cut
 	std::ostrstream details;
 	std::ostrstream fulldetails;
+	RiMissionText ritext ( "removecomputer" );		// ReImagined (phase 2, mission texts): data/missiontexts/ (reimagined/missions/missiontext.h)
 
-	UplinkStrncpy ( description, UT ( "missions.gen.elite_agent_required_for_destruction_of", "Elite agent required for destruction of computer system" ), sizeof ( description ) );		// ReImagined (D1-bulk)
+	description = UT ( "missions.gen.elite_agent_required_for_destruction_of", "Elite agent required for destruction of computer system" );		// ReImagined (D1-bulk)
 
 	details << UT ( "missions.gen.payment_for_this_job_is", "Payment for this job is " ) << payment << UT ( "missions.gen.credits", " credits.\n" )		// ReImagined (D1-bulk)
 			<< UT ( "missions.gen.this_job_has_been_assigned_an", "This job has been assigned an Uplink difficulty of " ) << difficulty << ".\n"		// ReImagined (D1-bulk)
@@ -2680,8 +2877,8 @@ Mission *MissionGenerator::Generate_RemoveComputer ( Company *employer, Computer
 				   '\x0';
 
 
-	char completionA [SIZE_MISSION_COMPLETION];
-	UplinkStrncpy ( completionA, target->ip, sizeof ( completionA ) );
+	std::string completionA;		// ReImagined: was char [SIZE_MISSION_COMPLETION], never cut
+	completionA = target->ip;		// ReImagined: std::string
 
 	Date postdate;
 	postdate.SetDate ( &(game->GetWorld ()->date) );
@@ -2689,7 +2886,7 @@ Mission *MissionGenerator::Generate_RemoveComputer ( Company *employer, Computer
 	postdate.AdvanceMinute ( NumberGenerator::RandomNumber ( 60 ) * -1 );
 
 	char whoisthetarget [128];
-	UplinkSnprintf ( whoisthetarget, sizeof ( whoisthetarget ), "The system is owned by %s", target->companyname );
+	UplinkSnprintf ( whoisthetarget, sizeof ( whoisthetarget ), "The system is owned by %s", target->companyname.c_str () );		// ReImagined: .c_str () through "..."
 
 	//
 	// Insert the mission
@@ -2697,14 +2894,14 @@ Mission *MissionGenerator::Generate_RemoveComputer ( Company *employer, Computer
 
 	Mission *mission = new Mission ();
 	mission->SetTYPE		 ( MISSION_REMOVECOMPUTER );
-	mission->SetCompletion   ( completionA, NULL, NULL, NULL, NULL );
+	mission->SetCompletion   ( completionA.c_str (), NULL, NULL, NULL, NULL );		// ReImagined: std::string
 	mission->SetEmployer     ( employer->name );
 	mission->SetContact      ( personname );
 	mission->SetPayment      ( payment, (int) ( payment * 1.1 ) );
 	mission->SetDifficulty   ( difficulty );
 	mission->SetMinRating    ( minrating );
 	mission->SetAcceptRating ( acceptrating );
-	mission->SetDescription  ( description );
+	mission->SetDescription  ( description.c_str () );		// ReImagined: std::string
 	mission->SetDetails		 ( details.str () );
 	mission->SetFullDetails  ( fulldetails.str () );
 	mission->SetWhySoMuchMoney ( UT ( "missions.gen.the_computer_system_will_be_heavily", "The computer system will be heavily defended." ) );		// ReImagined (D1-bulk)
@@ -2716,6 +2913,16 @@ Mission *MissionGenerator::Generate_RemoveComputer ( Company *employer, Computer
 	fulldetails.rdbuf()->freeze( 0 );
 	//delete [] details.str ();
 	//delete [] fulldetails.str ();
+
+	// ReImagined (phase 2, mission texts): the values the text above used, then the data text replaces it
+	ritext.Set ( "payment", payment );
+	ritext.Set ( "difficulty", difficulty );
+	ritext.Set ( "rating", Rating::GetUplinkRatingString ( acceptrating ) );
+	ritext.Set ( "target_name", target->name );
+	ritext.Set ( "target_ip", target->ip );
+	ritext.Set ( "contact", personname );
+	ritext.Set ( "target_company", target->companyname );
+	ritext.Apply ( mission );
 
 	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
 	UplinkAssert ( cu );
@@ -2758,7 +2965,7 @@ Mission *MissionGenerator::Generate_RemoveUser ( Company *employer )
 
 
 	char personname [SIZE_PERSON_NAME];					// Person to send completion email to
-	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", employer->name );
+	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", employer->name.c_str () );		// ReImagined: RiString
 
 	//
 	// Find the target person
@@ -2772,12 +2979,13 @@ Mission *MissionGenerator::Generate_RemoveUser ( Company *employer )
 	// Fill in the fields
 	//
 
-	char description [SIZE_MISSION_DESCRIPTION];
+	std::string description;		// ReImagined: was char [SIZE_MISSION_DESCRIPTION], never cut
 	std::ostrstream details;
 	std::ostrstream fulldetails;
+	RiMissionText ritext ( "removeuser" );		// ReImagined (phase 2, mission texts): data/missiontexts/ (reimagined/missions/missiontext.h)
 
 
-	UplinkStrncpy ( description, UT ( "missions.gen.highly_skilled_agent_required_for_removal", "Highly skilled Agent required for removal job" ), sizeof ( description ) );		// ReImagined (D1-bulk)
+	description = UT ( "missions.gen.highly_skilled_agent_required_for_removal", "Highly skilled Agent required for removal job" );		// ReImagined (D1-bulk)
 
 	details << UT ( "missions.gen.payment_for_this_job_is", "Payment for this job is " ) << payment << UT ( "missions.gen.credits", " credits.\n" )		// ReImagined (D1-bulk)
 			<< UT ( "missions.gen.this_job_has_been_assigned_an", "This job has been assigned an Uplink difficulty of " ) << difficulty << ".\n"		// ReImagined (D1-bulk)
@@ -2796,8 +3004,8 @@ Mission *MissionGenerator::Generate_RemoveUser ( Company *employer )
 				   '\x0';
 
 
-	char completionA [SIZE_MISSION_COMPLETION];
-	UplinkStrncpy ( completionA, target->name, sizeof ( completionA ) );
+	std::string completionA;		// ReImagined: was char [SIZE_MISSION_COMPLETION], never cut
+	completionA = target->name;		// ReImagined: std::string
 
 	Date postdate;
 	postdate.SetDate ( &(game->GetWorld ()->date) );
@@ -2810,14 +3018,14 @@ Mission *MissionGenerator::Generate_RemoveUser ( Company *employer )
 
 	Mission *mission = new Mission ();
 	mission->SetTYPE		 ( MISSION_REMOVEUSER );
-	mission->SetCompletion   ( completionA, NULL, NULL, NULL, NULL );
+	mission->SetCompletion   ( completionA.c_str (), NULL, NULL, NULL, NULL );		// ReImagined: std::string
 	mission->SetEmployer     ( employer->name );
 	mission->SetContact      ( personname );
 	mission->SetPayment      ( payment, (int) ( payment * 1.1 ) );
 	mission->SetDifficulty   ( difficulty );
 	mission->SetMinRating    ( minrating );
 	mission->SetAcceptRating ( acceptrating );
-	mission->SetDescription  ( description );
+	mission->SetDescription  ( description.c_str () );		// ReImagined: std::string
 	mission->SetDetails		 ( details.str () );
 	mission->SetFullDetails  ( fulldetails.str () );
 	mission->SetWhySoMuchMoney ( UT ( "missions.gen.a_great_deal_of_skill_will", "A great deal of skill will be required." ) );		// ReImagined (D1-bulk)
@@ -2828,6 +3036,14 @@ Mission *MissionGenerator::Generate_RemoveUser ( Company *employer )
 	fulldetails.rdbuf()->freeze( 0 );
 	//delete [] details.str ();
 	//delete [] fulldetails.str ();
+
+	// ReImagined (phase 2, mission texts): the values the text above used, then the data text replaces it
+	ritext.Set ( "payment", payment );
+	ritext.Set ( "difficulty", difficulty );
+	ritext.Set ( "rating", Rating::GetUplinkRatingString ( acceptrating ) );
+	ritext.Set ( "person", target->name );
+	ritext.Set ( "contact", personname );
+	ritext.Apply ( mission );
 
 	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
 	UplinkAssert ( cu );
@@ -2877,8 +3093,8 @@ bool MissionGenerator::IsMissionComplete_StealFile ( Mission *mission, Person *p
 
 	UplinkAssert (mission);
 
-	char *ip		= mission->completionA;
-	char *datatitle = mission->completionB;					// Required data title
+	const char *ip		= mission->completionA;		// ReImagined: const (RiString)
+	const char *datatitle = mission->completionB;					// Required data title // ReImagined: const (RiString)
 
 	if ( strcmp ( datatitle, "ALL" ) == 0 )
 		return IsMissionComplete_StealAllFiles ( mission, person, message );
@@ -2956,12 +3172,12 @@ bool MissionGenerator::IsMissionComplete_StealAllFiles ( Mission *mission, Perso
 	UplinkAssert (person);
 	UplinkAssert (message);
 
-	char *ip		= mission->completionA;
-	char *datatitle = mission->completionB;					// ALL
-	char *ourcompip = mission->completionC;
+	const char *ip		= mission->completionA;		// ReImagined: const (RiString)
+	const char *datatitle = mission->completionB;					// ALL // ReImagined: const (RiString)
+	const char *ourcompip = mission->completionC;		// ReImagined: const (RiString)
 	int numfiles, datasize;
 	sscanf ( mission->completionD, "%d %d", &numfiles, &datasize );
-	char *datatype	= mission->completionE;
+	const char *datatype	= mission->completionE;		// ReImagined: const (RiString)
 
 	//
 	// Look up the target computer
@@ -3025,7 +3241,7 @@ bool MissionGenerator::IsMissionComplete_StealAllFiles ( Mission *mission, Perso
 
 					int thisfileindex;
 
-					char *lastspace = strrchr ( thisfile->title, ' ' );
+					const char *lastspace = strrchr ( thisfile->title, ' ' );		// ReImagined: const
 					if ( lastspace ) {
 
 						sscanf ( lastspace, " %d.dat", &thisfileindex );
@@ -3129,8 +3345,8 @@ bool MissionGenerator::IsMissionComplete_DestroyFile ( Mission *mission, Person 
 
 	UplinkAssert (mission);
 
-	char *ip = mission->completionA;
-	char *filename = mission->completionB;
+	const char *ip = mission->completionA;		// ReImagined: const (RiString)
+	const char *filename = mission->completionB;		// ReImagined: const (RiString)
 
 	VLocation *vl = game->GetWorld ()->GetVLocation (ip);
 	UplinkAssert (vl);
@@ -3251,7 +3467,7 @@ bool MissionGenerator::IsMissionComplete_FindFinancial  ( Mission *mission, Pers
 	char source_acc_s [16];
 	UplinkSnprintf ( source_acc_s, sizeof ( source_acc_s ), "%d", source_acc );
 
-    char *field = mission->completionB;
+    const char *field = mission->completionB;		// ReImagined: const (RiString)
 
 	BankAccount *source_account = BankAccount::GetAccount ( source_ip, source_acc_s );
 	UplinkAssert (source_account);
@@ -3334,9 +3550,9 @@ bool MissionGenerator::IsMissionComplete_ChangeData	( Mission *mission, Person *
 
 	UplinkAssert (mission);
 
-	char *ip			= mission->completionA;
-	char *personname	= mission->completionB;
-	char *fieldname		= mission->completionC;
+	const char *ip			= mission->completionA;		// ReImagined: const (RiString)
+	const char *personname	= mission->completionB;		// ReImagined: const (RiString)
+	const char *fieldname		= mission->completionC;		// ReImagined: const (RiString)
 
 	VLocation *vl = game->GetWorld ()->GetVLocation (ip);
 	UplinkAssert (vl);
@@ -3397,9 +3613,9 @@ bool MissionGenerator::IsMissionComplete_FrameUser ( Mission *mission, Person *p
 	UplinkAssert (person);
 	UplinkAssert (message);
 
-	char *personname = mission->completionA;
-	char *framedfor  = mission->completionB;
-	char *ip		 = mission->completionC;
+	const char *personname = mission->completionA;		// ReImagined: const (RiString)
+	const char *framedfor  = mission->completionB;		// ReImagined: const (RiString)
+	const char *ip		 = mission->completionC;		// ReImagined: const (RiString)
 
 	//
 	// Has the person been arrested?
@@ -3617,7 +3833,7 @@ bool MissionGenerator::IsMissionComplete_RemoveComputer ( Mission *mission, Pers
 	UplinkAssert (person);
 	UplinkAssert (message);
 
-	char *sourceip = mission->completionA;
+	const char *sourceip = mission->completionA;		// ReImagined: const (RiString)
 	VLocation *vl = game->GetWorld ()->GetVLocation ( sourceip );
 	UplinkAssert (vl);
 	Computer *comp = vl->GetComputer ();
@@ -3690,7 +3906,7 @@ bool MissionGenerator::IsMissionComplete_RemoveUser	( Mission *mission, Person *
 	UplinkAssert (person);
 	UplinkAssert (message);
 
-	char *personname = mission->completionA;
+	const char *personname = mission->completionA;		// ReImagined: const (RiString)
 
 	//
 	// Look through recent news articles
@@ -3728,7 +3944,7 @@ bool MissionGenerator::IsMissionComplete_PayFine ( Mission *mission, Person *per
 	UplinkAssert (person);
 	UplinkAssert (message);
 
-	char *finedperson = mission->completionA;
+	const char *finedperson = mission->completionA;		// ReImagined: const (RiString)
 
 	char target_ip [SIZE_VLOCATION_IP];
 	char target_accno [16];
@@ -3835,7 +4051,7 @@ bool MissionGenerator::IsMissionComplete_Special ( Mission *mission, Person *per
 
         }
 
-        char *ourcompip = mission->completionA;
+        const char *ourcompip = mission->completionA;		// ReImagined: const (RiString)
 
 	    //
 	    // Lookup the dump computer

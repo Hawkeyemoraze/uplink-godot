@@ -132,7 +132,7 @@ static Mission *NewContract ( Company *employer, int TYPE, int difficulty, int p
     if ( acceptrating > 10 ) acceptrating = 10;
 
     char contact [SIZE_PERSON_NAME];
-    UplinkSnprintf ( contact, sizeof ( contact ), "internal@%s.net", employer->name );
+    UplinkSnprintf ( contact, sizeof ( contact ), "internal@%s.net", employer->name.c_str () );		// ReImagined: RiString
 
     char details [512];
     UtFormat ( details, sizeof ( details ),
@@ -182,7 +182,7 @@ static Mission *ByHostName ( Mission *m, Computer *target, const char *host )
 {
     if ( !m ) return NULL;
     // The briefing names the host, never the address, and gives no link.
-    std::string full = ReplaceAll ( m->GetFullDetails () ? m->GetFullDetails () : "", target->ip, host );
+    std::string full = ReplaceAll ( m->GetFullDetails () ? m->GetFullDetails () : "", target->ip.str (), host );
     m->SetFullDetails ( (char *) full.c_str () );
     while ( m->links.Size () > 0 ) {
         char *ip = m->links.GetData ( 0 );

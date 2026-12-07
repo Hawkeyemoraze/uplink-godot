@@ -21,8 +21,8 @@ protected:
 
 	static int baseoffset;
 
-	LList <char *> fulllist;												// These are lists of company names
-	LList <char *> filteredlist;
+	LList <const char *> fulllist;												// These are lists of company names // ReImagined: const
+	LList <const char *> filteredlist;		// ReImagined: const (company names are RiString)
 
 protected:
 
@@ -41,7 +41,7 @@ protected:
 
 public:
 
-	void SetFullList ( LList <char *> *newfulllist );						// The list is copied
+	void SetFullList ( LList <const char *> *newfulllist );						// The list is copied // ReImagined: const
 	void SetFullList ();													// Uses current filtered list
 	void ApplyFilter ( char *filter );
 

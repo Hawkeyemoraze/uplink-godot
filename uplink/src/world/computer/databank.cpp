@@ -188,7 +188,7 @@ Data *DataBank::GetData ( int memoryindex )
 
 }
 
-Data *DataBank::GetData ( char *title )
+Data *DataBank::GetData ( const char *title )		// ReImagined: const
 {
 
 	for ( int i = 0; i < data.Size (); ++i )
@@ -280,6 +280,28 @@ int DataBank::IsValidPlacement ( Data *newdata, int memoryindex )
 
 // ReImagined (HW): auto-arrange. Moves every file down so that there are no gaps, keeping
 // the order. Only the memory map changes: Data objects and data indexes stay as they are.
+
+// ReImagined (mission texts parity): copy and restore the tables exactly, slot for slot, so a
+// generator run can be undone (InsertData's rand () range depends on the table size, holes included).
+template <class T> static void RiCopyDArray ( const DArray <T> &from, DArray <T> &to )
+{
+	to.Empty ();
+	to.SetSize ( from.Size () );
+	for ( int i = 0; i < from.Size (); ++i )
+		if ( from.ValidIndex ( i ) ) to.PutData ( from.GetData ( i ), i );
+}
+
+void DataBank::RiCopyTables ( DArray <Data *> &files, DArray <int> &fat )
+{
+	RiCopyDArray ( data, files );
+	RiCopyDArray ( memory, fat );
+}
+
+void DataBank::RiRestoreTables ( const DArray <Data *> &files, const DArray <int> &fat )
+{
+	RiCopyDArray ( files, data );
+	RiCopyDArray ( fat, memory );
+}
 
 int DataBank::Compact ()
 {
@@ -448,7 +470,7 @@ void DataBank::Update ()
 Data::Data ()
 {
 
-	UplinkStrncpy ( title, "Empty", sizeof ( title ) );
+	title = "Empty";		// ReImagined: RiString
 	TYPE = DATATYPE_NONE;
 	size = 0;
 	encrypted = 0;
@@ -477,11 +499,10 @@ Data::~Data ()
 {
 }
 
-void Data::SetTitle ( char *newtitle )
+void Data::SetTitle ( const char *newtitle )		// ReImagined: const
 {
 	
-	UplinkTextFits ( newtitle, SIZE_DATA_TITLE );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( title, newtitle, sizeof ( title ) );
+	title = newtitle;		// ReImagined: RiString
 
 }
 
@@ -503,7 +524,7 @@ bool Data::Load ( FILE *file )
 
 	LoadID ( file );
 
-	if ( !LoadDynamicStringStatic ( title, SIZE_DATA_TITLE, file ) ) return false;
+	if ( !LoadDynamicStringPtr ( title, file ) ) return false;		// ReImagined: RiString, no length limit
 
 	if ( !FileReadData ( &TYPE, sizeof(TYPE), 1, file ) ) return false;
 	if ( !FileReadData ( &size, sizeof(size), 1, file ) ) return false;
@@ -523,7 +544,7 @@ void Data::Save ( FILE *file )
 
 	SaveID ( file );
 
-	SaveDynamicString ( title, SIZE_DATA_TITLE, file );
+	SaveDynamicString ( title, file );		// ReImagined: RiString, no length limit
 
 	fwrite ( &TYPE, sizeof(TYPE), 1, file );
 	fwrite ( &size, sizeof(size), 1, file );
@@ -539,7 +560,7 @@ void Data::Save ( FILE *file )
 void Data::Print ()
 {
 	
-	printf ( "Data: %s\n", title );
+	printf ( "Data: %s\n", title.c_str () );		// ReImagined: .c_str () through "..."
 	printf ( "type = %d, size = %d, encrypted = %d, compressed = %d\nversion = %f, softwareTYPE = %d\n", 
 				TYPE, size, encrypted, compressed, version, softwareTYPE );
 

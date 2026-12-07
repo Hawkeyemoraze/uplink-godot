@@ -1402,7 +1402,7 @@ void WorldMapInterface::CreateWorldMapInterface_Large ()
             char caption [128];
             char tooltip [128];
             //UplinkSnprintf ( name, sizeof ( name ), "worldmap %s %d", vl->ip, i );
-            UplinkSnprintf ( name, sizeof ( name ), "worldmap %s", vl->ip );
+            UplinkSnprintf ( name, sizeof ( name ), "worldmap %s", vl->ip.c_str () );		// ReImagined: .c_str () through "..."
             UplinkStrncpy ( caption, vl->ip, sizeof ( caption ) );
             UtFormat ( tooltip, sizeof ( tooltip ), UT("localint.worldmap.connect_to_ip_address", "Connect to IP address {1}"), vl->ip );
             EclRegisterButton ( GetScaledX ( vl->x, WORLDMAP_LARGE ) + x1 - 3, GetScaledY ( vl->y, WORLDMAP_LARGE ) + y1 - 3, 7, 7, caption, tooltip, name );
@@ -1484,7 +1484,7 @@ void WorldMapInterface::RemoveWorldMapInterface ()
                     
                 char name [128];
                 //UplinkSnprintf ( name, sizeof ( name ), "worldmap %s %d", vl->ip, i );
-                UplinkSnprintf ( name, sizeof ( name ), "worldmap %s", vl->ip );
+                UplinkSnprintf ( name, sizeof ( name ), "worldmap %s", vl->ip.c_str () );		// ReImagined: .c_str () through "..."
                 EclRemoveButton ( name );
 
             }
@@ -1619,7 +1619,7 @@ void WorldMapInterface::ScrollX ( float x )
         UplinkAssert ( vl );
         char name [128];
         //UplinkSnprintf ( name, sizeof ( name ), "worldmap %s %d", vl->ip, i );
-        UplinkSnprintf ( name, sizeof ( name ), "worldmap %s", vl->ip );
+        UplinkSnprintf ( name, sizeof ( name ), "worldmap %s", vl->ip.c_str () );		// ReImagined: .c_str () through "..."
 
         Button *button = EclGetButton ( name );
         if ( button ) {
@@ -1682,7 +1682,7 @@ void WorldMapInterface::ScrollY ( float y )
         UplinkAssert ( vl );
         char name [128];
         //UplinkSnprintf ( name, sizeof ( name ), "worldmap %s %d", vl->ip, i );
-        UplinkSnprintf ( name, sizeof ( name ), "worldmap %s", vl->ip );
+        UplinkSnprintf ( name, sizeof ( name ), "worldmap %s", vl->ip.c_str () );		// ReImagined: .c_str () through "..."
 
         Button *button = EclGetButton ( name );
         if ( button ) {
@@ -1756,7 +1756,7 @@ void WorldMapInterface::SetZoom ( float z, float anchorX, float anchorY )
         UplinkAssert ( vl );
         char name [128];
         //UplinkSnprintf ( name, sizeof ( name ), "worldmap %s %d", vl->ip, i );
-        UplinkSnprintf ( name, sizeof ( name ), "worldmap %s", vl->ip );
+        UplinkSnprintf ( name, sizeof ( name ), "worldmap %s", vl->ip.c_str () );		// ReImagined: .c_str () through "..."
 
         Button *button = EclGetButton ( name );
         if ( button ) {
@@ -1877,7 +1877,7 @@ void WorldMapInterface::UpdateAccessLevel ()
         UplinkAssert ( vl );
         char name [128];
         //UplinkSnprintf ( name, sizeof ( name ), "worldmap %s %d", vl->ip, i );
-        UplinkSnprintf ( name, sizeof ( name ), "worldmap %s", vl->ip );
+        UplinkSnprintf ( name, sizeof ( name ), "worldmap %s", vl->ip.c_str () );		// ReImagined: .c_str () through "..."
 
         Button *button = EclGetButton ( name );
         if ( button ) {

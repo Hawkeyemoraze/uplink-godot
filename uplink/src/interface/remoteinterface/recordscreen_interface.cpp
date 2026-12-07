@@ -151,7 +151,7 @@ void RecordScreenInterface::Create ( ComputerScreen *newcs )
 		EclRegisterButtonCallback ( "recordscreen_commit", CommitClick );
 
 		char name [128 + SIZE_VLOCATION_IP + 1];
-		UplinkSnprintf ( name, sizeof ( name ), "recordscreen_click %d %s", GetComputerScreen ()->nextpage, GetComputerScreen ()->GetComputer ()->ip );
+		UplinkSnprintf ( name, sizeof ( name ), "recordscreen_click %d %s", GetComputerScreen ()->nextpage, GetComputerScreen ()->GetComputer ()->ip.c_str () );		// ReImagined: .c_str () through "..."
 		EclRegisterButton ( 320, 370, 80, 20, UT("remote.recordscreen.close", "Close"), UT("remote.recordscreen.close_the_records_screen_tip", "Close the records screen"), name );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( name, CloseClick );
 
@@ -240,9 +240,9 @@ void RecordScreenInterface::CreateRecord ( int index )
 					if ( field_titles->ValidIndex ( ii ) )
 						if ( strcmp ( field_titles->GetData ( ii ), RECORDBANK_ACCNO ) == 0 ) {
 							if ( field_values->ValidIndex ( ii ) ) {
-								BankAccount *account = BankAccount::GetAccount ( cs->GetComputer ()->ip, field_values->GetData ( ii ) );
+								BankAccount *account = BankAccount::GetAccount ( cs->GetComputer ()->ip, field_values->GetData ( ii ) );		// ReImagined: RiString
 								if ( account ) {
-									EclRegisterButton ( 140, currentY, 300, buttonheight, account->name, "", bname_value );
+									EclRegisterButton ( 140, currentY, 300, buttonheight, const_cast<char *> ( account->name.c_str () ), "", bname_value );		// ReImagined: RiString; EclRegisterButton only reads the caption
 									found = true;
 								}
 							}
@@ -282,7 +282,7 @@ void RecordScreenInterface::Remove ()
 		EclRemoveButton ( "recordscreen_commit" );
 
 		char name [128 + SIZE_VLOCATION_IP + 1];
-		UplinkSnprintf ( name, sizeof ( name ), "recordscreen_click %d %s", GetComputerScreen ()->nextpage, GetComputerScreen ()->GetComputer ()->ip );
+		UplinkSnprintf ( name, sizeof ( name ), "recordscreen_click %d %s", GetComputerScreen ()->nextpage, GetComputerScreen ()->GetComputer ()->ip.c_str () );		// ReImagined: .c_str () through "..."
 		EclRemoveButton ( name );
 
 	}

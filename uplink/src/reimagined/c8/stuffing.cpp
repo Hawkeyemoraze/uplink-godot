@@ -76,8 +76,8 @@ int RiC8PlaceOn ( Computer *comp, bool force )
     if ( !comp || ( !force && !g.enabled ) ) return 0;
     if ( Excluded ( comp->companyname ) ) return 0;
     if ( comp->TYPE != COMPUTER_TYPE_INTERNALSERVICESMACHINE && comp->TYPE != COMPUTER_TYPE_CENTRALMAINFRAME ) return 0;
-    if ( !force && g.visited.count ( comp->ip ) ) return 0;
-    g.visited.insert ( comp->ip );
+    if ( !force && g.visited.count ( comp->ip.str () ) ) return 0;
+    g.visited.insert ( comp->ip.str () );
 
     const RiC8Tuning &t = RiC8GetTuning ();
     int placed = 0;
@@ -92,7 +92,7 @@ int RiC8PlaceOn ( Computer *comp, bool force )
         Data *x = new Data ();
         x->SetTitle ( (char *) RiExploitProgram ( kind ) );
         x->SetDetails ( DATATYPE_PROGRAM, 1, 0, 0, (float) level, SOFTWARETYPE_CRACKERS );
-        if ( comp->databank.PutData ( x ) ) { ++placed; printf ( "C8: placed %s v%d on %s\n", RiExploitProgram ( kind ), level, comp->name ); }
+        if ( comp->databank.PutData ( x ) ) { ++placed; printf ( "C8: placed %s v%d on %s\n", RiExploitProgram ( kind ), level, comp->name.c_str () ); }
         else delete x;
     }
 
@@ -114,7 +114,7 @@ int RiC8PlaceOn ( Computer *comp, bool force )
     d->SetTitle ( (char *) title.c_str () );
     d->SetDetails ( DATATYPE_DATA, size, encrypted, 0 );
     if ( !comp->databank.PutData ( d ) ) { delete d; return placed; }
-    printf ( "C8: placed \"%s\" (%d GQ%s) on %s\n", title.c_str (), size, encrypted ? ", encrypted" : "", comp->name );
+    printf ( "C8: placed \"%s\" (%d GQ%s) on %s\n", title.c_str (), size, encrypted ? ", encrypted" : "", comp->name.c_str () );
     return placed + 1;
 }
 
@@ -185,7 +185,7 @@ bool RiC8StuffAttempt ( Computer *comp, int version )
     double chance = RiStuffChance ( RiC8GetTuning (), pool, version, RiC8MaxSecurityLevel ( comp ), RiDiff ( "c8_stuff_chance" ) );
     double roll = RiStuffRoll ( g.salt, comp->ip, RiC8DayNow (), pool );
     bool in = roll < chance;
-    printf ( "C8: stuffing %s: chance %.2f roll %.2f -> %s\n", comp->ip, chance, roll, in ? "in" : "refused" );
+    printf ( "C8: stuffing %s: chance %.2f roll %.2f -> %s\n", comp->ip.c_str (), chance, roll, in ? "in" : "refused" );
     if ( in ) RiStatAdd ( "c8.stuff_success" );
     else {
         RiStatAdd ( "c8.stuff_fail" );

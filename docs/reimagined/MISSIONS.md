@@ -128,3 +128,7 @@ Without hooks the choice is the vanilla one (one random employer).
   in `Person::Update`.
 - The staged intrusion does not start a trace, so its logs are "not suspicious" and the
   vanilla admin check doesn't post a second trace contract for it.
+- The vanilla kinds' contract **text** comes from `data/missiontexts/` (phase 2, `MODDING.md` "Mission texts",
+  `reimagined/missions/missiontext.h`). A change to a text in `missiongenerator.cpp` must be followed by
+  `tools/dev/extract-mission-texts.py` (CI fails otherwise); a new token or choice needs a `ritext.Set` / `ritext.Pick`
+  next to it. Check with `tools/ci/missiontext-parity.sh`.

@@ -14,6 +14,7 @@
 #include <stdio.h>
 
 #include "app/uplinkobject.h"
+#include "reimagined/text/ristring.h"		// ReImagined: UTF-8 text fields
  
 #define SIZE_VLOCATION_IP  24
 #define SIZE_COMPUTER_NAME   64
@@ -31,8 +32,8 @@ class VLocation : public UplinkObject
 
 public:
 
-	char ip       [SIZE_VLOCATION_IP];				// Unique
-	char computer [SIZE_COMPUTER_NAME];
+	RiString ip;       	// ReImagined: was char [SIZE_VLOCATION_IP] -- Unique
+	RiString computer; 	// ReImagined: was char [SIZE_COMPUTER_NAME]
 
 	int x, y;					// Physical location on map
 	bool listed;				// Am I publicly listed?
@@ -44,9 +45,9 @@ public:
 	VLocation();
 	virtual ~VLocation();
 
-	void SetIP ( char *newip );
+	void SetIP ( const char *newip );		// ReImagined: const
 	static bool VerifyIP ( char *newip );
-	void SetComputer ( char *newcomputer );
+	void SetComputer ( const char *newcomputer );		// ReImagined: const
 
 	void SetPLocation ( int newx, int newy );
 	static bool VerifyPLocation ( int newx, int newy );

@@ -121,7 +121,7 @@ void LanInterface::LanBackgroundDraw ( Button *button, bool highlighted, bool cl
 	//
 	// Lookup computer details
 
-    char *remotehost = game->GetWorld()->GetPlayer()->remotehost;
+    const char *remotehost = game->GetWorld()->GetPlayer()->remotehost;		// ReImagined: const
   	VLocation *vl = game->GetWorld ()->GetVLocation ( remotehost );
 	UplinkAssert (vl);
 	Computer *comp = vl->GetComputer ();
@@ -359,7 +359,7 @@ void LanInterface::LanBackgroundDraw ( Button *button, bool highlighted, bool cl
             glDisable ( GL_LINE_STIPPLE );
             glLineWidth ( 1.0 );
 
-            GciDrawText ( x - 10, y + height + 15, lih->text );
+            GciDrawText ( x - 10, y + height + 15, const_cast<char *> ( lih->text.c_str () ) );		// ReImagined: const_cast: the library only reads it
 
         }
 
@@ -513,7 +513,7 @@ void LanInterface::LanSystemDraw ( Button *button, bool highlighted, bool clicke
     //
     // Look up the computer
 
-    char *remotehost = game->GetWorld()->GetPlayer()->remotehost;
+    const char *remotehost = game->GetWorld()->GetPlayer()->remotehost;		// ReImagined: const
   	VLocation *vl = game->GetWorld ()->GetVLocation ( remotehost );
 	UplinkAssert (vl);
 	Computer *comp = vl->GetComputer ();
@@ -576,7 +576,7 @@ void LanInterface::LanSystemClick ( Button *button )
     // 
     // Make this system the target for task programs
 
-    char *remotehost = game->GetWorld()->GetPlayer()->remotehost;
+    const char *remotehost = game->GetWorld()->GetPlayer()->remotehost;		// ReImagined: const
   	VLocation *vl = game->GetWorld ()->GetVLocation ( remotehost );
 	UplinkAssert (vl);
 	Computer *comp = vl->GetComputer ();
@@ -597,7 +597,7 @@ void LanInterface::LanSystemClick ( Button *button )
 void LanInterface::LanSystemMouseMove ( Button *button )
 {
 
-    char *remotehost = game->GetWorld()->GetPlayer()->remotehost;
+    const char *remotehost = game->GetWorld()->GetPlayer()->remotehost;		// ReImagined: const
   	VLocation *vl = game->GetWorld ()->GetVLocation ( remotehost );
 	UplinkAssert (vl);
 	Computer *comp = vl->GetComputer ();
@@ -637,7 +637,7 @@ void LanInterface::LanSystemMouseMove ( Button *button )
 void LanInterface::ConnectDraw ( Button *button, bool highlighted, bool clicked )
 {
 
-    char *remotehost = game->GetWorld()->GetPlayer()->remotehost;
+    const char *remotehost = game->GetWorld()->GetPlayer()->remotehost;		// ReImagined: const
   	VLocation *vl = game->GetWorld ()->GetVLocation ( remotehost );
 	UplinkAssert (vl);
 	Computer *comp = vl->GetComputer ();
@@ -656,7 +656,7 @@ void LanInterface::ConnectDraw ( Button *button, bool highlighted, bool clicked 
 void LanInterface::ConnectClick ( Button *button )
 {
 
-    char *remotehost = game->GetWorld()->GetPlayer()->remotehost;
+    const char *remotehost = game->GetWorld()->GetPlayer()->remotehost;		// ReImagined: const
   	VLocation *vl = game->GetWorld ()->GetVLocation ( remotehost );
 	UplinkAssert (vl);
 	Computer *comp = vl->GetComputer ();
@@ -706,7 +706,7 @@ void LanInterface::ConnectClick ( Button *button )
 void LanInterface::ConnectMouseMove	( Button *button )
 {
 
-    char *remotehost = game->GetWorld()->GetPlayer()->remotehost;
+    const char *remotehost = game->GetWorld()->GetPlayer()->remotehost;		// ReImagined: const
   	VLocation *vl = game->GetWorld ()->GetVLocation ( remotehost );
 	UplinkAssert (vl);
 	Computer *comp = vl->GetComputer ();
@@ -729,7 +729,7 @@ void LanInterface::CancelClick ( Button *button )
 
     int currentSystem = LanMonitor::currentSystem;
 
-    char *remotehost = game->GetWorld()->GetPlayer()->remotehost;
+    const char *remotehost = game->GetWorld()->GetPlayer()->remotehost;		// ReImagined: const
   	VLocation *vl = game->GetWorld ()->GetVLocation ( remotehost );
 	UplinkAssert (vl);
 	Computer *comp = vl->GetComputer ();
@@ -754,7 +754,7 @@ void LanInterface::CancelClick ( Button *button )
 void LanInterface::BackDraw ( Button *button, bool highlighted, bool clicked )
 {
 
-    char *remotehost = game->GetWorld()->GetPlayer()->remotehost;
+    const char *remotehost = game->GetWorld()->GetPlayer()->remotehost;		// ReImagined: const
   	VLocation *vl = game->GetWorld ()->GetVLocation ( remotehost );
 	UplinkAssert (vl);
 	Computer *comp = vl->GetComputer ();
@@ -772,7 +772,7 @@ void LanInterface::BackDraw ( Button *button, bool highlighted, bool clicked )
 void LanInterface::BackMouseMove ( Button *button )
 {
 
-    char *remotehost = game->GetWorld()->GetPlayer()->remotehost;
+    const char *remotehost = game->GetWorld()->GetPlayer()->remotehost;		// ReImagined: const
   	VLocation *vl = game->GetWorld ()->GetVLocation ( remotehost );
 	UplinkAssert (vl);
 	Computer *comp = vl->GetComputer ();
@@ -801,7 +801,7 @@ void LanInterface::GenerateClick ( Button *button )
     int size;
     sscanf ( button->name, "%s %d", unused, &size );
 
-    char *remotehost = game->GetWorld()->GetPlayer()->remotehost;
+    const char *remotehost = game->GetWorld()->GetPlayer()->remotehost;		// ReImagined: const
   	VLocation *vl = game->GetWorld ()->GetVLocation ( remotehost );
 	UplinkAssert (vl);
 	Computer *comp = vl->GetComputer ();
@@ -880,7 +880,7 @@ void LanInterface::ScrollClick ( Button *button )
 
 LanInterface::LanInterface ()
 {
-    UplinkStrncpy ( ip, "None", sizeof ( ip ) );
+    ip = "None";		// ReImagined: RiString
 }
 
 LanInterface::~LanInterface ()
@@ -890,7 +890,7 @@ LanInterface::~LanInterface ()
 void LanInterface::SelectSystem ( int systemIndex )
 {
 
-    char *remotehost = game->GetWorld()->GetPlayer()->remotehost;
+    const char *remotehost = game->GetWorld()->GetPlayer()->remotehost;		// ReImagined: const
   	VLocation *vl = game->GetWorld ()->GetVLocation ( remotehost );
 	UplinkAssert (vl);
 	Computer *comp = vl->GetComputer ();
@@ -989,7 +989,7 @@ void LanInterface::CreateLayout ()
 
     if ( IsVisible () ) {
 
-        char *remotehost = game->GetWorld()->GetPlayer()->remotehost;
+        const char *remotehost = game->GetWorld()->GetPlayer()->remotehost;		// ReImagined: const
   	    VLocation *vl = game->GetWorld ()->GetVLocation ( remotehost );
 	    UplinkAssert (vl);
 	    Computer *comp = vl->GetComputer ();
@@ -1080,7 +1080,7 @@ void LanInterface::PositionLayout ()
 
     if ( IsVisible () ) {
 
-        char *remotehost = game->GetWorld()->GetPlayer()->remotehost;
+        const char *remotehost = game->GetWorld()->GetPlayer()->remotehost;		// ReImagined: const
   	    VLocation *vl = game->GetWorld ()->GetVLocation ( remotehost );
 	    UplinkAssert (vl);
 	    Computer *comp = vl->GetComputer ();
@@ -1171,7 +1171,7 @@ void LanInterface::Create ()
         EclRegisterButton ( 5, 30, SX(440), SY(370), " ", " ", "lan_background" );
         EclRegisterButtonCallbacks ( "lan_background", LanBackgroundDraw, NULL, NULL, NULL );
 
-        UplinkStrncpy ( ip, game->GetWorld ()->GetPlayer ()->remotehost, sizeof ( ip ) );
+        ip = game->GetWorld ()->GetPlayer ()->remotehost;		// ReImagined: RiString
 
 #ifdef TESTGAME
         EclRegisterButton ( 10, 35, 15, 15, "L0", UT("localint.lan.generate_a_new_level_0_tip", "Generate a new Level 0 Gateway"), "lan_generate 0" );		// ReImagined (D1-bulk)
@@ -1250,7 +1250,7 @@ void LanInterface::Update ()
     //
     // Shut down if we aren't looking at our LAN anymore
 
-    char *currentIP = game->GetWorld ()->GetPlayer ()->remotehost;
+    const char *currentIP = game->GetWorld ()->GetPlayer ()->remotehost;		// ReImagined: const
     if ( strcmp ( ip, currentIP ) != 0 ) {
         game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
         return;

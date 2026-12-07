@@ -65,7 +65,7 @@ void RecordBank::AddRecordSorted ( Record *newrecord, char *sortfield )
 
 }
 
-char * RecordBank::MakeSafeField( char * fieldval )
+char * RecordBank::MakeSafeField( const char * fieldval )		// ReImagined: const
 {
 	size_t len = strlen( fieldval );
 	char * val = new char[ len + 1 ];
@@ -122,7 +122,7 @@ Record *RecordBank::GetRecord ( char *query )
 
 }
 
-Record *RecordBank::GetRecordFromName( char *name )
+Record *RecordBank::GetRecordFromName( const char *name )		// ReImagined: const
 {
     char query[256];
 	char * tempname = MakeSafeField( name );
@@ -360,7 +360,7 @@ Record::~Record()
 
 }
 
-void Record::AddField ( char *name, char *value )
+void Record::AddField ( char *name, const char *value )		// ReImagined: const
 {
 
 	char *newvalue = new char [strlen(value) + 1];
@@ -379,7 +379,7 @@ void Record::AddField ( char *name, int value )
 
 }
 
-void Record::ChangeField ( char *name, char *newvalue )
+void Record::ChangeField ( char *name, const char *newvalue )		// ReImagined: const
 {
 
 	BTree <char *> *tree = fields.LookupTree ( name );
@@ -423,7 +423,7 @@ void Record::ChangeField ( char *name, int newvalue )
 
 }
 
-char *Record::GetField ( char *name )
+char *Record::GetField ( const char *name )		// ReImagined: const
 {
 
 	if ( !name ) return NULL;

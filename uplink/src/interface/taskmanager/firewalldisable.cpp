@@ -121,7 +121,7 @@ void FirewallDisable::GoClick ( Button *button )
 
 	thistask->progress = 1;
 
-	UplinkStrncpy ( thistask->ip, game->GetWorld ()->GetPlayer ()->remotehost, sizeof ( thistask->ip ) );
+	thistask->ip = game->GetWorld ()->GetPlayer ()->remotehost;		// ReImagined: RiString
 	
 	// Look up the target
 
