@@ -317,3 +317,33 @@ const ANIM_WINDOW_CLOSE := 0.15
 const ANIM_WINDOW_MIN := 0.32
 const ANIM_WINDOW_ZOOM := 0.22
 const ANIM_WINDOW_MERGE_DWELL := 0.5  # rest a dragged title on another title this long to merge
+
+
+# ---- dock (macOS-style shelf, shell/dock/dock.gd; docs/reimagined/GODOT_SHELL.md "Dock") ------
+const DOCK_SHELF := Color(0.86, 0.9, 0.96, 0.24)          # frosted glass tint over the blurred desktop
+const DOCK_SHELF_BORDER := Color(1, 1, 1, 0.3)            # hairline rim
+const DOCK_SHELF_SHADOW := Color(0, 0, 0, 0.3)
+const DOCK_SHELF_RADIUS := 22
+const DOCK_SHELF_PAD := 8                                 # padding inside the shelf (sides and top)
+const DOCK_SHELF_BOTTOM := 8                              # gap between the shelf and the screen edge
+const DOCK_TILE := 56                                     # icon art size (logical px; the PNGs are 256)
+const DOCK_TILE_BUTTON := Vector2(56, 56)                 # icon button (hit area at rest)
+const DOCK_GAP := 6                                       # between dock slots
+const DOCK_DOT := Color(1, 1, 1, 0.72)                    # running indicator
+const DOCK_DOT_FOCUSED := Color(1, 1, 1, 1)               # running indicator of the focused app
+const DOCK_DOT_SIZE := 4
+const DOCK_BADGE := Color("#ff3b30")
+const DOCK_BADGE_TEXT := Color(1, 1, 1, 1)
+const DOCK_BADGE_SIZE := 20
+const DOCK_BUBBLE := Color(0.13, 0.14, 0.17, 0.88)        # label bubble above the hovered icon
+const DOCK_BUBBLE_TEXT := Color(1, 1, 1, 0.96)
+const DOCK_SEPARATOR := Color(1, 1, 1, 0.3)               # line before the built-in apps
+const DOCK_PRESS_TINT := Color(0.62, 0.62, 0.66, 1)       # icon modulate while pressed
+const DOCK_ICON_HIDDEN := Color(1, 1, 1, 0)               # the Button's own icon (art is drawn on top)
+const DOCK_MAGNIFY_MAX := 1.5                             # scale of the icon under the pointer
+const DOCK_MAGNIFY_RANGE := 2.6                           # falloff reach, in icon pitches
+const DOCK_MAGNIFY_RATE := 18.0                           # smoothing towards the target scale (1/s)
+const DOCK_BOUNCE_TIME := 0.9                             # launch bounce, seconds for all bounces
+const DOCK_BOUNCES := 2
+const DOCK_BOUNCE_HEIGHT := 22
+const DOCK_BADGE_POP := 0.3                               # badge pop, seconds

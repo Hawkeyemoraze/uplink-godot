@@ -56,7 +56,7 @@ func test_defaults() -> void:
 	assert_bool(s.get_value("reduce_motion")).is_false()
 	assert_float(s.get_value("toast_seconds")).is_equal(Tokens.TOAST_SECONDS)
 	assert_bool(s.get_value("remember_layout")).is_true()
-	assert_bool(s.get_value("dock_magnify")).is_false()
+	assert_bool(s.get_value("dock_magnify")).is_true()
 	assert_array(Array(s.keys())).is_equal(["ui_scale", "font_scale", "theme", "reduce_motion",
 		"toast_seconds", "remember_layout", "dock_magnify"])
 	assert_dict(s.layout_for("mail")).is_empty()
@@ -105,7 +105,7 @@ func test_atomic_save_and_reload() -> void:
 	assert_int(s.load(PATH)).is_equal(OK)      # missing file: defaults
 	s.set_value("ui_scale", 1.25)
 	s.set_value("theme", "high_contrast")
-	s.set_value("dock_magnify", true)
+	s.set_value("dock_magnify", false)
 	s.record_window("mail", Rect2(40, 50, 600, 400), true)
 	assert_int(s.save()).is_equal(OK)
 	assert_bool(FileAccess.file_exists(PATH)).is_true()
@@ -118,7 +118,7 @@ func test_atomic_save_and_reload() -> void:
 	assert_array(r.errors).is_empty()
 	assert_float(r.get_value("ui_scale")).is_equal(1.25)
 	assert_str(r.get_value("theme")).is_equal("high_contrast")
-	assert_bool(r.get_value("dock_magnify")).is_true()
+	assert_bool(r.get_value("dock_magnify")).is_false()
 	assert_float(r.get_value("toast_seconds")).is_equal(12.0)
 	var l := r.layout_for("mail")
 	assert_vector(l["pos"]).is_equal(Vector2(40, 50))
@@ -293,10 +293,11 @@ func test_settings_app_from_menu_bar() -> void:
 func test_bot_formats_and_errors() -> void:
 	var d := _desk()
 	assert_str(d.bot("settings", "list")).is_equal(
-		"ui_scale=1.0\nfont_scale=1.0\ntheme=light\nreduce_motion=0\ntoast_seconds=5.0\nremember_layout=1\ndock_magnify=0\n")
+		"ui_scale=1.0\nfont_scale=1.0\ntheme=light\nreduce_motion=0\ntoast_seconds=5.0\nremember_layout=1\ndock_magnify=1\n")
 	assert_str(d.bot("settings", "get theme")).is_equal("theme=light\n")
 	assert_str(d.bot("settings", "set font_scale 1.25")).is_equal("font_scale=1.25\n")
-	assert_str(d.bot("settings", "set dock_magnify true")).is_equal("dock_magnify=1\n")
+	assert_str(d.bot("settings", "set dock_magnify off")).is_equal("dock_magnify=0\n")
+	assert_bool(d.dock.magnify).is_false()
 	assert_str(d.bot("settings", "set theme high_contrast")).is_equal("theme=high_contrast\n")
 	assert_str(d.bot("settings", "path")).is_equal("path=%s\nexists=0\n" % DESK_PATH)
 	assert_str(d.bot("settings", "save")).is_equal("saved=%s\n" % DESK_PATH)

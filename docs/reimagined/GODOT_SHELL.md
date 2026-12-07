@@ -289,24 +289,45 @@ colour, then `violations=N`.
 
 ### Dock (`shell/dock/dock.gd`, extends `PanelContainer`, bottom-centre)
 
+A floating frosted-glass shelf (blurred desktop behind a `DOCK_SHELF` tint, hairline rim, soft
+shadow), icons only (`DOCK_TILE` 56 px drawn from the 256 px mipmapped PNGs), a white running dot
+under each running icon, a red round badge, a label bubble above the hovered (or keyboard-focused)
+icon and a thin separator (`dock_sep`) before the first `builtin` app. All tokens: the `DOCK_*`
+block at the end of `tokens.gd`.
+
 ```
 setup(apps: Array[Dictionary], icon_for: Callable = Callable())
                                     # one button per app with dock == true, in order; rebuilds.
                                     # icon_for(icon_id) -> Texture2D|null (desktop passes assets.load_icon):
-                                    # an app whose icon resolves gets an icon-only DOCK_ICON_BUTTON, title as
-                                    # tooltip; no resolver (or null) = text button. has_icon(id)
-set_running(id, bool)               # small accent bar under the button
-set_focused(id)                     # brighter, wider, thicker bar; "" clears
-set_badge(id, n)                    # hidden at 0, "99+" above 99
+                                    # an app whose icon resolves gets an icon-only button (title = bubble +
+                                    # accessible name/tooltip_text); no resolver (or null) = text button. has_icon(id)
+set_running(id, bool)               # running dot under the icon
+set_focused(id)                     # brighter dot; "" clears
+set_badge(id, n)                    # hidden at 0, "99+" above 99; a rising count pops the badge
 ids(), has_app(id), get_button(id), is_running(id), focused(), badge(id)
-state() -> {count, ids, running: PackedStringArray, focused, badges: {id: n}}
+magnify: bool                       # hover magnification (setting dock_magnify, default on); off = all 1.0
+set_hover_x(x) / hover_app(id) / clear_hover()   # virtual pointer (global x); holds until clear_hover
+hovered() -> id|""  icon_scale(id) -> target scale  shown_scale(id) -> drawn scale (eases to target)
+bounce(id) -> bool                  # launch bounce; desktop.open_app calls it for a newly opened window
+is_bouncing(id), bounce_offset(id), is_settled(), bubble_text(), has_separator(), separator_index()
+button_global_center(id) -> Vector2 # e.g. the minimise target; rest_center_x(id)
+advance(dt)                         # moves every animation; _process calls it unless auto_advance = false
+state() -> {count, ids, running, focused, badges, icons, magnify, hover, bouncing}
 signal app_pressed(id)
-bot: list (id|running|focused|badge|title) | click <id> | badge <id> <n> | state (count=, running=a,b, focused=, icons=N buttons with an icon)
+bot: list (id|running|focused|badge|title) | click <id> | badge <id> <n>
+     | state (count=, running=a,b, focused=, icons=, magnify=0/1, hover=id|-, bouncing=a,b)
+     | hover <id|x|off> -> hover= x= label= | scales -> id|scale lines | bounce <id> -> bouncing=id
 ```
-Nodes: `slot_<id>` > `dock_<id>` (Button in `Tokens.accent(id)`, tooltip = title, holds Label
-`badge_<id>`) + `run_<id>` (ColorRect marker, transparent when not running). The bot's `click`
-emits the Button's `pressed`, the same path as a real click. The dock does not open windows
-itself: `main.gd` connects `app_pressed` to the window manager.
+Nodes: `slot_<id>` > `dock_<id>` (Button, tooltip = title, holds TextureRect `art_<id>` and Label
+`badge_<id>`) + `run_<id>` (ColorRect dot, transparent when not running); `dock_label` >
+`dock_label_text` is the bubble. Magnification is `1 + (MAX-1)(1+cos(pi d/reach))/2` of the
+distance `d` between the hover x and each icon's rest centre (reach `DOCK_MAGNIFY_RANGE` pitches),
+so it peaks under the pointer and falls off symmetrically; the art scales about its bottom centre
+and the slot widens, while the Button's hit area and node names stay put. Animations are visual
+only: tests turn `auto_advance` off and call `advance(dt)`; `Tokens.reduce_motion` makes scales
+instant and skips bounce and pop. The bot's `click` emits the Button's `pressed`, the same path as
+a real click. The dock does not open windows itself: `main.gd` connects `app_pressed` to the
+window manager. Visual check: `godot/project/tools/dock_shot.gd` (real-window render).
 
 ### Notifications (`shell/notify/notification_center.gd`, extends `Control`, full-rect)
 
@@ -368,9 +389,11 @@ static `load_image(path)`, `check_icon(path)`. Bot: `list [kind]` (`kind|id|path
 `resolve <kind> <id>` (`path=...`) | `validate` (one problem per line, then `problems=N`).
 The model viewer resolves bare ids through it (`load_model("terminal")`).
 
-**Icons:** `assets/icons/<id>.png`, 64x64, drawn by `tools/art/zephyr_icons.py --png-dir
-godot/project/assets/icons --size 64` (tinted with the `tokens.gd` accents; rerun after changing an
-accent, then `--import` and commit the `.png` and `.png.import` files) and listed under `icons`.
+**Icons:** `assets/icons/<id>.png`, 256x256 squircle tiles (vivid per-app gradient from
+`MAC_COLOURS`, soft highlight, baked shadow, white glyph), drawn by `tools/art/zephyr_icons.py
+--png-dir godot/project/assets/icons --size 256` (`--style glass` = the older accent-tinted art;
+rerun after changing a colour or glyph, then `--import` and commit the `.png` and `.png.import`
+files; imports generate mipmaps) and listed under `icons`.
 
 **Adding a model:**
 1. Put a glTF 2.0 file (`.gltf` with embedded buffers, or `.glb`) in `godot/project/models/`. Only

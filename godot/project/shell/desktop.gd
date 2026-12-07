@@ -144,7 +144,8 @@ func _exit_tree() -> void:
 		_save_now()
 
 
-## Applies every setting: theme (font_scale, theme), window scale, reduce_motion, toast time.
+## Applies every setting: theme (font_scale, theme), window scale, reduce_motion, toast time,
+## dock magnification.
 func apply_settings() -> void:
 	Tokens.reduce_motion = bool(settings.get_value("reduce_motion"))
 	Tokens.set_theme(str(settings.get_value("theme")))
@@ -152,12 +153,13 @@ func apply_settings() -> void:
 		"theme": Tokens.theme_name})
 	_apply_palette()
 	notify.default_seconds = float(settings.get_value("toast_seconds"))
+	dock.magnify = bool(settings.get_value("dock_magnify"))
 	if is_inside_tree():
 		get_window().content_scale_factor = float(settings.get_value("ui_scale"))
 
 
 func _on_setting_changed(key: String) -> void:
-	if key in ["font_scale", "theme", "reduce_motion", "toast_seconds", "ui_scale"]:
+	if key in ["font_scale", "theme", "reduce_motion", "toast_seconds", "ui_scale", "dock_magnify"]:
 		apply_settings()
 	if _settings_loaded:
 		_save_in = LAYOUT_SAVE_DELAY
@@ -628,6 +630,7 @@ func open_app(id: String, opts: Dictionary = {}) -> Control:
 	if not o.has("size"):
 		o["size"] = Vector2(app.get("size", Tokens.WINDOW_MIN * 3))
 	win = wm.open(id, str(app.get("title", id)), content, o)
+	dock.bounce(id)   # launch bounce (visual only; a no-op for apps not in the dock)
 	if content.has_method("shell_ready"):
 		content.call("shell_ready", self)
 	app_opened.emit(id)

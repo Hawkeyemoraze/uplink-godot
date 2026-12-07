@@ -23,7 +23,7 @@ const SPEC := {
 	"reduce_motion": {"type": TYPE_BOOL, "default": false},
 	"toast_seconds": {"type": TYPE_FLOAT, "default": Tokens.TOAST_SECONDS, "min": 0.0, "max": 30.0},
 	"remember_layout": {"type": TYPE_BOOL, "default": true},
-	"dock_magnify": {"type": TYPE_BOOL, "default": false},
+	"dock_magnify": {"type": TYPE_BOOL, "default": true},
 }
 const FLOAT_STEP := 0.01
 
