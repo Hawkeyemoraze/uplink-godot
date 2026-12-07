@@ -53,7 +53,7 @@ static int Stage ( int stage, std::string &, std::string &error )
                 if ( !m ) continue; ++seen; if ( m->minuplinkrating > 2 ) continue; ++low;
                 VLocation *vl = game->GetWorld ()->GetVLocation ( m->completionA ); Computer *t = vl ? vl->GetComputer () : NULL;
                 if ( !t ) continue;
-                FAILIF ( RiSecurityV2Install ( t, false ) != 0, "a starter job's target %s got a Security v2 puzzle", t->ip );
+                FAILIF ( RiSecurityV2Install ( t, false ) != 0, "a starter job's target %s got a Security v2 puzzle", t->ip.c_str () );
                 ++checked;
             }
             RiSmokeLog ( "botplay: %d starter job targets are puzzle-free (board has %d jobs, %d at rating 2 or less)", checked, seen, low );
