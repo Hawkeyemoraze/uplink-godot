@@ -1,5 +1,6 @@
 // ReImagined: smoke mode "cmdcrack" for tool.run {login:true} (cmd_tools.cpp, docs/reimagined/COMMANDS.md).
-// Finds a computer whose first screen asks for a user ID, makes the crack quick (easy screen, no
+// Finds a computer whose first screen asks for a user ID, hides the task manager (as the Godot
+// front end has none), makes the crack quick (easy screen, no
 // security, no trace), buys Password_Breaker and Dictionary_Hacker, then: the refusals, the
 // Dictionary_Hacker on a user whose password is the dictionary's first word, the Password_Breaker
 // on admin, tool.ended with the passwords, the codes the agent was given, and a login with them.
@@ -9,6 +10,7 @@
 #include <string>
 
 #include "eclipse.h"
+#include "vanbakel.h"
 
 #include "game/game.h"
 #include "world/world.h"
@@ -155,6 +157,9 @@ int Smoke_Stage ( int, std::string &, std::string &error )
         Ease ( Target () );
         FAILIF ( Code ( Run ( "tool.run", "{\"title\":\"File_Copier\",\"login\":true}" ) ) != "wrong_tool", "File_Copier on a login not refused" );
         FAILIF ( Code ( Run ( "tool.run", "{\"title\":\"Password_Breaker\",\"login\":true,\"user\":\"nosuchuserhere\"}" ) ) != "unknown_user", "an unknown user not refused" );
+        // As under the Godot front end: no task manager on screen, so a new task gets no window.
+        SvbRemoveInterface ();
+        FAILIF ( SvbIsInterfaceVisible (), "the task manager is still on screen" );
         s_cursor = RiEventLastSeq ();
         RiJson r = Run ( "tool.run", std::string ( "{\"title\":\"Dictionary_Hacker\",\"login\":true,\"user\":\"" ) + USER + "\"}" );
         FAILIF ( !r.GetBool ( "ok", false ) || r.Get ( "result" )->GetString ( "user", "" ) != USER, "tool.run Dictionary_Hacker: %s", W ( r ).c_str () );
@@ -191,6 +196,7 @@ int Smoke_Stage ( int, std::string &, std::string &error )
             s_phase = 4;
             return 500;
         }
+        SvbCreateInterface ( 335, 15 );                     // the HUD's task manager back, as the harness had it
         RiJson login = Run ( "remote.login", "{\"user\":\"admin\",\"password\":\"" + ended.GetString ( "password", "" ) + "\"}" );
         FAILIF ( !login.GetBool ( "ok", false ), "login with the cracked password: %s", W ( login ).c_str () );
         s_phase = 5;

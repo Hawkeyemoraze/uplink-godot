@@ -265,6 +265,14 @@ bool RunCracker ( const RiJson &args, RiCmdReply &reply, Player *p, Computer *co
     if ( rr == RI_RUN_NOT_PROGRAM ) return reply.Fail ( "not_program", title + " is not a program" );
     if ( rr != RI_RUN_OK || pid < 0 ) return reply.Fail ( "refused", "the task manager did not start " + title );
 
+    // The crackers size their window while aiming and only work while it is shown, but a task only
+    // gets one when the task manager is on screen (the HUD's; not under the Godot front end).
+    TaskWrapper *started = SvbGetTaskWrapper ( pid );
+    if ( started && started->task && !started->task->IsInterfaceVisible () ) SvbShowTask ( pid );
+    if ( !started || !started->task || !started->task->IsInterfaceVisible () ) {
+        SvbRemoveTask ( pid );
+        return reply.Fail ( "not_ready", title + " could not open its window" );
+    }
     // The new task is the task manager's target program; clicking the code box aims it (an empty
     // user name becomes admin, an unknown one makes the tool close itself).
     Button *b = EclGetButton ( (char *) box );
