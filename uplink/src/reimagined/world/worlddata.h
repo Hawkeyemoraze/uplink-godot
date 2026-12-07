@@ -21,6 +21,8 @@
 #include <string>
 
 class Computer;
+class ComputerScreen;
+class RiJson;
 
 // Loads the four folders. Called from RiLoadModsAndGameData after the D2-a
 // tables. Problems are warnings (debug.log, "DATA :") and skip the bad entry.
@@ -56,6 +58,13 @@ bool RiWorldHasTemplate ( const char *kind );            // loaded and enabled
 void RiWorldTemplateForce ( int mode );
 // "templates=N from_code=0|1" then one line per template: "template[<id>] data=<built> code=<fell back>".
 std::string RiWorldTemplateReport ();
+// Phase 2 (random LANs, landata.cpp): builds a computer from a template object that is not in
+// data/servertemplates/ (the LAN computer of data/lantemplates/). For "type": "lan" the computer is a
+// LanComputer and LanGenerator::GenerateLANCluster ( comp, lanDifficulty ) makes its systems and screens.
+Computer *RiWorldBuildTemplateJson ( const RiJson &j, const std::string &source, const char *kind, const char *owner, int lanDifficulty );
+// One screen in the format of data/servers/ "screens" (BuildScreen). Screen numbers ("next": 2) count from
+// 'base'; 'title' is the default main title. NULL for an unknown screen type (warned).
+ComputerScreen *RiWorldBuildScreenJson ( const RiJson &s, int base, const std::string &title, const std::string &source );
 // Bot "world template-parity [seeds=N] [kind ...]" (templateparity.cpp).
 std::string RiWorldTemplateParity ( const std::string &args );
 

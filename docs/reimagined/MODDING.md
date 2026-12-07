@@ -422,7 +422,7 @@ Wherever a record value, file title or account field is expected:
 ```
 
 Without `systems`, the LAN is a random cluster like every company's, with
-`difficulty` 0 to 4 (random if left out). With `systems`, it is that layout
+`difficulty` 0 to 4 (random if left out); its shape comes from `data/lantemplates/` (*Random LANs* below). With `systems`, it is that layout
 (the same building blocks as the `.txt` LAN files):
 
 | Field | Meaning |
@@ -577,6 +577,97 @@ same random state, describes it (`world describe` lines plus every log, the comp
 companies created, and the next random number), undoes it, and compares; a third C++ run checks the
 undo. `world templates` shows how many servers of each template the last world built from data.
 `world describe-all` describes every company and computer (comparing whole worlds by hand).
+
+### Random LANs (phase 2): `data/lantemplates/*.json`
+
+The random LAN every company gets (and the plot's, missions', and `data/lans/` entries without
+`systems`): the LAN computer, the screens of each LAN system type and the cluster layouts. Each part
+replaces one C++ function of `LanGenerator` (`langenerator.cpp`), which asks the data first:
+
+| Part | `id` | C++ function |
+|---|---|---|
+| `computers` | `random` | `GenerateLAN` (and the size rule of `WorldGenerator::GenerateLAN`) |
+| `systems` | `router`, `hub`, `terminal`, `lock`, `authentication`, `mainserver`, `logserver`, `isolationbridge`, `sessionkeyserver`, `modem`, `radiotransmitter`, `radioreceiver`, `faxprinter` | `Generate<System>` (also used by `.txt` LANs and `data/lans/` layouts) |
+| `layouts` | `level0` ... `level4` | `GenerateLAN_Level<N>Cluster` |
+| `layouts` | `difficulty0` ... `difficulty4` | `GenerateLANCluster` for that difficulty |
+
+`uplink/content/data/lantemplates/vanilla.json` is written from `langenerator.cpp` by
+`tools/dev/extract-lan-templates.py` (statement by statement; texts and numbers copied by script,
+never retyped; `--check` in CI). A mod patches an entry field by field, removes it (`"remove": true`)
+or disables it (`"enabled": false`); a missing or disabled entry falls back to its C++ function with
+one `DATA :` warning. `RI_LANS_FROM_CODE=1` uses the C++ for everything. A mod may add systems and
+layouts with new ids and use them from its own layouts (they have no C++ to fall back to).
+The texts were never translated (they are saved into the world), so they are plain English here too.
+
+**Computer** (`computers`, id `random`): the fields of a server template (*Server templates* above:
+`name`, `type` `"lan"`, `listed`, `trace_speed`, `trace_action`, `security`, `databank_size`,
+`random_files`, `random_logs`, `accounts`; no `screens`, they come from the systems) plus
+`difficulty_by_size`: `{ "divide": 10, "max": 4 }` gives a company of size `s` the difficulty
+`s / divide`, at most `max`.
+
+**Systems** (`systems`):
+
+```json
+{ "id": "terminal", "type": "terminal",
+  "screens": [
+    { "type": "message", "subtitle": "Local Area Network", "text": ["TERMINAL ACCESSED", "", "..."], "button": "OK", "next": 1 },
+    { "type": "password", "title": "LAN Terminal", "subtitle": "Password verification required",
+      "password": { "by_security": { "1": "easy", "2": "random" }, "other": "complex" },
+      "difficulty": 75, "vary": false, "next": 2 },
+    { "type": "message", "subtitle": "ACCESS GRANTED", "text": ["..."] } ],
+  "entry": 0, "data_screen": 2 }
+```
+
+| Field | Meaning |
+|---|---|
+| `type` | The LAN system type (the `systems[]` types of *LANs* above). Left out: the `id`. |
+| `screens` | As for servers (*Screens*). Screen numbers (`next`, `page`, a dialog button's `next`) count from this system's first screen; the screens are added to the LAN one after the other. Main title left out: the company name. `text` may be an array of lines. Tokens: `{company}`, `{phone}` (the dial-up number), `{lb}` / `{rb}`. |
+| `password` | On a password screen, also `{ "by_security": { "<security>": spec }, "other": spec }`: the spec (`easy`, `random`, `complex` or a fixed password) for the system's security level. |
+| `entry` | The screen you arrive at (number, default 0). |
+| `data_screen` | The message screen hidden data is added to (left out: none). |
+| `data` | Up to three numbers: the system's data1-3 (a lock starts with `[1]`, locked). |
+| `dialup` | `{ "number": "0####-######", "screen": 1 }`: the system is also reached by phone (a modem): a location with a random number (`#` = a digit), unless a layout or `.txt` LAN gives one, that opens `screen`. |
+
+**Layouts** (`layouts`): `steps`, run in order. A `cluster` step runs another layout with its own ids
+and variables `x`, `y`, `width`, `height` (from `at`); `difficulty<N>` runs on a new cluster that is
+then merged into the LAN computer.
+
+| Step | Does |
+|---|---|
+| `{ "system": "hub", "id": "hub1", "x": expr, "y": expr, "security": 1 }` | Adds a system (from `systems`). `id` names it in later steps. A modem's number is `{<id>.phone}`. |
+| `{ "link": [from, from_x, from_y, to, to_x, to_y, security] }` | A link; the four numbers 0 to 1 say where on each box it attaches. |
+| `{ "set": ref, "data1": ref or number }` (`data2`, `data3`) | Wires a system: an authentication server's lock, an isolation bridge's two locks, a main server's locks. |
+| `{ "subnets": ref, "add": [refs] }` | Systems this one accepts connections from. |
+| `{ "input": ref }`, `{ "output": ref }` | The cluster's way in and way out (what the layout that called it links to). |
+| `{ "pick": [ { "weight": 2, "steps": [...] }, ... ] }` | One variant at random (weight left out: 1). |
+| `{ "radio": ref, "range": [140, 180], "fraction": 10 }` | A radio receiver's frequency: a whole number in the range not used by another receiver of the LAN, then a fraction. |
+| `{ "hide": ref, "text": "..." }` | Adds the text to the system's `data_screen`. Tokens: `{<id>.data1}` (and `.data2`, `.data3`, `.x`, `.y`), `{<id>.phone}`, `{company}`. |
+| `{ "cluster": "level0", "at": [x, y, width, height] }` | Runs that layout into this cluster. |
+| `{ "capture": { "input1": "input", "output1": "output" } }` | Remembers the cluster's input / output (after a `cluster` step) under a name. |
+| `{ "group": [steps], "rotate": 3, "capture": {...} }` | Builds the steps as a cluster of their own, turns it by 90 degrees x `rotate`, merges it into this one; `capture` reads its input / output. |
+| `{ "rotate": n }` or `{ "rotate": { "random": 4 } }` | Turns the cluster (about its centre) by 90 degrees x n. |
+| `{ "centre": [expr, expr] }` | The centre to turn about. |
+| `{ "let": { "x1": "x + width / 4 * 1" } }` | Variables. |
+
+A `ref` is a system `id`, a captured name, `"input"` / `"output"` (the cluster's), or `{ "pick": [refs] }`
+(one at random). An `expr` is a number or a string with `+ - * / ( )`, whole numbers (C++ integer
+arithmetic), the variables and `<ref>.x` / `.y` / `.data1`...
+
+The builder draws random numbers in the order of the C++: per system its dial-up location (map
+position, then the number), its screens (passwords), then the system itself (subnet); per link its
+port; picks, frequencies and rotations where their step is; merging a group re-adds its links (a port
+each). So a world is the same whether its LANs come from data or from C++.
+
+**Checking a move.** `tools/ci/lan-parity.sh` (CI, Linux job) runs the bot command
+`world lan-parity seeds=3` in two worlds: whole LANs for 12 company sizes (around every difficulty
+step), every layout (with seeds that make every variant of its first pick, plus three more) and each
+difficulty, and each system type at security 0 to 3 (the modem also with a given number), each from the
+same random state with the C++, from data and with the C++ again (the undo check), describing the
+computer, every LAN system and link, the locations and companies created, and the next random number.
+It also checks that every variant of `level0`, `level1`, `level2` and `level4` was built from data,
+that `RI_LANS_FROM_CODE=1` builds nothing from data, and that a mod removing `level1` and disabling
+`hub` falls back to the C++ with one warning each. `world lans` shows what the last world built from
+data or code.
 
 ## Missions (D2-c)
 

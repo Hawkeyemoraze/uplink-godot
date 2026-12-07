@@ -9,6 +9,8 @@
 //   world describe-all                 every company and computer (server templates, phase 2)
 //   world templates                    the random-server templates and what the last world built from them
 //   world template-parity [seeds=N] [kind ...]   templateparity.cpp
+//   world lans                         the random-LAN data (landata.cpp) and what the last world built from it
+//   world lan-parity [seeds=N] [part ...]        lanparity.cpp
 //
 // tools/ci/vanilla-parity.sh compares "describe-fixed" for a world whose vanilla servers come from
 // data against one where they come from the C++ generators (RI_VANILLA_FROM_CODE=1).
@@ -26,6 +28,8 @@
 #include "world/vlocation.h"
 #include "world/company/company.h"
 #include "world/computer/computer.h"
+#include "app/serialise.h"
+#include "world/computer/lancomputer.h"
 #include "world/computer/databank.h"
 #include "world/computer/logbank.h"
 #include "world/computer/recordbank.h"
@@ -47,6 +51,7 @@
 #include "reimagined/bot/bot.h"
 #include "reimagined/world/worlddescribe.h"
 #include "reimagined/world/worlddata.h"
+#include "reimagined/world/landata.h"
 
 namespace {
 
@@ -233,6 +238,29 @@ std::string RiWorldDescribeComputer ( Computer *comp )
         ++logs;
     }
     Line ( out, k + ".logs", logs );
+    // Random LANs (phase 2): every LAN system and link.
+    if ( comp->GetOBJECTID () == OID_LANCOMPUTER ) {
+        LanComputer *lan = (LanComputer *) comp;
+        for ( int i = 0; i < lan->systems.Size (); ++i ) {
+            if ( !lan->systems.ValidIndex ( i ) ) continue;
+            LanComputerSystem *s = lan->systems.GetData ( i );
+            char b [256];
+            snprintf ( b, sizeof b, "type %d at %d,%d visible %d subnet %d security %d screen %d data_screen %d data %d,%d,%d subnets",
+                       s->TYPE, s->x, s->y, s->visible, s->subnet, s->security, s->screenIndex, s->dataScreenIndex, s->data1, s->data2, s->data3 );
+            std::string subnets;
+            for ( int n = 0; n < s->validSubnets.Size (); ++n )
+                if ( s->validSubnets.ValidIndex ( n ) ) subnets += " " + std::to_string ( s->validSubnets.GetData ( n ) );
+            Line ( out, Idx ( k + ".lansystem", i ), std::string ( b ) + subnets );
+        }
+        for ( int i = 0; i < lan->links.Size (); ++i ) {
+            if ( !lan->links.ValidIndex ( i ) ) continue;
+            LanComputerLink *l = lan->links.GetData ( i );
+            char b [256];
+            snprintf ( b, sizeof b, "%d (%.4f,%.4f) -> %d (%.4f,%.4f) port %d security %d visible %d", l->from, l->fromX, l->fromY,
+                       l->to, l->toX, l->toY, l->port, l->security, l->visible );
+            Line ( out, Idx ( k + ".lanlink", i ), b );
+        }
+    }
     return out;
 }
 
@@ -318,7 +346,9 @@ std::string BotWorld ( const std::string &args )
     if ( cmd == "describe-all" ) return RiWorldDescribeAll ();
     if ( cmd == "templates" ) return RiWorldTemplateReport ();
     if ( cmd == "template-parity" ) return RiWorldTemplateParity ( rest );
-    return "error: world describe <computer>|describe-company <name>|describe-fixed|describe-all|vanilla|templates|template-parity [seeds=N] [kind ...]\n";
+    if ( cmd == "lans" ) return RiLanReport () + RiLanVariantReport ();
+    if ( cmd == "lan-parity" ) return RiLanParity ( rest );
+    return "error: world describe <computer>|describe-company <name>|describe-fixed|describe-all|vanilla|templates|template-parity [seeds=N] [kind ...]|lans|lan-parity [seeds=N] [part ...]\n";
 }
 
 struct WorldDescribeReg { WorldDescribeReg () { RiBotRegisterCommand ( "world", BotWorld ); } } s_reg;

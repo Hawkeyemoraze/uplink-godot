@@ -126,6 +126,10 @@ jobs:
       - name: News texts from data match the C++ text (tools/ci/newstext-parity.sh)
         run: tools/ci/newstext-parity.sh build/linux/bin build/newstext-parity
 
+      # Phase 2: the random LANs (systems, screens, cluster layouts) from data build the same LANs as the C++.
+      - name: Random LANs from data match the C++ generator (tools/ci/lan-parity.sh)
+        run: tools/ci/lan-parity.sh build/linux/bin build/lan-parity
+
       - name: Smoke tests (boot to menu, save/load round trip)
         run: tools/ci/smoke-linux.sh build/linux/bin build/smoke
 

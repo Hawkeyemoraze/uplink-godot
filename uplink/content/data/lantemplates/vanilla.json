@@ -1,0 +1,999 @@
+// Phase 2: the random LANs of the original game (LanGenerator::GenerateLAN and its cluster and system
+// functions), as data. Generated from langenerator.cpp by tools/dev/extract-lan-templates.py: do not edit
+// by hand; mods patch entries by "id" (docs/reimagined/MODDING.md, "Random LANs").
+{
+    "format": 1,
+    "computers": [
+        {
+            "id": "random",
+            "name": "{company} Local Area Network",
+            "type": "lan",
+            "listed": false,
+            "trace_speed": 5,
+            "trace_action": ["disconnect", "legal"],
+            "security": [{"type": "proxy", "level": 5}, {"type": "monitor", "level": 5}],
+            "difficulty_by_size": {"divide": 10, "max": 4},
+            "databank_size": {"normal": 100, "range": 40},
+            "random_files": {"count": {"normal": 10, "range": 5}, "size": {"normal": 6, "range": 4}, "encrypted": 5, "compressed": 5},
+            "random_logs": [0, 9],
+            "accounts": [{"name": "admin", "password": "complex", "security": 1}]
+        }
+    ],
+    "systems": [
+        {
+            "id": "router",
+            "type": "router",
+            "screens": [
+                {
+                    "type": "message",
+                    "subtitle": "Local Area Network",
+                    "text": [
+                        "EXTERNAL ROUTER ACCESSED",
+                        "",
+                        "You have accessed the Local Area Network of our company.",
+                        "This system is not open to external connections from the Net.",
+                        "",
+                        "If you reached this page in error, please disconnect now.",
+                        "",
+                        "",
+                        "Your IP has been logged.",
+                        "If you continue to connect to this private network",
+                        "our system administrators will begin tracing you,",
+                        "which could result in legal action."
+                    ]
+                }
+            ],
+            "entry": 0,
+            "data_screen": 0
+        },
+        {
+            "id": "hub",
+            "type": "hub",
+            "screens": [
+                {
+                    "type": "message",
+                    "subtitle": "Local Area Network",
+                    "text": [
+                        "INTERNAL HUB ACCESSED",
+                        "",
+                        "HUB Internal Operating system Active",
+                        "Incoming connections Active",
+                        "Outgoing connections Active",
+                        "",
+                        "Maximum HUB bandwidth : 1000 Gq/s",
+                        "Peak latency : 10ms",
+                        "Packet collisions detected : None",
+                        "",
+                        "All systems operational"
+                    ]
+                }
+            ],
+            "entry": 0,
+            "data_screen": 0
+        },
+        {
+            "id": "terminal",
+            "type": "terminal",
+            "screens": [
+                {
+                    "type": "message",
+                    "subtitle": "Local Area Network",
+                    "text": [
+                        "TERMINAL ACCESSED",
+                        "",
+                        "Password verification will be required",
+                        "for further systems access.  All activity through these",
+                        "terminals is logged and analysed on a daily basis.",
+                        "",
+                        "If you are not a registered employee of this company",
+                        "then you must disconnect now, or legal charges may be",
+                        "brought against you."
+                    ],
+                    "button": "OK",
+                    "next": 1
+                },
+                {
+                    "type": "password",
+                    "title": "LAN Terminal",
+                    "subtitle": "Password verification required",
+                    "password": {"by_security": {"1": "easy", "2": "random"}, "other": "complex"},
+                    "difficulty": 75,
+                    "vary": false,
+                    "next": 2
+                },
+                {
+                    "type": "message",
+                    "subtitle": "ACCESS GRANTED",
+                    "text": [
+                        "All security verification checks out OK.",
+                        "You are now authorised to use this Terminal system.",
+                        "",
+                        "Please respect the wishes and needs of other users,",
+                        "and report any suspected illegal activity to the",
+                        "system administrator."
+                    ]
+                }
+            ],
+            "entry": 0,
+            "data_screen": 2
+        },
+        {
+            "id": "lock",
+            "type": "lock",
+            "screens": [
+                {
+                    "type": "message",
+                    "subtitle": "Local Area Network",
+                    "text": [
+                        "LOCK ACCESSED",
+                        "",
+                        "Full systems check: OK",
+                        "Maximum simultanious clients: 16",
+                        "Maximum available bandwidth: 200 Gq/sSecurity checks valid",
+                        "",
+                        "This lock is DISABLED"
+                    ]
+                }
+            ],
+            "entry": 0,
+            "data_screen": 0,
+            "data": [1]
+        },
+        {
+            "id": "authentication",
+            "type": "authentication",
+            "screens": [
+                {
+                    "type": "message",
+                    "subtitle": "Local Area Network",
+                    "text": [
+                        "AUTHENTICATION SERVER ACCESSED",
+                        "",
+                        "Authentication Server dedicated server software running",
+                        "One user currently detected online",
+                        "Incoming ports check OK",
+                        "Outgoing ports check OK",
+                        "Target Lock systems check OK",
+                        "",
+                        "If you are not the system administrator you must disconnect now",
+                        "or you will be punished to the full extent of the law.",
+                        "All access to this system is logged and checked on a daily basis."
+                    ],
+                    "button": "OK",
+                    "next": 3
+                },
+                {
+                    "type": "password",
+                    "title": "Authentication Server",
+                    "subtitle": "Password verification required",
+                    "password": {"by_security": {"1": "easy", "2": "random"}, "other": "complex"},
+                    "difficulty": 150,
+                    "vary": false,
+                    "next": 3
+                },
+                {
+                    "type": "cypher",
+                    "title": "Authentication Server",
+                    "subtitle": "Enter elliptic-curve encryption cypher",
+                    "difficulty": 180,
+                    "vary": false,
+                    "next": 3
+                },
+                {
+                    "type": "highsecurity",
+                    "title": "Authentication Server",
+                    "subtitle": "Authorisation required",
+                    "systems": [{"name": "Password verification", "page": 1}, {"name": "Elliptic-Curve Encryption Cypher", "page": 2}],
+                    "next": 4
+                },
+                {
+                    "type": "dialog",
+                    "subtitle": "Authentication Server",
+                    "widgets": [
+                        {
+                            "name": "text",
+                            "type": "caption",
+                            "x": 50,
+                            "y": 100,
+                            "width": 200,
+                            "height": 100,
+                            "caption": "Access to authentication Server systems granted.\nPlease proceed with caution.",
+                            "tooltip": " ",
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "enable",
+                            "type": "scriptbutton",
+                            "x": 50,
+                            "y": 200,
+                            "width": 150,
+                            "height": 20,
+                            "caption": "Enable Security Locks",
+                            "tooltip": "Enable the locks on this Local Area Network",
+                            "script": 80,
+                            "next": 4
+                        },
+                        {
+                            "name": "disable",
+                            "type": "scriptbutton",
+                            "x": 50,
+                            "y": 240,
+                            "width": 150,
+                            "height": 20,
+                            "caption": "Disable security locks",
+                            "tooltip": "Disable the locks on this Local Area Network",
+                            "script": 81,
+                            "next": 4
+                        }
+                    ]
+                }
+            ],
+            "entry": 0
+        },
+        {
+            "id": "mainserver",
+            "type": "mainserver",
+            "screens": [
+                {
+                    "type": "message",
+                    "subtitle": "Local Area Network",
+                    "text": [
+                        "MAIN SERVER ACCESSED",
+                        "",
+                        "External connection to Main Server granted.",
+                        "This connection is being logged.",
+                        "",
+                        "If you are not authorised to have access to this system",
+                        "then you will be caught and prosecuted under the full force",
+                        "of the International Data Security Treaty, 2006.",
+                        "",
+                        ""
+                    ],
+                    "button": "OK",
+                    "next": 3
+                },
+                {
+                    "type": "password",
+                    "title": "Main Server",
+                    "subtitle": "Password verification required",
+                    "password": {"by_security": {"1": "easy", "2": "random"}, "other": "complex"},
+                    "difficulty": 500,
+                    "vary": false,
+                    "next": 3
+                },
+                {"type": "voiceanalysis", "title": "Main Server", "subtitle": "Voice print analysis required", "next": 3},
+                {
+                    "type": "highsecurity",
+                    "title": "Authentication Server",
+                    "subtitle": "Authorisation required",
+                    "systems": [{"name": "UserID / password verification", "page": 1}, {"name": "Voice Print Analysis", "page": 2}],
+                    "next": 7
+                },
+                {"type": "files", "title": "Main Server", "subtitle": "File server", "next": 7},
+                {"type": "logs", "title": "Log Server", "subtitle": "Access Logs", "target": "access", "next": 7},
+                {"type": "console", "title": "Main Server", "subtitle": "Console", "next": 7},
+                {
+                    "type": "menu",
+                    "title": "Main Server",
+                    "subtitle": "Main Menu",
+                    "options": [
+                        {"caption": "File Server", "tooltip": "Access the file server", "security": 3, "next": 4},
+                        {"caption": "Log Server", "tooltip": "Access logs on this system", "security": 1, "next": 5},
+                        {"caption": "Console", "tooltip": "Use a console on this system", "security": 1, "next": 6}
+                    ]
+                }
+            ],
+            "entry": 0
+        },
+        {
+            "id": "logserver",
+            "type": "logserver",
+            "screens": [
+                {
+                    "type": "message",
+                    "subtitle": "Log Server",
+                    "text": [
+                        "External access to LOG server granted.",
+                        "",
+                        "Checking Operating System : OK",
+                        "Checking File system : OK",
+                        "Checking LOG integrity : OK",
+                        "",
+                        "Warning: Only the Sys admin has access to this system.",
+                        "All attempted hacks will be logged ;)"
+                    ],
+                    "button": "OK",
+                    "next": 1
+                },
+                {
+                    "type": "password",
+                    "title": "Log Server",
+                    "subtitle": "Password verification required",
+                    "password": {"by_security": {"1": "easy", "2": "random"}, "other": "complex"},
+                    "difficulty": 300,
+                    "vary": false,
+                    "next": 2
+                },
+                {"type": "logs", "title": "Log Server", "subtitle": "Access Logs", "target": "access"}
+            ],
+            "entry": 0
+        },
+        {
+            "id": "isolationbridge",
+            "type": "isolationbridge",
+            "screens": [
+                {
+                    "type": "dialog",
+                    "subtitle": "ISOLATION BRIDGE",
+                    "widgets": [
+                        {
+                            "name": "text",
+                            "type": "caption",
+                            "x": 50,
+                            "y": 100,
+                            "width": 200,
+                            "height": 100,
+                            "caption": "Isolation bridge accessed",
+                            "tooltip": " ",
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "enable",
+                            "type": "scriptbutton",
+                            "x": 50,
+                            "y": 200,
+                            "width": 150,
+                            "height": 20,
+                            "caption": "Enable Isolation Bridge",
+                            "tooltip": "Enable the bridge (disconnecting Router)",
+                            "script": 82
+                        },
+                        {
+                            "name": "disable",
+                            "type": "scriptbutton",
+                            "x": 50,
+                            "y": 240,
+                            "width": 150,
+                            "height": 20,
+                            "caption": "Disable Isolation Bridge",
+                            "tooltip": "Disable the bridge (enable Router)",
+                            "script": 83
+                        }
+                    ]
+                }
+            ],
+            "entry": 0
+        },
+        {
+            "id": "sessionkeyserver",
+            "type": "sessionkeyserver",
+            "screens": [{"type": "message", "subtitle": "Session key server", "text": "This is a session key server"}],
+            "entry": 0
+        },
+        {
+            "id": "modem",
+            "type": "modem",
+            "dialup": {"number": "0####-######", "screen": 1},
+            "screens": [
+                {
+                    "type": "password",
+                    "title": "Modem",
+                    "subtitle": "Password verification required",
+                    "password": {"by_security": {"1": "easy", "2": "random"}, "other": "complex"},
+                    "difficulty": 200,
+                    "vary": false,
+                    "next": 1
+                },
+                {
+                    "type": "message",
+                    "subtitle": "Local Area Network",
+                    "text": [
+                        "LAN DIAL-UP ACCESSED",
+                        "",
+                        "Phone charges incurred will be your own.",
+                        "Our company is not responsible for your misuse of this system.",
+                        "Welcome to our LAN.",
+                        "If you are not an authorised user you must disconnect now or risk",
+                        "legal action and jail time.",
+                        "",
+                        "The local dial-up number is {phone}."
+                    ]
+                }
+            ],
+            "entry": 0,
+            "data_screen": 1
+        },
+        {
+            "id": "radiotransmitter",
+            "type": "radiotransmitter",
+            "screens": [{"type": "radiotransmitter", "subtitle": "Wireless LAN Transmitter"}],
+            "entry": 0
+        },
+        {
+            "id": "radioreceiver",
+            "type": "radioreceiver",
+            "screens": [
+                {
+                    "type": "message",
+                    "subtitle": "Wireless LAN Receiver",
+                    "text": [
+                        "Wireless connection successfully established.",
+                        "Checking receiver systems : OK",
+                        "Checking frequency range : OK",
+                        "Incoming signal strength : 90%",
+                        "",
+                        "Maximum system bandwidth : 50Gq/s",
+                        "Maximum system latency : 400ms"
+                    ]
+                }
+            ],
+            "entry": 0,
+            "data_screen": 0
+        },
+        {
+            "id": "faxprinter",
+            "type": "faxprinter",
+            "screens": [{"type": "message", "subtitle": "Fax printer", "text": "This is a fax printer"}],
+            "entry": 0,
+            "data_screen": 0
+        }
+    ],
+    "layouts": [
+        {
+            "id": "difficulty0",
+            "steps": [
+                {"cluster": "level0", "at": [10, 100, 200, 200]},
+                {"system": "router", "id": "router", "x": "input.x - 70", "y": "input.y - 100", "security": 1},
+                {"link": ["router", 0.5, 1, "input", 0.5, 0, 1]},
+                {"system": "mainserver", "id": "mainServer", "x": "output.x + 70", "y": "output.y + 120", "security": 1},
+                {"link": ["output", 0.5, 1, "mainServer", 0.5, 0, 1]},
+                {"rotate": {"random": 4}}
+            ]
+        },
+        {
+            "id": "difficulty1",
+            "steps": [
+                {"cluster": "level1", "at": [10, 100, 275, 275]},
+                {"system": "router", "id": "router", "x": "input.x - 70", "y": "input.y - 100", "security": 1},
+                {"link": ["router", 0.5, 1, "input", 0.5, 0, 1]},
+                {"system": "mainserver", "id": "mainServer", "x": "output.x + 70", "y": "output.y + 120", "security": 1},
+                {"link": ["output", 0.5, 1, "mainServer", 0.5, 0, 1]},
+                {"rotate": {"random": 4}}
+            ]
+        },
+        {
+            "id": "difficulty2",
+            "steps": [
+                {"cluster": "level2"},
+                {"system": "router", "id": "router", "x": "input.x - 70", "y": "input.y - 100", "security": 1},
+                {"link": ["router", 0.5, 1, "input", 0.5, 0, 1]},
+                {"rotate": {"random": 4}}
+            ]
+        },
+        {
+            "id": "difficulty3",
+            "steps": [
+                {"cluster": "level3"},
+                {"system": "router", "id": "router", "x": "input.x - 70", "y": "input.y - 100", "security": 1},
+                {"link": ["router", 0.5, 1, "input", 0.5, 0, 1]},
+                {"rotate": {"random": 4}}
+            ]
+        },
+        {
+            "id": "difficulty4",
+            "steps": [
+                {"cluster": "level4"},
+                {"system": "router", "id": "router", "x": "input.x - 70", "y": "input.y - 100", "security": 1},
+                {"link": ["router", 0.5, 1, "input", 0.5, 0, 1]},
+                {"rotate": {"random": 4}}
+            ]
+        },
+        {
+            "id": "level0",
+            "steps": [
+                {"centre": ["x + width / 2", "y + height / 2"]},
+                {
+                    "pick": [
+                        {
+                            "steps": [
+                                {"system": "hub", "id": "hub", "x": "x", "y": "y", "security": 1},
+                                {"system": "terminal", "id": "t1", "x": "x + width / 4 * 0", "y": "y + 100", "security": 1},
+                                {"system": "terminal", "id": "t2", "x": "x + width / 4 * 1", "y": "y + 100", "security": 1},
+                                {"system": "terminal", "id": "t3", "x": "x + width / 4 * 2", "y": "y + 100", "security": 1},
+                                {"system": "terminal", "id": "t4", "x": "x + width / 4 * 3", "y": "y + 100", "security": 1},
+                                {"link": ["hub", 0.2, 1, "t1", 0.5, 0, 1]},
+                                {"link": ["hub", 0.4, 1, "t2", 0.5, 0, 1]},
+                                {"link": ["hub", 0.6, 1, "t3", 0.5, 0, 1]},
+                                {"link": ["hub", 0.8, 1, "t4", 0.5, 0, 1]},
+                                {"input": "hub"},
+                                {"output": {"pick": ["t1", "t2", "t3", "t4"]}}
+                            ]
+                        },
+                        {
+                            "steps": [
+                                {"system": "hub", "id": "hub", "x": "x + width / 2", "y": "y", "security": 1},
+                                {"system": "lock", "id": "lock", "x": "x + width / 2 - 60", "y": "y + height / 2", "security": 2},
+                                {"system": "authentication", "id": "auth", "x": "x + width - 60", "y": "y + height / 2", "security": 2},
+                                {"set": "auth", "data1": "lock"},
+                                {"link": ["hub", 0.5, 1, "lock", 0.5, 0, 1]},
+                                {"link": ["hub", 1, 0.5, "auth", 0.5, 0, 1]},
+                                {"input": "hub"},
+                                {"output": "lock"}
+                            ]
+                        },
+                        {
+                            "steps": [
+                                {"system": "hub", "id": "hub", "x": "x", "y": "y", "security": 1},
+                                {"system": "lock", "id": "lock", "x": "x + width - 20", "y": "y + height - 40", "security": 2},
+                                {"system": "authentication", "id": "auth", "x": "x", "y": "y + height - 60", "security": 2},
+                                {"set": "auth", "data1": "lock"},
+                                {"link": ["hub", 1, 0.5, "lock", 0.5, 0, 1]},
+                                {"link": ["lock", 0, 0.5, "auth", 1, 0.5, 1]},
+                                {"link": ["hub", 0.5, 1, "auth", 0.5, 0, 1]},
+                                {"input": "hub"},
+                                {"output": "lock"}
+                            ]
+                        },
+                        {
+                            "steps": [
+                                {"system": "hub", "id": "hub", "x": "x + width / 2", "y": "y", "security": 1},
+                                {"system": "lock", "id": "lock1", "x": "x + width - 20", "y": "y + height / 2", "security": 1},
+                                {"system": "lock", "id": "lock2", "x": "x + width / 2", "y": "y + height - 20", "security": 2},
+                                {"system": "isolationbridge", "id": "isol", "x": "x + width - 13", "y": "y + height - 27", "security": 2},
+                                {"system": "terminal", "id": "term", "x": "x", "y": "y + height / 2", "security": 1},
+                                {"set": "isol", "data1": "lock1"},
+                                {"set": "isol", "data2": "lock2"},
+                                {"set": "lock1", "data1": 0},
+                                {"link": ["hub", 1, 0.5, "lock1", 0.5, 0, 1]},
+                                {"link": ["lock1", 0.5, 1, "isol", 0.5, 0, 1]},
+                                {"link": ["hub", 0, 0.5, "term", 0.5, 0, 1]},
+                                {"link": ["term", 0.5, 1, "lock2", 0, 0.5, 1]},
+                                {"link": ["lock2", 1, 0.5, "isol", 0, 0.5, 1]},
+                                {"input": "hub"},
+                                {"output": "lock2"}
+                            ]
+                        },
+                        {
+                            "steps": [
+                                {"system": "hub", "id": "hub", "x": "x", "y": "y", "security": 1},
+                                {"system": "authentication", "id": "auth", "x": "x + width / 2", "y": "y", "security": 2},
+                                {"system": "lock", "id": "lock", "x": "x + width - 20", "y": "y", "security": 2},
+                                {"system": "terminal", "id": "term", "x": "x", "y": "y + height - 40", "security": 1},
+                                {"set": "auth", "data1": "lock"},
+                                {"link": ["hub", 1, 0.5, "auth", 0, 0.5, 1]},
+                                {"link": ["auth", 1, 0.5, "lock", 0, 0.5, 1]},
+                                {"link": ["hub", 0.5, 1, "term", 0.5, 0, 1]},
+                                {"input": "hub"},
+                                {"output": "lock"}
+                            ]
+                        },
+                        {
+                            "steps": [
+                                {"system": "hub", "id": "hub", "x": "x + width/2", "y": "y", "security": 1},
+                                {"system": "terminal", "id": "t1", "x": "x", "y": "y + height / 3 * 1", "security": 1},
+                                {"system": "terminal", "id": "t2", "x": "x", "y": "y + height / 3 * 2", "security": 1},
+                                {"system": "terminal", "id": "t3", "x": "x", "y": "y + height / 3 * 3", "security": 1},
+                                {"system": "terminal", "id": "term", "x": "x + width - 40", "y": "y + height / 2", "security": 1},
+                                {"subnets": "term", "add": ["t1", "t2", "t3"]},
+                                {"link": ["hub", 0.25, 1, "t1", 1, 0.5, 1]},
+                                {"link": ["hub", 0.5, 1, "t2", 1, 0.5, 1]},
+                                {"link": ["hub", 0.75, 1, "t3", 1, 0.5, 1]},
+                                {"link": ["hub", 1, 0.5, "term", 0.5, 0, 1]},
+                                {"input": "hub"},
+                                {"output": "term"}
+                            ]
+                        },
+                        {
+                            "steps": [
+                                {"system": "lock", "id": "lock1", "x": "x", "y": "y", "security": 1},
+                                {"system": "isolationbridge", "id": "isol", "x": "x", "y": "y + height / 2", "security": 2},
+                                {"system": "lock", "id": "lock2", "x": "x + width - 20", "y": "y + height / 2", "security": 2},
+                                {"system": "modem", "id": "modem", "x": "x + width/2", "y": "y + height - 40", "security": 2},
+                                {"set": "isol", "data1": "lock1"},
+                                {"set": "isol", "data2": "lock2"},
+                                {"set": "lock1", "data1": 0},
+                                {"link": ["lock1", 0.5, 1, "isol", 0.5, 0, 1]},
+                                {"link": ["isol", 1, 0.5, "lock2", 0, 0.5, 1]},
+                                {"link": ["isol", 0.5, 1, "modem", 0, 0.5, 1]},
+                                {"input": "lock1"},
+                                {"output": "lock2"}
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "level1",
+            "steps": [
+                {"centre": ["x + width / 2", "y + height / 2"]},
+                {
+                    "let": {
+                        "x1": "x + width / 4 * 1",
+                        "x2": "x + width / 4 * 2",
+                        "x3": "x + width / 4 * 3",
+                        "y1": "y + height / 4 * 1",
+                        "y2": "y + height / 4 * 2",
+                        "y3": "y + height / 4 * 3"
+                    }
+                },
+                {
+                    "pick": [
+                        {
+                            "steps": [
+                                {"system": "hub", "id": "hub1", "x": "x2", "y": "y", "security": 1},
+                                {"system": "hub", "id": "hub2", "x": "x", "y": "y2", "security": 1},
+                                {"system": "authentication", "id": "auth", "x": "x2", "y": "y + height - 60", "security": 2},
+                                {"system": "lock", "id": "lock", "x": "x + width - 20", "y": "y + height - 60", "security": 2},
+                                {"system": "terminal", "id": "t1", "x": "x2", "y": "y2 - 70", "security": 1},
+                                {"system": "terminal", "id": "t2", "x": "x2", "y": "y2 - 20", "security": 1},
+                                {"system": "terminal", "id": "t3", "x": "x2", "y": "y2 + 30", "security": 1},
+                                {"subnets": "auth", "add": ["t1", "t2", "t3"]},
+                                {"set": "auth", "data1": "lock"},
+                                {"link": ["hub1", 0, 0.5, "hub2", 0.5, 0, 1]},
+                                {"link": ["hub2", 0.5, 1, "auth", 0, 0.5, 1]},
+                                {"link": ["hub1", 1, 0.5, "lock", 0.5, 0, 1]},
+                                {"link": ["lock", 0, 0.5, "auth", 1, 0.5, 1]},
+                                {"link": ["hub2", 1, 0.25, "t1", 0, 0.5, 1]},
+                                {"link": ["hub2", 1, 0.5, "t2", 0, 0.5, 1]},
+                                {"link": ["hub2", 1, 0.75, "t3", 0, 0.5, 1]},
+                                {"input": "hub1"},
+                                {"output": "lock"}
+                            ]
+                        },
+                        {
+                            "steps": [
+                                {"system": "hub", "id": "hub", "x": "x2", "y": "y", "security": 1},
+                                {"system": "lock", "id": "lock1", "x": "x", "y": "y2", "security": 1},
+                                {"system": "authentication", "id": "auth", "x": "x2", "y": "y2", "security": 2},
+                                {"system": "lock", "id": "lock2", "x": "x + width - 20", "y": "y + height - 40", "security": 1},
+                                {"system": "isolationbridge", "id": "iso", "x": "x2", "y": "y + height - 40", "security": 2},
+                                {"set": "auth", "data1": "lock1"},
+                                {"set": "iso", "data1": "lock1"},
+                                {"set": "iso", "data2": "lock2"},
+                                {"link": ["hub", 0.2, 1, "lock1", 0.5, 0, 1]},
+                                {"link": ["hub", 0.5, 1, "auth", 0.5, 0, 1]},
+                                {"link": ["lock1", 0.5, 1, "iso", 0, 0.5, 1]},
+                                {"link": ["hub", 1, 0.5, "lock2", 0.5, 0, 1]},
+                                {"link": ["lock2", 0, 0.5, "iso", 1, 0.5, 1]},
+                                {"input": "hub"},
+                                {"output": "lock2"}
+                            ]
+                        },
+                        {
+                            "steps": [
+                                {"system": "hub", "id": "hub", "x": "x", "y": "y1", "security": 1},
+                                {"system": "authentication", "id": "auth1", "x": "x1", "y": "y1", "security": 1},
+                                {"system": "lock", "id": "lock1", "x": "x2", "y": "y1", "security": 1},
+                                {"system": "terminal", "id": "term1", "x": "x3", "y": "y1", "security": 1},
+                                {"system": "terminal", "id": "term2", "x": "x2", "y": "y", "security": 1},
+                                {"system": "authentication", "id": "auth2", "x": "x2", "y": "y2", "security": 2},
+                                {"system": "lock", "id": "lock2", "x": "x2", "y": "y3", "security": 2},
+                                {"system": "terminal", "id": "term3", "x": "x1", "y": "y3", "security": 2},
+                                {"set": "auth1", "data1": "lock1"},
+                                {"set": "auth2", "data1": "lock2"},
+                                {"subnets": "auth2", "add": ["term1"]},
+                                {"link": ["hub", 1, 0.5, "auth1", 0, 0.5, 1]},
+                                {"link": ["auth1", 1, 0.5, "lock1", 0, 0.5, 1]},
+                                {"link": ["lock1", 1, 0.5, "term1", 0, 0.5, 1]},
+                                {"link": ["lock1", 0.5, 0, "term2", 0.5, 1, 1]},
+                                {"link": ["lock1", 0.5, 1, "auth2", 0.5, 0, 1]},
+                                {"link": ["auth2", 0.5, 1, "lock2", 0.5, 0, 1]},
+                                {"link": ["lock2", 0, 0.5, "term3", 1, 0.5, 1]},
+                                {"input": "hub"},
+                                {"output": "lock2"}
+                            ]
+                        },
+                        {
+                            "steps": [
+                                {"system": "hub", "id": "hub", "x": "x1", "y": "y", "security": 1},
+                                {"system": "terminal", "id": "term", "x": "x", "y": "y", "security": 1},
+                                {"system": "authentication", "id": "auth", "x": "x", "y": "y2", "security": 2},
+                                {"system": "lock", "id": "lock", "x": "x1 + 20", "y": "y2", "security": 2},
+                                {"system": "radiotransmitter", "id": "trans", "x": "x1", "y": "y3", "security": 2},
+                                {"system": "radioreceiver", "id": "recei", "x": "x3", "y": "y1", "security": 3},
+                                {"set": "auth", "data1": "lock"},
+                                {"radio": "recei", "range": [140, 180], "fraction": 10},
+                                {"hide": "term", "text": "Radio Receiver Frequency : {recei.data1}.{recei.data2} Ghz"},
+                                {"link": ["hub", 0, 0.5, "term", 1, 0.5, 1]},
+                                {"link": ["hub", 0.3, 1, "auth", 0.5, 0, 1]},
+                                {"link": ["hub", 0.7, 1, "lock", 0.5, 0, 1]},
+                                {"link": ["lock", 0.5, 1, "trans", 0.5, 0, 1]},
+                                {"input": "hub"},
+                                {"output": "recei"}
+                            ]
+                        },
+                        {
+                            "steps": [
+                                {"system": "hub", "id": "hub1", "x": "x", "y": "y", "security": 1},
+                                {"system": "radiotransmitter", "id": "trans", "x": "x3", "y": "y", "security": 1},
+                                {"system": "authentication", "id": "auth", "x": "x", "y": "y2 + 40", "security": 2},
+                                {"system": "lock", "id": "lock", "x": "x2", "y": "y2 + 40", "security": 2},
+                                {"system": "hub", "id": "hub2", "x": "x2", "y": "y1", "security": 3},
+                                {"system": "terminal", "id": "t1", "x": "x1", "y": "y2 - 80", "security": 3},
+                                {"system": "terminal", "id": "t2", "x": "x1", "y": "y2 - 40", "security": 3},
+                                {"system": "terminal", "id": "t3", "x": "x1", "y": "y2 + 0", "security": 3},
+                                {"system": "radioreceiver", "id": "recei", "x": "x2", "y": "y + height - 40", "security": 3},
+                                {"set": "auth", "data1": "lock"},
+                                {"radio": "recei", "range": [140, 180], "fraction": 10},
+                                {"hide": {"pick": ["t1", "t2", "t3"]}, "text": "Radio Receiver Frequency : {recei.data1}.{recei.data2} Ghz"},
+                                {"link": ["hub1", 0.5, 1, "auth", 0.5, 0, 1]},
+                                {"link": ["auth", 1, 0.5, "lock", 0, 0.5, 1]},
+                                {"link": ["hub1", 1, 0.5, "trans", 0, 0.5, 1]},
+                                {"link": ["trans", 0.5, 1, "lock", 1, 0.5, 1]},
+                                {"link": ["lock", 0.5, 0, "hub2", 0.5, 1, 1]},
+                                {"link": ["hub2", 0, 0.25, "t1", 1, 0.5, 1]},
+                                {"link": ["hub2", 0, 0.5, "t2", 1, 0.5, 1]},
+                                {"link": ["hub2", 0, 0.75, "t3", 1, 0.5, 1]},
+                                {"input": "hub1"},
+                                {"output": "recei"}
+                            ]
+                        },
+                        {
+                            "steps": [
+                                {"system": "hub", "id": "hub", "x": "x", "y": "y", "security": 1},
+                                {"system": "terminal", "id": "term1", "x": "x", "y": "y3", "security": 1},
+                                {"system": "authentication", "id": "auth", "x": "x2", "y": "y", "security": 2},
+                                {"system": "lock", "id": "lock", "x": "x2", "y": "y2", "security": 2},
+                                {"system": "terminal", "id": "term2", "x": "x2", "y": "y3", "security": 2},
+                                {"system": "modem", "id": "modem", "x": "x3", "y": "y", "security": 3},
+                                {"subnets": "auth", "add": ["term1"]},
+                                {"set": "auth", "data1": "lock"},
+                                {"hide": "term2", "text": "Local Dial-up number : {modem.phone}"},
+                                {"link": ["hub", 0.25, 1, "term1", 0.5, 0, 1]},
+                                {"link": ["hub", 1, 0.5, "auth", 0, 0.5, 1]},
+                                {"link": ["hub", 0.5, 1, "lock", 0.5, 0, 1]},
+                                {"link": ["lock", 0.5, 1, "term2", 0.5, 0, 1]},
+                                {"input": "hub"},
+                                {"output": "modem"}
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "level2",
+            "steps": [
+                {
+                    "pick": [
+                        {
+                            "steps": [
+                                {"cluster": "level0", "at": [0, 50, 200, 200]},
+                                {"capture": {"input1": "input", "output1": "output"}},
+                                {"system": "lock", "id": "lock", "x": 100, "y": 350, "security": 3},
+                                {"system": "mainserver", "id": "ms", "x": 200, "y": 350, "security": 3},
+                                {"link": ["output1", 0.5, 1, "lock", 0.5, 0, 1]},
+                                {"link": ["lock", 1, 0.5, "ms", 0, 0.5, 1]},
+                                {"cluster": "level1", "at": [250, 50, 275, 275]},
+                                {"capture": {"input2": "input", "output2": "output"}},
+                                {"system": "authentication", "id": "auth", "x": 600, "y": 200, "security": 3},
+                                {"link": ["output2", 1, 0.5, "auth", 0, 0.5, 1]},
+                                {"system": "hub", "id": "hub", "x": 200, "y": 0, "security": 1},
+                                {"link": ["hub", 0, 0.5, "input1", 0.5, 0, 1]},
+                                {"link": ["hub", 1, 0.5, "input2", 0.5, 0, 1]},
+                                {"set": "auth", "data1": "lock"},
+                                {"centre": ["600 / 2", "300 / 2"]},
+                                {"input": "hub"},
+                                {"output": "ms"}
+                            ]
+                        },
+                        {
+                            "steps": [
+                                {"cluster": "level1", "at": [0, 0, 275, 275]},
+                                {"capture": {"input1": "input", "output1": "output"}},
+                                {
+                                    "group": [{"cluster": "level0", "at": [325, 0, 200, 200]}],
+                                    "rotate": 3,
+                                    "capture": {"input2": "input", "output2": "output"}
+                                },
+                                {"system": "mainserver", "id": "ms", "x": 600, "y": 0, "security": 3},
+                                {"link": ["output1", 1, 0.5, "input2", 0, 0.5, 1]},
+                                {"link": ["output2", 1, 0.5, "ms", 0, 0.5, 1]},
+                                {"centre": ["700 / 2", "300 / 2"]},
+                                {"input": "input1"},
+                                {"output": "output2"}
+                            ]
+                        },
+                        {
+                            "weight": 2,
+                            "steps": [
+                                {"cluster": "level0", "at": [0, 150, 200, 200]},
+                                {"capture": {"input1": "input", "output1": "output"}},
+                                {"system": "lock", "id": "l1", "x": 150, "y": 400, "security": 3},
+                                {"link": ["output1", 0.5, 1, "l1", 0.5, 0, 1]},
+                                {"cluster": "level0", "at": [250, 150, 200, 200]},
+                                {"capture": {"input2": "input", "output2": "output"}},
+                                {"system": "lock", "id": "l2", "x": 400, "y": 400, "security": 3},
+                                {"link": ["output2", 0.5, 1, "l2", 0.5, 0, 1]},
+                                {"cluster": "level0", "at": [500, 150, 200, 200]},
+                                {"capture": {"input3": "input", "output3": "output"}},
+                                {"system": "lock", "id": "l3", "x": 650, "y": 400, "security": 3},
+                                {"link": ["output3", 0.5, 1, "l3", 0.5, 0, 1]},
+                                {"system": "hub", "id": "hub", "x": 350, "y": 0, "security": 1},
+                                {"system": "mainserver", "id": "ms", "x": 450, "y": 0, "security": 1},
+                                {"set": "ms", "data1": "l1"},
+                                {"set": "ms", "data2": "l2"},
+                                {"set": "ms", "data3": "l3"},
+                                {"link": ["hub", 0.1, 1, "input1", 0.5, 0, 1]},
+                                {"link": ["hub", 0.3, 1, "input2", 0.5, 0, 1]},
+                                {"link": ["hub", 0.5, 1, "input3", 0.5, 0, 1]},
+                                {"link": ["hub", 1, 0.5, "ms", 0, 0.5, 1]},
+                                {"centre": [350, "400 / 2"]},
+                                {"input": "hub"},
+                                {"output": "ms"}
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {"id": "level3", "steps": [{"cluster": "level4"}]},
+        {
+            "id": "level4",
+            "steps": [
+                {
+                    "pick": [
+                        {
+                            "steps": [
+                                {"cluster": "level1", "at": [0, 0, 275, 275]},
+                                {"capture": {"input1": "input", "output1": "output"}},
+                                {
+                                    "group": [{"cluster": "level0", "at": [325, 0, 200, 200]}],
+                                    "rotate": 3,
+                                    "capture": {"input2": "input", "output2": "output"}
+                                },
+                                {"cluster": "level0", "at": [550, 200, 200, 200]},
+                                {"capture": {"input3": "input", "output3": "output"}},
+                                {
+                                    "group": [{"cluster": "level1", "at": [800, 350, 275, 275]}],
+                                    "rotate": 3,
+                                    "capture": {"input4": "input", "output4": "output"}
+                                },
+                                {"system": "mainserver", "id": "ms", "x": 1100, "y": 150, "security": 3},
+                                {"link": ["output1", 1, 0.5, "input2", 0, 0.5, 1]},
+                                {"link": ["output2", 1, 0.5, "input3", 0.5, 0, 1]},
+                                {"link": ["output3", 0.5, 1, "input4", 0, 0.5, 1]},
+                                {"link": ["output4", 1, 0.5, "ms", 0.5, 1, 1]},
+                                {"centre": ["1200 / 2", "600 / 2"]},
+                                {"input": "input1"},
+                                {"output": "output4"}
+                            ]
+                        },
+                        {
+                            "steps": [
+                                {"cluster": "level1", "at": [0, 50, 275, 275]},
+                                {"capture": {"input1": "input", "output1": "output"}},
+                                {"system": "terminal", "id": "term", "x": 275, "y": 400, "security": 3},
+                                {"link": ["output1", 0.5, 1, "term", 0.5, 0, 1]},
+                                {"cluster": "level1", "at": [330, 300, 300, 300]},
+                                {"capture": {"input2": "input", "output2": "output"}},
+                                {"system": "modem", "id": "modem", "x": 480, "y": 100, "security": 3},
+                                {"system": "lock", "id": "lock", "x": 480, "y": 200, "security": 3},
+                                {"link": ["modem", 0.5, 1, "lock", 0.5, 0, 1]},
+                                {"link": ["lock", 0.5, 1, "input2", 0.5, 0, 1]},
+                                {"system": "mainserver", "id": "ms", "x": 630, "y": 650, "security": 3},
+                                {"link": ["output2", 0.5, 1, "ms", 0.5, 0, 1]},
+                                {"cluster": "level1", "at": [660, 50, 275, 275]},
+                                {"capture": {"input3": "input", "output3": "output"}},
+                                {"system": "authentication", "id": "auth", "x": 960, "y": 400, "security": 3},
+                                {"link": ["output3", 0.5, 1, "auth", 0.5, 0, 1]},
+                                {"system": "hub", "id": "hub", "x": 480, "y": 0, "security": 1},
+                                {"link": ["hub", 0, 0.5, "input1", 0.5, 0, 1]},
+                                {"link": ["hub", 1, 0.5, "input3", 0.5, 0, 1]},
+                                {"set": "auth", "data1": "lock"},
+                                {"hide": "term", "text": "Local Dial up number: {modem.phone}"},
+                                {"centre": ["1000 / 2", "700 / 2"]},
+                                {"input": "hub"},
+                                {"output": "ms"}
+                            ]
+                        },
+                        {
+                            "steps": [
+                                {
+                                    "group": [
+                                        {"system": "radioreceiver", "id": "rec1", "x": 100, "y": 0, "security": 1},
+                                        {"cluster": "level1", "at": [0, 100, 300, 300]},
+                                        {"system": "authentication", "id": "auth1", "x": 350, "y": 400, "security": 1},
+                                        {"link": ["rec1", 0.5, 1, "input", 0.5, 0, 1]},
+                                        {"link": ["output", 1, 0.5, "auth1", 0, 0.5, 1]},
+                                        {"output": "auth1"},
+                                        {"radio": "rec1", "range": [140, 180], "fraction": 10}
+                                    ],
+                                    "rotate": 1,
+                                    "capture": {"output1": "output"}
+                                },
+                                {
+                                    "group": [
+                                        {"system": "radioreceiver", "id": "rec2", "x": 1000, "y": 0, "security": 1},
+                                        {"cluster": "level1", "at": [900, 60, 300, 300]},
+                                        {"system": "authentication", "id": "auth2", "x": 1250, "y": 400, "security": 1},
+                                        {"link": ["rec2", 0.5, 1, "input", 0.5, 0, 1]},
+                                        {"link": ["output", 1, 0.5, "auth2", 0, 0.5, 1]},
+                                        {"output": "auth2"},
+                                        {"radio": "rec2", "range": [140, 180], "fraction": 10}
+                                    ],
+                                    "rotate": 3,
+                                    "capture": {"output2": "output"}
+                                },
+                                {
+                                    "group": [
+                                        {"system": "radioreceiver", "id": "rec3", "x": 575, "y": 400, "security": 1},
+                                        {"cluster": "level1", "at": [460, 500, 300, 300]},
+                                        {"system": "authentication", "id": "auth3", "x": 800, "y": 900, "security": 1},
+                                        {"link": ["rec3", 0.5, 1, "input", 0.5, 0, 1]},
+                                        {"link": ["output", 1, 0.5, "auth3", 0, 0.5, 1]},
+                                        {"output": "auth3"},
+                                        {"radio": "rec3", "range": [140, 180], "fraction": 10}
+                                    ],
+                                    "capture": {"output3": "output"}
+                                },
+                                {"let": {"x1": 460, "y1": 0, "w": 300, "h": 300}},
+                                {"system": "hub", "id": "hub", "x": "x1 + w / 2", "y": "y1", "security": 1},
+                                {"system": "terminal", "id": "t1", "x": "x1", "y": "y1 + h / 2", "security": 1},
+                                {"system": "terminal", "id": "t2", "x": "x1 + w", "y": "y1 + h / 2", "security": 1},
+                                {"system": "radiotransmitter", "id": "trans", "x": "x1 + w / 2", "y": "y1 + h", "security": 1},
+                                {"system": "lock", "id": "l1", "x": "x1 + w / 4 - 20", "y": "y1 + h / 3", "security": 1},
+                                {"system": "lock", "id": "l2", "x": "x1 + w - 40", "y": "y1 + h / 3", "security": 1},
+                                {"system": "lock", "id": "l3", "x": "x1 + w / 2", "y": "y1 + h - 60", "security": 1},
+                                {"system": "mainserver", "id": "ms", "x": "x1 + w / 2", "y": "y1 + h / 2", "security": 1},
+                                {"set": "ms", "data1": "l1"},
+                                {"set": "ms", "data2": "l2"},
+                                {"set": "ms", "data3": "l3"},
+                                {"set": "output1", "data1": "l1"},
+                                {"set": "output2", "data1": "l2"},
+                                {"set": "output3", "data1": "l3"},
+                                {
+                                    "hide": "t1",
+                                    "text": [
+                                        "Known Radio Receiver Frequencies :",
+                                        "",
+                                        "Receiver A : {rec1.data1}.{rec1.data2} Ghz",
+                                        "Receiver B : {rec2.data1}.{rec2.data2} Ghz",
+                                        "Receiver C : {rec3.data1}.{rec3.data2} Ghz"
+                                    ]
+                                },
+                                {"link": ["hub", 0, 0.3, "t1", 0.5, 0, 1]},
+                                {"link": ["t1", 0.5, 1, "trans", 0, 0.5, 1]},
+                                {"link": ["hub", 1, 0.3, "t2", 0.5, 0, 1]},
+                                {"link": ["t2", 0.5, 1, "trans", 1, 0.5, 1]},
+                                {"link": ["hub", 0, 0.7, "l1", 0.5, 0, 1]},
+                                {"link": ["hub", 1, 0.7, "l2", 0.5, 0, 1]},
+                                {"link": ["hub", 0.5, 1, "ms", 0.5, 0, 1]},
+                                {"link": ["l1", 1, 0.5, "ms", 0, 0.5, 1]},
+                                {"link": ["l2", 0, 0.5, "ms", 1, 0.5, 1]},
+                                {"link": ["trans", 0.5, 0, "l3", 0.5, 1, 1]},
+                                {"link": ["l3", 0.5, 0, "ms", 0.5, 1, 1]},
+                                {"input": "hub"},
+                                {"output": "trans"},
+                                {"centre": ["x1 + w / 2", "y1 + h / 2"]}
+                            ]
+                        },
+                        {
+                            "steps": [
+                                {"cluster": "level0", "at": [0, 0, 200, 200]},
+                                {"capture": {"input1": "input", "output1": "output"}},
+                                {"cluster": "level1", "at": [0, 275, 300, 300]},
+                                {"capture": {"input2": "input", "output2": "output"}},
+                                {
+                                    "group": [{"cluster": "level1", "at": [340, 275, 300, 300]}],
+                                    "rotate": 3,
+                                    "capture": {"input3": "input", "output3": "output"}
+                                },
+                                {"system": "mainserver", "id": "ms", "x": 500, "y": 150, "security": 3},
+                                {"link": ["output1", 0.5, 1, "input2", 0.5, 0, 1]},
+                                {"link": ["output2", 1, 0.5, "input3", 0, 0.5, 1]},
+                                {"link": ["output3", 0.5, 0, "ms", 0.5, 1, 1]},
+                                {"input": "input1"},
+                                {"output": "ms"},
+                                {"centre": ["640 / 2", "540 / 2"]}
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
