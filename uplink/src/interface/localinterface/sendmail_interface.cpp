@@ -129,7 +129,7 @@ void SendMailInterface::ToggleFileList ( int x, int y )
 
 		// Create a list of all files in memory
 
-		LList <char *> software;				// Bit of a hack - think about this
+		LList <const char *> software;				// Bit of a hack - think about this		// ReImagined: const: Data::title is an RiString
 
 		DataBank *db = &(game->GetWorld ()->GetPlayer ()->gateway.databank);
 
@@ -215,9 +215,9 @@ void SendMailInterface::ToggleAddressBook ( int x, int y )
 				char name [64];
 				UplinkSnprintf ( name, sizeof ( name ), "sendmail_addressbook %d", i );
 
-				char *contact = game->GetWorld ()->GetPlayer ()->missions.GetData (i)->contact;
+				const char *contact = game->GetWorld ()->GetPlayer ()->missions.GetData (i)->contact;		// ReImagined: const (RiString)
 
-				EclRegisterButton ( x, y, 140, 15, contact, UT("localint.sendmail.send_to_this_recipient_tip", "Send to this recipient"), name );		// ReImagined (D1-bulk)
+				EclRegisterButton ( x, y, 140, 15, const_cast<char *> ( contact ), UT("localint.sendmail.send_to_this_recipient_tip", "Send to this recipient"), name );		// ReImagined (D1-bulk); const_cast: Eclipse only reads the caption
 				EclRegisterButtonCallbacks ( name, button_draw, AddressClick, button_click, button_highlight );
 				EclRegisterMovement ( name, x, y + i * 20, i * timesplit );
 
@@ -419,7 +419,7 @@ void SendMailInterface::Update ()
 		
 		UplinkAssert (m);
 
-		EclGetButton ( "sendmail_to" )->SetCaption ( m->to );
+		EclGetButton ( "sendmail_to" )->SetCaption ( const_cast<char *> ( m->to.c_str () ) );		// ReImagined: RiString; SetCaption only reads it
 		EclGetButton ( "sendmail_subject" )->SetCaption ( m->GetSubject () );
 		EclGetButton ( "sendmail_body box" )->SetCaption ( m->GetBody () );
 

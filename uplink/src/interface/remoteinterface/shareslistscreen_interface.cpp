@@ -52,7 +52,7 @@ void SharesListScreenInterface::ShareClick ( Button *button )
 
 	if ( thisint->filteredlist.ValidIndex (fileindex) ) {
 
-		char *companyname = thisint->filteredlist.GetData (fileindex);
+		const char *companyname = thisint->filteredlist.GetData (fileindex);		// ReImagined: const
 
 		game->GetInterface ()->GetRemoteInterface ()->RunScreen ( thisint->GetComputerScreen ()->viewpage, thisint->GetComputerScreen ()->GetComputer () );
 		SharesViewScreenInterface *newint = (SharesViewScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ();
@@ -74,8 +74,8 @@ void SharesListScreenInterface::ShareDraw ( Button *button, bool highlighted, bo
 	sscanf ( button->name, "shareslistscreen_share %d", &shareindex );
 	shareindex += baseoffset;
 
-	LList <char *> *filteredlist = &((SharesListScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ())->filteredlist;
-	char *companyname = filteredlist->GetData (shareindex);
+	LList <const char *> *filteredlist = &((SharesListScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ())->filteredlist;		// ReImagined: const (company names are RiString)
+	const char *companyname = filteredlist->GetData (shareindex);		// ReImagined: const
 
 	/*
 		Re above line
@@ -138,7 +138,7 @@ void SharesListScreenInterface::ShareDraw ( Button *button, bool highlighted, bo
 
 		// Draw the text
 
-		GciDrawText ( button->x + 20, button->y + 10, company->name );
+		GciDrawText ( button->x + 20, button->y + 10, const_cast<char *> ( company->name.c_str () ) );		// ReImagined: const_cast, the Eclipse/Gucci call only reads the text
 		GciDrawText ( button->x + 200, button->y + 10, currentprice );
 
 		if ( company->GetShareChange () < 0 ) glColor4f ( 1.0f, 0.0f, 0.0f, 1.0f );
@@ -166,7 +166,7 @@ void SharesListScreenInterface::ShareMouseDown ( Button *button )
 	sscanf ( button->name, "shareslistscreen_share %d", &shareindex );
 	shareindex += baseoffset;
 
-	LList <char *> *filteredlist = &((SharesListScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ())->filteredlist;
+	LList <const char *> *filteredlist = &((SharesListScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ())->filteredlist;		// ReImagined: const (company names are RiString)
 
 	if ( filteredlist->ValidIndex (shareindex) ) {
 
@@ -185,7 +185,7 @@ void SharesListScreenInterface::ShareMouseMove ( Button *button )
 	sscanf ( button->name, "shareslistscreen_share %d", &shareindex );
 	shareindex += baseoffset;
 
-	LList <char *> *filteredlist = &((SharesListScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ())->filteredlist;
+	LList <const char *> *filteredlist = &((SharesListScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ())->filteredlist;		// ReImagined: const (company names are RiString)
 
 	if ( filteredlist->ValidIndex (shareindex) ) {
  
@@ -266,7 +266,7 @@ void SharesListScreenInterface::CloseClick ( Button *button )
 	
 }
 
-void SharesListScreenInterface::SetFullList ( LList <char *> *newfulllist )
+void SharesListScreenInterface::SetFullList ( LList <const char *> *newfulllist )		// ReImagined: const (company names are RiString)
 {
 
 	UplinkAssert (newfulllist);
@@ -408,7 +408,7 @@ void SharesListScreenInterface::Create ( ComputerScreen *newcs )
 		}
 		else if ( GetComputerScreen ()->SCREENTYPE == SHARESLISTSCREENTYPE_ALLSHARES ) {
 
-			LList <char *> allshares;
+			LList <const char *> allshares;		// ReImagined: const (company names are RiString)
 			
 			DArray <Company *> *allcompanies = game->GetWorld ()->companies.ConvertToDArray ();
 

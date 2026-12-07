@@ -15,6 +15,7 @@
 // ============================================================================
 
 #include "app/uplinkobject.h"
+#include "reimagined/text/ristring.h"		// ReImagined: UTF-8 text fields
 #include "world/date.h"
 
 #define SIZE_MISSION_DESCRIPTION    512		// ReImagined: was 128 (saved as a length-prefixed string, old saves still load)
@@ -46,17 +47,17 @@ protected:
 public:
 
 	int TYPE;												// Defined in MissionGenerator
-	char employer    [SIZE_MISSION_EMPLOYER];
-	char contact     [SIZE_PERSON_NAME];
-	char description [SIZE_MISSION_DESCRIPTION];
+	RiString employer;    		// ReImagined: was char [SIZE_MISSION_EMPLOYER]
+	RiString contact;     		// ReImagined: was char [SIZE_PERSON_NAME]
+	RiString description; 		// ReImagined: was char [SIZE_MISSION_DESCRIPTION]
 
 	Date createdate;
 
-	char completionA [SIZE_MISSION_COMPLETION];				// String used to determine if this mission is done
-	char completionB [SIZE_MISSION_COMPLETION];				// String used to determine if this mission is done
-	char completionC [SIZE_MISSION_COMPLETION];				// String used to determine if this mission is done
-	char completionD [SIZE_MISSION_COMPLETION];				// String used to determine if this mission is done
-	char completionE [SIZE_MISSION_COMPLETION];				// String used to determine if this mission is done
+	RiString completionA; 		// ReImagined: was char [SIZE_MISSION_COMPLETION] // String used to determine if this mission is done
+	RiString completionB; 		// ReImagined: was char [SIZE_MISSION_COMPLETION] // String used to determine if this mission is done
+	RiString completionC; 		// ReImagined: was char [SIZE_MISSION_COMPLETION] // String used to determine if this mission is done
+	RiString completionD; 		// ReImagined: was char [SIZE_MISSION_COMPLETION] // String used to determine if this mission is done
+	RiString completionE; 		// ReImagined: was char [SIZE_MISSION_COMPLETION] // String used to determine if this mission is done
 
 	int payment;
 	int maxpayment;						// You can negotiate this if your rating is high enough
@@ -77,17 +78,17 @@ public:
 	~Mission ();
 
 	void SetTYPE			( int newTYPE );
-	void SetCompletion		( char *newA, char *newB, char *newC, char *newD, char *newE );
+	void SetCompletion		( const char *newA, const char *newB, const char *newC, const char *newD, const char *newE );		// ReImagined: const
 
 	void SetCreateDate		( Date *date );
-	void SetEmployer		( char *newemployer );
-	void SetContact			( char *newcontact );
+	void SetEmployer		( const char *newemployer );		// ReImagined: const
+	void SetContact			( const char *newcontact );		// ReImagined: const
 	void SetPayment			( int newpayment, int newmaxpayment = -1 );
 	void SetDifficulty		( int newdifficulty );
 	void SetMinRating		( int newrating );
 	void SetAcceptRating	( int newrating );
 	void SetNpcPriority		( bool newpriority );
-	void SetDescription		( char *newdescription );
+	void SetDescription		( const char *newdescription );		// ReImagined: const
 	void SetDetails			( char *newdetails );
 	void SetFullDetails		( char *newdetails );
 	
@@ -95,8 +96,8 @@ public:
 	void SetHowSecure		( char *answer );
 	void SetWhoIsTheTarget  ( char *answer );
 
-	void GiveLink			( char *ip );
-	void GiveCode			( char *ip, char *code );
+	void GiveLink			( const char *ip );		// ReImagined: const
+	void GiveCode			( const char *ip, const char *code );		// ReImagined: const
 
 	void SetDueDate			( Date *newdate );
 	Date *GetDueDate		();							// Can return NULL

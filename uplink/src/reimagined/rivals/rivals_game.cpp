@@ -56,7 +56,7 @@ static CompanyUplink *Uplink () { return Ready () ? (CompanyUplink *) game->GetW
 static std::string Key ( const Mission *m )
 {
     char b [512];
-    snprintf ( b, sizeof ( b ), "%s|%s|%s|%d|%d", m->employer, m->contact, m->description, m->TYPE, m->payment );
+    snprintf ( b, sizeof ( b ), "%s|%s|%s|%d|%d", m->employer.c_str (), m->contact.c_str (), m->description.c_str (), m->TYPE, m->payment );		// ReImagined: RiString
     return b;
 }
 static void Mail ( const char *from, const std::string &subject, const std::string &body )
@@ -102,7 +102,7 @@ static bool TargetInSpecialty ( const RiRivalDef &d, const char *targetip )
     if ( !comp ) return false;
     const RiMktCompany *c = RiMarketGet ().Find ( comp->companyname );
     if ( c && RiMarket::SectorName ( c->sector ) == d.sector ) return true;
-    for ( size_t i = 0; i < d.turf.size (); ++i ) if ( d.turf [i] == comp->companyname ) return true;
+    for ( size_t i = 0; i < d.turf.size (); ++i ) if ( d.turf [i] == comp->companyname.str () ) return true;
     return false;
 }
 

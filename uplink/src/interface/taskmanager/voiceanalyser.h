@@ -18,6 +18,7 @@
 #include "eclipse.h"
 
 #include "interface/taskmanager/uplinktask.h"
+#include "reimagined/text/ristring.h"		// ReImagined: UTF-8 text fields
 
 #define VOICEANALYSER_NUMSAMPLES 25
 
@@ -54,8 +55,8 @@ protected:
 
 	int STATUS;
 	int sample[VOICEANALYSER_NUMSAMPLES];
-	char personname [SIZE_PERSON_NAME];
-	char personip [SIZE_VLOCATION_IP];
+	RiString personname; 	// ReImagined: was char [SIZE_PERSON_NAME]
+	RiString personip; 	// ReImagined: was char [SIZE_VLOCATION_IP]
 	int timesync;
 	int animsync;
 

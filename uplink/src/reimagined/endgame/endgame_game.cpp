@@ -432,7 +432,7 @@ void RiEndgameOnEnding ()
     if ( !p ) return;
     if ( !g_state.variant.empty () ) RiStatAdd ( ( "e5.ending_" + g_state.variant ).c_str (), 1 );
     RiEndgameReloadProfile ();
-    Remember ( p->rating.uplinkscore, p->handle );
+    Remember ( p->rating.uplinkscore, p->handle.str () );
     WriteProfile ();
 }
 
@@ -471,15 +471,14 @@ bool RiEndgameRetire ()
     RiEndgameArchiveRetired ();
 
     // Log off as the toolbar's exit does, then take the agent off the roster (copied to usersold/, never erased).
-    char handle [SIZE_AGENT_HANDLE];
-    UplinkStrncpy ( handle, p->handle, sizeof ( handle ) );
+    std::string handle = p->handle.str ();      // a copy: the player is gone after RetireGame
     p->GetConnection ()->Disconnect ();
     p->GetConnection ()->Reset ();
     game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
     game->GetInterface ()->GetRemoteInterface ()->RunScreen ( 0 );
-    app->SaveGame ( handle );
+    app->SaveGame ( handle.c_str () );
     game->SetGameSpeed ( GAMESPEED_PAUSED );
-    app->RetireGame ( handle );
+    app->RetireGame ( handle.c_str () );
     EclReset ( app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" ), app->GetOptions ()->GetOptionValue ( "graphics_screenheight" ) );
     app->GetMainMenu ()->RunScreen ( MAINMENU_LOGIN );
     return true;

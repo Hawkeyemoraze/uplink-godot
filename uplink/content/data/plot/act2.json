@@ -1,0 +1,255 @@
+{
+  "plot": {
+    "comment": "Revelation plot, act 2 (moved from PlotGenerator::Run_Act2Scene*; texts copied by tools/dev/plot-cstr.py). Ops: docs/reimagined/PLOTDATA.md",
+    "scenes": [
+      {
+        "act": 2,
+        "scene": 1,
+        "comment": "ARC replace act1scene4agent's computer with a 404 screen and may offer the player work",
+        "do": [
+          {
+            "replace_pc_with_message_screen": {
+              "computer": {
+                "personal_pc": "act1scene4agent"
+              },
+              "company": {
+                "var": "act1scene4agent"
+              },
+              "main_title": "404 error",
+              "sub_title": "Computer not found",
+              "text": "This IP address is currently unused.\nIf you would like to purchase it, please contact sales@internic.net."
+            }
+          },
+          {
+            "set": {
+              "version_revelation": 1.0
+            }
+          },
+          {
+            "when_story_blocks_vanilla_offers": {
+              "then": [],
+              "else": [
+                {
+                  "when_player_has_file": {
+                    "title": "RevelationCoreV0.7",
+                    "then": [
+                      {
+                        "mail": {
+                          "to": "PLAYER",
+                          "from": "internal@ARC.net",
+                          "subject": {
+                            "ut": "plot.an_offer_you_can_t_refuse",
+                            "en": "An offer you can't refuse"
+                          },
+                          "body": [
+                            {
+                              "ut": "plot.agent",
+                              "en": "Agent "
+                            },
+                            {
+                              "handle": {
+                                "name": "PLAYER"
+                              }
+                            },
+                            ",\n",
+                            {
+                              "ut": "plot.we_couldn_t_help_but_notice",
+                              "en": "We couldn't help but notice that you have been poking into our business recently, and if our backup logs are correct, you are now in possesion of something that is very important to us.\n\nOf course, you could make use of this data.  You could probably get quite a lot of money for it.  Or you could come and work for us.\nYou obviously have the talent.  We were amazed when we realised what you had done.\n\nWe believe you will find that we can offer huge rewards for successfull applicants.\n\nReply to this email (or send one to internal@ARC.net) if you are interested in discussing this further."
+                            }
+                          ]
+                        }
+                      }
+                    ],
+                    "else": [
+                      {
+                        "when": {
+                          "cond": {
+                            "var": "playercancelsmail"
+                          },
+                          "then": [
+                            {
+                              "require": {
+                                "person": "act1scene4agent"
+                              }
+                            },
+                            {
+                              "mail": {
+                                "to": "PLAYER",
+                                "from": "internal@ARC.net",
+                                "subject": {
+                                  "ut": "plot.an_offer_you_can_t_refuse",
+                                  "en": "An offer you can't refuse"
+                                },
+                                "body": [
+                                  {
+                                    "ut": "plot.agent",
+                                    "en": "Agent "
+                                  },
+                                  {
+                                    "handle": {
+                                      "name": "PLAYER"
+                                    }
+                                  },
+                                  ",\n",
+                                  {
+                                    "ut": "plot.we_have_been_tidying_up_some",
+                                    "en": "We have been tidying up some of our loose ends recently and we couldn't help but notice that you seem to have done us a very large favour.  It appears that Agent "
+                                  },
+                                  {
+                                    "handle": "act1scene4agent"
+                                  },
+                                  {
+                                    "ut": "plot.was_quite_resourceful_and_would_have",
+                                    "en": " was quite resourceful and would have sent a warning mail to all agents about us, almost from beyond the grave.\n\nWe didn't find out about this until it would have been too late, but we were very suprised to see that you stopped this from happening yourself.\n\nWe're not sure on your motives but would like to offer you some more work if you are interested.  We will reward you if you decide to accept of course.\n\nWhy are we offering this to you?  You managed to trace back to his computer system several days before any of our guys could get there.  You obviously have talent.  And your motives appear to be good as well.\n\nReply to this email (or send one to internal@ARC.net) if you are interested in discussing this further."
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          "else": [
+                            {
+                              "when": {
+                                "cond": {
+                                  "var": "playervisitsplotsites"
+                                },
+                                "then": [
+                                  {
+                                    "mail": {
+                                      "to": "PLAYER",
+                                      "from": "internal@ARC.net",
+                                      "subject": {
+                                        "ut": "plot.an_offer_you_can_t_refuse",
+                                        "en": "An offer you can't refuse"
+                                      },
+                                      "body": [
+                                        {
+                                          "ut": "plot.agent",
+                                          "en": "Agent "
+                                        },
+                                        {
+                                          "handle": {
+                                            "name": "PLAYER"
+                                          }
+                                        },
+                                        ",\n",
+                                        {
+                                          "ut": "plot.we_couldn_t_help_but_notice_2",
+                                          "en": "We couldn't help but notice that you have recently been poking around in some of our computer systems, presumably attempting to determine what is happening with our company at the moment. We feel we should warn you at this time that any attempt to gain unauthorised access to our systems will result in SEVERE consequences.\n\nPleasantries aside, You may have heard that we have been hiring a number of Uplink Agents recently for a yet-to-be-announced project. Your recent activities caused us to run a background check on you, and you seem to be the kind of agent we are looking for.\n\nIf you would be interested in doing some work for us, we'd love to hear from you. Reply to this email or send one to internal@ARC.net, and we will see what we can do.  We think you will find that ARC offer the best rates for freelance agents in the business.\n\nWe look forward to hearing from you."
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "schedule": {
+              "act": 2,
+              "scene": 2,
+              "days": 7,
+              "hours_random": 12
+            }
+          }
+        ]
+      },
+      {
+        "act": 2,
+        "scene": 2,
+        "comment": "if the player did neither test run, another agent runs Revelation at Arunmor",
+        "do": [
+          {
+            "when": {
+              "cond": {
+                "var": "playerloyalty",
+                "equals": 0
+              },
+              "then": [
+                {
+                  "add": {
+                    "numuses_revelation": 1
+                  }
+                },
+                {
+                  "run_revelation": {
+                    "computer": {
+                      "internal_services": "Arunmor"
+                    },
+                    "version": 1.0,
+                    "player_responsible": false,
+                    "success": 2
+                  }
+                },
+                {
+                  "set": {
+                    "version_faith": 0.2
+                  }
+                },
+                {
+                  "schedule": {
+                    "act": 3,
+                    "scene": 1,
+                    "hours_random": 12
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "act": 2,
+        "scene": 3,
+        "comment": "Arunmor's counter offer to the player",
+        "do": [
+          {
+            "when_story_blocks_vanilla_offers": {
+              "then": [],
+              "else": [
+                {
+                  "mail": {
+                    "to": "PLAYER",
+                    "from": "internal@Arunmor.net",
+                    "subject": {
+                      "ut": "plot.counter_offer_from_a_friend",
+                      "en": "Counter offer from a friend"
+                    },
+                    "body": [
+                      {
+                        "ut": "plot.agent",
+                        "en": "Agent "
+                      },
+                      {
+                        "handle": {
+                          "name": "PLAYER"
+                        }
+                      },
+                      "\n\n",
+                      {
+                        "ut": "plot.firstly_let_us_congratulate_you_on",
+                        "en": "Firstly let us congratulate you on scoring such a lucrative deal with the Andromeda Research Corporation.  Secondly, let us warn you that you are making a big mistake.\n\nYou must have read the headlines, and by now you have probably guessed what ARC are up to.  Our sources tell us you are about to test run ARCs secret project on OUR computer systems.  We can only pray this message reaches you before you go ahead.\n\nWhatever ARC have offered you, we can do better.  We have a vested interest in stopping ARC, so we would like to offer you a counter-proposal.  Send us a copy of whatever ARC sent you, and we'll reward you with "
+                      },
+                      15000,
+                      {
+                        "ut": "plot.c_you_can_work_for_us",
+                        "en": "c.  You can work for us full time.\n\nSimply reply to this email with the ARC data attached.\n\nBefore you answer, think about the moral implications of what you are about to do.  Can you really trust ARC, who recently made the news by murdering two of their best Uplink Agents?"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

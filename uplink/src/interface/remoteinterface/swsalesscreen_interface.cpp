@@ -130,11 +130,11 @@ void SWSalesScreenInterface::DrawSWButton ( Button *button, bool highlighted, bo
 		if ( hasmoney ) 	SetColour ( "DefaultText" );
 		else				SetColour ( "DimmedText" );
 
-		char name [SIZE_SALE_TITLE];
+		std::string name;		// ReImagined: was char [SIZE_SALE_TITLE], never cut
 		char version [8];
 		char cost [32];
 		char size [32];
-		UplinkStrncpy ( name, sale->title, sizeof ( name ) );
+		name = sale->title.str ();		// ReImagined: RiString
 		UplinkSnprintf ( version, sizeof ( version ), "v%d.0", sv->data );
 		UplinkSnprintf ( cost, sizeof ( cost ), "%dc", RiLocScaleI ( "shop_software", sv->cost ) );
 		if ( sale->swhwTYPE != SOFTWARETYPE_HUDUPGRADE ) {
@@ -143,7 +143,7 @@ void SWSalesScreenInterface::DrawSWButton ( Button *button, bool highlighted, bo
 		else {
 			UplinkStrncpy ( size, "0Gq", sizeof ( size ) );
 		}
-		GciDrawText ( button->x + 5, button->y + 10, name );
+		GciDrawText ( button->x + 5, button->y + 10, const_cast<char *> ( name.c_str () ) );		// ReImagined: const_cast: Gucci only reads the text
 		GciDrawText ( button->x + 240, button->y + 10, version );
 		GciDrawText ( button->x + 270, button->y + 10, cost );
 		GciDrawText ( button->x + 335, button->y + 10, size );
@@ -420,7 +420,7 @@ void SWSalesScreenInterface::PrevVersionClick ( Button *button )
 
 }
 
-void SWSalesScreenInterface::ScrollChange ( char *scrollname, int newValue )
+void SWSalesScreenInterface::ScrollChange ( const char *scrollname, int newValue )		// ReImagined: const
 {
 
     baseoffset = newValue;
@@ -448,7 +448,7 @@ void SWSalesScreenInterface::ManualClick ( Button *button )
 	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
 	Sale *sale = cu ? cu->GetSWSale ( currentselect ) : NULL;
 	if ( !sale ) return;
-	std::string id = std::string ( "sw." ) + sale->title;
+	std::string id = std::string ( "sw." ) + sale->title.str ();		// ReImagined: RiString
 	if ( !RiManualOpenTopic ( id.c_str () ) ) RiManualOpenTopic ( "screen.shop" );
 }
 

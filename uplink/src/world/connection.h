@@ -16,6 +16,7 @@
 // ============================================================================
 
 #include "app/uplinkobject.h"
+#include "reimagined/text/ristring.h"		// ReImagined: UTF-8 text fields
 
 #include "world/date.h"
 
@@ -29,7 +30,7 @@ class Connection : public UplinkObject
 
 public:
 
-	char owner [64];
+	RiString owner;							// ReImagined: was char [64]
 	LList <char *> vlocations;				// List of IP addresses, source to target order
 
 	bool traceinprogress;
@@ -41,15 +42,15 @@ public:
 	Connection();
 	virtual ~Connection();
 
-	void SetOwner ( char *newowner );
+	void SetOwner ( const char *newowner );		// ReImagined: const
 
-	void AddVLocation ( char *ip );
+	void AddVLocation ( const char *ip );		// ReImagined: const
 	/********** Start code by François Gagné **********/
 	void AddOrRemoveVLocation ( char *ip );   // If the ip is not currently in, add it else remove it 
 	/********** End code by François Gagné **********/
 	void RemoveLastLocation ();				// Removes the most recently added
 	
-	bool LocationIncluded ( char *ip );
+	bool LocationIncluded ( const char *ip );		// ReImagined: const
 
 	Person *GetOwner ();
 	char *GetSource ();						// Returns first ip (source machine) or NULL

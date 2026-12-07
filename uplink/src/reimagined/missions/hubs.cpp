@@ -52,7 +52,7 @@ static std::string Fingerprint ( const Mission *m )
 {
     char type [16];
     sprintf ( type, "%d|", m->TYPE );
-    return std::string ( type ) + m->employer + "|" + m->description;
+    return std::string ( type ) + m->employer.str () + "|" + m->description.str ();
 }
 
 static void InitKindDefaults ()

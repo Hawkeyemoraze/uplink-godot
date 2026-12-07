@@ -60,7 +60,7 @@ void GenericOptionsInterface::ApplyClick ( Button *button )
 
 		char optionname [64];
 		int newvalue;
-		UplinkSnprintf ( optionname, sizeof ( optionname ), "%s_%s", thisint->optionTYPE, namebutton->caption );
+		UplinkSnprintf ( optionname, sizeof ( optionname ), "%s_%s", thisint->optionTYPE.c_str (), namebutton->caption );		// ReImagined: c_str
 		sscanf ( valuebutton->caption, "%d", &newvalue );
 		
 		// If they've changed, update them
@@ -157,7 +157,7 @@ void GenericOptionsInterface::ExitGameClick ( Button *button )
 void GenericOptionsInterface::SetOptionTYPE ( char *newtype )
 {
 
-	UplinkStrncpy ( optionTYPE, newtype, sizeof ( optionTYPE ) );
+	optionTYPE = newtype;		// ReImagined: RiString
 
 	//
 	// Build a list of all options of this type
@@ -172,9 +172,8 @@ void GenericOptionsInterface::SetOptionTYPE ( char *newtype )
 	int screenw = app->GetOptions ()->GetOptionValue ("graphics_screenwidth");
 	int screenh = app->GetOptions ()->GetOptionValue ("graphics_screenheight");
 
-	char title [64];
-	UtFormat ( title, sizeof ( title ), UT("mainmenu.genericoptions.options", "{1} options"), optionTYPE );		// ReImagined (D1-bulk)
-	EclRegisterButton ( screenw - 210, screenh - 40, 200, 15, title, UT("mainmenu.genericoptions.close_this_options_screen_tip", "Close this options screen"), "generic_title" );		// ReImagined (D1-bulk)
+	std::string title = UtFormatStr ( UT("mainmenu.genericoptions.options", "{1} options"), optionTYPE );		// ReImagined (D1-bulk; strings phase: std::string, was char [64])
+	EclRegisterButton ( screenw - 210, screenh - 40, 200, 15, title.c_str (), UT("mainmenu.genericoptions.close_this_options_screen_tip", "Close this options screen"), "generic_title" );		// ReImagined (D1-bulk)
 	EclRegisterButtonCallback ( "generic_title", ReturnToMainMenuClick );
 	RiMenuMovement ( "generic_title", screenw - 210, screenh - 100 - options->Size () * 20, 500 );
 
@@ -193,7 +192,7 @@ void GenericOptionsInterface::SetOptionTYPE ( char *newtype )
 		UplinkSnprintf ( name1, sizeof ( name1 ), "generic_option %d", i );
 		UplinkSnprintf ( name2, sizeof ( name2 ), "generic_value %d", i );
 
-		char *optionname = strchr ( option->name, '_' ) + 1;
+		const char *optionname = strchr ( option->name, '_' ) + 1;		// ReImagined: const
 		
 		char value [8];
 		UplinkSnprintf ( value, sizeof ( value ), "%d", option->value );

@@ -139,9 +139,9 @@ bool Mail ( int &paid )
     Player *p = game->GetWorld ()->GetPlayer ();
     for ( int i = 0; i < p->missions.Size (); ++i ) {
         Mission *m = p->missions.GetData ( i );
-        if ( !m || S.cur.ip != m->completionA || S.cur.file != m->completionB ) continue;
+        if ( !m || S.cur.ip != m->completionA.str () || S.cur.file != m->completionB.str () ) continue;
         Message *msg = new Message ();
-        msg->SetTo ( m->contact ); msg->SetFrom ( (char *) "PLAYER" ); msg->SetSubject ( (char *) "done" ); msg->SetBody ( (char *) m->description );
+        msg->SetTo ( m->contact ); msg->SetFrom ( (char *) "PLAYER" ); msg->SetSubject ( (char *) "done" ); msg->SetBody ( m->description );
         if ( m->TYPE == MISSION_STEALFILE ) {
             Data *have = p->gateway.databank.GetData ( (char *) S.cur.file.c_str () );
             if ( have ) msg->AttachData ( new Data ( have ) );

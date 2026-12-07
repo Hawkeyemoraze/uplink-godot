@@ -22,7 +22,7 @@ done
 [ "$(id -u)" -eq 0 ] && SUDO=
 command -v apt-get >/dev/null || { echo "setup-linux.sh needs apt-get (Debian/Ubuntu)" >&2; exit 1; }
 
-PKGS=(build-essential cmake ninja-build ccache pkg-config git
+PKGS=(build-essential cmake ninja-build ccache pkg-config git clang
       xvfb xauth imagemagick
       libsdl2-dev libsdl2-mixer-dev libfreetype-dev libftgl-dev libtiff-dev
       libmikmod-dev libgl-dev libglu1-mesa-dev libgl1-mesa-dri)
