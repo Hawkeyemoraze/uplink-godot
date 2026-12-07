@@ -441,6 +441,11 @@ static const char *const kRiVanillaProtovision [] = { "vanilla-protovision", NUL
 static const char *const kRiVanillaOCP [] = { "vanilla-ocp", NULL };
 static const char *const kRiVanillaSJGames [] = { "vanilla-sjgames", NULL };
 static const char *const kRiVanillaIntroversion [] = { "vanilla-introversion", NULL };
+static const char *const kRiVanillaCriminal [] = { "vanilla-criminal", NULL };
+static const char *const kRiVanillaSocialSecurity [] = { "vanilla-socialsecurity", NULL };
+static const char *const kRiVanillaAcademic [] = { "vanilla-academic", NULL };
+static const char *const kRiVanillaInterNIC [] = { "vanilla-internic", NULL };
+static const char *const kRiVanillaStockMarket [] = { "vanilla-stockmarket", NULL };
 
 void WorldGenerator::GenerateSpecifics ()
 {
@@ -457,13 +462,13 @@ void WorldGenerator::GenerateSpecifics ()
 	GenerateLocalMachine ();
 
 	GenerateCompanyGovernment ();
-	GenerateGlobalCriminalDatabase ();
-	GenerateInternationalSocialSecurityDatabase ();
+	if ( !RiWorldBuildVanilla ( NULL, kRiVanillaCriminal ) ) GenerateGlobalCriminalDatabase ();				// ReImagined (phase 2)
+	if ( !RiWorldBuildVanilla ( NULL, kRiVanillaSocialSecurity ) ) GenerateInternationalSocialSecurityDatabase ();	// ReImagined (phase 2)
 //	GenerateCentralMedicalDatabase ();
 	GenerateGlobalIntelligenceAgency ();
-	GenerateInternationalAcademicDatabase ();
-	GenerateInterNIC ();
-	GenerateStockMarket ();
+	if ( !RiWorldBuildVanilla ( NULL, kRiVanillaAcademic ) ) GenerateInternationalAcademicDatabase ();		// ReImagined (phase 2)
+	if ( !RiWorldBuildVanilla ( NULL, kRiVanillaInterNIC ) ) GenerateInterNIC ();						// ReImagined (phase 2)
+	if ( !RiWorldBuildVanilla ( NULL, kRiVanillaStockMarket ) ) GenerateStockMarket ();					// ReImagined (phase 2)
 	if ( !RiWorldBuildVanilla ( "Protovision", kRiVanillaProtovision ) ) GenerateProtoVision ();			// ReImagined (phase 2): from data/servers/vanilla.json
 
 #ifndef DEMOGAME
@@ -551,10 +556,14 @@ void WorldGenerator::GenerateCompanyUplink ()
 	// Create the BIG company
 	CompanyUplink *cu = new CompanyUplink ();
 	game->GetWorld ()->CreateCompany ( cu );
-	GenerateUplinkPublicAccessServer ();
-	GenerateUplinkInternalServicesSystem ();
-	GenerateUplinkTestMachine ();
-	GenerateUplinkCreditsMachine ();
+	// ReImagined (phase 2): the four Uplink servers come from data/servers/vanilla.json when it has them all
+	static const char *const kRiVanillaUplink [] = { "vanilla-uplink-publicaccess", "vanilla-uplink-internal", "vanilla-uplink-test", "vanilla-uplink-credits", NULL };
+	if ( !RiWorldBuildVanilla ( NULL, kRiVanillaUplink ) ) {
+		GenerateUplinkPublicAccessServer ();
+		GenerateUplinkInternalServicesSystem ();
+		GenerateUplinkTestMachine ();
+		GenerateUplinkCreditsMachine ();
+	}
 	Computer *ubank = GeneratePublicBankServer ( "Uplink" );
 	ubank->SetIsTargetable ( false );
 
