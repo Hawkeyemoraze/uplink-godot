@@ -65,6 +65,7 @@ func _init() -> void:
 	nw.add_theme_constant_override("separation", Tokens.SPACE_M)
 	news_list = ItemList.new()
 	news_list.name = "NewsList"
+	news_list.tooltip_text = "Uplink news headlines, newest first"
 	news_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	news_list.item_selected.connect(func(_i: int) -> void: _show_news())
 	nw.add_child(news_list)
@@ -84,6 +85,7 @@ func _init() -> void:
 	rk.name = "Rankings"
 	rank_list = ItemList.new()
 	rank_list.name = "RankList"
+	rank_list.tooltip_text = "Top agents by Uplink score"
 	rank_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rank_list.select_mode = ItemList.SELECT_SINGLE
 	rk.add_child(rank_list)
@@ -99,6 +101,7 @@ func _init() -> void:
 	sw.add_theme_constant_override("separation", Tokens.SPACE_M)
 	sw_list = ItemList.new()
 	sw_list.name = "SoftwareList"
+	sw_list.tooltip_text = "Software for sale"
 	sw_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sw_list.size_flags_stretch_ratio = 1.4
 	sw_list.item_selected.connect(func(_i: int) -> void: _show_software())
@@ -107,6 +110,7 @@ func _init() -> void:
 	sw_side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sw_version = OptionButton.new()
 	sw_version.name = "Version"
+	sw_version.tooltip_text = "Version to buy"
 	sw_version.item_selected.connect(func(_i: int) -> void: _show_software())
 	sw_side.add_child(sw_version)
 	sw_details = Label.new()
@@ -128,6 +132,7 @@ func _init() -> void:
 	hw.add_theme_constant_override("separation", Tokens.SPACE_M)
 	hw_list = ItemList.new()
 	hw_list.name = "HardwareList"
+	hw_list.tooltip_text = "Gateway hardware for sale"
 	hw_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hw_list.size_flags_stretch_ratio = 1.4
 	hw_list.item_selected.connect(func(_i: int) -> void: _show_hardware())
