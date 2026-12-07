@@ -42,13 +42,13 @@
 void EclReset ( int width, int height );
 
 void EclRegisterButton ( int x, int y, int width, int height,
-						 char *caption, char *name );
+						 const char *caption, char *name );		// ReImagined: const caption
 
 void EclRegisterButton ( int x, int y, int width, int height,
-						 char *caption, char *tooltip, char *name );
+						 const char *caption, const char *tooltip, char *name );		// ReImagined: const caption, tooltip
 
 void EclRegisterImageButton ( int x, int y, int width, int height,
-							  char *caption, char *tooltip, char *name );
+							  const char *caption, const char *tooltip, char *name );		// ReImagined: const caption, tooltip
 
 void EclRemoveButton ( char *name );
 

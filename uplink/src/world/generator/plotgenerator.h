@@ -23,6 +23,7 @@
 #define _included_plotgenerator_h
 
 #include "app/uplinkobject.h"
+#include "reimagined/text/ristring.h"		// ReImagined: UTF-8 text fields
 #include "world/person.h"
 
 class Mission;
@@ -58,9 +59,9 @@ protected:
 	int act;
 	int scene;
 
-	char act1scene3agent [SIZE_PERSON_NAME];						// The guy who first raises the issue
-	char act1scene4agent [SIZE_PERSON_NAME];						// The guy who is first executed
-	char act2scene1agent [SIZE_PERSON_NAME];						// The guy who does the Arunmor test mission
+	RiString act1scene3agent;					// ReImagined: was char [SIZE_PERSON_NAME]; The guy who first raises the issue
+	RiString act1scene4agent;					// ReImagined: was char [SIZE_PERSON_NAME]; The guy who is first executed
+	RiString act2scene1agent;					// ReImagined: was char [SIZE_PERSON_NAME]; The guy who does the Arunmor test mission
 
     bool playervisitsplotsites;                                     // Set to true if the player pokes around the plot
     bool playercancelsmail;											// Has the player cancelled the warning mail from a1s7?
@@ -73,9 +74,9 @@ protected:
     bool completed_saveitforthejury;
     bool completed_shinyhammer;
 
-    char saveitforthejury_guytobeframed [SIZE_PERSON_NAME];         // Special variables for special missions
-    char saveitforthejury_targetbankip [SIZE_VLOCATION_IP];
-    char tracer_lastknownip [SIZE_VLOCATION_IP];
+    RiString saveitforthejury_guytobeframed;					// ReImagined: was char [SIZE_PERSON_NAME]; Special variables for special missions
+    RiString saveitforthejury_targetbankip;					// ReImagined: was char [SIZE_VLOCATION_IP]
+    RiString tracer_lastknownip;					// ReImagined: was char [SIZE_VLOCATION_IP]
 
 	int numuses_revelation;											// Number of times it has been released
  
@@ -172,7 +173,7 @@ protected:
 	
     void Revelation_ReleaseUncontrolled ();                         // Its game over! (success for ARC)
 
-	void NewsRevelationUsed ( char *ip, int success );				// Generates a news story
+	void NewsRevelationUsed ( const char *ip, int success );				// Generates a news story		// ReImagined: const
 
 public:
 
@@ -189,18 +190,18 @@ public:
 	bool PlayerContactsARC		( Message *msg );					// These handle all emails from the player to the main co's.  
 	bool PlayerContactsARUNMOR	( Message *msg );					// They return true if this function handled the email
 
-	void RunRevelation ( char *ip, float version, bool playerresponsible );
-	void RunRevelation ( char *ip, float version, bool playerresponsible, int success );
+	void RunRevelation ( const char *ip, float version, bool playerresponsible );		// ReImagined: const
+	void RunRevelation ( const char *ip, float version, bool playerresponsible, int success );		// ReImagined: const
 
-    void RunRevelationTracer ( char *ip );
+    void RunRevelationTracer ( const char *ip );		// ReImagined: const
 
-    void RunFaith ( char *ip, float version, bool playerresponsible );
+    void RunFaith ( const char *ip, float version, bool playerresponsible );		// ReImagined: const
 
 	float GetVersion_Faith ();
 	float GetVersion_Revelation ();
 
-    void Infected ( char *ip );                                     // These manage the list of 
-    void Disinfected ( char *ip );                                  // infected computer systems
+    void Infected ( const char *ip );                                     // These manage the list of		// ReImagined: const
+    void Disinfected ( const char *ip );                                  // infected computer systems		// ReImagined: const
 
     bool PlayerCompletedSpecialMission	( int missionID );
 	int GetSpecialMissionsCompleted ();

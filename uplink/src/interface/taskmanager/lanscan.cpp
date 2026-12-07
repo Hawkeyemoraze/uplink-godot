@@ -40,7 +40,7 @@ LanScan::LanScan() : UplinkTask()
 	status = LANSCAN_UNUSED;
 	progress = 0;
 	numticksrequired = 0;
-	UplinkStrncpy ( ip, "N", sizeof ( ip ) );
+	ip = "N";		// ReImagined: RiString
 }
 
 LanScan::~LanScan()
@@ -133,7 +133,7 @@ void LanScan::GoClick ( Button *button )
 		
 	// Set it going
 
-	UplinkStrncpy ( thistask->ip, game->GetWorld ()->GetPlayer ()->remotehost, sizeof ( thistask->ip ) );
+	thistask->ip = game->GetWorld ()->GetPlayer ()->remotehost;		// ReImagined: RiString
 	thistask->numticksrequired = TICKSREQUIRED_LANSCAN;
 	thistask->progress = 0;
 	thistask->status = LANSCAN_SCANNING;

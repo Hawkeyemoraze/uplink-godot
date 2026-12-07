@@ -18,6 +18,7 @@
 #include "interface/remoteinterface/remoteinterfacescreen.h"
 
 #include "world/person.h"
+#include "reimagined/text/ristring.h"	// ReImagined
 
 // === List all screen codes here =============================================
 
@@ -78,7 +79,7 @@ public:
 
 	int previousscreenindex;
 	int currentscreenindex;
-	char security_name [SIZE_PERSON_NAME];
+	RiString security_name;	// ReImagined: was char [SIZE_PERSON_NAME]
 	int  security_level;
 
 public:

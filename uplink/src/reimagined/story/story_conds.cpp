@@ -67,7 +67,7 @@ static bool C_TapOn ( const RiJson &a, const RiCondContext *ctx )
     Computer *comp = RiCondFindComputer ( RiCondArg ( a, "server", ctx ) );
     if ( !comp ) return false;
     for ( int i = 0; i < RiTapCount (); ++i )
-        if ( RiTapAt ( i ) && RiTapAt ( i )->ip == comp->ip ) return true;
+        if ( RiTapAt ( i ) && RiTapAt ( i )->ip == comp->ip.str () ) return true;
     return false;
 }
 

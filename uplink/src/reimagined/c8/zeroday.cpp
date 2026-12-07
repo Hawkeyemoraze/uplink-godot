@@ -95,7 +95,7 @@ static void ZeroDay_Tick ()
     if ( g_bypasses.empty () || !RiC8GameUp () ) return;
     Player *player = game->GetWorld ()->GetPlayer ();
     for ( size_t i = 0; i < g_bypasses.size (); ) {
-        if ( !player->IsConnected () || g_bypasses [i].ip != player->remotehost ) {
+        if ( !player->IsConnected () || g_bypasses [i].ip != player->remotehost.str () ) {
             EndBypass ( g_bypasses [i] );
             g_bypasses.erase ( g_bypasses.begin () + i );
         }

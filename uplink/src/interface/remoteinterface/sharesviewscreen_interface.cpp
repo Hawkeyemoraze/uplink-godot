@@ -31,7 +31,7 @@
 SharesViewScreenInterface::SharesViewScreenInterface ()
 {
 
-	UplinkStrncpy ( companyname, " ", sizeof ( companyname ) );
+	companyname = " ";		// ReImagined: RiString, any length
 
 	for ( int i = 0; i < 12; ++i )
 		sharehistory [i] = 0;
@@ -203,11 +203,10 @@ void SharesViewScreenInterface::UpdateStatus ()
 
 }
 
-void SharesViewScreenInterface::SetCompanyName ( char *newcompanyname )
+void SharesViewScreenInterface::SetCompanyName ( const char *newcompanyname )		// ReImagined: const
 {
 
-	UplinkTextFits ( newcompanyname, SIZE_COMPANY_NAME );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( companyname, newcompanyname, sizeof ( companyname ) );
+	companyname = newcompanyname;		// ReImagined: RiString, any length
 
 	//
 	// Look up the company
@@ -222,7 +221,7 @@ void SharesViewScreenInterface::SetCompanyName ( char *newcompanyname )
 
 	lastmonthset = company->GetShareLastMonthSet ();
 
-	EclGetButton ( "sharesviewscreen_subtitle" )->SetCaption ( companyname );
+	EclGetButton ( "sharesviewscreen_subtitle" )->SetCaption ( const_cast<char *> ( companyname.c_str () ) );		// ReImagined: const_cast, the Eclipse/Gucci call only reads the text
 
 	//
 	// Put those share prices into the text boxes

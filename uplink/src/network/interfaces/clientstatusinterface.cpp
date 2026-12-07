@@ -31,13 +31,13 @@
 ClientStatusInterface::ClientStatusInterface()
 {
 
-	UplinkStrncpy ( hardware, " ", sizeof ( hardware ) );
-	UplinkStrncpy ( hudupgrades, " ", sizeof ( hudupgrades ) );
-	UplinkStrncpy ( connection, " ", sizeof ( connection ) );
+	hardware = " ";		// ReImagined: RiString
+	hudupgrades = " ";		// ReImagined: RiString
+	connection = " ";		// ReImagined: RiString
 
-	UplinkStrncpy ( ratings, " ", sizeof ( ratings ) );
-	UplinkStrncpy ( criminal, " ", sizeof ( criminal ) );
-	UplinkStrncpy ( financial, " ", sizeof ( financial ) );
+	ratings = " ";		// ReImagined: RiString
+	criminal = " ";		// ReImagined: RiString
+	financial = " ";		// ReImagined: RiString
 
 	news.PutDataAtStart ( " " );
 
@@ -175,8 +175,7 @@ void ClientStatusInterface::MainMenuClick ( Button *button )
 void ClientStatusInterface::SetHardware	( char *newhw )
 {
 
-	UplinkTextFits ( newhw, sizeof(hardware) );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( hardware, newhw, sizeof ( hardware ) );
+	hardware = newhw;		// ReImagined: RiString, no length limit
 
 	EclDirtyButton ( "status_gatewaybg" );
 
@@ -185,8 +184,7 @@ void ClientStatusInterface::SetHardware	( char *newhw )
 void ClientStatusInterface::SetHUDUpgrades ( char *newhud )
 {
 	
-	UplinkTextFits ( newhud, sizeof(hudupgrades) );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( hudupgrades, newhud, sizeof ( hudupgrades ) );
+	hudupgrades = newhud;		// ReImagined: RiString, no length limit
 
 	EclDirtyButton ( "status_gatewaybg" );
 
@@ -195,8 +193,7 @@ void ClientStatusInterface::SetHUDUpgrades ( char *newhud )
 void ClientStatusInterface::SetConnection	( char *newconnection )
 {
 
-	UplinkTextFits ( newconnection, sizeof(connection) );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( connection, newconnection, sizeof ( connection ) );
+	connection = newconnection;		// ReImagined: RiString, no length limit
 
 	EclDirtyButton ( "status_gatewaybg" );
 
@@ -205,8 +202,7 @@ void ClientStatusInterface::SetConnection	( char *newconnection )
 void ClientStatusInterface::SetRating ( char *newrating )
 {
 	
-	UplinkTextFits ( newrating, sizeof(ratings) );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( ratings, newrating, sizeof ( ratings ) );
+	ratings = newrating;		// ReImagined: RiString, no length limit
 
 	EclDirtyButton ( "status_personalbg" );
 
@@ -215,8 +211,7 @@ void ClientStatusInterface::SetRating ( char *newrating )
 void ClientStatusInterface::SetFinancial ( char *newfinancial )
 {
 
-	UplinkTextFits ( newfinancial, sizeof(financial) );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( financial, newfinancial, sizeof ( financial ) );
+	financial = newfinancial;		// ReImagined: RiString, no length limit
 
 	EclDirtyButton ( "status_personalbg" );
 
@@ -225,8 +220,7 @@ void ClientStatusInterface::SetFinancial ( char *newfinancial )
 void ClientStatusInterface::SetCriminal  ( char *newcriminal )
 {
 
-	UplinkTextFits ( newcriminal, sizeof(criminal) );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( criminal, newcriminal, sizeof ( criminal ) );
+	criminal = newcriminal;		// ReImagined: RiString, no length limit
 
 	EclDirtyButton ( "status_personalbg" );
 

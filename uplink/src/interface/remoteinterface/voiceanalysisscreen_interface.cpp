@@ -70,7 +70,7 @@ void VoiceAnalysisScreenInterface::StartVoicePlayback ()
 
 }
 
-void VoiceAnalysisScreenInterface::FinishVoicePlayback ( char *voicename )
+void VoiceAnalysisScreenInterface::FinishVoicePlayback ( const char *voicename )		// ReImagined: const
 {
 
 	STATUS = VOICEANALYSISSCREEN_ANALYSING;

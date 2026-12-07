@@ -69,7 +69,7 @@ public:
 	bool       VerifyVLocation ( char *ip, int phys_x, int phys_y );
 	Company   *CreateCompany   ( char *name );
 	Computer  *CreateComputer  ( char *name, char *companyname, char *ip );
-	Person    *CreatePerson	   ( char *name, char *localhost );
+	Person    *CreatePerson	   ( char *name, const char *localhost );		// ReImagined: const
 	void	   CreatePassword  ( char *password );
 		
 	void CreateVLocation  ( VLocation  *vlocation );	
@@ -78,9 +78,9 @@ public:
 	void CreatePerson     ( Person     *person );	
 	void CreateGatewayDef ( GatewayDef *newdef );
 	
-	VLocation  *GetVLocation  ( char *ip );				//  These all return NULL  
-	Company    *GetCompany	  ( char *name );			//  if the specified object
-	Computer   *GetComputer   ( char *name );			//  is not found in the database
+	VLocation  *GetVLocation  ( const char *ip );				//  These all return NULL     ReImagined: const
+	Company    *GetCompany	  ( const char *name );			//  if the specified object   ReImagined: const
+	Computer   *GetComputer   ( const char *name );			//  is not found in the database // ReImagined: const
 	Person     *GetPerson     ( const char *name );		//  (check before dereferencing)   ReImagined: const
 	char	   *GetPassword   ( int index );					
 	GatewayDef *GetGatewayDef ( char *name );

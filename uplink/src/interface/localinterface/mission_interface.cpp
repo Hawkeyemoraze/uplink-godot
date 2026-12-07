@@ -132,8 +132,7 @@ void MissionInterface::ReplyClick ( Button *button )
 		return;
 	}
 
-	char contact [SIZE_PERSON_NAME];
-	UplinkStrncpy ( contact, mi->mission->contact, sizeof ( contact ) );
+	std::string contact = mi->mission->contact.str ();		// ReImagined: was char [SIZE_PERSON_NAME], never cut
 
 	std::ostrstream body;
 	body << "I have completed the following mission:\n"
@@ -145,7 +144,7 @@ void MissionInterface::ReplyClick ( Button *button )
 	game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_SENDMAIL );
 	game->GetInterface ()->GetLocalInterface ()->Update ();
 
-	EclRegisterCaptionChange ( "sendmail_to", contact, 1 );						// Should occur instantly
+	EclRegisterCaptionChange ( "sendmail_to", const_cast<char *> ( contact.c_str () ), 1 );		// ReImagined: const_cast, Eclipse copies the caption						// Should occur instantly
 	EclRegisterCaptionChange ( "sendmail_subject", UT("localint.mission.mission_completed", "Mission completed") );		// ReImagined (D1-bulk)
 	EclRegisterCaptionChange ( "sendmail_body box", body.str (), 1000 );
 
@@ -189,14 +188,13 @@ void MissionInterface::Create ()
 		EclRegisterButton ( screenw - panelwidth, paneltop + 3, panelwidth - 7, 15, "MISSION", "Remove the mission screen", "mission_title" );
 		EclRegisterButtonCallback ( "mission_title", TitleClick );
 
-		char employer [SIZE_MISSION_EMPLOYER + 8];
 		char payment [32];
-		char description [SIZE_MISSION_DESCRIPTION + 16];		
+		std::string description;		// ReImagined: was char [SIZE_MISSION_DESCRIPTION + 16], never cut
 		std::ostrstream details;
 
-		UtFormat ( employer, sizeof ( employer ), UT("localint.mission.employer", "Employer : {1}"), mission->employer );		// ReImagined (D1-bulk)
+		std::string employer = UtFormatStr ( UT("localint.mission.employer", "Employer : {1}"), mission->employer );		// ReImagined (D1-bulk); std::string, was char [SIZE_MISSION_EMPLOYER + 8]
 		UtFormat ( payment, sizeof ( payment ), UT("localint.mission.payment_credits", "Payment : {1} credits"), UtArg ( (int) ( mission->payment ) ) );		// ReImagined (D1-bulk)
-		UplinkStrncpy ( description, mission->description, sizeof ( description ) );
+		description = mission->description.str ();		// ReImagined: RiString
 		details << mission->GetFullDetails ();
 
 		// Concatenate any links onto the end of the mission
@@ -287,9 +285,9 @@ void MissionInterface::Create ()
 		EclRegisterButtonCallbacks ( "mission_payment",     textbox_draw, NULL, NULL, NULL );
 		EclRegisterButtonCallbacks ( "mission_description", textbox_draw, NULL, NULL, NULL );		
 
-		EclRegisterCaptionChange ( "mission_employer", employer, 100 );
+		EclRegisterCaptionChange ( "mission_employer", const_cast<char *> ( employer.c_str () ), 100 );		// ReImagined: const_cast, Eclipse copies the caption
 		EclRegisterCaptionChange ( "mission_payment", payment, 100 );
-		EclRegisterCaptionChange ( "mission_description", description, 200 );
+		EclRegisterCaptionChange ( "mission_description", const_cast<char *> ( description.c_str () ), 200 );		// ReImagined: const_cast, Eclipse copies the caption
 
 		//int boxheight = screenh - (paneltop + 95) - 70;
 		//create_stextbox ( screenw - panelwidth - 2, paneltop + 95, panelwidth, boxheight, details.str (), "mission_details" );

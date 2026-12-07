@@ -165,7 +165,7 @@ void SWInterface::ToggleSubMenu ( int softwareTYPE, int x, int y )
 
 		// Create a list of all software in memory
 
-		LList <char *> software;				// Bit of a hack - think about this
+		LList <const char *> software;				// Bit of a hack - think about this		// ReImagined: const: Data::title is an RiString
 		LList <float> versions;
 
 		DataBank *db = &(game->GetWorld ()->GetPlayer ()->gateway.databank);
@@ -481,7 +481,7 @@ void SWInterface::ToggleVersionMenu ( char *program, int x, int y )
 
 		// Create it
 		
-		LList <char *> software;				// Bit of a hack - think about this
+		LList <const char *> software;				// Bit of a hack - think about this		// ReImagined: const: Data::title is an RiString
 		LList <float> versions;
 
 		DataBank *db = &(game->GetWorld ()->GetPlayer ()->gateway.databank);

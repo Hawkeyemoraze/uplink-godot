@@ -134,7 +134,7 @@ void ChangeGatewayScreenInterface::GatewayButtonDraw ( Button *button, bool high
 	char cost [16];
 	UplinkSnprintf ( cost, sizeof ( cost ), "%dc", price );
 
-	GciDrawText ( button->x + 5, button->y + 10, gd->name );
+	GciDrawText ( button->x + 5, button->y + 10, const_cast<char *> ( gd->name.c_str () ) );		// ReImagined: const_cast: the library only reads it
 	GciDrawText ( (button->x + button->width - 10 ) - GciTextWidth ( cost ), button->y + 10, cost );
 
 }
@@ -295,7 +295,7 @@ void ChangeGatewayScreenInterface::GatewayPictureDraw ( Button *button, bool hig
 
 }
 
-void ChangeGatewayScreenInterface::ScrollChange ( char *scrollname, int newIndex )
+void ChangeGatewayScreenInterface::ScrollChange ( const char *scrollname, int newIndex )		// ReImagined: const
 {
 
     baseOffset = newIndex;

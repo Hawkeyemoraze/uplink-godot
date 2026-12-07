@@ -136,13 +136,13 @@ void ProtovisionScreenInterface::Create ( ComputerScreen *newcs )
 		EclRegisterCaptionChange   ( "protovisionscreen_message", textmessage, 5000, NuclearWarStart );		
 
 		char namenuclearwar [128 + SIZE_VLOCATION_IP + 1];
-		UplinkSnprintf ( namenuclearwar, sizeof ( namenuclearwar ), "protovisionscreen_nuclearwar %s", GetComputerScreen ()->GetComputer ()->ip );
+		UplinkSnprintf ( namenuclearwar, sizeof ( namenuclearwar ), "protovisionscreen_nuclearwar %s", GetComputerScreen ()->GetComputer ()->ip.c_str () );		// ReImagined: .c_str () through "..."
         EclRegisterButton ( 50, 340, 300, 20, "", "", namenuclearwar );
         EclRegisterButtonCallbacks ( namenuclearwar, NuclearWarDraw, NuclearWar, button_click, button_highlight );
 
 		int width = 80;
 		char name [128 + SIZE_VLOCATION_IP + 1];
-		UplinkSnprintf ( name, sizeof ( name ), "protovisionscreen_close %d %s", GetComputerScreen ()->nextpage, GetComputerScreen ()->GetComputer ()->ip );
+		UplinkSnprintf ( name, sizeof ( name ), "protovisionscreen_close %d %s", GetComputerScreen ()->nextpage, GetComputerScreen ()->GetComputer ()->ip.c_str () );		// ReImagined: .c_str () through "..."
 		EclRegisterButton ( 320 - width/2, 370, width, 20, UT("remote.protovisionscreen.close", "Close"), UT("remote.protovisionscreen.close_this_screen_tip", "Close this screen"), name );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( name, Close );
 
@@ -161,11 +161,11 @@ void ProtovisionScreenInterface::Remove ()
 		EclRemoveButton ( "protovisionscreen_message" );
 
 		char namenuclearwar [128 + SIZE_VLOCATION_IP + 1];
-		UplinkSnprintf ( namenuclearwar, sizeof ( namenuclearwar ), "protovisionscreen_nuclearwar %s", GetComputerScreen ()->GetComputer ()->ip );
+		UplinkSnprintf ( namenuclearwar, sizeof ( namenuclearwar ), "protovisionscreen_nuclearwar %s", GetComputerScreen ()->GetComputer ()->ip.c_str () );		// ReImagined: .c_str () through "..."
 		EclRemoveButton ( namenuclearwar );
 
 		char name [128 + SIZE_VLOCATION_IP + 1];
-		UplinkSnprintf ( name, sizeof ( name ), "protovisionscreen_close %d %s", GetComputerScreen ()->nextpage, GetComputerScreen ()->GetComputer ()->ip );
+		UplinkSnprintf ( name, sizeof ( name ), "protovisionscreen_close %d %s", GetComputerScreen ()->nextpage, GetComputerScreen ()->GetComputer ()->ip.c_str () );		// ReImagined: .c_str () through "..."
 		EclRemoveButton ( name );
 
 	}

@@ -265,8 +265,8 @@ static bool PutFile ( DataBank &db, const std::string &title, int size )
 int RiExtPlaceOn ( Computer *comp, bool force )
 {
     if ( !comp || ( !force && !g.enabled ) || Excluded ( comp ) ) return 0;
-    if ( !force && g.visited.count ( comp->ip ) ) return 0;
-    g.visited.insert ( comp->ip );
+    if ( !force && g.visited.count ( comp->ip.str () ) ) return 0;
+    g.visited.insert ( comp->ip.str () );
 
     int placed = 0;
     std::vector<RiExtFile> files = RiExtValuables ( comp );
@@ -279,7 +279,7 @@ int RiExtPlaceOn ( Computer *comp, bool force )
             if ( PutFile ( comp->databank, RiExtReconTitle ( comp->companyname, k ), 1 ) ) ++placed;
         }
     }
-    if ( placed ) printf ( "C7X: placed %d file(s) on %s\n", placed, comp->name );
+    if ( placed ) printf ( "C7X: placed %d file(s) on %s\n", placed, comp->name.c_str () );
     return placed;
 }
 
@@ -304,7 +304,7 @@ void RiExtOnFileCopied ( Data *data, bool remote )
 
     // a recon file: the player now knows what it says
     for ( int k = 0; k < 3; ++k ) {
-        if ( RiExtReconTitle ( company, k ) != data->title ) continue;
+        if ( RiExtReconTitle ( company, k ) != data->title.str () ) continue;
         int bit = 1 << k;
         if ( g.known [company] & bit ) return;
         g.known [company] |= bit;
@@ -331,9 +331,9 @@ void RiExtOnFileCopied ( Data *data, bool remote )
     // a valuable file leaving a monitored system may be noticed
     std::vector<RiExtFile> files = RiExtValuables ( comp );
     for ( size_t i = 0; i < files.size (); ++i ) {
-        if ( files [i].name != data->title ) continue;
+        if ( files [i].name != data->title.str () ) continue;
         RiStatAdd ( "c7x.files_taken" );
-        if ( g_alarmIp == comp->ip ) return;                                            // already noticed
+        if ( g_alarmIp == comp->ip.str () ) return;                                            // already noticed
         bool flood = RiC7TraceDivisor ( comp->ip ) < 1.0f;
         int perGq = RiExtTransferAlarm ( RiC7HighestSecurity ( comp ), comp->security.IsRunning_Monitor (), flood );
         bool noticed = false;
@@ -343,7 +343,7 @@ void RiExtOnFileCopied ( Data *data, bool remote )
         RiC7CorpHeat ( company, RiExtTune ().heatExfil, "data transfer noticed" );
         ThePlayer ()->GetConnection ()->BeginTrace ();
         RiStatAdd ( "c7x.transfer_alarms" );
-        printf ( "C7X: transfer alarm on %s\n", comp->name );
+        printf ( "C7X: transfer alarm on %s\n", comp->name.c_str () );
         return;
     }
 }
@@ -498,7 +498,7 @@ bool RiExtCanWipe ( const char *ip )
     if ( !c || !RiExtCanWipe ( *c ) ) return false;
     if ( !( RiExtKnown ( c->company.c_str () ) & 1 ) ) return false;                   // needs the backup schedule
     Computer *comp;
-    return RiC7ConnectedAdmin ( &comp ) == RI_C7_OK && comp && c->ip == comp->ip;
+    return RiC7ConnectedAdmin ( &comp ) == RI_C7_OK && comp && c->ip == comp->ip.str ();
 }
 
 bool RiExtWipe ( const char *ip )
@@ -704,7 +704,7 @@ static void DropFiles ( const RiExtCase &c )
     for ( size_t i = 0; i < c.takenFiles.size (); ++i )
         for ( int d = mem.GetDataSize () - 1; d >= 0; --d ) {
             Data *data = mem.GetDataFile ( d );
-            if ( data && c.takenFiles [i] == data->title ) mem.RemoveDataFile ( d );
+            if ( data && c.takenFiles [i] == data->title.str () ) mem.RemoveDataFile ( d );
         }
 }
 

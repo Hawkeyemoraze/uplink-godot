@@ -245,7 +245,7 @@ bool RiBouncePlanRoute ( const char *targetIp, int mode, int maxHops,
         cands.push_back ( RiBounceFactsFor ( ip, targetIp ) );
     }
     result = RiBouncePlan ( RiBounceConf (), cands, gvl->x, gvl->y, tvl->x, tvl->y, mode, maxHops, RiBounceEnforced () );
-    ips.push_back ( player->localhost );
+    ips.push_back ( player->localhost.str () );
     for ( size_t i = 0; i < result.hops.size (); ++i ) ips.push_back ( cands [result.hops [i]].ip );
     ips.push_back ( targetIp );
     return true;
