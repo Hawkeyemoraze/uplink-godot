@@ -453,6 +453,12 @@ func _run_bot_smoke() -> void:
 	_check(br_open.begins_with("browser|") and not br_state.contains("kind=\n") and br_state.contains("code=\n"),
 			"Browser app shows the remote screen", br_state)
 	bot("ui wm close browser")
+	# the Tools app (apps/tools): programs in memory and running tasks
+	var tl_open := bot("ui open tools")
+	var tl_state := bot("ui app tools state")
+	_check(tl_open.begins_with("tools|") and not tl_state.contains("programs=0\n") and tl_state.contains("code=\n"),
+			"Tools app lists the programs", tl_state)
+	bot("ui wm close tools")
 	var nid := bot("ui notify send success Shell ready|smoke check")
 	_check(nid.begins_with("id=") and bot("ui notify list").contains("|success|"), "notification shows", nid)
 	bot("ui notify advance 60")
