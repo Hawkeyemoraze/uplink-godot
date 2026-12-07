@@ -4,6 +4,7 @@
 #include "reimagined/cmd/events.h"
 
 #include <deque>
+#include <vector>
 
 namespace {
 
@@ -22,6 +23,12 @@ RiEventStampFn s_stamp = NULL;
 RiEventPollHookFn s_pollHook = NULL;
 bool s_inPoll = false;
 
+std::vector<RiEventPollHookFn> &ExtraHooks ()
+{
+    static std::vector<RiEventPollHookFn> hooks;
+    return hooks;
+}
+
 }   // namespace
 
 void RiEventEmit ( const char *type, const RiJson &data )
@@ -38,7 +45,12 @@ void RiEventEmit ( const char *type, const RiJson &data )
 
 RiJson RiEventsSince ( long long since, int max )
 {
-    if ( s_pollHook && !s_inPoll ) { s_inPoll = true; s_pollHook (); s_inPoll = false; }
+    if ( !s_inPoll ) {
+        s_inPoll = true;
+        if ( s_pollHook ) s_pollHook ();
+        for ( size_t i = 0; i < ExtraHooks ().size (); ++i ) ExtraHooks () [i] ();
+        s_inPoll = false;
+    }
     if ( max <= 0 ) max = 1;
     RiJson events = RiJson::Array ();
     long long oldest = Ring ().empty () ? s_lastSeq + 1 : Ring ().front ().seq;
@@ -62,3 +74,4 @@ int       RiEventCapacity () { return CAPACITY; }
 void      RiEventClear ()    { Ring ().clear (); }
 void      RiEventSetStamp ( RiEventStampFn fn ) { s_stamp = fn; }
 void      RiEventSetPollHook ( RiEventPollHookFn fn ) { s_pollHook = fn; }
+void      RiEventAddPollHook ( RiEventPollHookFn fn ) { if ( fn ) ExtraHooks ().push_back ( fn ); }

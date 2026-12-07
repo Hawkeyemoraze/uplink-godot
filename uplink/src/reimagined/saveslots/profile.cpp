@@ -5,6 +5,7 @@
 #include "reimagined/core/saveext.h"
 #include "reimagined/stats/lifestats.h"
 #include "reimagined/endgame/endgame.h"        // ReImagined (E5)
+#include "reimagined/cmd/events.h"             // command layer: game.saved
 
 #include <ctime>
 #include <cstdio>
@@ -71,11 +72,12 @@ void RiSaveGameBefore ( const char *userdir, const char *handle )
     RiHardcoreMarkWrite ( userdir, handle, g_hardcore );
 }
 
-void RiSaveGameAfter ( const char *userdir, const char * /*handle*/ )
+void RiSaveGameAfter ( const char *userdir, const char *handle )
 {
     EnsureStats ( userdir );
     RiStatAdd ( "a3.saves", 1 );
     RiStatsFlush ();
+    RiEventEmit ( "game.saved", RiJson::Object ().Set ( "handle", RiJson::Str ( handle ? handle : "" ) ) );     // every live save (autosave, log out, game.save)
 }
 
 bool RiDeathIsSoft () { return !g_hardcore; }

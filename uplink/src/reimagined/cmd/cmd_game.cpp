@@ -10,7 +10,10 @@
 #include <stdlib.h>
 #include <string>
 
+#include "app/app.h"
+#include "app/globals.h"
 #include "app/globals_defines.h"
+#include "mainmenu/mainmenu.h"
 #include "game/game.h"
 #include "interface/interface.h"
 #include "interface/remoteinterface/remoteinterface.h"
@@ -32,13 +35,21 @@
 
 #include "mmgr.h"
 
+bool RiCmdInSession ()
+{
+    if ( !game || !game->GetWorld () ) return false;
+    if ( game->IsRunning () ) return true;
+    // paused: in the game (HUD pause) or logged out (the game pauses and shows the menu)
+    return game->GameSpeed () == GAMESPEED_PAUSED && app && app->GetMainMenu () && !app->GetMainMenu ()->IsVisible ();
+}
+
 namespace {
 
 // NULL unless an agent is logged in. Never asserts: the command layer is asked at any time,
 // also halfway through a load, when the world exists but has no player yet.
 Player *ThePlayer ()
 {
-    if ( !game || !game->IsRunning () || !game->GetWorld () ) return NULL;
+    if ( !RiCmdInSession () ) return NULL;
     BTree <Person *> *node = game->GetWorld ()->people.LookupTree ( "PLAYER" );
     return node && node->data ? (Player *) node->data : NULL;
 }

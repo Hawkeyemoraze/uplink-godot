@@ -23,6 +23,7 @@
 #include "world/company/mission.h"
 
 #include "reimagined/cmd/agent_ops.h"
+#include "reimagined/cmd/cmd.h"
 #include "reimagined/location/locbonus.h"
 #include "reimagined/opening/opening.h"
 
@@ -33,7 +34,7 @@ namespace {
 // NULL unless an agent is logged in; never asserts (also called halfway through a load).
 Player *ThePlayer ()
 {
-    if ( !game || !game->IsRunning () || !game->GetWorld () ) return NULL;
+    if ( !RiCmdInSession () ) return NULL;                 // running or paused in the game
     BTree <Person *> *node = game->GetWorld ()->people.LookupTree ( "PLAYER" );
     return node && node->data ? (Player *) node->data : NULL;
 }

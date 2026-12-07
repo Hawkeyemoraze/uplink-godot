@@ -41,7 +41,7 @@ namespace {
 
 Player *ThePlayer ()
 {
-    if ( !game || !game->IsRunning () || !game->GetWorld () ) return NULL;
+    if ( !RiCmdInSession () ) return NULL;                 // running or paused in the game
     return game->GetWorld ()->GetPlayer ();
 }
 

@@ -31,7 +31,7 @@ namespace {
 
 Player *ThePlayer ()
 {
-    if ( !game || !game->IsRunning () || !game->GetWorld () ) return NULL;
+    if ( !RiCmdInSession () ) return NULL;                 // running or paused in the game
     BTree <Person *> *node = game->GetWorld ()->people.LookupTree ( "PLAYER" );
     return node && node->data ? (Player *) node->data : NULL;
 }
