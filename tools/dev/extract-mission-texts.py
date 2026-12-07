@@ -339,7 +339,7 @@ def value_items(toks):
         return [] if ch == "\0" else [("text", ch, None)]
     if toks[0][1] == "(" and toks[1][1] == "char" and toks[2][1] == "*" and toks[3][1] == ")":   # (char *) "x"
         return value_items(toks[4:])
-    return [("expr", " ".join(t[1] for t in toks), None)]
+    return [("expr", expr_text(toks), None)]
 
 
 def printf_items(fmt, args):
@@ -351,11 +351,21 @@ def printf_items(fmt, args):
                 buf += "%"; i += 2; continue
             if fmt[i + 1] in "sd":
                 if buf: items.append(("text", buf, None)); buf = ""
-                items.append(("expr", " ".join(t[1] for t in args[ai]), None)); ai += 1; i += 2; continue
+                items.append(("expr", expr_text(args[ai]), None)); ai += 1; i += 2; continue
             raise SystemExit(f"unsupported printf conversion in {fmt!r}")
         buf += fmt[i]; i += 1
     if buf: items.append(("text", buf, None))
     return items
+
+
+def expr_text(toks):
+    """The C++ expression as text. UTF-8 strings phase: an RiString field read with .c_str () or .str ()
+    is the same value as the old char array, so those calls are dropped."""
+    expr = " ".join(t[1] for t in toks)
+    for tail in (" . c_str ( )", " . str ( )"):
+        if expr.endswith(tail):
+            expr = expr[: -len(tail)]
+    return expr
 
 
 def classify(st):
@@ -373,6 +383,10 @@ def classify(st):
         for part in split_top(st[2:], "<<"):
             items += value_items(part)
         return (w[0], items, line) if items else None       # details << '\x0': only the terminator
+    # UTF-8 strings phase (docs/reimagined/TEXT.md): the text buffers became std::string, so "description = ..."
+    # is the same statement as UplinkStrncpy ( description, ..., size ).
+    if len(w) > 2 and w[0] in ("description", "whoisthetarget", "whysomuchmoney") and w[1] == "=":
+        return (w[0], value_items(st[2:]), line)
     if w[0] == "UplinkStrncpy" and len(w) > 3 and w[2] in ("description", "whoisthetarget", "whysomuchmoney"):
         args = split_top(st[2:-1], ",")
         return (w[2], value_items(args[1]), line)

@@ -2221,7 +2221,8 @@ Mission *MissionGenerator::Generate_PayFine ( Person *person, Company *company, 
 	// Create the descriptive text
 	//
 
-	std::string description = "Pay a " + std::to_string ( amount ) + "c fine";		// ReImagined: was char [128] + UplinkSnprintf "Pay a %dc fine"
+	char description [128];		// ReImagined: a number and 13 characters always fit; kept as UplinkSnprintf for tools/dev/extract-mission-texts.py
+	UplinkSnprintf ( description, sizeof ( description ), "Pay a %dc fine", amount );
 
 	std::ostrstream fulldetails;
 	RiMissionText ritext ( "payfine" );		// ReImagined (phase 2, mission texts): data/missiontexts/ (reimagined/missions/missiontext.h)
@@ -2263,7 +2264,7 @@ Mission *MissionGenerator::Generate_PayFine ( Person *person, Company *company, 
 	mission->SetDifficulty   ( 0 );
 	mission->SetMinRating    ( 0 );
 	mission->SetAcceptRating ( 0 );
-	mission->SetDescription  ( description.c_str () );		// ReImagined: std::string
+	mission->SetDescription  ( description );
 	mission->SetDetails		 ( reason );
 	mission->SetFullDetails  ( fulldetails.str () );
 	if ( !game->IsRunning () ) mission->SetCreateDate   ( &postdate );
