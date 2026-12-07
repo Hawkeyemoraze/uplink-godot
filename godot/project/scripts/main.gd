@@ -19,6 +19,9 @@ const GAME_WINDOW_POS := Vector2(40, 52)
 const MODEL_WINDOW_POS := Vector2(910, 52)
 const MODEL_ID := "rack"
 const CoreClient := preload("res://scripts/core_client.gd")
+## Native apps on CoreClient (scripts/apps/, scenes set in shell/apps/apps.json) with the
+## `ui <id> [open <row>]` bot words.
+const NATIVE_APPS := ["mail", "missions"]
 
 var core: Node = null
 var core_running := false
@@ -32,6 +35,7 @@ var model_view: SubViewportContainer
 var status_agent: Label
 var status_balance: Label
 var last_click := ""
+var mail_unread := 0          # mail received while the Mail window was not focused (dock badge)
 ## The built-in windows (null once closed; the dock opens them again).
 var game_window: Control:
 	get: return desktop.wm.window("classic") if desktop != null else null
@@ -39,6 +43,11 @@ var model_window: Control:
 	get: return desktop.wm.window("hardware") if desktop != null else null
 var model_mesh_count: int:
 	get: return int(model_view.state()["meshes"]) if is_instance_valid(model_view) else 0
+## The native app nodes while their windows are open (null when closed).
+var mail_app: Control:
+	get: return _app("mail")
+var missions_app: Control:
+	get: return _app("missions")
 
 var smoke_fails := 0
 var bot_dir := ""
@@ -128,6 +137,12 @@ func _build_desktop() -> void:
 	desktop.register_content("classic", _make_game_view)
 	desktop.register_content("hardware", _make_model_view)
 	desktop.dock.app_pressed.connect(func(id: String) -> void: last_click = "dock_" + id)
+	# reading the mail clears the dock badge
+	var clear_mail := func(id: String) -> void:
+		if id == "mail":
+			_set_mail_unread(0)
+	desktop.wm.window_focused.connect(clear_mail)
+	desktop.app_opened.connect(clear_mail)
 	# menu bar status (agent and balance), kept up to date by core events
 	var bell: Node = desktop.menu_row.get_node_or_null("btn_settings")
 	if bell == null:
@@ -173,7 +188,23 @@ func _make_model_view() -> Control:
 	return model_view
 
 
-## Menu bar status, kept up to date by the core's events only (no per-frame polling).
+## The content node of an open app window (the app's scene root), or null.
+func _app(id: String) -> Control:
+	if desktop == null:
+		return null
+	var win: Control = desktop.wm.window(id)
+	if win == null:
+		return null
+	var box: Node = win.call("content")
+	return box.get_child(0) as Control if box.get_child_count() > 0 else null
+
+
+func _set_mail_unread(n: int) -> void:
+	mail_unread = n
+	desktop.dock.set_badge("mail", n)
+
+
+## Menu bar status, mail toast and badge, kept up to date by the core's events only (no per-frame polling).
 func _on_core_event(ev: Dictionary) -> void:
 	var data: Dictionary = ev.get("data", {})
 	match str(ev.get("type", "")):
@@ -182,8 +213,15 @@ func _on_core_event(ev: Dictionary) -> void:
 		"session.ended":
 			status_agent.text = ""
 			status_balance.text = ""
+			_set_mail_unread(0)
 		"agent.balance":
 			status_balance.text = "%d c" % int(data.get("balance", 0))
+		"message.received":
+			var win: Control = desktop.wm.window("mail")
+			if win == null or not win.visible or desktop.wm.focused() != "mail":
+				_set_mail_unread(mail_unread + 1)
+				desktop.notify.notify("New mail from %s" % str(data.get("from", "")),
+						str(data.get("subject", "")), "info", {"app": "mail"})
 
 
 ## Re-reads the status after missed events.
@@ -260,6 +298,18 @@ func _bot_ui(args: String) -> String:
 	var rest := parts[1] if parts.size() > 1 else ""
 	if cmd in SHELL_COMMANDS:
 		return desktop.bot(cmd, rest)
+	if cmd in NATIVE_APPS:
+		# what the app shows: ui mail | ui mail open <row> (rows as the list orders them).
+		# Opens the app's window first when it is closed, like a dock click would.
+		var sub := rest.split(" ", false)
+		if not (sub.is_empty() or (sub[0] == "open" and sub.size() == 2 and sub[1].is_valid_int())):
+			return "error: ui %s [open <row>]\n" % cmd
+		if _app(cmd) == null:
+			desktop.open_app(cmd)
+		var app := _app(cmd)
+		if app == null or not app.has_method("bot"):
+			return "error: app '%s' did not open\n" % cmd
+		return str(app.call("bot", rest))
 	match cmd:
 		"model":
 			if not is_instance_valid(model_view):
@@ -297,8 +347,9 @@ func _bot_ui(args: String) -> String:
 			return "agent=%s\nbalance=%s\n" % [status_agent.text, status_balance.text]
 		"state":
 			var fs := frame_tex.get_size() if frame_tex != null else Vector2.ZERO
-			return "core=%d\ngame_window=%d\nmodel_window=%d\nframe=%dx%d\nmeshes=%d\nlast_click=%s\nwindows=%d\nfocused=%s\n" % [
-				int(core_running), int(_shown(game_window)), int(_shown(model_window)), fs.x, fs.y,
+			return "core=%d\ngame_window=%d\nmodel_window=%d\nmail_window=%d\nmissions_window=%d\nframe=%dx%d\nmeshes=%d\nlast_click=%s\nwindows=%d\nfocused=%s\n" % [
+				int(core_running), int(_shown(game_window)), int(_shown(model_window)),
+				int(_shown(desktop.wm.window("mail"))), int(_shown(desktop.wm.window("missions"))), fs.x, fs.y,
 				model_mesh_count, last_click, desktop.wm.ids().size(), desktop.wm.focused()]
 	return "error: unknown ui command '%s'\n" % cmd
 
@@ -357,6 +408,51 @@ func _mirror_difference(frame: Image, screen: Image) -> float:
 	return total / max(n, 1)
 
 
+## Mail and Missions as shell apps: the dock opens them in shell windows, the apps show what
+## the commands return and open rows, and new mail raises a toast and the dock badge.
+func _smoke_apps() -> void:
+	bot("ui click dock_mail")
+	_check(bot("ui state").contains("mail_window=1") and bot("ui wm list").contains("mail|1|1|")
+			and mail_app != null and mail_app.name == "mail_app", "dock opens Mail in a shell window", bot("ui wm list"))
+	var mails: Array = client.result("messages.list").get("items", [])
+	_check(mail_app.rows.size() == mails.size() and bot("ui mail").begins_with("rows=%d " % mails.size())
+			and bot("ui app mail rows") == bot("ui mail"), "Mail shows every messages.list row", bot("ui mail"))
+	if mails.size() > 0:
+		var want := str(client.result("message.read", {"index": int(mails[0]["index"])}).get("body", ""))
+		_check(want != "" and bot("ui mail open 0").contains(want), "Mail opens a row and shows its body")
+	_check(bot("ui mail open 9999").begins_with("error"), "Mail reports a missing row")
+	bot("ui click dock_mail")
+	_check(bot("ui state").contains("mail_window=0"), "dock minimises the focused Mail window")
+	bot("ui wm close mail")
+
+	if client.result("missions.list").get("items", []).is_empty():
+		bot("job take")       # a new agent has no missions yet: take a contract from the board
+		await _frames(2)
+	bot("ui click dock_missions")
+	_check(bot("ui state").contains("missions_window=1") and missions_app != null, "dock opens Missions in a shell window")
+	var missions: Array = client.result("missions.list").get("items", [])
+	_check(missions.size() > 0 and missions_app.rows.size() == missions.size()
+			and bot("ui missions").begins_with("rows=%d " % missions.size()),
+			"Missions shows every missions.list row (after mission.added)", bot("ui missions"))
+	if missions.size() > 0:
+		_check(bot("ui missions open 0").contains(str(missions[0]["description"])), "Missions opens a row and shows its details")
+		# reporting it done without the goods: the employer refuses by mail (message.received)
+		var badge_before := mail_unread
+		var toasts_before: int = desktop.notify.history().size()
+		client.run("mission.complete", {"index": int(missions[0]["index"])})
+		await _frames(2)
+		_check(mail_unread > badge_before and bot("ui dock list").contains("mail|0|0|%d|" % mail_unread)
+				and desktop.notify.history().size() > toasts_before,
+				"new mail raises a toast and the Mail dock badge", bot("ui dock list"))
+		bot("ui mail")        # opens Mail again: focusing it clears the badge
+		_check(mail_unread == 0 and bot("ui dock list").contains("mail|1|1|0|"), "opening Mail clears its badge", bot("ui dock list"))
+		bot("ui wm close mail")
+	bot("ui wm close missions")
+	_check(bot("ui state").contains("missions_window=0") and missions_app == null, "Missions window closes")
+	_check(bot("ui missions").begins_with("rows="), "ui missions reopens the app")
+	bot("ui wm close missions")
+
+
 func _run_bot_smoke() -> void:
 	_check(core != null, "extension loaded")
 	_check(core_running, "core started", _game_dir())
@@ -383,6 +479,7 @@ func _run_bot_smoke() -> void:
 		_check(bot("ui events session.").contains("\"session.started\""), "Godot received session.started")
 		_check(bot("ui cmd no.such").contains("unknown_command"), "unknown command through the client reported")
 		_check(bot("ui cmd game.state").contains("\"ok\":true"), "ui cmd reaches the core")
+		await _smoke_apps()
 		var st := bot("ui state")
 		_check(frame_tex != null and frame_tex.get_width() >= 640 and frame_tex.get_height() >= 480,
 				"classic frames reach Godot", st.replace("\n", " "))
@@ -405,12 +502,12 @@ func _run_bot_smoke() -> void:
 	var moved := bot("ui wm drag hardware -40 30")
 	_check(not moved.begins_with("error") and moved != before, "window drags", moved)
 	bot("ui wm move hardware %d %d" % [MODEL_WINDOW_POS.x, MODEL_WINDOW_POS.y])
-	var opened := bot("ui open mail")
-	_check(opened.begins_with("mail|1|1|") and desktop.wm.window("mail").find_child("placeholder_mail", true, false) != null,
+	var opened := bot("ui open browser")
+	_check(opened.begins_with("browser|1|1|") and desktop.wm.window("browser").find_child("placeholder_browser", true, false) != null,
 			"dock app opens a placeholder window", opened)
-	_check(bot("ui dock state").contains("running=") and bot("ui dock list").contains("mail|1|1|"),
+	_check(bot("ui dock state").contains("running=") and bot("ui dock list").contains("browser|1|1|"),
 			"dock marks the open app running and focused", bot("ui dock list"))
-	_check(bot("ui wm close mail") == "closed=mail\n", "window closes")
+	_check(bot("ui wm close browser") == "closed=browser\n", "window closes")
 	# the Monitor app (apps/monitor): the agent's state from game.state
 	var mon := bot("ui open monitor")
 	var mon_state := bot("ui app monitor state")
@@ -467,7 +564,11 @@ func _run_bot_smoke() -> void:
 	_check(ml.contains("path=res://models/terminal.gltf") and model_mesh_count >= 1, "model viewer switches models", ml)
 	bot("ui model load " + MODEL_ID)
 	_check(bot("ui assets validate").contains("problems=0"), "asset manifest valid")
-	_check(bot("ui theme check").contains("violations=0"), "shell uses only theme tokens", bot("ui theme check"))
+	bot("ui open mail")
+	bot("ui open missions")
+	_check(bot("ui theme check").contains("violations=0"), "shell and apps use only theme tokens", bot("ui theme check"))
+	bot("ui wm close mail")
+	bot("ui wm close missions")
 	_check(bot("ui settings list").contains("ui_scale=") and bot("ui settings set ui_scale 9").begins_with("error:"),
 			"settings list and validation", bot("ui settings list"))
 	_check(bot("ui open settings").begins_with("settings|1|1|") and desktop.wm.window("settings").find_child("set_theme", true, false) != null,

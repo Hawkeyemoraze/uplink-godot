@@ -43,8 +43,17 @@ func test_every_docked_app_has_a_button() -> void:
 
 
 func test_unbuilt_app_opens_placeholder() -> void:
-	assert_str(desk.bot("open", "mail")).starts_with("mail|1|1|")
-	assert_object(desk.wm.window("mail").find_child("placeholder_mail", true, false)).is_not_null()
+	assert_str(desk.bot("open", "browser")).starts_with("browser|1|1|")
+	assert_object(desk.wm.window("browser").find_child("placeholder_browser", true, false)).is_not_null()
+
+
+func test_built_app_opens_its_scene() -> void:
+	for id in ["mail", "missions"]:
+		assert_str(desk.bot("open", id)).starts_with(id + "|1|1|")
+		var content: Node = desk.wm.window(id).content().get_child(0)
+		assert_str(String(content.name)).is_equal(id + "_app")
+		assert_object(content.get("desktop")).is_same(desk)
+		assert_str(desk.bot("app", id + " rows")).starts_with("rows=0 ")
 
 
 func test_app_gets_shell_ready_and_bot_route() -> void:
@@ -58,8 +67,8 @@ func test_app_gets_shell_ready_and_bot_route() -> void:
 func test_app_route_errors() -> void:
 	assert_str(desk.bot("app", "")).starts_with("error:")
 	assert_str(desk.bot("app", "tools x")).starts_with("error:")
-	desk.open_app("mail")
-	assert_str(desk.bot("app", "mail x")).contains("no bot commands")
+	desk.open_app("browser")
+	assert_str(desk.bot("app", "browser x")).contains("no bot commands")
 	assert_str(desk.bot("frob", "")).starts_with("error:")
 
 
@@ -83,4 +92,5 @@ func test_toast_for_app_opens_it() -> void:
 
 func test_theme_check_clean() -> void:
 	desk.open_app("mail")
+	desk.open_app("missions")
 	assert_str(desk.bot("theme", "check")).contains("violations=0")
