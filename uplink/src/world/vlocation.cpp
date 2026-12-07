@@ -20,8 +20,8 @@
 VLocation::VLocation()
 {
 	
-	UplinkStrncpy ( ip, "0.0.0.0", sizeof ( ip ) );
-	UplinkStrncpy ( computer, "", sizeof ( computer ) );
+	ip = "0.0.0.0";		// ReImagined: RiString
+	computer = "";		// ReImagined: RiString
 
 	x = y = 0;
 	listed = true;
@@ -34,11 +34,10 @@ VLocation::~VLocation()
 {
 }
 
-void VLocation::SetIP ( char *newip )
+void VLocation::SetIP ( const char *newip )		// ReImagined: const
 {
 
-	UplinkTextFits ( newip, SIZE_VLOCATION_IP );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( ip, newip, sizeof ( ip ) );
+	ip = newip;		// ReImagined: RiString
 
 }
 
@@ -55,11 +54,10 @@ bool VLocation::VerifyIP ( char *newip )
 
 }
 
-void VLocation::SetComputer ( char *newcomputer )
+void VLocation::SetComputer ( const char *newcomputer )		// ReImagined: const
 {
 
-	UplinkTextFits ( newcomputer, SIZE_COMPUTER_NAME );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( computer, newcomputer, sizeof ( computer ) );
+	computer = newcomputer;		// ReImagined: RiString
 
 //	UplinkAssert ( game->GetWorld ()->GetComputer ( computer ) );
 
@@ -170,8 +168,8 @@ bool VLocation::Load ( FILE *file )
 
 	LoadID ( file );
 
-	if ( !LoadDynamicStringStatic ( ip, SIZE_VLOCATION_IP, file ) ) return false;
-	if ( !LoadDynamicStringStatic ( computer, SIZE_COMPUTER_NAME, file ) ) return false;
+	if ( !LoadDynamicStringPtr ( ip, file ) ) return false;		// ReImagined: RiString, no length limit
+	if ( !LoadDynamicStringPtr ( computer, file ) ) return false;		// ReImagined: RiString, no length limit
 
 	if ( !FileReadData ( &x, sizeof (x), 1, file ) ) return false;
 	if ( !FileReadData ( &y, sizeof (y), 1, file ) ) return false;
@@ -193,8 +191,8 @@ void VLocation::Save ( FILE *file )
 
 	SaveID ( file );
 
-	SaveDynamicString ( ip, SIZE_VLOCATION_IP, file );
-	SaveDynamicString ( computer, SIZE_COMPUTER_NAME, file );
+	SaveDynamicString ( ip, file );		// ReImagined: RiString, no length limit
+	SaveDynamicString ( computer, file );		// ReImagined: RiString, no length limit
 
 	fwrite ( &x, sizeof (x), 1, file );
 	fwrite ( &y, sizeof (y), 1, file );
@@ -211,7 +209,7 @@ void VLocation::Print ()
 {
 
 	printf ( "VLocation : " );
-	printf ( "\tIP = %s, Computer = %s, x = %d, y = %d\n",ip, computer, x, y );
+	printf ( "\tIP = %s, Computer = %s, x = %d, y = %d\n",ip.c_str (), computer.c_str (), x, y );		// ReImagined: .c_str () through "..."
 	printf ( "\tlisted = %d, displayed = %d, colored = %d\n", listed, displayed, colored );
 
 }

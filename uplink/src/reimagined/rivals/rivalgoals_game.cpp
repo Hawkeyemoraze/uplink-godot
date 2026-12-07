@@ -152,7 +152,7 @@ std::string RiRivalGoalsFrameServer ( int trace, bool *linked )
     Computer *c = CompanyServer ( b.traces [trace].company );
     if ( !c ) return "";
     if ( linked ) *linked = game->GetWorld ()->GetPlayer ()->HasLink ( c->ip );
-    return c->ip;
+    return c->ip.str ();
 }
 
 std::string RiRivalGoalsLocateFrame ( int trace, std::string *why )

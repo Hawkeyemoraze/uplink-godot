@@ -14,6 +14,7 @@
 // ============================================================================
 
 #include "app/uplinkobject.h"
+#include "reimagined/text/ristring.h"		// ReImagined: UTF-8 text fields
 
 #include "world/person.h"
 #include "world/date.h"
@@ -35,8 +36,8 @@ protected:
 
 public:
 
-	char to		 [SIZE_PERSON_NAME];
-	char from    [SIZE_PERSON_NAME];
+	RiString to;					// ReImagined: was char [SIZE_PERSON_NAME]
+	RiString from;					// ReImagined: was char [SIZE_PERSON_NAME]
 
 	LList <char *> links;				// All useful ip addresses (to be added to links)
 	BTree <char *> codes;				// Access codes, indexed on ip
@@ -50,12 +51,12 @@ public:
 
 	void SetTo		( const char *newto );		// ReImagined: const
 	void SetFrom	( const char *newfrom );	// ReImagined: const
-	void SetSubject ( char *newsubject );
-	void SetBody	( char *newbody );
+	void SetSubject ( const char *newsubject );		// ReImagined: const
+	void SetBody	( const char *newbody );		// ReImagined: const
 	void SetDate    ( Date *newdate );
 
-	void GiveLink ( char *ip );
-	void GiveCode ( char *ip, char *code );
+	void GiveLink ( const char *ip );		// ReImagined: const
+	void GiveCode ( const char *ip, char *code );		// ReImagined: const
 
 	void AttachData ( Data *newdata );
 	Data *GetData ();

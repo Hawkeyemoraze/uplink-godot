@@ -16,9 +16,9 @@ News::News ()
 	details = NULL;
 	NEWSTYPE = NEWS_TYPE_NONE;
 
-    UplinkStrncpy ( headline, " ", sizeof ( headline ) );
-    UplinkStrncpy ( data1, " ", sizeof ( data1 ) );
-    UplinkStrncpy ( data2, " ", sizeof ( data2 ) );
+    headline = " ";		// ReImagined: RiString, any length
+    data1 = " ";		// ReImagined: RiString, any length
+    data2 = " ";		// ReImagined: RiString, any length
 
 }
 
@@ -36,11 +36,10 @@ void News::SetDate ( Date *newdate )
 
 }
 
-void News::SetHeadline ( char *newheadline )
+void News::SetHeadline ( const char *newheadline )		// ReImagined: const
 {
 
-	UplinkTextFits ( newheadline, SIZE_NEWS_HEADLINE );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( headline, newheadline, sizeof ( headline ) );
+	headline = newheadline;		// ReImagined: RiString, any length
 
 }
 
@@ -61,24 +60,22 @@ char *News::GetDetails ()
 
 }
 
-void News::SetData ( int newNEWSTYPE, char *newdata1, char *newdata2 )
+void News::SetData ( int newNEWSTYPE, const char *newdata1, const char *newdata2 )		// ReImagined: const
 {
 
 	NEWSTYPE = newNEWSTYPE;
 
 	if ( newdata1 ) {
-		UplinkTextFits ( newdata1, SIZE_NEWS_DATA );		// ReImagined: warn instead of assert
-		UplinkStrncpy ( data1, newdata1, sizeof ( data1 ) );
+		data1 = newdata1;		// ReImagined: RiString, any length
 	}
 	else
-		UplinkStrncpy ( data1, " ", sizeof ( data1 ) );
+		data1 = " ";		// ReImagined: RiString, any length
 
 	if ( newdata2 ) {
-		UplinkTextFits ( newdata2, SIZE_NEWS_DATA );		// ReImagined: warn instead of assert
-		UplinkStrncpy ( data2, newdata2, sizeof ( data2 ) );
+		data2 = newdata2;		// ReImagined: RiString, any length
 	}
 	else
-		UplinkStrncpy ( data2, " ", sizeof ( data2 ) );
+		data2 = " ";		// ReImagined: RiString, any length
 
 }
 
@@ -90,9 +87,9 @@ bool News::Load  ( FILE *file )
 	if ( !date.Load ( file ) ) return false;
 	if ( !FileReadData ( &NEWSTYPE,	sizeof(NEWSTYPE), 1, file ) ) return false;
 
-	if ( !LoadDynamicStringStatic ( headline, SIZE_NEWS_HEADLINE, file ) ) return false;
-	if ( !LoadDynamicStringStatic ( data1, SIZE_NEWS_DATA, file ) ) return false;
-	if ( !LoadDynamicStringStatic ( data2, SIZE_NEWS_DATA, file ) ) return false;
+	if ( !LoadDynamicStringPtr ( headline, file ) ) return false;		// ReImagined: RiString
+	if ( !LoadDynamicStringPtr ( data1, file ) ) return false;		// ReImagined: RiString
+	if ( !LoadDynamicStringPtr ( data2, file ) ) return false;		// ReImagined: RiString
 
 	if ( !LoadDynamicStringPtr ( &details, file ) ) return false;
 
@@ -110,9 +107,9 @@ void News::Save  ( FILE *file )
 	date.Save ( file );
 	fwrite ( &NEWSTYPE, sizeof(NEWSTYPE), 1, file );
 
-	SaveDynamicString ( headline, SIZE_NEWS_HEADLINE, file );
-	SaveDynamicString ( data1, SIZE_NEWS_DATA, file );
-	SaveDynamicString ( data2, SIZE_NEWS_DATA, file );
+	SaveDynamicString ( headline, file );		// ReImagined: RiString, no length limit
+	SaveDynamicString ( data1, file );		// ReImagined: RiString, no length limit
+	SaveDynamicString ( data2, file );		// ReImagined: RiString, no length limit
 
 	SaveDynamicString ( details, file );
 
@@ -123,13 +120,13 @@ void News::Save  ( FILE *file )
 void News::Print ()
 {
 
-	printf ( "News: %s\n", headline );
+	printf ( "News: %s\n", headline.c_str () );		// ReImagined: RiString
 	date.Print ();
 	printf ( "%s\n", details );
 	
 	printf ( "NEWSTYPE:%d\n", NEWSTYPE );
-	printf ( "data1 = %s\n", data1 );
-	printf ( "data2 = %s\n", data2 );
+	printf ( "data1 = %s\n", data1.c_str () );		// ReImagined: RiString
+	printf ( "data2 = %s\n", data2.c_str () );		// ReImagined: RiString
 		
 }
 	

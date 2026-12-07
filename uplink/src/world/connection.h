@@ -44,13 +44,13 @@ public:
 
 	void SetOwner ( const char *newowner );		// ReImagined: const
 
-	void AddVLocation ( char *ip );
+	void AddVLocation ( const char *ip );		// ReImagined: const
 	/********** Start code by François Gagné **********/
 	void AddOrRemoveVLocation ( char *ip );   // If the ip is not currently in, add it else remove it 
 	/********** End code by François Gagné **********/
 	void RemoveLastLocation ();				// Removes the most recently added
 	
-	bool LocationIncluded ( char *ip );
+	bool LocationIncluded ( const char *ip );		// ReImagined: const
 
 	Person *GetOwner ();
 	char *GetSource ();						// Returns first ip (source machine) or NULL

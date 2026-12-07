@@ -301,10 +301,7 @@ void HUDInterface::MissionHighlight ( Button *button )
 	
 	if ( mission ) {
 
-		char tooltip [512];
-		UplinkStrncpy ( tooltip, mission->description, sizeof ( tooltip ) );
-
-		button->SetTooltip ( tooltip );
+		button->SetTooltip ( const_cast<char *> ( mission->description.c_str () ) );		// ReImagined: was a char [512] copy (cut); const_cast: Eclipse copies the tooltip
 		button_highlight ( button );
 	
 	}

@@ -15,6 +15,7 @@
 
 
 #include "app/uplinkobject.h"
+#include "reimagined/text/ristring.h"		// ReImagined: UTF-8 text fields
 
 
 class DemoPlotGenerator : public UplinkObject 
@@ -23,7 +24,7 @@ class DemoPlotGenerator : public UplinkObject
 protected:
 
     int scene;
-    char arcmissiontarget [SIZE_PERSON_NAME];
+    RiString arcmissiontarget;					// ReImagined: was char [SIZE_PERSON_NAME]
 
 protected:
 

@@ -101,7 +101,7 @@ static CompanyUplink *Bbs () { return (CompanyUplink *) game->GetWorld ()->GetCo
 
 static std::string Describe ( Mission *m, int index )
 {
-    return F ( "%d|%s|pay=%d|", index, m->employer, m->payment ) + OneLine ( m->description ) + "\n";
+    return F ( "%d|%s|pay=%d|", index, m->employer.c_str (), m->payment ) + OneLine ( m->description ) + "\n";		// ReImagined: RiString
 }
 
 static std::string Templates ()
@@ -145,7 +145,7 @@ static std::string View ( const std::string &name )
     RiMissionWorldView v = RiMissionViewOf ( c );
     const RiMissionTables &t = RiMissionGetTables ();
     int rating = Rating ();
-    std::string out = F ( "company=%s ", c->name ) + RiMissionViewText ( v ) + "\n";
+    std::string out = F ( "company=%s ", c->name.c_str () ) + RiMissionViewText ( v ) + "\n";		// ReImagined: RiString
     for ( size_t i = 0; i < t.entries.size (); ++i ) {
         const RiMissionEntryDef &e = t.entries [i];
         bool ok = RiMissionWhenMatch ( e.when, v );

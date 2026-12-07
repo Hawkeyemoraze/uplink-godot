@@ -165,7 +165,7 @@ std::vector<std::string> Relays ( Player *p, const std::string &target, int hops
         for ( size_t k = 0; k < r.size (); ++k ) if ( r [k] == ip ) dup = true;
         if ( dup ) continue;
         std::vector<std::string> one;
-        one.push_back ( p->localhost ); one.push_back ( ip ); one.push_back ( target );
+        one.push_back ( p->localhost.str () ); one.push_back ( ip ); one.push_back ( target );
         std::string err;
         if ( !RiBounceCheckRoute ( one, err ) ) continue;
         r.push_back ( ip );
@@ -232,7 +232,7 @@ bool Cmd_Disconnect ( const RiJson &, RiCmdReply &reply )
 {
     Player *p = ThePlayer ();
     if ( !p->IsConnected () ) return reply.Fail ( "not_connected", "no connection to close" );
-    std::string ip = p->remotehost;
+    std::string ip = p->remotehost.str ();
     Computer *comp = Connected ( p );
     std::string name = comp ? Str ( comp->name ) : std::string ();
     // what the world map's Disconnect button does (WorldMapInterface::ConnectClick)
@@ -399,7 +399,7 @@ int Smoke_Stage ( int stage, std::string &, std::string &error )
         FAILIF ( Code ( Run ( "connection.connect" ) ) != "bad_args", "connect without ip not refused" );
         FAILIF ( Code ( Run ( "connection.connect", "{\"ip\":7}" ) ) != "bad_args", "connect with a number ip not refused" );
         FAILIF ( Code ( Run ( "connection.connect", "{\"ip\":\"999.999.999.999.9\"}" ) ) != "unknown_ip", "unknown ip not refused" );
-        snprintf ( buf, sizeof ( buf ), "{\"ip\":\"%s\"}", p->localhost );
+        snprintf ( buf, sizeof ( buf ), "{\"ip\":\"%s\"}", p->localhost.c_str () );
         FAILIF ( Code ( Run ( "connection.connect", buf ) ) != "is_gateway", "gateway as target not refused" );
         snprintf ( buf, sizeof ( buf ), "{\"ip\":\"%s\",\"hops\":-1}", IP_INTERNIC );
         FAILIF ( Code ( Run ( "connection.connect", buf ) ) != "bad_args", "negative hops not refused" );
@@ -498,7 +498,7 @@ int Smoke_Stage ( int stage, std::string &, std::string &error )
         // the text bot reaches the same commands
         std::string viaCmd = RiBotExecute ( "cmd connection.state" );
         FAILIF ( viaCmd.find ( "\"ok\":true" ) == std::string::npos || viaCmd.find ( s_target ) == std::string::npos, "bot cmd connection.state: %s", viaCmd.c_str () );
-        RiSmokeLog ( "cmdconnection: connected to %s via %d hop(s), screen %d (%s), %d file rows, %d logs", target->name,
+        RiSmokeLog ( "cmdconnection: connected to %s via %d hop(s), screen %d (%s), %d file rows, %d logs", target->name.c_str (),
                      sr->GetInt ( "hops", 0 ), scr->GetInt ( "screen", -1 ), scr->GetString ( "kind", "" ).c_str (), botRows, valid );
         return 300;
     }

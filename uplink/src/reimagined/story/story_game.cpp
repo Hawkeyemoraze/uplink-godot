@@ -116,7 +116,7 @@ void SetCast ( const std::string &storyline, const std::string &role, const std:
 {
     RiStorySetCast ( storyline, role, name );
     Person *p = TheWorld ()->GetPerson ( Ch ( name ) );
-    if ( p && p->phonenumber [0] ) RiStorySetVar ( storyline, role + ".phone", p->phonenumber );
+    if ( p && p->phonenumber [0] ) RiStorySetVar ( storyline, role + ".phone", p->phonenumber.str () );
 }
 
 // "random_person", "random_agent", "plot:act1scene3agent", "plot:act1scene4agent",
@@ -137,8 +137,8 @@ std::string PickPerson ( const std::string &storyline, const std::string &how )
         Person *p = how == "random_agent" ? (Person *) WorldGenerator::GetRandomAgent () : WorldGenerator::GetRandomPerson ();
         if ( !p || strcmp ( p->name, "PLAYER" ) == 0 ) continue;
         if ( p->GetStatus () != PERSON_STATUS_NONE ) continue;
-        if ( InCast ( storyline, def, p->name ) ) continue;
-        return p->name;
+        if ( InCast ( storyline, def, p->name.str () ) ) continue;
+        return p->name.str ();
     }
     return "";
 }
@@ -147,7 +147,7 @@ std::string PickPerson ( const std::string &storyline, const std::string &how )
 
 std::string MissionTitle ( const RiStorylineDef &def, const RiStoryMissionDef &m )
 {
-    return L1 ( RiStoryExpand ( def.id, m.title ) ).substr ( 0, SIZE_MISSION_DESCRIPTION - 1 );
+    return L1 ( RiStoryExpand ( def.id, m.title ) );         // Mission::description is an RiString: never cut
 }
 
 std::string ContactAddress ( const RiStorylineDef &def, const RiStoryMissionDef &m )
@@ -162,9 +162,9 @@ Mission *BuildMission ( const RiStorylineDef &def, const RiStoryMissionDef &m )
 {
     Mission *mission = new Mission ();
     mission->SetTYPE ( MISSION_SPECIAL );                           // NPC agents never take these (notificationevent.cpp)
-    mission->SetCompletion ( Ch ( def.id.substr ( 0, SIZE_MISSION_COMPLETION - 1 ) ), Ch ( m.id.substr ( 0, SIZE_MISSION_COMPLETION - 1 ) ), NULL, NULL, NULL );
+    mission->SetCompletion ( def.id.c_str (), m.id.c_str (), NULL, NULL, NULL );
     // The engine asserts that the employer is a Company and the contact a Person: make both true for any data.
-    std::string employer = L1 ( RiStoryExpand ( def.id, m.employer ) ).substr ( 0, SIZE_MISSION_EMPLOYER - 1 );
+    std::string employer = L1 ( RiStoryExpand ( def.id, m.employer ) );
     if ( employer.empty () ) employer = "Uplink";
     if ( !TheWorld ()->GetCompany ( Ch ( employer ) ) ) TheWorld ()->CreateCompany ( Ch ( employer ) );
     mission->SetEmployer ( Ch ( employer ) );
@@ -194,7 +194,7 @@ int FindMission ( LList <Mission *> &list, const std::string &title )
 {
     for ( int i = 0; i < list.Size (); ++i ) {
         Mission *mis = list.GetData ( i );
-        if ( mis && title == mis->description ) return i;
+        if ( mis && title == mis->description.str () ) return i;
     }
     return -1;
 }
@@ -333,8 +333,8 @@ void A_Server ( const RiJson &a, RiActionContext &ctx )
     if ( a.IsObject () && a.GetBool ( "link", false ) && !ThePlayer ()->HasLink ( comp->ip ) ) ThePlayer ()->GiveLink ( comp->ip );
     if ( a.IsObject () && a.Has ( "var" ) ) {
         std::string var = a.GetString ( "var", "" );
-        RiStorySetVar ( ctx.storyline, var, comp->name );
-        RiStorySetVar ( ctx.storyline, var + ".ip", comp->ip );
+        RiStorySetVar ( ctx.storyline, var, comp->name.str () );
+        RiStorySetVar ( ctx.storyline, var + ".ip", comp->ip.str () );
     }
 }
 
@@ -350,13 +350,13 @@ void A_File ( const RiJson &a, RiActionContext &ctx )
     if ( a.GetBool ( "remove", false ) ) {
         for ( int i = bank->GetDataSize () - 1; i >= 0; --i ) {          // slots, with holes: not NumDataFiles
             Data *d = bank->GetDataFile ( i );
-            if ( d && title == d->title ) bank->RemoveDataFile ( i );
+            if ( d && title == d->title.str () ) bank->RemoveDataFile ( i );
         }
         return;
     }
     for ( int i = 0; i < bank->GetDataSize (); ++i ) {             // idempotent
         Data *d = bank->GetDataFile ( i );
-        if ( d && title == d->title ) return;
+        if ( d && title == d->title.str () ) return;
     }
     Data *data = new Data ();
     data->SetTitle ( Ch ( title ) );
@@ -483,7 +483,7 @@ void A_PickServer ( const RiJson &a, RiActionContext &ctx )
         Computer *c = WorldGenerator::GetRandomComputer ( types );
         if ( !c ) break;
         bool used = false;
-        for ( size_t k = 0; k < taken.size (); ++k ) if ( taken [k] == c->ip ) used = true;
+        for ( size_t k = 0; k < taken.size (); ++k ) if ( taken [k] == c->ip.str () ) used = true;
         int securityMax = a.GetInt ( "security_max", 1000 );       // opening-day and other low-security picks
         bool lowEnough = true;
         for ( int k = 0; k < c->security.NumSystems (); ++k ) {
@@ -493,9 +493,9 @@ void A_PickServer ( const RiJson &a, RiActionContext &ctx )
         if ( !used && lowEnough && !PlotGenerator::IsPlotCompany ( c->companyname ) ) pick = c;
     }
     if ( !pick ) { DataWarn ( ctx, "pick_server", "no computer fits" ); return; }
-    RiStorySetVar ( ctx.storyline, var, pick->name );
-    RiStorySetVar ( ctx.storyline, var + ".ip", pick->ip );
-    RiStorySetVar ( ctx.storyline, var + ".company", pick->companyname );
+    RiStorySetVar ( ctx.storyline, var, pick->name.str () );
+    RiStorySetVar ( ctx.storyline, var + ".ip", pick->ip.str () );
+    RiStorySetVar ( ctx.storyline, var + ".company", pick->companyname.str () );
 }
 
 // { "pick_person": { "role": "arc_cfo", "pick": "random_person" } }

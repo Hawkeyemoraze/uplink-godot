@@ -232,7 +232,7 @@ std::string RiFixerStatusLine ()
 static void OnMission ( const RiMissionEventInfo &e, void * )
 {
     if ( !e.mission || !g_fixer.HasJob () ) return;
-    if ( g_fixer.jobDesc != e.mission->description || g_fixer.jobEmployer != e.mission->employer ) return;
+    if ( g_fixer.jobDesc != e.mission->description.str () || g_fixer.jobEmployer != e.mission->employer.str () ) return;
     if ( e.event == RI_MISSION_COMPLETED ) {
         ++g_fixer.jobsDone;
         g_fixer.earned += e.amount;

@@ -90,7 +90,7 @@ int MainMenuScreen::ScreenID ()
 }
 
 void MainMenuScreen::RegisterButton ( int x, int y, int width, int height,
-									  char *caption, char *tooltip, char *newname ) {
+									  const char *caption, char *tooltip, char *newname ) {		// ReImagined: const caption
 	EclRegisterButton ( x, y, width, height, caption, tooltip, newname );
 	char *name = new char [strlen (newname) + 1];
 	UplinkSafeStrcpy( name, newname );
@@ -98,7 +98,7 @@ void MainMenuScreen::RegisterButton ( int x, int y, int width, int height,
 }
 
 void MainMenuScreen::RegisterButton ( int x, int y, int width, int height,
-									  char *caption, char *newname ) {
+									  const char *caption, char *newname ) {		// ReImagined: const caption
 	EclRegisterButton ( x, y, width, height, caption, newname );
 	char *name = new char [strlen (newname) + 1];
 	UplinkSafeStrcpy( name, newname );

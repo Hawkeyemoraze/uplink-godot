@@ -233,7 +233,7 @@ void RiOpeningApplyBackground ()
     }
     for ( int i = 0; i < player->gateway.databank.GetDataSize (); ++i ) {
         Data *d = player->gateway.databank.GetDataFile ( i );
-        if ( d && d->TYPE == DATATYPE_PROGRAM && bg->tool.name == d->title ) return;
+        if ( d && d->TYPE == DATATYPE_PROGRAM && bg->tool.name == d->title.str () ) return;
     }
     Data *tool = new Data ();
     tool->SetTitle ( (char *) bg->tool.name.c_str () );

@@ -10,6 +10,7 @@
 #define _included_scrollbox_h
 
 #include "tosser.h"
+#include "reimagined/text/ristring.h"	// ReImagined
 
 
 #define SIZE_SCROLLBOX_NAME     64
@@ -20,7 +21,7 @@ class ScrollBox
 
 public:
 
-    char name [SIZE_SCROLLBOX_NAME];
+    RiString name;	// ReImagined: was char [SIZE_SCROLLBOX_NAME]
     int x;
     int y;
     int w;
@@ -32,19 +33,19 @@ public:
 
 protected:
 
-    void (*callback) ( char *, int );         // Function callback for when value is changed
+    void (*callback) ( const char *, int );   // Function callback for when value is changed	// ReImagined: const
 
 public:
 
     ScrollBox();
     ~ScrollBox();
 
-    void SetName            ( char *newname );
+    void SetName            ( const char *newname );		// ReImagined: const
     void SetDimensions      ( int newx, int newy, int neww, int newh );
     void SetNumItems        ( int newNumItems );
     void SetWindowSize      ( int newWindowSize );
     void SetCurrentIndex    ( int newCurrentIndex );
-    void SetCallback        ( void (*newcallback) (char *, int) );
+    void SetCallback        ( void (*newcallback) (const char *, int) );		// ReImagined: const
 
 protected:
 
@@ -74,7 +75,7 @@ public:
     static void CreateScrollBox ( char *name, 
                                   int x, int y, int w, int h,
                                   int numItems, int windowSize, int currentIndex,
-                                  void (*callback)(char *, int) = NULL );
+                                  void (*callback)(const char *, int) = NULL );		// ReImagined: const
 
     static void RemoveScrollBox ( char *name );
     static ScrollBox *GetScrollBox ( char *name );

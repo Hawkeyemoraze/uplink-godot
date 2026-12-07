@@ -86,7 +86,7 @@ bool GiveLogin ( Computer *comp, bool admin )
 std::vector<std::string> Route ( const char *a, const char *b, const char *target )
 {
     std::vector<std::string> r;
-    r.push_back ( ThePlayer ()->localhost );
+    r.push_back ( ThePlayer ()->localhost.str () );
     if ( a ) r.push_back ( a );
     if ( b ) r.push_back ( b );
     r.push_back ( target );
@@ -141,14 +141,14 @@ int Knowledge ( std::string &shot, std::string &error )
     else RiSmokeLog ( "bounce: no central mainframe in this world, admin tier skipped" );
 
     // offline and patched
-    RiBounceGetState ().offlineUntil [internal->ip] = RiC7MinuteNow () + 600;
+    RiBounceGetState ().offlineUntil [internal->ip.str ()] = RiC7MinuteNow () + 600;
     if ( RiBounceCheckRoute ( Route ( IP_INTERNIC, internal->ip, target ), err ) ) { error = "an offline server was accepted"; return -1; }
     s_offlineIp = internal->ip;
     RiBounceGetState ().SetPatched ( IP_INTERNIC, true );
     s_patchedIp = IP_INTERNIC;
     if ( !RiBounceCheckRoute ( Route ( IP_INTERNIC, NULL, target ), err ) ) { error = "patching closed an open server"; return -1; }
 
-    RiSmokeLog ( "bounce: knowledge checks passed (%s, %s)", internal->name, main ? main->name : "-" );
+    RiSmokeLog ( "bounce: knowledge checks passed (%s, %s)", internal->name.c_str (), main ? main->name : "-" );
     return 500;
 }
 
@@ -161,7 +161,7 @@ int Planner ( std::string &shot, std::string &error )
         if ( !all->ValidIndex ( i ) || !all->GetData ( i ) ) continue;
         Computer *c = all->GetData ( i );
         if ( !( c->TYPE & ( COMPUTER_TYPE_PUBLICACCESSSERVER | COMPUTER_TYPE_PUBLICBANKSERVER ) ) || !c->isrunning ) continue;
-        if ( RiBounceGetState ().IsOffline ( c->ip, RiC7MinuteNow () ) ) continue;
+        if ( RiBounceGetState ().IsOffline ( c->ip.str (), RiC7MinuteNow () ) ) continue;
         ThePlayer ()->GiveLink ( c->ip );
         ++given;
     }
@@ -177,7 +177,7 @@ int Planner ( std::string &shot, std::string &error )
     for ( int m = 0; m < 3; ++m ) {
         if ( !RiBouncePlanRoute ( target->ip, modes [m], 5, ips, r, err ) ) { error = "planner failed: " + err; return -1; }
         if ( r.hops.empty () || (int) r.hops.size () > 5 ) { error = "the planner picked no hops or too many"; return -1; }
-        if ( ips.front () != ThePlayer ()->localhost || ips.back () != target->ip ) { error = "the planned route has the wrong ends"; return -1; }
+        if ( ips.front () != ThePlayer ()->localhost.str () || ips.back () != target->ip.str () ) { error = "the planned route has the wrong ends"; return -1; }
         if ( !RiBounceCheckRoute ( ips, err ) ) { error = "the planner chose an unusable bounce: " + err; return -1; }
         for ( size_t i = 1; i + 1 < ips.size (); ++i )
             if ( ips [i] == s_offlineIp ) { error = "the planner used an offline server"; return -1; }
@@ -187,7 +187,7 @@ int Planner ( std::string &shot, std::string &error )
     // show it: route into the connection, large map with the planner open
     RiBouncePlanRoute ( target->ip, RI_BOUNCE_PLAN_TRACE, 6, ips, r, err );
     RiBounceRouteInfo info = RiBounceRouteInfoFor ( ips );
-    RiSmokeLog ( "bounce: planned %d bounces to %s, trace about %s, %d ms", info.hops, target->name,
+    RiSmokeLog ( "bounce: planned %d bounces to %s, trace about %s, %d ms", info.hops, target->name.c_str (),
                  RiBounceFormatSeconds ( info.traceSeconds ).c_str (), (int) info.latencyMs );
     if ( info.traceSeconds <= 0 || info.latencyMs <= 0 ) { error = "the route has no trace time or latency"; return -1; }
     Connection *c = ThePlayer ()->GetConnection ();
@@ -240,7 +240,7 @@ int OwnedAndAnonymizer ( std::string &shot, std::string &error )
     RiBotNode n; n.ip = node->ip; n.age = 0;
     RiC7Get ().nodes.push_back ( n );
     int after = Player::TimeToTrace ( target->ip, node->ip );
-    RiSmokeLog ( "bounce: hop through %s: %d s, as a botnet node %d s", node->name, before, after );
+    RiSmokeLog ( "bounce: hop through %s: %d s, as a botnet node %d s", node->name.c_str (), before, after );
     if ( after <= before ) { error = "an owned node did not slow the trace"; return -1; }
 
     // rent the VPN: the first day is charged, the anonymizer service is on the black market
@@ -270,7 +270,7 @@ int OwnedAndAnonymizer ( std::string &shot, std::string &error )
     if ( gwAfter <= gwBefore ) { error = "the VPN did not slow the gateway step"; return -1; }
     AccessLog *first = LastPlayerLog ( internic, logsInternic );
     if ( !first || strcmp ( first->fromip, ThePlayer ()->localhost ) == 0 ) { error = "the first hop's log names the gateway despite the VPN"; return -1; }
-    RiSmokeLog ( "bounce: first hop log from '%s'", first->fromip );
+    RiSmokeLog ( "bounce: first hop log from '%s'", first->fromip.c_str () );
     if ( LastPlayerLog ( node, logsNode ) ) { error = "the owned node kept a log"; return -1; }
 
     c->Disconnect (); c->Reset ();

@@ -35,7 +35,7 @@ BankAccount::BankAccount ()
 
 	balance = 0;
 	accountnumber = 0;
-	memset ( password, 0, sizeof ( password ) );
+	password = "";				// ReImagined: RiString
 
 }
 
@@ -43,7 +43,7 @@ BankAccount::~BankAccount ()
 {
 }
 	
-BankAccount *BankAccount::GetAccount ( char *bankip, char *accno )
+BankAccount *BankAccount::GetAccount ( const char *bankip, const char *accno )		// ReImagined: const
 {
 
 	VLocation *vl = game->GetWorld ()->GetVLocation ( bankip );
@@ -59,8 +59,8 @@ BankAccount *BankAccount::GetAccount ( char *bankip, char *accno )
 
 }
 
-bool BankAccount::TransferMoney ( char *source_ip, char *source_accno,
-								  char *target_ip, char *target_accno,
+bool BankAccount::TransferMoney ( const char *source_ip, char *source_accno,		// ReImagined: const ips
+								  const char *target_ip, char *target_accno,
 								  int amount, Person *person )
 {
 
@@ -141,19 +141,17 @@ void BankAccount::SetBalance ( int newbalance, int newloan )
 
 }
 
-void BankAccount::SetOwner ( char *newname )
+void BankAccount::SetOwner ( const char *newname )		// ReImagined: const
 {
 	
-	UplinkTextFits ( newname, SIZE_PERSON_NAME );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( name, newname, sizeof ( name ) );
+	name = newname;		// ReImagined: RiString, any length
 
 }
 
-void BankAccount::SetSecurity ( char *newpassword, int newsecurity )
+void BankAccount::SetSecurity ( const char *newpassword, int newsecurity )		// ReImagined: const
 {
 
-	UplinkTextFits ( newpassword, sizeof(password) );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( password, newpassword, sizeof ( password ) );
+	password = newpassword;		// ReImagined: RiString, any length
 
 	security = newsecurity;
 
@@ -184,7 +182,7 @@ void BankAccount::ChangeBalance ( int amount, char *description )
 
 }
 
-bool BankAccount::HasTransferOccured ( char *s_ip, char *t_ip, int t_accno, int amount, bool partial )
+bool BankAccount::HasTransferOccured ( const char *s_ip, const char *t_ip, int t_accno, int amount, bool partial )		// ReImagined: const
 {
 
 	// 
@@ -278,7 +276,7 @@ bool BankAccount::HasTransferOccured ( char *s_ip, char *t_ip, int t_accno, int 
 
 }
 
-bool BankAccount::HasTransferOccured ( char *person, int amount )
+bool BankAccount::HasTransferOccured ( const char *person, int amount )		// ReImagined: const
 {
 
 	char amount_s [16];
@@ -346,18 +344,10 @@ bool BankAccount::Load  ( FILE *file )
 
 	LoadID ( file );
 	
-	if ( !LoadDynamicStringStatic ( name, SIZE_PERSON_NAME, file ) ) return false;
+	if ( !LoadDynamicStringPtr ( name, file ) ) return false;		// ReImagined: RiString, no length limit
 
-	if ( strcmp( game->GetLoadedSavefileVer(), "SAV59" ) >= 0 ) {
-		if ( !LoadDynamicStringStatic ( password, sizeof(password), file ) ) return false;
-	}
-	else {
-		if ( !FileReadData ( password, sizeof(password), 1, file ) ) {
-			password [ sizeof(password) - 1 ] = '\0';
-			return false;
-		}
-		password [ sizeof(password) - 1 ] = '\0';
-	}
+	// ReImagined: RiString; saves older than SAV59 (fixed-size fields) are no longer read.
+	if ( !LoadDynamicStringPtr ( password, file ) ) return false;
 	if ( !FileReadData ( &security, sizeof(security), 1,file ) ) return false;
 	if ( !FileReadData ( &accountnumber, sizeof(accountnumber), 1, file ) ) return false;
 	if ( !FileReadData ( &balance, sizeof(balance), 1, file ) ) return false;
@@ -376,9 +366,9 @@ void BankAccount::Save  ( FILE *file )
 
 	SaveID ( file );
 
-	SaveDynamicString ( name, SIZE_PERSON_NAME, file );
+	SaveDynamicString ( name, file );		// ReImagined: RiString, no length limit
 
-	SaveDynamicString ( password, sizeof(password), file );
+	SaveDynamicString ( password, file );		// ReImagined: RiString, no length limit
 	fwrite ( &security, sizeof(security), 1,file );
 	fwrite ( &accountnumber, sizeof(accountnumber), 1, file );
 	fwrite ( &balance, sizeof(balance), 1, file );
@@ -394,8 +384,8 @@ void BankAccount::Print ()
 {
 	
 	printf ( "Bank Account : " );
-	printf ( "\tOwner    : Name:%s\n", name );
-	printf ( "\tSecurity : Password:%s, level:%d\n", password, security );
+	printf ( "\tOwner    : Name:%s\n", name.c_str () );
+	printf ( "\tSecurity : Password:%s, level:%d\n", password.c_str (), security );
 	printf ( "\tAcc No   : %d\n", accountnumber );
 	printf ( "\tBalance  : %d, Loan:%d\n", balance, loan );
 

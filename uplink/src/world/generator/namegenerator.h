@@ -32,7 +32,7 @@ public:
 	static char *GenerateEasyPassword ();					// Guessable
 	static char *GenerateComplexPassword ();				// Non dictionary hackable
 	
-	static char *GenerateDataName ( char *companyname, int DATATYPE );
+	static char *GenerateDataName ( const char *companyname, int DATATYPE );		// ReImagined: const
 
     static char *GeneratePublicAccessServerName     ( char *companyname );
     static char *GenerateAccessTerminalName         ( char *companyname );
@@ -41,7 +41,7 @@ public:
     static char *GenerateInternationalBankName      ( char *companyname );
     static char *GenerateFileServerName             ( char *companyname );
     static char *GenerateLANName                    ( char *companyname );
-    static char *GeneratePersonalComputerName       ( char *personname );
+    static char *GeneratePersonalComputerName       ( const char *personname );		// ReImagined: const
     static char *GenerateVoicePhoneSystemName       ( char *personname );
 };
 

@@ -129,7 +129,7 @@ struct GameWorld : RiCondWorld
             AccessLog *al = c->logbank.logs.GetData ( i );
             if ( !al || al->TYPE == LOG_TYPE_DELETED ) continue;
             if ( fromip == "player" ) { if ( strcmp ( al->fromname, "PLAYER" ) != 0 ) continue; }
-            else if ( !fromip.empty () && fromip != al->fromip ) continue;
+            else if ( !fromip.empty () && fromip != al->fromip.str () ) continue;
             if ( contains.empty () ) return true;
             if ( ( al->data1 && strstr ( al->data1, contains.c_str () ) ) || ( al->data2 && strstr ( al->data2, contains.c_str () ) ) ||
                  ( al->data3 && strstr ( al->data3, contains.c_str () ) ) ) return true;
@@ -177,7 +177,7 @@ struct GameWorld : RiCondWorld
         DataBank &bank = p->gateway.databank;
         for ( int i = 0; i < bank.GetDataSize (); ++i ) {
             Data *d = bank.GetDataFile ( i );
-            if ( d && d->TYPE == DATATYPE_PROGRAM && name == d->title && d->version > best ) best = d->version;
+            if ( d && d->TYPE == DATATYPE_PROGRAM && name == d->title.str () && d->version > best ) best = d->version;
         }
         return best;
     }
@@ -241,7 +241,7 @@ struct GameWorld : RiCondWorld
         for ( int i = 0; i < p->messages.Size (); ++i ) {
             Message *m = p->messages.GetData ( i );
             if ( !m ) continue;
-            if ( !from.empty () && from != m->from ) continue;
+            if ( !from.empty () && from != m->from.str () ) continue;
             if ( !subjectcontains.empty () && ( !m->GetSubject () || !strstr ( m->GetSubject (), subjectcontains.c_str () ) ) ) continue;
             return true;
         }

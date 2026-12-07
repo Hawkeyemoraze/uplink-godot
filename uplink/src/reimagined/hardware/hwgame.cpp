@@ -254,7 +254,7 @@ void ResyncShop ()
     bool same = cu->hw_sales.Size () == (int) want.size ();
     for ( int i = 0; same && i < cu->hw_sales.Size (); ++i ) {
         Sale *s = cu->hw_sales.GetData ( i );
-        if ( !s || want[i].title != s->title || s->swhwTYPE != want[i].type ) { same = false; break; }
+        if ( !s || want[i].title != s->title.str () || s->swhwTYPE != want[i].type ) { same = false; break; }
         for ( size_t k = 0; k < want[i].idx.size (); ++k ) {
             SaleVersion *sv = s->GetVersion ( (int) k + 1 );
             const ComputerUpgrade &u = HARDWARE_UPGRADES [want[i].idx[k]];
@@ -479,7 +479,7 @@ bool RiHwCanBuy ( const Sale *sale, std::string *reason )
         }
         return false;
     }
-    const RiHwPart *p = RiHw ().FindPart ( sale->title );
+    const RiHwPart *p = RiHw ().FindPart ( sale->title.str () );
     if ( !p || p->kind == RI_HW_OTHER ) return true;
 
     std::string why;
@@ -552,7 +552,7 @@ bool RiHwCanBuy ( const Sale *sale, std::string *reason )
 bool RiHwInstall ( const Sale *csale, int cost, bool &success, char *failure, size_t failuresize )
 {
     if ( !csale || !GameReady () ) return false;
-    const RiHwPart *p = RiHw ().FindPart ( csale->title );
+    const RiHwPart *p = RiHw ().FindPart ( csale->title.str () );
     if ( !p || p->kind == RI_HW_OTHER ) return false;
 
     std::string why;

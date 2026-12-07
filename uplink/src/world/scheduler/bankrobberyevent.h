@@ -18,6 +18,7 @@
 #define _included_bankrobberyevent_h
 
 #include "world/scheduler/eventscheduler.h"
+#include "reimagined/text/ristring.h"		// ReImagined: UTF-8 text fields
 
 
 class BankRobberyEvent : public UplinkEvent
@@ -25,10 +26,10 @@ class BankRobberyEvent : public UplinkEvent
 
 public:
 
-    char source_ip      [128];
-    char source_accno   [128];
-    char target_ip      [128];
-    char target_accno   [128];
+    RiString source_ip;					// ReImagined: was char [128]
+    RiString source_accno;					// ReImagined: was char [128]
+    RiString target_ip;					// ReImagined: was char [128]
+    RiString target_accno;					// ReImagined: was char [128]
     int amount;
     Date hackdate;
 
@@ -39,8 +40,8 @@ public:
 
 	void Run ();
 
-    void SetDetails ( char *newsourceip, char *newsourceaccno,
-                      char *newtargetip, char *newtargetaccno,
+    void SetDetails ( const char *newsourceip, const char *newsourceaccno,		// ReImagined: const
+                      const char *newtargetip, const char *newtargetaccno,		// ReImagined: const
                       int newamount, Date *newhackdate );
 
 	char *GetShortString ();

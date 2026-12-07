@@ -342,9 +342,9 @@ static bool ThemeFile ( Mission *m, Computer *target, const Industry &tin, const
     snprintf ( title, sizeof ( title ), "%s_%d", asset.file.c_str (), 100 + NumberGenerator::RandomNumber ( 900 ) );
     if ( target->databank.GetData ( title ) ) return false;
 
-    std::string oldtitle = m->completionB;
+    std::string oldtitle = m->completionB.str ();
     d->SetTitle ( title );
-    UplinkStrncpy ( m->completionB, title, sizeof ( m->completionB ) );
+    m->completionB = title;
     if ( m->GetFullDetails () ) {
         std::string f = m->GetFullDetails ();
         ReplaceAll ( f, "FILENAME: " + oldtitle, std::string ( "FILENAME: " ) + title );
@@ -436,7 +436,7 @@ static long long Today () { return RiMarketHourNow () / 24; }
 static std::string CeoOf ( const char *company )
 {
     Company *c = game && game->GetWorld () ? game->GetWorld ()->GetCompany ( (char *) company ) : NULL;
-    if ( c && c->boss [0] ) return c->boss;
+    if ( c && c->boss [0] ) return c->boss.str ();
     return UT ( "industry.news.ceo_unknown", "its chief executive" );
 }
 

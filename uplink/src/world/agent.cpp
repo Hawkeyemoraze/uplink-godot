@@ -68,11 +68,10 @@ Agent::~Agent()
 
 }
 
-void Agent::SetHandle ( char *newhandle )
+void Agent::SetHandle ( const char *newhandle )		// ReImagined: const
 {
 
-	UplinkTextFits ( newhandle, SIZE_AGENT_HANDLE );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( handle, newhandle, sizeof ( handle ) );
+	handle = newhandle;		// ReImagined: RiString, any length
 
 }
 
@@ -189,7 +188,7 @@ bool Agent::ParseAccessCode ( const char *thecode, char *username, size_t userna
 }
 
 
-void Agent::GiveLink ( char *newip )
+void Agent::GiveLink ( const char *newip )		// ReImagined: const
 {
 
 	if ( !HasLink ( newip ) ) {
@@ -222,7 +221,7 @@ void Agent::GiveLink ( char *newip )
 
 }
 
-int Agent::HasAccount  ( char *ip )
+int Agent::HasAccount  ( const char *ip )		// ReImagined: const
 {
 
 	int securityLevel = -1;
@@ -295,7 +294,7 @@ int Agent::HasAccount  ( char *ip )
 
 }
 
-bool Agent::HasLink ( char *newip )
+bool Agent::HasLink ( const char *newip )		// ReImagined: const
 {
 
 	for ( int i = 0; i < links.Size (); ++i )
@@ -349,7 +348,7 @@ void Agent::GiveMessage ( Message *message )
 
 }
 
-void Agent::GiveCode ( char *newip, char *newcode )
+void Agent::GiveCode ( const char *newip, const char *newcode )		// ReImagined: const
 {
 
     // Do we already have this code?
@@ -436,7 +435,8 @@ void Agent::GiveCode ( char *newip, char *newcode )
 
 }
 
-int  Agent::CreateNewAccount ( char *bankip, char *accname, char *password, int balance, int loan )
+int  Agent::CreateNewAccount ( const char *bankip,		// ReImagined: const bankip
+                                 char *accname, char *password, int balance, int loan )
 {
 
 	int accno = Person::CreateNewAccount ( bankip, accname, password, balance, loan );
@@ -547,8 +547,8 @@ void Agent::AttemptMission_StealFile ()
 	if ( !(missions.GetData (0)) ) return;
 	Mission *m = missions.GetData (0);
 
-	char *targetip = m->completionA;
-	char *filename = m->completionB;
+	const char *targetip = m->completionA;		// ReImagined: const (RiString)
+	const char *filename = m->completionB;		// ReImagined: const (RiString)
 
 	if ( strcmp ( filename, "ALL" ) == 0 ) {
 
@@ -578,8 +578,8 @@ void Agent::AttemptMission_DeleteFile ()
 	if ( !(missions.GetData (0)) ) return;
 	Mission *m = missions.GetData (0);
 
-	char *targetip = m->completionA;
-	char *filename = m->completionB;
+	const char *targetip = m->completionA;		// ReImagined: const (RiString)
+	const char *filename = m->completionB;		// ReImagined: const (RiString)
 
 	if ( strcmp ( filename, "ALL" ) == 0 ) {
 
@@ -641,7 +641,7 @@ void Agent::AttemptMission_TraceUser ()
 	if ( !(missions.GetData (0)) ) return;
 	Mission *m = missions.GetData (0);
 
-	char *hackername = m->completionA;
+	const char *hackername = m->completionA;		// ReImagined: const (RiString)
 	Person *hacker = game->GetWorld ()->GetPerson ( hackername );
 	UplinkAssert (hacker);
 
@@ -732,7 +732,7 @@ void Agent::AttemptMission_TraceUser ()
 
 				if ( fromcomp ) {
 
-					char *traced_ip = fromcomp->logbank.TraceLog ( comp->ip, fromcomp->ip, &(al->date), rating.uplinkrating );
+					const char *traced_ip = fromcomp->logbank.TraceLog ( comp->ip, fromcomp->ip, &(al->date), rating.uplinkrating );		// ReImagined: const_cast until LogBank::TraceLog takes const char * (it only reads them and may return logbank_ip, so no copy)
 
 					if ( traced_ip ) {
 
@@ -783,7 +783,7 @@ void Agent::AttemptMission_TraceUser ()
 								printf ( "Agent %s traced %s (probably framed)\n", name, framed->name );
 	#endif
 
-								UplinkStrncpy ( m->completionA, framed->name, sizeof ( m->completionA ) );
+								m->completionA = framed->name;		// ReImagined: RiString
 
 								ConsequenceGenerator::MissionCompleted ( m, this );
 								return;
@@ -827,7 +827,7 @@ void Agent::AttemptMission_RemoveComputer ()
 	if ( !(missions.GetData (0)) ) return;
 	Mission *m = missions.GetData (0);
 
-	char *targetip = m->completionA;
+	const char *targetip = m->completionA;		// ReImagined: const (RiString)
 
 	VLocation *vl = game->GetWorld ()->GetVLocation ( targetip );
 	UplinkAssert (targetip);
@@ -842,7 +842,7 @@ void Agent::AttemptMission_RemoveComputer ()
 
 }
 
-void Agent::EstablishConnection ( char *ip )
+void Agent::EstablishConnection ( const char *ip )		// ReImagined: const
 {
 
 	connection.Reset ();
@@ -985,7 +985,7 @@ bool Agent::Load ( FILE *file )
 
 	if ( !Person::Load ( file ) ) return false;
 
-	if ( !LoadDynamicStringStatic ( handle, SIZE_AGENT_HANDLE, file ) ) return false;
+	if ( !LoadDynamicStringPtr ( handle, file ) ) return false;		// ReImagined: RiString, no length limit
 
 	if ( !LoadLList ( &links, file ) ) return false;
 	if ( !LoadBTree ( &codes, file ) ) return false;
@@ -1043,7 +1043,7 @@ void Agent::Save ( FILE *file )
 
 	Person::Save ( file );
 
-	SaveDynamicString ( handle, SIZE_AGENT_HANDLE, file );
+	SaveDynamicString ( handle, file );		// ReImagined: RiString, no length limit
 
 	SaveLList ( &links, file );
 	SaveBTree ( &codes, file );
@@ -1056,7 +1056,7 @@ void Agent::Save ( FILE *file )
 void Agent::Print ()
 {
 
-	printf ( "Uplink Agent : Handle %s\n", handle );
+	printf ( "Uplink Agent : Handle %s\n", handle.c_str () );
 	Person::Print ();
 
 	PrintLList ( &links );

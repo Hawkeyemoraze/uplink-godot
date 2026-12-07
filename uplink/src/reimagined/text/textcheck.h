@@ -35,6 +35,11 @@ const std::string &RiTextProbeText ();
 // Runs one probe; true when the text came back byte for byte. 'got' receives what came back.
 bool RiTextRunProbe ( int index, std::string &got );
 
+// A probe that needs a running game (a loaded world) returns RiTextProbeSkip () when there is none: the bot
+// reports it as "skip", not as a pass. The smoke mode runs with a game and requires every probe to pass.
+bool RiTextGameReady ();
+const std::string &RiTextProbeSkip ();
+
 // A scratch file for probes (in the user folder, since tmpfile() needs admin rights on some Windows setups).
 FILE *RiTextOpenScratch ();
 void  RiTextCloseScratch ( FILE *file );

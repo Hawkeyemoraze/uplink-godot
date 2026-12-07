@@ -129,7 +129,7 @@ std::string CmdState ( const std::string & )
 	Player *player = game->GetWorld ()->GetPlayer ();
 	char buf [512];
 	snprintf ( buf, sizeof ( buf ), "running=1\nhandle=%s\ndate=%s\nbalance=%d\nrating=%d\nmissions=%d\nmessages=%d\n",
-	           player->handle, game->GetWorld ()->date.GetLongString (), player->GetBalance (),
+	           player->handle.c_str (), game->GetWorld ()->date.GetLongString (), player->GetBalance (),
 	           player->rating.uplinkrating, player->missions.Size (), player->messages.Size () );
 	return buf;
 }
@@ -159,7 +159,7 @@ std::string ListData ( DataBank *bank )
 	for ( int i = 0; i < bank->GetSize (); ++i ) {
 		Data *data = bank->GetDataFile ( i );
 		if ( data )
-			out += Format ( "%d|%s|%s|v%.1f|size=%d|enc=%d|memory=%d\n", i, data->title,
+			out += Format ( "%d|%s|%s|v%.1f|size=%d|enc=%d|memory=%d\n", i, data->title.c_str (),
 			                data->TYPE == DATATYPE_PROGRAM ? "program" : "data", data->version, data->size,
 			                data->encrypted, bank->GetMemoryIndex ( i ) );
 	}
@@ -177,8 +177,8 @@ std::string CmdWhere ( const std::string & )
 {
 	Computer *comp = RemoteComputer ();
 	if ( !comp ) return NOT_RUNNING;
-	return Format ( "ip=%s\ncomputer=%s\ncompany=%s\ntrace=%d\n", ThePlayer ()->remotehost, comp->name,
-	                comp->companyname, ThePlayer ()->GetConnection ()->TraceInProgress () ? 1 : 0 );
+	return Format ( "ip=%s\ncomputer=%s\ncompany=%s\ntrace=%d\n", ThePlayer ()->remotehost.c_str (), comp->name.c_str (),
+	                comp->companyname.c_str (), ThePlayer ()->GetConnection ()->TraceInProgress () ? 1 : 0 );
 }
 
 // ReImagined: on the file server screen the buttons ("fileserverscreen_file <row>") count free-space rows too, so
@@ -216,7 +216,7 @@ std::string CmdLogs ( const std::string & )
 		if ( !comp->logbank.logs.ValidIndex ( i ) ) continue;
 		AccessLog *log = comp->logbank.logs.GetData ( i );
 		char *text = log->GetDescription ();
-		out += Format ( "%d|type=%d|from=%s|", i, log->TYPE, log->fromip ) + OneLine ( text ) + "\n";
+		out += Format ( "%d|type=%d|from=%s|", i, log->TYPE, log->fromip.c_str () ) + OneLine ( text ) + "\n";
 		delete [] text;
 	}
 	return out;
@@ -229,7 +229,7 @@ std::string CmdMissions ( const std::string & )
 	std::string out;
 	for ( int i = 0; i < player->missions.Size (); ++i ) {
 		Mission *m = player->missions.GetData ( i );
-		if ( m ) out += Format ( "%d|%s|pay=%d|", i, m->employer, m->payment ) + OneLine ( m->description ) + "|" +
+		if ( m ) out += Format ( "%d|%s|pay=%d|", i, m->employer.c_str (), m->payment ) + OneLine ( m->description ) + "|" +		// ReImagined: RiString
 		                OneLine ( m->GetFullDetails () ) + "\n";
 	}
 	return out;
@@ -242,7 +242,7 @@ std::string CmdMessages ( const std::string & )
 	std::string out;
 	for ( int i = 0; i < player->messages.Size (); ++i ) {
 		Message *m = player->messages.GetData ( i );
-		if ( m ) out += Format ( "%d|%s|", i, m->from ) + OneLine ( m->GetSubject () ) + "|" + OneLine ( m->GetBody () ) + "\n";
+		if ( m ) out += Format ( "%d|%s|", i, m->from.c_str () ) + OneLine ( m->GetSubject () ) + "|" + OneLine ( m->GetBody () ) + "\n";
 	}
 	return out;
 }

@@ -42,7 +42,7 @@ void CompanyInfoScreenInterface::MdAddClick ( Button *button )
 	CompanyInfoScreenInterface *thisint = (CompanyInfoScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ();
 	UplinkAssert (thisint);
 
-	char *companyname = thisint->GetComputerScreen ()->GetComputer ()->companyname;
+	const char *companyname = thisint->GetComputerScreen ()->GetComputer ()->companyname;		// ReImagined: const
 	UplinkAssert (companyname);
 	Company *company = game->GetWorld ()->GetCompany ( companyname );
 	UplinkAssert (company);
@@ -62,7 +62,7 @@ void CompanyInfoScreenInterface::AdminAddClick ( Button *button )
 	CompanyInfoScreenInterface *thisint = (CompanyInfoScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ();
 	UplinkAssert (thisint);
 
-	char *companyname = thisint->GetComputerScreen ()->GetComputer ()->companyname;
+	const char *companyname = thisint->GetComputerScreen ()->GetComputer ()->companyname;		// ReImagined: const
 	UplinkAssert (companyname);
 	Company *company = game->GetWorld ()->GetCompany ( companyname );
 	UplinkAssert (company);
@@ -122,7 +122,7 @@ void CompanyInfoScreenInterface::Create ( ComputerScreen *newcs )
 		EclRegisterButton ( 80, 80, 350, 20, GetComputerScreen ()->subtitle, "", "companyscreen_subtitle" );
 		EclRegisterButtonCallbacks ( "companyscreen_subtitle", DrawSubTitle, NULL, NULL, NULL );
 
-		char *companyname = GetComputerScreen ()->GetComputer ()->companyname;
+		const char *companyname = GetComputerScreen ()->GetComputer ()->companyname;		// ReImagined: const
 		UplinkAssert (companyname);
 		Company *company = game->GetWorld ()->GetCompany ( companyname );
 		UplinkAssert (company);
@@ -143,8 +143,8 @@ void CompanyInfoScreenInterface::Create ( ComputerScreen *newcs )
 
 			UplinkSnprintf ( mdemail, sizeof ( mdemail ), "%s@%s.net", bossnameEmail, companynameEmail );
 			UplinkSnprintf ( adminemail, sizeof ( adminemail ), "%s@%s.net", administratornameEmail, companynameEmail );
-			UplinkSnprintf ( mdtel, sizeof ( mdtel ), "tel. %s", boss->phonenumber );
-			UplinkSnprintf ( admintel, sizeof ( admintel ), "tel. %s", admin->phonenumber );
+			UplinkSnprintf ( mdtel, sizeof ( mdtel ), "tel. %s", boss->phonenumber.c_str () );
+			UplinkSnprintf ( admintel, sizeof ( admintel ), "tel. %s", admin->phonenumber.c_str () );
 
 			delete [] administratornameEmail;
 			delete [] bossnameEmail;
@@ -164,7 +164,7 @@ void CompanyInfoScreenInterface::Create ( ComputerScreen *newcs )
 		EclRegisterButtonCallbacks ( "companyscreen_contactdetails", DrawMainTitle, NULL, NULL, NULL );
 
 		EclRegisterButton ( 50, 150, 150, 15, UT("remote.companyinfoscreen.managing_director", "MANAGING DIRECTOR"), " ", "companyscreen_mdtitle" );		// ReImagined (D1-bulk)
-		EclRegisterButton ( 50, 170, 150, 15, company->boss, " ", "companyscreen_md" );
+		EclRegisterButton ( 50, 170, 150, 15, const_cast<char *> ( company->boss.c_str () ), " ", "companyscreen_md" );		// ReImagined: const_cast, the Eclipse/Gucci call only reads the text
 		EclRegisterButton ( 50, 190, 250, 15, mdemail, " ", "companyscreen_mdemail" );
 		EclRegisterButton ( 50, 210, 150, 15, mdtel, " ", "companyscreen_mdtel" );
 
@@ -175,7 +175,7 @@ void CompanyInfoScreenInterface::Create ( ComputerScreen *newcs )
 		}
 
 		EclRegisterButton ( 300, 150, 150, 15, UT("remote.companyinfoscreen.administrator", "ADMINISTRATOR"), " ", "companyscreen_admintitle" );		// ReImagined (D1-bulk)
-		EclRegisterButton ( 300, 170, 150, 15, company->administrator, " ", "companyscreen_admin" );
+		EclRegisterButton ( 300, 170, 150, 15, const_cast<char *> ( company->administrator.c_str () ), " ", "companyscreen_admin" );		// ReImagined: const_cast, the Eclipse/Gucci call only reads the text
 		EclRegisterButton ( 300, 190, 250, 15, adminemail, " ", "companyscreen_adminemail" );
 		EclRegisterButton ( 300, 210, 150, 15, admintel, " ", "companyscreen_admintel" );
 
