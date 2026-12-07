@@ -1,0 +1,512 @@
+// ReImagined: game commands for the connection and the remote host (docs/reimagined/COMMANDS.md).
+//   links.list, connection.state, connection.connect, connection.disconnect,
+//   remote.screen, remote.files, remote.logs
+//   - smoke mode "cmdconnection"
+//
+// Every command looks the player, connection and remote computer up again; nothing is kept
+// between calls (BUG_PATTERNS.md).
+
+#include <stdio.h>
+#include <string.h>
+#include <string>
+#include <vector>
+
+#include "app/globals_defines.h"
+#include "game/game.h"
+#include "game/data/data.h"
+#include "interface/interface.h"
+#include "interface/remoteinterface/remoteinterface.h"
+#include "interface/remoteinterface/remoteinterfacescreen.h"
+#include "interface/remoteinterface/fileserverscreen_interface.h"
+#include "interface/localinterface/worldmap/worldmap_interface.h"
+#include "world/world.h"
+#include "world/player.h"
+#include "world/connection.h"
+#include "world/vlocation.h"
+#include "world/computer/computer.h"
+#include "world/computer/databank.h"
+#include "world/computer/logbank.h"
+#include "world/computer/computerscreen/computerscreen.h"
+
+#include "reimagined/bot/bot.h"
+#include "reimagined/bot/filerows.h"
+#include "reimagined/bounce/bounce_game.h"
+#include "reimagined/cmd/cmd.h"
+#include "reimagined/cmd/events.h"
+#include "reimagined/smoketest/smoketest.h"
+
+#include "mmgr.h"
+
+namespace {
+
+Player *ThePlayer ()
+{
+    if ( !game || !game->IsRunning () || !game->GetWorld () ) return NULL;
+    return game->GetWorld ()->GetPlayer ();
+}
+
+std::string Str ( const char *s ) { return s ? s : ""; }
+
+Computer *ComputerAt ( const std::string &ip )
+{
+    if ( ip.empty () || !game || !game->GetWorld () ) return NULL;
+    VLocation *vl = game->GetWorld ()->GetVLocation ( (char *) ip.c_str () );
+    return vl ? vl->GetComputer () : NULL;
+}
+
+// The computer the player is connected to, or NULL when idle.
+Computer *Connected ( Player *p )
+{
+    if ( !p || !p->IsConnected () ) return NULL;
+    VLocation *vl = p->GetRemoteHost ();
+    return vl ? vl->GetComputer () : NULL;
+}
+
+RemoteInterface *Remote ()
+{
+    return game && game->GetInterface () ? game->GetInterface ()->GetRemoteInterface () : NULL;
+}
+
+// RemoteInterface keeps its screen protected and GetInterfaceScreen asserts when there is none.
+struct ScreenPeek : RemoteInterface
+{
+    static RemoteInterfaceScreen *Of ( RemoteInterface *ri ) { return ri ? ri->*( &ScreenPeek::screen ) : NULL; }
+};
+
+const char *ScreenKind ( int id )
+{
+    static const char *kNames [] = {
+        "unknown", "message", "password", "menu", "bbs", "dialog", "fileserver", "links", "log", "swsales",
+        "hwsales", "record", "userid", "account", "contact", "news", "criminal", "security", "academic", "ranking",
+        "console", "socsec", "loans", "shareslist", "sharesview", "faith", "cypher", "voiceanalysis", "companyinfo", "voicephone",
+        "highsecurity", "nearestgateway", "changegateway", "codecard", "disconnected", "protovision", "nuclearwar", "radiotransmitter" };
+    if ( id < 0 ) return "none";
+    if ( id < (int) ( sizeof ( kNames ) / sizeof ( kNames [0] ) ) ) return kNames [id];
+    return "reimagined";
+}
+
+// Known links (the player's address book), in link order.
+RiJson LinkJson ( int index, const char *ip, VLocation *vl )
+{
+    return RiJson::Object ().Set ( "index", RiJson::Num ( index ) ).Set ( "ip", RiJson::Str ( Str ( ip ) ) )
+                            .Set ( "computer", RiJson::Str ( Str ( vl->computer ) ) );
+}
+
+// ---- links.list ----
+
+bool Cmd_LinksList ( const RiJson &args, RiCmdReply &reply )
+{
+    Player *p = ThePlayer ();
+    std::string filter = args.GetString ( "filter", "" );
+    RiJson links = RiJson::Array ();
+    for ( int i = 0; i < p->links.Size (); ++i ) {
+        if ( !p->links.ValidIndex ( i ) ) continue;
+        char *ip = p->links.GetData ( i );
+        VLocation *vl = ip ? game->GetWorld ()->GetVLocation ( ip ) : NULL;
+        if ( !vl ) continue;
+        if ( !filter.empty () && std::string ( ip ).find ( filter ) == std::string::npos &&
+             std::string ( vl->computer ).find ( filter ) == std::string::npos ) continue;
+        links.Push ( LinkJson ( i, ip, vl ) );
+    }
+    reply.result.Set ( "count", RiJson::Num ( (double) links.items.size () ) ).Set ( "links", links );
+    return true;
+}
+RI_REGISTER_COMMAND ( "links.list", Cmd_LinksList, "filter:string?", RI_CMD_NEEDS_GAME,
+                      "Known addresses: index, ip, computer; filter matches part of the ip or the name" );
+
+// ---- connection.state ----
+
+void StateInto ( Player *p, RiJson &r )
+{
+    Connection *c = p->GetConnection ();
+    Computer *comp = Connected ( p );
+    RiJson route = RiJson::Array ();
+    for ( int i = 0; c && i < c->vlocations.Size (); ++i )
+        if ( c->vlocations.ValidIndex ( i ) ) route.Push ( RiJson::Str ( Str ( c->vlocations.GetData ( i ) ) ) );
+    int size = c ? c->GetSize () : 0;
+    RiJson trace = RiJson::Object ();
+    bool active = comp && c->TraceInProgress ();
+    int percent = 0;
+    if ( active && size > 1 ) percent = (int) ( 100.0f * (float) c->traceprogress / (float) ( size - 1 ) );
+    if ( percent > 100 ) percent = 100;
+    trace.Set ( "active", RiJson::Bool ( active ) ).Set ( "progress", RiJson::Num ( active ? c->traceprogress : 0 ) )
+         .Set ( "percent", RiJson::Num ( percent ) ).Set ( "traced", RiJson::Bool ( comp && c->Traced () ) );
+    r.Set ( "connected", RiJson::Bool ( comp != NULL ) )
+     .Set ( "ip", RiJson::Str ( comp ? Str ( p->remotehost ) : std::string () ) )
+     .Set ( "computer", RiJson::Str ( comp ? Str ( comp->name ) : std::string () ) )
+     .Set ( "gateway", RiJson::Str ( Str ( p->localhost ) ) )
+     .Set ( "route", route )
+     .Set ( "hops", RiJson::Num ( size > 2 ? size - 2 : 0 ) )
+     .Set ( "trace", trace );
+}
+
+bool Cmd_ConnectionState ( const RiJson &, RiCmdReply &reply )
+{
+    StateInto ( ThePlayer (), reply.result );
+    return true;
+}
+RI_REGISTER_COMMAND ( "connection.state", Cmd_ConnectionState, "", RI_CMD_NEEDS_GAME,
+                      "Whether connected; target ip and computer, route (gateway first, target last), bounce count, trace" );
+
+// ---- connection.connect ----
+
+// Up to 'hops' known computers usable as bounces, in link order: not the target or the gateway,
+// running, and passing the same bounce check the world map's Connect button applies.
+std::vector<std::string> Relays ( Player *p, const std::string &target, int hops )
+{
+    std::vector<std::string> r;
+    for ( int i = 0; i < p->links.Size () && (int) r.size () < hops; ++i ) {
+        if ( !p->links.ValidIndex ( i ) ) continue;
+        char *ip = p->links.GetData ( i );
+        if ( !ip || target == ip || strcmp ( ip, p->localhost ) == 0 ) continue;
+        Computer *comp = ComputerAt ( ip );
+        if ( !comp || !comp->isrunning ) continue;
+        bool dup = false;
+        for ( size_t k = 0; k < r.size (); ++k ) if ( r [k] == ip ) dup = true;
+        if ( dup ) continue;
+        std::vector<std::string> one;
+        one.push_back ( p->localhost ); one.push_back ( ip ); one.push_back ( target );
+        std::string err;
+        if ( !RiBounceCheckRoute ( one, err ) ) continue;
+        r.push_back ( ip );
+    }
+    return r;
+}
+
+bool Cmd_Connect ( const RiJson &args, RiCmdReply &reply )
+{
+    Player *p = ThePlayer ();
+    std::string ip = args.GetString ( "ip", "" );
+    int hops = args.GetInt ( "hops", 2 );
+    if ( hops < 0 || hops > 16 ) return reply.Fail ( "bad_args", "hops must be 0..16" );
+    if ( p->IsConnected () ) return reply.Fail ( "already_connected", std::string ( "already connected to " ) + p->remotehost + "; disconnect first" );
+    if ( ip.empty () ) return reply.Fail ( "unknown_ip", "ip is empty" );
+    if ( ip == p->localhost ) return reply.Fail ( "is_gateway", ip + " is your own gateway" );
+    Computer *comp = ComputerAt ( ip );
+    if ( !comp ) return reply.Fail ( "unknown_ip", "no computer at " + ip );
+    if ( !p->HasLink ( (char *) ip.c_str () ) ) return reply.Fail ( "not_known", ip + " is not in your links" );
+    if ( !comp->isrunning ) return reply.Fail ( "offline", std::string ( comp->name ) + " is not running" );
+
+    std::vector<std::string> relays = Relays ( p, ip, hops );
+    Connection *c = p->GetConnection ();
+    c->Reset ();
+    for ( size_t i = 0; i < relays.size (); ++i ) c->AddVLocation ( (char *) relays [i].c_str () );
+    c->AddVLocation ( (char *) ip.c_str () );
+    std::string err;
+    if ( !RiBounceCheckPlayerRoute ( err ) ) { c->Reset (); return reply.Fail ( "route_refused", err ); }
+
+    // what the world map does once the dialler is done (WorldMapInterface::AfterPhoneDialler)
+    if ( WorldMapInterface::IsVisibleWorldMapInterface () == WORLDMAP_LARGE )
+        WorldMapInterface::CreateWorldMapInterface ( WORLDMAP_SMALL );
+    c->Connect ();
+    if ( Remote () ) Remote ()->RunNewLocation ();
+    if ( !p->IsConnected () ) return reply.Fail ( "connect_failed", "could not connect to " + ip );
+    StateInto ( p, reply.result );
+    return true;
+}
+RI_REGISTER_COMMAND ( "connection.connect", Cmd_Connect, "ip:string,hops:int?", RI_CMD_NEEDS_GAME | RI_CMD_ACTION,
+                      "Bounce through up to 'hops' (default 2) known computers and connect to ip; result as connection.state" );
+
+// ---- connection.disconnect ----
+
+bool Cmd_Disconnect ( const RiJson &, RiCmdReply &reply )
+{
+    Player *p = ThePlayer ();
+    if ( !p->IsConnected () ) return reply.Fail ( "not_connected", "no connection to close" );
+    std::string ip = p->remotehost;
+    Computer *comp = Connected ( p );
+    std::string name = comp ? Str ( comp->name ) : std::string ();
+    // what the world map's Disconnect button does (WorldMapInterface::ConnectClick)
+    if ( WorldMapInterface::IsVisibleWorldMapInterface () == WORLDMAP_LARGE )
+        WorldMapInterface::CreateWorldMapInterface ( WORLDMAP_SMALL );
+    p->GetConnection ()->Disconnect ();
+    p->GetConnection ()->Reset ();
+    if ( Remote () ) { Remote ()->RunNewLocation (); Remote ()->RunScreen ( 1 ); }
+    reply.result.Set ( "ip", RiJson::Str ( ip ) ).Set ( "computer", RiJson::Str ( name ) )
+                .Set ( "connected", RiJson::Bool ( p->IsConnected () ) );
+    return true;
+}
+RI_REGISTER_COMMAND ( "connection.disconnect", Cmd_Disconnect, "", RI_CMD_NEEDS_GAME | RI_CMD_ACTION,
+                      "Close the connection the way the world map's Disconnect button does" );
+
+// ---- remote.screen ----
+
+bool Cmd_RemoteScreen ( const RiJson &, RiCmdReply &reply )
+{
+    Player *p = ThePlayer ();
+    VLocation *vl = p->GetRemoteHost ();
+    Computer *comp = vl ? vl->GetComputer () : NULL;
+    RemoteInterface *ri = Remote ();
+    int index = ri ? ri->currentscreenindex : -1;
+    RemoteInterfaceScreen *screen = ScreenPeek::Of ( ri );
+    int type = screen ? screen->ScreenID () : -1;
+    ComputerScreen *cs = comp && index >= 0 ? comp->GetComputerScreen ( index ) : NULL;
+    reply.result.Set ( "connected", RiJson::Bool ( p->IsConnected () ) )
+                .Set ( "ip", RiJson::Str ( Str ( p->remotehost ) ) )
+                .Set ( "computer", RiJson::Str ( comp ? Str ( comp->name ) : std::string () ) )
+                .Set ( "screen", RiJson::Num ( index ) )
+                .Set ( "type", RiJson::Num ( type ) )
+                .Set ( "kind", RiJson::Str ( ScreenKind ( type ) ) )
+                .Set ( "visible", RiJson::Bool ( screen && screen->IsVisible () ) )
+                .Set ( "title", RiJson::Str ( cs ? Str ( cs->maintitle ) : std::string () ) )
+                .Set ( "subtitle", RiJson::Str ( cs ? Str ( cs->subtitle ) : std::string () ) );
+    return true;
+}
+RI_REGISTER_COMMAND ( "remote.screen", Cmd_RemoteScreen, "", RI_CMD_NEEDS_GAME,
+                      "The remote screen shown: index, type (SCREEN_* id) and kind, title, subtitle, computer" );
+
+// ---- remote.files ----
+
+bool Cmd_RemoteFiles ( const RiJson &, RiCmdReply &reply )
+{
+    Player *p = ThePlayer ();
+    Computer *comp = Connected ( p );
+    if ( !comp ) return reply.Fail ( "not_connected", "not connected to a computer" );
+    std::vector<RiFileRow> rows;
+    RiFileRows ( &comp->databank, rows );
+    RiJson list = RiJson::Array ();
+    int files = 0;
+    for ( size_t i = 0; i < rows.size (); ++i ) {
+        const RiFileRow &r = rows [i];
+        RiJson j = RiJson::Object ();
+        j.Set ( "row", RiJson::Num ( r.row ) ).Set ( "free", RiJson::Bool ( r.free ) )
+         .Set ( "memory", RiJson::Num ( r.memory ) ).Set ( "size", RiJson::Num ( r.size ) );
+        if ( !r.free ) {
+            ++files;
+            j.Set ( "index", RiJson::Num ( r.dataIndex ) ).Set ( "title", RiJson::Str ( r.title ) )
+             .Set ( "type", RiJson::Str ( r.program ? "program" : "data" ) ).Set ( "version", RiJson::Num ( r.version ) )
+             .Set ( "encrypted", RiJson::Num ( r.encrypted ) );
+        }
+        list.Push ( j );
+    }
+    reply.result.Set ( "ip", RiJson::Str ( Str ( p->remotehost ) ) ).Set ( "computer", RiJson::Str ( Str ( comp->name ) ) )
+                .Set ( "memory", RiJson::Num ( comp->databank.GetSize () ) ).Set ( "files", RiJson::Num ( files ) )
+                .Set ( "offset", RiJson::Num ( FileServerScreenInterface::ScrollOffset () ) ).Set ( "rows", list );
+    return true;
+}
+RI_REGISTER_COMMAND ( "remote.files", Cmd_RemoteFiles, "", RI_CMD_NEEDS_GAME,
+                      "Files of the connected computer, rows numbered like the file server screen (and the bot 'files')" );
+
+// ---- remote.logs ----
+
+bool Cmd_RemoteLogs ( const RiJson &, RiCmdReply &reply )
+{
+    Player *p = ThePlayer ();
+    Computer *comp = Connected ( p );
+    if ( !comp ) return reply.Fail ( "not_connected", "not connected to a computer" );
+    RiJson list = RiJson::Array ();
+    for ( int i = 0; i < comp->logbank.logs.Size (); ++i ) {
+        if ( !comp->logbank.logs.ValidIndex ( i ) ) continue;
+        AccessLog *log = comp->logbank.logs.GetData ( i );
+        if ( !log ) continue;
+        char *text = log->GetDescription ();
+        RiJson j = RiJson::Object ();
+        j.Set ( "index", RiJson::Num ( i ) ).Set ( "type", RiJson::Num ( log->TYPE ) )
+         .Set ( "date", RiJson::Str ( Str ( log->date.GetShortString () ) ) )
+         .Set ( "from_ip", RiJson::Str ( Str ( log->fromip ) ) ).Set ( "from_name", RiJson::Str ( Str ( log->fromname ) ) )
+         .Set ( "suspicious", RiJson::Num ( log->SUSPICIOUS ) ).Set ( "text", RiJson::Str ( Str ( text ) ) );
+        delete [] text;
+        list.Push ( j );
+    }
+    reply.result.Set ( "ip", RiJson::Str ( Str ( p->remotehost ) ) ).Set ( "computer", RiJson::Str ( Str ( comp->name ) ) )
+                .Set ( "count", RiJson::Num ( (double) list.items.size () ) ).Set ( "logs", list );
+    return true;
+}
+RI_REGISTER_COMMAND ( "remote.logs", Cmd_RemoteLogs, "", RI_CMD_NEEDS_GAME,
+                      "Access logs of the connected computer: index, type, date, from_ip, from_name, suspicious, text" );
+
+// ---- smoke mode "cmdconnection" ----
+
+#define FAILIF(cond, ...) do { if ( cond ) { char b_ [900]; snprintf ( b_, sizeof ( b_ ), __VA_ARGS__ ); error = b_; return -1; } } while (0)
+
+RiJson Run ( const char *name, const char *argsJson = "{}" )
+{
+    RiJson args;
+    std::string err;
+    if ( !RiJsonParse ( argsJson, args, err ) ) args = RiJson::Object ();
+    return RiCmdRun ( name, args );
+}
+
+std::string Code ( const RiJson &reply )
+{
+    const RiJson *e = reply.Get ( "error" );
+    return e ? e->GetString ( "code", "" ) : std::string ();
+}
+
+// The connection.changed events after 'since' for 'ip' with the given link state.
+bool HasChange ( long long since, const std::string &ip, bool connected, std::string &seen )
+{
+    RiJson r = RiEventsSince ( since );
+    seen = RiJsonWrite ( r );
+    const RiJson *events = r.Get ( "events" );
+    for ( size_t i = 0; events && i < events->items.size (); ++i ) {
+        const RiJson &e = events->items [i];
+        if ( e.GetString ( "type", "" ) != "connection.changed" ) continue;
+        const RiJson *d = e.Get ( "data" );
+        if ( !d || d->GetBool ( "connected", !connected ) != connected ) continue;
+        if ( connected && d->GetString ( "ip", "" ) != ip ) continue;
+        return true;
+    }
+    return false;
+}
+
+long long s_cursor = 0;
+std::string s_target;
+
+int Smoke_Stage ( int stage, std::string &, std::string &error )
+{
+    Player *p = ThePlayer ();
+    FAILIF ( !p, "no agent" );
+    char buf [256];
+
+    if ( stage == 0 ) {
+        // a fresh agent may still be on the registration server: already_connected, then the real disconnect
+        if ( p->IsConnected () ) {
+            snprintf ( buf, sizeof ( buf ), "{\"ip\":\"%s\"}", IP_INTERNIC );
+            RiJson r = Run ( "connection.connect", buf );
+            FAILIF ( Code ( r ) != "already_connected", "connect while connected: %s", RiJsonWrite ( r ).c_str () );
+            r = Run ( "connection.disconnect" );
+            FAILIF ( !r.GetBool ( "ok", false ), "disconnect: %s", RiJsonWrite ( r ).c_str () );
+        }
+        FAILIF ( p->IsConnected (), "still connected after connection.disconnect" );
+        RiJson r = Run ( "connection.disconnect" );
+        FAILIF ( Code ( r ) != "not_connected", "disconnect when idle: %s", RiJsonWrite ( r ).c_str () );
+        r = Run ( "remote.files" );
+        FAILIF ( Code ( r ) != "not_connected", "remote.files when idle: %s", RiJsonWrite ( r ).c_str () );
+        r = Run ( "remote.logs" );
+        FAILIF ( Code ( r ) != "not_connected", "remote.logs when idle: %s", RiJsonWrite ( r ).c_str () );
+
+        // bad input comes back as codes
+        FAILIF ( Code ( Run ( "connection.connect" ) ) != "bad_args", "connect without ip not refused" );
+        FAILIF ( Code ( Run ( "connection.connect", "{\"ip\":7}" ) ) != "bad_args", "connect with a number ip not refused" );
+        FAILIF ( Code ( Run ( "connection.connect", "{\"ip\":\"999.999.999.999.9\"}" ) ) != "unknown_ip", "unknown ip not refused" );
+        snprintf ( buf, sizeof ( buf ), "{\"ip\":\"%s\"}", p->localhost );
+        FAILIF ( Code ( Run ( "connection.connect", buf ) ) != "is_gateway", "gateway as target not refused" );
+        snprintf ( buf, sizeof ( buf ), "{\"ip\":\"%s\",\"hops\":-1}", IP_INTERNIC );
+        FAILIF ( Code ( Run ( "connection.connect", buf ) ) != "bad_args", "negative hops not refused" );
+
+        // not_known: any computer the agent has no link to (the world has many)
+        DArray<VLocation *> *all = game->GetWorld ()->locations.ConvertToDArray ();
+        std::string unknown;
+        for ( int i = 0; all && i < all->Size () && unknown.empty (); ++i )
+            if ( all->ValidIndex ( i ) && all->GetData ( i ) && all->GetData ( i )->GetComputer () &&
+                 !p->HasLink ( all->GetData ( i )->ip ) && strcmp ( all->GetData ( i )->ip, p->localhost ) != 0 )
+                unknown = all->GetData ( i )->ip;
+        delete all;
+        FAILIF ( unknown.empty (), "every computer is known: cannot test not_known" );
+        snprintf ( buf, sizeof ( buf ), "{\"ip\":\"%s\"}", unknown.c_str () );
+        RiJson nk = Run ( "connection.connect", buf );
+        FAILIF ( Code ( nk ) != "not_known", "unknown link not refused: %s", RiJsonWrite ( nk ).c_str () );
+
+        // force what the connect needs: the target and one bounce in the links
+        p->GiveLink ( (char *) IP_INTERNIC );
+        p->GiveLink ( (char *) IP_UPLINKPUBLICACCESSSERVER );
+        s_target = IP_INTERNIC;
+        Computer *target = ComputerAt ( s_target );
+        FAILIF ( !target, "no InterNIC" );
+        target->isrunning = true;
+        // two files with free memory around them, so the row numbering has gaps to count
+        int base = target->databank.GetSize ();
+        if ( !target->databank.GetData ( (char *) "ri-smoke-alpha" ) ) target->databank.SetSize ( base + 16 );
+        const char *titles [2] = { "ri-smoke-alpha", "ri-smoke-beta" };
+        const int at [2] = { base + 2, base + 8 };
+        for ( int k = 0; k < 2; ++k ) {
+            if ( target->databank.GetData ( (char *) titles [k] ) ) continue;
+            Data *d = new Data ();
+            d->SetTitle ( (char *) titles [k] );
+            d->SetDetails ( DATATYPE_DATA, 3 );
+            target->databank.PutData ( d, at [k] );
+        }
+
+        RiJson links = Run ( "links.list", "{\"filter\":\"InterNIC\"}" );
+        const RiJson *ll = links.Get ( "result" ) ? links.Get ( "result" )->Get ( "links" ) : NULL;
+        bool listed = false;
+        for ( size_t i = 0; ll && i < ll->items.size (); ++i ) if ( ll->items [i].GetString ( "ip", "" ) == s_target ) listed = true;
+        FAILIF ( !listed, "links.list misses InterNIC: %s", RiJsonWrite ( links ).c_str () );
+        RiJson none = Run ( "links.list", "{\"filter\":\"no such name at all\"}" );
+        FAILIF ( none.Get ( "result" )->GetInt ( "count", -1 ) != 0, "links.list filter: %s", RiJsonWrite ( none ).c_str () );
+
+        s_cursor = (long long) RiEventsSince ( 0 ).Get ( "next" )->number;
+        snprintf ( buf, sizeof ( buf ), "{\"ip\":\"%s\",\"hops\":1}", IP_INTERNIC );
+        RiJson c = Run ( "connection.connect", buf );
+        FAILIF ( !c.GetBool ( "ok", false ), "connect: %s", RiJsonWrite ( c ).c_str () );
+        const RiJson *cr = c.Get ( "result" );
+        FAILIF ( cr->GetString ( "computer", "" ) != target->name || cr->GetString ( "ip", "" ) != s_target, "connect result: %s", RiJsonWrite ( c ).c_str () );
+        const RiJson *route = cr->Get ( "route" );
+        FAILIF ( !route || route->items.size () < 2 || route->items [0].string != p->localhost || route->items.back ().string != s_target,
+                 "connect route: %s", RiJsonWrite ( c ).c_str () );
+        FAILIF ( !p->IsConnected () || s_target != p->remotehost, "the game is not connected to %s", s_target.c_str () );
+        FAILIF ( Code ( Run ( "connection.connect", buf ) ) != "already_connected", "second connect not refused" );
+
+        RiJson st = Run ( "connection.state" );
+        const RiJson *sr = st.Get ( "result" );
+        FAILIF ( !sr || !sr->GetBool ( "connected", false ) || sr->GetString ( "ip", "" ) != s_target, "connection.state: %s", RiJsonWrite ( st ).c_str () );
+        FAILIF ( sr->GetInt ( "hops", -1 ) != (int) route->items.size () - 2, "connection.state hops: %s", RiJsonWrite ( st ).c_str () );
+
+        RiJson sc = Run ( "remote.screen" );
+        const RiJson *scr = sc.Get ( "result" );
+        FAILIF ( !scr || scr->GetString ( "computer", "" ) != target->name || scr->GetInt ( "screen", -1 ) < 0 || scr->GetInt ( "type", -1 ) < 0,
+                 "remote.screen: %s", RiJsonWrite ( sc ).c_str () );
+
+        RiJson files = Run ( "remote.files" );
+        FAILIF ( !files.GetBool ( "ok", false ), "remote.files: %s", RiJsonWrite ( files ).c_str () );
+        const RiJson *rows = files.Get ( "result" )->Get ( "rows" );
+        // the same rows as the text bot's "files" (one line per row)
+        std::string viaBot = RiBotExecute ( "files" );
+        int botRows = 0;
+        for ( size_t at = viaBot.find ( "row=" ); at != std::string::npos; at = viaBot.find ( "row=", at + 1 ) ) ++botRows;
+        FAILIF ( !rows || (int) rows->items.size () != botRows, "remote.files has %d rows, bot files %d: %s / %s",
+                 rows ? (int) rows->items.size () : -1, botRows, RiJsonWrite ( files ).c_str (), viaBot.c_str () );
+        for ( size_t i = 0; i < rows->items.size (); ++i )
+            FAILIF ( rows->items [i].GetInt ( "row", -1 ) != (int) i, "remote.files row %d numbered %d", (int) i, rows->items [i].GetInt ( "row", -1 ) );
+        int smokeFiles = 0;
+        for ( size_t i = 0; i < rows->items.size (); ++i ) {
+            const RiJson &row = rows->items [i];
+            if ( row.GetBool ( "free", true ) || row.GetString ( "title", "" ).compare ( 0, 9, "ri-smoke-" ) != 0 ) continue;
+            ++smokeFiles;
+            snprintf ( buf, sizeof ( buf ), "row=%d|%d|%s|", row.GetInt ( "row", -1 ), row.GetInt ( "index", -1 ), row.GetString ( "title", "" ).c_str () );
+            FAILIF ( viaBot.find ( buf ) == std::string::npos, "bot files has no '%s': %s", buf, viaBot.c_str () );
+            FAILIF ( i == 0 || !rows->items [i - 1].GetBool ( "free", false ), "no free row before %s: %s", buf, RiJsonWrite ( files ).c_str () );
+        }
+        FAILIF ( smokeFiles != 2, "remote.files lists %d of the 2 smoke files: %s", smokeFiles, RiJsonWrite ( files ).c_str () );
+
+        RiJson logs = Run ( "remote.logs" );
+        FAILIF ( !logs.GetBool ( "ok", false ), "remote.logs: %s", RiJsonWrite ( logs ).c_str () );
+        int valid = 0;
+        for ( int i = 0; i < target->logbank.logs.Size (); ++i ) if ( target->logbank.logs.ValidIndex ( i ) && target->logbank.logs.GetData ( i ) ) ++valid;
+        FAILIF ( logs.Get ( "result" )->GetInt ( "count", -1 ) != valid, "remote.logs count != %d: %s", valid, RiJsonWrite ( logs ).c_str () );
+
+        // the text bot reaches the same commands
+        std::string viaCmd = RiBotExecute ( "cmd connection.state" );
+        FAILIF ( viaCmd.find ( "\"ok\":true" ) == std::string::npos || viaCmd.find ( s_target ) == std::string::npos, "bot cmd connection.state: %s", viaCmd.c_str () );
+        RiSmokeLog ( "cmdconnection: connected to %s via %d hop(s), screen %d (%s), %d file rows, %d logs", target->name,
+                     sr->GetInt ( "hops", 0 ), scr->GetInt ( "screen", -1 ), scr->GetString ( "kind", "" ).c_str (), botRows, valid );
+        return 300;
+    }
+    if ( stage == 1 ) {
+        std::string seen;
+        FAILIF ( !HasChange ( s_cursor, s_target, true, seen ), "no connection.changed to %s: %s", s_target.c_str (), seen.c_str () );
+        s_cursor = (long long) RiEventsSince ( s_cursor ).Get ( "next" )->number;
+
+        RiJson d = Run ( "connection.disconnect" );
+        FAILIF ( !d.GetBool ( "ok", false ) || d.Get ( "result" )->GetString ( "ip", "" ) != s_target, "disconnect: %s", RiJsonWrite ( d ).c_str () );
+        FAILIF ( p->IsConnected (), "the game is still connected after connection.disconnect" );
+        RiJson st = Run ( "connection.state" );
+        FAILIF ( st.Get ( "result" )->GetBool ( "connected", true ), "connection.state after disconnect: %s", RiJsonWrite ( st ).c_str () );
+        FAILIF ( Code ( Run ( "connection.disconnect" ) ) != "not_connected", "second disconnect not refused" );
+        FAILIF ( Code ( Run ( "remote.files" ) ) != "not_connected", "remote.files after disconnect not refused" );
+        return 300;
+    }
+    if ( stage == 2 ) {
+        std::string seen;
+        FAILIF ( !HasChange ( s_cursor, s_target, false, seen ), "no connection.changed (disconnected): %s", seen.c_str () );
+        RiSmokeLog ( "cmdconnection: connect, state, screen, files, logs, disconnect and error codes OK" );
+        return 0;
+    }
+    return 0;
+}
+
+const RiSmokeMode kMode = { "cmdconnection", Smoke_Stage, NULL, NULL, 0, NULL };
+RI_REGISTER_SMOKE_MODE ( kMode );
+
+}   // namespace
