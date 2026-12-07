@@ -36,10 +36,20 @@ int  RiWorldSetting ( const char *key, int def );
 // Phase 2 (vanilla servers in data): called where WorldGenerator::GenerateSpecifics would call one
 // of its hand-written Generate* functions. If data defines the company (may be NULL) and every
 // listed server id with "vanilla": true, builds them now and returns true; otherwise returns false
-// and the caller runs the C++ function. RI_VANILLA_FROM_CODE=1 forces false (tools/ci/vanilla-parity.sh).
+// and the caller runs the C++ function. RI_VANILLA_FROM_CODE=1 forces false (tools/ci/vanilla-parity.sh);
+// RI_VANILLA_ONLY=<group>,... forces false for every other group (group: the company, else the first id).
 bool RiWorldBuildVanilla ( const char *company, const char *const *serverIds );
 // One line per call above in the last world: "vanilla[<company>]=data" or "=code" (bot "world vanilla").
+// PlotGenerator::Initialise calls it too, for the story companies (data/companies/vanilla-story.json).
 std::string RiWorldVanillaReport ();
+// RI_VANILLA_PROBE=1 (tools/ci/vanilla-parity.sh): each group above starts from a fixed srand and the
+// next rand () after it is added to the report as "rand_after[<group>]=N". This takes it for the last
+// group so far and a snapshot of the world; PlotGenerator::Initialise calls it after the story companies.
+// Does nothing otherwise.
+void RiWorldVanillaProbe ();
+// The world as it was at that last RiWorldVanillaProbe call (world describe-all, describe-fixed and every
+// person), before the game ran (bot "world vanilla-snapshot"). Empty without RI_VANILLA_PROBE=1.
+std::string RiWorldVanillaSnapshot ();
 
 // Phase 2 (server templates in data): data/servertemplates/*.json holds the random-server templates
 // that WorldGenerator::GeneratePublicAccessServer, GenerateComputer (access terminal),
