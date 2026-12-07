@@ -153,7 +153,7 @@ void MemoryInterface::MemoryBlockDraw ( Button *button, bool highlighted, bool c
 			 game->GetWorld ()->GetPlayer ()->gateway.databank.GetDataIndex (index)	!= 
 			 game->GetWorld ()->GetPlayer ()->gateway.databank.GetDataIndex (index-1) ) {
 								
-				GciDrawText ( button->x + 30, button->y + 8, data->title );
+				GciDrawText ( button->x + 30, button->y + 8, const_cast<char *> ( data->title.c_str () ) );		// ReImagined: const_cast: the library only reads it
 
 				if ( data->TYPE == DATATYPE_PROGRAM ) {
 					char version [5];
@@ -248,7 +248,7 @@ void MemoryInterface::MemoryBlockClick ( Button *button )
 
 }
 
-void MemoryInterface::ScrollChange ( char *scrollname, int newValue )
+void MemoryInterface::ScrollChange ( const char *scrollname, int newValue )		// ReImagined: const
 {
 
     baseoffset = newValue;

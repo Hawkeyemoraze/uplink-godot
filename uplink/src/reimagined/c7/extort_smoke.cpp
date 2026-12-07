@@ -124,7 +124,7 @@ int ReconAndLock ( std::string &shot, std::string &error )
     delete all;
     if ( !s_target ) { error = "no system the Ransomware tool accepts"; return -1; }
     s_company = s_target->companyname;
-    RiSmokeLog ( "ransom target %s (%s)", s_target->name, s_target->companyname );
+    RiSmokeLog ( "ransom target %s (%s)", s_target->name.c_str (), s_target->companyname.c_str () );
 
     // first visit placed the files
     std::vector<RiExtFile> files = RiExtValuables ( s_target );
@@ -325,7 +325,7 @@ int Responses ( std::string &shot, std::string &error )
     Computer *other = NULL;
     for ( int i = 0; i < all->Size () && !other; ++i ) {
         Computer *c = all->ValidIndex ( i ) ? all->GetData ( i ) : NULL;
-        if ( !c || c->TYPE != COMPUTER_TYPE_INTERNALSERVICESMACHINE || !c->isrunning || s_company == c->companyname ) continue;
+        if ( !c || c->TYPE != COMPUTER_TYPE_INTERNALSERVICESMACHINE || !c->isrunning || s_company == c->companyname.str () ) continue;
         if ( RiC7ProtectedCompany ( c->companyname ) ) continue;
         ConnectAdmin ( c );
         if ( RiExtCheckTarget ( 3.0f, NULL ) == RI_C7_OK ) other = c;
@@ -338,14 +338,14 @@ int Responses ( std::string &shot, std::string &error )
     int cost = 0;
     int traded = RiTradeBuyOption ( other->companyname, RI_TRADE_PUT, 2, 0, 1, &cost );
     RiTrading &trading = RiTradingGet ();
-    if ( traded != RI_TRADE_OK ) RiSmokeLog ( "responses: no put bought on %s (%s), skipping the watchdog check", other->companyname, RiTradeResultText ( traded ) );
+    if ( traded != RI_TRADE_OK ) RiSmokeLog ( "responses: no put bought on %s (%s), skipping the watchdog check", other->companyname.c_str (), RiTradeResultText ( traded ) );
     if ( RiExtLock ( other->ip, 3.0f, false ) != RI_C7_OK ) { error = "the second lock failed"; return -1; }
     if ( traded == RI_TRADE_OK ) {
         double taint = 0;
         for ( int i = 0; i < trading.NumOptions (); ++i )
-            if ( trading.GetOption ( i )->company == other->companyname ) taint += trading.GetOption ( i )->taint;
+            if ( trading.GetOption ( i )->company == other->companyname.str () ) taint += trading.GetOption ( i )->taint;
         if ( taint <= 0.0 ) { error = "a put bought before the lock was not marked for the regulator"; return -1; }
-        RiSmokeLog ( "responses: the put on %s is marked (taint %.2f)", other->companyname, taint );
+        RiSmokeLog ( "responses: the put on %s is marked (taint %.2f)", other->companyname.c_str (), taint );
     }
     RiExtCase &c = RiExtGet ().cases.back ();
     c.feds = true; c.marked = true; c.refuseAtOpen = false; c.irHour = c.hours + 1; c.payMod = 100;
@@ -381,7 +381,7 @@ Computer *IsmOf ( const std::string &company )
     Computer *found = NULL;
     for ( int i = 0; i < all->Size () && !found; ++i ) {
         Computer *c = all->ValidIndex ( i ) ? all->GetData ( i ) : NULL;
-        if ( c && c->TYPE == COMPUTER_TYPE_INTERNALSERVICESMACHINE && company == c->companyname ) found = c;
+        if ( c && c->TYPE == COMPUTER_TYPE_INTERNALSERVICESMACHINE && company == c->companyname.str () ) found = c;
     }
     delete all;
     return found;
@@ -392,7 +392,7 @@ Mission *IrOnBoard ( const std::string &company, int *index )
     CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( (char *) "Uplink" );
     for ( int i = 0; cu && i < cu->missions.Size (); ++i ) {
         Mission *m = cu->missions.ValidIndex ( i ) ? cu->missions.GetData ( i ) : NULL;
-        if ( m && m->TYPE == MISSION_RI_C7_IR && company == m->employer ) { if ( index ) *index = i; return m; }
+        if ( m && m->TYPE == MISSION_RI_C7_IR && company == m->employer.str () ) { if ( index ) *index = i; return m; }
     }
     return NULL;
 }

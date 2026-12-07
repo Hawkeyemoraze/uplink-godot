@@ -81,7 +81,8 @@ func test_registry_bot() -> void:
 	var reg := AssetRegistry.new()
 	reg.load()
 	assert_str(reg.bot("list models")).is_equal(
-		"models|rack|res://models/rack.gltf\nmodels|terminal|res://models/terminal.gltf\n")
+		"models|rack|res://models/rack.gltf\nmodels|server_room|res://models/server_room.gltf\n"
+		+ "models|terminal|res://models/terminal.gltf\n")
 	assert_str(reg.bot("list")).contains("scenes|desktop|res://main.tscn\n")
 	assert_str(reg.bot("resolve models terminal")).is_equal("path=res://models/terminal.gltf\n")
 	assert_str(reg.bot("resolve models nope")).starts_with("error: ")

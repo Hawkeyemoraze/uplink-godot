@@ -29,10 +29,10 @@
 BankRobberyEvent::BankRobberyEvent ()
 {
 
-    UplinkStrncpy ( source_ip, " ", sizeof ( source_ip ) );
-    UplinkStrncpy ( source_accno, " ", sizeof ( source_accno ) );
-    UplinkStrncpy ( target_ip, " ", sizeof ( target_ip ) );
-    UplinkStrncpy ( target_accno, " ", sizeof ( target_accno ) );
+    source_ip = " ";		// ReImagined: RiString
+    source_accno = " ";		// ReImagined: RiString
+    target_ip = " ";		// ReImagined: RiString
+    target_accno = " ";		// ReImagined: RiString
     amount = 0;
 
 }
@@ -177,15 +177,15 @@ char *BankRobberyEvent::GetLongString ()
 
 }
 
-void BankRobberyEvent::SetDetails ( char *newsourceip, char *newsourceaccno,
-                                    char *newtargetip, char *newtargetaccno,
+void BankRobberyEvent::SetDetails ( const char *newsourceip, const char *newsourceaccno,		// ReImagined: const
+                                    const char *newtargetip, const char *newtargetaccno,		// ReImagined: const
                                     int newamount, Date *newhackdate )
 {
 
-    UplinkStrncpy ( source_ip, newsourceip, sizeof ( source_ip ) );
-    UplinkStrncpy ( source_accno, newsourceaccno, sizeof ( source_accno ) );
-    UplinkStrncpy ( target_ip, newtargetip, sizeof ( target_ip ) );
-    UplinkStrncpy ( target_accno, newtargetaccno, sizeof ( target_accno ) );
+    source_ip = newsourceip;		// ReImagined: RiString
+    source_accno = newsourceaccno;		// ReImagined: RiString
+    target_ip = newtargetip;		// ReImagined: RiString
+    target_accno = newtargetaccno;		// ReImagined: RiString
 
     amount = newamount;
     hackdate.SetDate ( newhackdate );
@@ -199,34 +199,11 @@ bool BankRobberyEvent::Load  ( FILE *file )
 
     if ( !UplinkEvent::Load ( file ) ) return false;
 
-	if ( strcmp( game->GetLoadedSavefileVer(), "SAV59" ) >= 0 ) {
-		if ( !LoadDynamicStringStatic ( source_ip, sizeof(source_ip), file ) ) return false;
-		if ( !LoadDynamicStringStatic ( source_accno, sizeof(source_accno), file ) ) return false;
-		if ( !LoadDynamicStringStatic ( target_ip, sizeof(target_ip), file ) ) return false;
-		if ( !LoadDynamicStringStatic ( target_accno, sizeof(target_accno), file ) ) return false;
-	}
-	else {
-		if ( !FileReadData ( source_ip, sizeof(source_ip), 1, file ) ) {
-			source_ip [ sizeof(source_ip) - 1 ] = '\0';
-			return false;
-		}
-		source_ip [ sizeof(source_ip) - 1 ] = '\0';
-		if ( !FileReadData ( source_accno, sizeof(source_accno), 1, file ) ) {
-			source_accno [ sizeof(source_accno) - 1 ] = '\0';
-			return false;
-		}
-		source_accno [ sizeof(source_accno) - 1 ] = '\0';
-		if ( !FileReadData ( target_ip, sizeof(target_ip), 1, file ) ) {
-			target_ip [ sizeof(target_ip) - 1 ] = '\0';
-			return false;
-		}
-		target_ip [ sizeof(target_ip) - 1 ] = '\0';
-		if ( !FileReadData ( target_accno, sizeof(target_accno), 1, file ) ) {
-			target_accno [ sizeof(target_accno) - 1 ] = '\0';
-			return false;
-		}
-		target_accno [ sizeof(target_accno) - 1 ] = '\0';
-	}
+	// ReImagined: RiString; saves older than SAV59 (fixed-size fields) are no longer read.
+	if ( !LoadDynamicStringPtr ( source_ip, file ) ) return false;
+	if ( !LoadDynamicStringPtr ( source_accno, file ) ) return false;
+	if ( !LoadDynamicStringPtr ( target_ip, file ) ) return false;
+	if ( !LoadDynamicStringPtr ( target_accno, file ) ) return false;
 
     if ( !FileReadData ( &amount, sizeof(amount), 1, file ) ) return false;
     if ( !hackdate.Load ( file ) ) return false;
@@ -244,10 +221,10 @@ void BankRobberyEvent::Save  ( FILE *file )
 
     UplinkEvent::Save ( file );
 
-	SaveDynamicString ( source_ip, sizeof(source_ip), file );
-	SaveDynamicString ( source_accno, sizeof(source_accno), file );
-	SaveDynamicString ( target_ip, sizeof(target_ip), file );
-	SaveDynamicString ( target_accno, sizeof(target_accno), file );
+	SaveDynamicString ( source_ip, file );		// ReImagined: RiString, no length limit
+	SaveDynamicString ( source_accno, file );		// ReImagined: RiString, no length limit
+	SaveDynamicString ( target_ip, file );		// ReImagined: RiString, no length limit
+	SaveDynamicString ( target_accno, file );		// ReImagined: RiString, no length limit
 
     fwrite ( &amount, sizeof(amount), 1, file );
     hackdate.Save ( file );
@@ -261,8 +238,8 @@ void BankRobberyEvent::Print ()
 
     printf ( "Bank Robbery Event\n" );
     UplinkEvent::Print ();
-    printf ( "Source: %s %s\n", source_ip, source_accno );
-    printf ( "Target: %s %s\n", target_ip, target_accno );
+    printf ( "Source: %s %s\n", source_ip.c_str (), source_accno.c_str () );
+    printf ( "Target: %s %s\n", target_ip.c_str (), target_accno.c_str () );
     printf ( "Amount: %d\n", amount );
     printf ( "Date:\n" );
     hackdate.Print ();

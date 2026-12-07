@@ -57,7 +57,7 @@ protected:
 
 	static void CloseClick ( Button *button );
 
-    static void ScrollChange ( char *scrollname, int newValue );
+    static void ScrollChange ( const char *scrollname, int newValue );		// ReImagined: const
 
     static int NumLinksOnScreen ();
 
@@ -69,8 +69,9 @@ public:
     ~LinksScreenInterface ();
 
 	void SetFullList ( LList <char *> *newfulllist );						            // The list is copied
+	void SetFullList ( LList <const char *> *newfulllist );								// ReImagined: same, for RiString ips
 	void SetFullList ();										            			// Uses current filtered list
-	void ApplyFilter ( char *filter );
+	void ApplyFilter ( const char *filter );		// ReImagined: const
 
 	void Create ();
 	void Create ( ComputerScreen *newcs );

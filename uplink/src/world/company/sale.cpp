@@ -14,7 +14,7 @@
 Sale::Sale ()
 {
 
-	UplinkStrncpy ( title, "", sizeof ( title ) );
+	title = "";		// ReImagined: RiString, any length
 	saleTYPE = SALETYPE_NONE;
 	swhwTYPE = SOFTWARETYPE_NONE;
 
@@ -27,11 +27,10 @@ Sale::~Sale ()
 
 }
 
-void Sale::SetTitle ( char *newtitle )
+void Sale::SetTitle ( const char *newtitle )		// ReImagined: const
 {
 	
-	UplinkTextFits ( newtitle, SIZE_SALE_TITLE );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( title, newtitle, sizeof ( title ) );
+	title = newtitle;		// ReImagined: RiString, any length
 
 }
 
@@ -75,7 +74,7 @@ bool Sale::Load ( FILE *file )
 	
 	LoadID ( file );
 
-	if ( !LoadDynamicStringStatic ( title, SIZE_SALE_TITLE, file ) ) return false;
+	if ( !LoadDynamicStringPtr ( title, file ) ) return false;		// ReImagined: RiString
 
 	if ( !FileReadData ( &saleTYPE, sizeof(saleTYPE), 1, file ) ) return false;
 	if ( !FileReadData ( &swhwTYPE, sizeof(swhwTYPE), 1, file ) ) return false;
@@ -93,7 +92,7 @@ void Sale::Save ( FILE *file )
 	
 	SaveID ( file );
 
-	SaveDynamicString ( title, SIZE_SALE_TITLE, file );
+	SaveDynamicString ( title, file );		// ReImagined: RiString, no length limit
 	
 	fwrite ( &saleTYPE, sizeof(saleTYPE), 1, file );
 	fwrite ( &swhwTYPE, sizeof(swhwTYPE), 1, file );
@@ -109,7 +108,7 @@ void Sale::Print ()
 
 	printf ( "Sale\n" );
 	printf ( "\tTitle:%s, saleTYPE:%d, swhwTYPE:\n", 
-				title, saleTYPE, swhwTYPE );
+				title.c_str (), saleTYPE, swhwTYPE );		// ReImagined: RiString
 
 	PrintDArray ( (DArray <UplinkObject *> *) &versions );
 

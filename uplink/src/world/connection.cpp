@@ -56,16 +56,15 @@ void Connection::SetOwner ( const char *newowner )		// ReImagined: const
 
 }
 
-void Connection::AddVLocation ( char *ip )
+void Connection::AddVLocation ( const char *ip )		// ReImagined: const
 {
 	
 	// First make sure this ip isn't already in there
 
 	if ( LocationIncluded ( ip ) ) return;
 
-	size_t newipsize = SIZE_VLOCATION_IP;
+	size_t newipsize = strlen ( ip ) + 1;		// ReImagined: room for the whole ip (VLocation::ip is an RiString)
 	char *newip = new char [newipsize];
-	UplinkTextFits ( ip, SIZE_VLOCATION_IP );		// ReImagined: warn instead of assert
 	UplinkStrncpy ( newip, ip, newipsize );
 
 	vlocations.PutDataAtEnd ( newip );
@@ -99,7 +98,7 @@ void Connection::RemoveLastLocation ()
 
 }
 
-bool Connection::LocationIncluded ( char *ip )
+bool Connection::LocationIncluded ( const char *ip )		// ReImagined: const
 {
 
 	for ( int i = 0; i < vlocations.Size (); ++i )

@@ -89,7 +89,7 @@ void DbCandidates ( std::vector<std::string> &out )
         if ( !comps->ValidIndex ( i ) ) continue;
         Computer *c = comps->GetData ( i );
         if ( c && c->TYPE == COMPUTER_TYPE_INTERNALSERVICESMACHINE && !Excluded ( c->companyname ) && !RiWorldCompanyIsDefunct ( c->companyname ) )
-            names.insert ( c->companyname );
+            names.insert ( c->companyname.str () );
     }
     delete comps;
     out.assign ( names.begin (), names.end () );
@@ -248,7 +248,7 @@ void RiExchangeHoldings ( std::vector<RiExchangeHolding> &out )
         Data *d = db.GetDataFile ( i );
         if ( !d ) continue;
         char key [96];
-        snprintf ( key, sizeof ( key ), "%s/%.1f/%d", d->title, d->version, d->size );
+        snprintf ( key, sizeof ( key ), "%s/%.1f/%d", d->title.c_str (), d->version, d->size );
         RiExchangeHolding h;
         h.provider = -1;
         h.id = d->title;
@@ -291,7 +291,7 @@ static bool RemoveFile ( const std::string &title, float version, bool program )
     DataBank &db = ThePlayer ()->gateway.databank;
     for ( int i = 0; i < db.GetDataSize (); ++i ) {
         Data *d = db.GetDataFile ( i );
-        if ( !d || title != d->title ) continue;
+        if ( !d || title != d->title.str () ) continue;
         if ( program ? ( d->TYPE != DATATYPE_PROGRAM || d->version != version ) : ( d->TYPE != DATATYPE_DATA || (float) d->size != version ) ) continue;
         db.RemoveDataFile ( i );
         return true;

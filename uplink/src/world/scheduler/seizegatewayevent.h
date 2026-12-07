@@ -13,6 +13,7 @@
 
 
 #include "world/person.h"
+#include "reimagined/text/ristring.h"		// ReImagined: UTF-8 text fields
 #include "world/scheduler/uplinkevent.h"
 
 
@@ -25,7 +26,7 @@ protected:
 
 public:
 
-	char name [SIZE_PERSON_NAME];
+	RiString name;					// ReImagined: was char [SIZE_PERSON_NAME]
 	int gateway_id;							// id number of gateway to seize
 
 public:
@@ -33,7 +34,7 @@ public:
 	SeizeGatewayEvent ();
 	~SeizeGatewayEvent ();
 
-	void SetName ( char *newname );
+	void SetName ( const char *newname );		// ReImagined: const
 	void SetReason ( char *newreason );
 	void SetGatewayID ( int newid );
 

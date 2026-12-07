@@ -114,7 +114,7 @@ RiRunResult RiAgentRunSoftware ( const std::string &title, float version, float 
     if ( best < 0 ) return dataOnly ? RI_RUN_NOT_PROGRAM : RI_RUN_NOT_OWNED;
     Data *d = bank->GetDataFile ( best );
     ran = d->version;
-    CStr name ( d->title );
+    CStr name ( d->title.str () );
     std::vector<int> before;
     for ( int i = 0; i < SvbNumTasks (); ++i ) if ( SvbGetTaskWrapperAtIndex ( i ) ) before.push_back ( SvbGetTaskWrapperAtIndex ( i )->pid );
     game->GetInterface ()->GetTaskManager ()->RunSoftware ( name.get (), ran );
@@ -219,7 +219,7 @@ RiReplyResult RiMissionReply ( int index, const std::string &attach, int &paid, 
 
     // As SendMailInterface::SendClick builds it.
     Message *msg = new Message ();
-    CStr to ( m->contact ), subject ( std::string ( "Re: " ) + m->description ), body ( m->description );
+    CStr to ( m->contact.str () ), subject ( std::string ( "Re: " ) + m->description.str () ), body ( m->description.str () );
     char from [] = "PLAYER";
     msg->SetTo ( to.get () );
     msg->SetFrom ( from );

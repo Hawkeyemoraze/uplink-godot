@@ -70,7 +70,7 @@ int RiImplantCheckTarget ( float version, std::string *name )
     if ( comp->TYPE != COMPUTER_TYPE_INTERNALSERVICESMACHINE || RiC7ProtectedCompany ( comp->companyname ) || !IsVendor ( comp->companyname ) ) return RI_C7_BADTARGET;
     const std::vector<RiImplant> &all = RiC7Get ().implants;
     for ( size_t i = 0; i < all.size (); ++i )
-        if ( !all [i].shipped && all [i].vendor == comp->companyname ) return RI_C7_EXISTS;
+        if ( !all [i].shipped && all [i].vendor == comp->companyname.str () ) return RI_C7_EXISTS;
     if ( RiImplantCountActive () >= RiImplantMax ( RiC7Tier ( version, 2 ) ) ) return RI_C7_LIMIT;
     return RI_C7_OK;
 }
@@ -146,11 +146,11 @@ static void Ship ( RiImplant &m )
         Computer *c = all->GetData ( i );
         if ( !c || !c->isrunning || !c->istargetable ) continue;
         if ( !( c->TYPE & ( COMPUTER_TYPE_INTERNALSERVICESMACHINE | COMPUTER_TYPE_CENTRALMAINFRAME ) ) ) continue;
-        if ( m.vendor == c->companyname || RiC7ProtectedCompany ( c->companyname ) || !RiWorldCompanyIsTrading ( c->companyname ) ) continue;
+        if ( m.vendor == c->companyname.str () || RiC7ProtectedCompany ( c->companyname ) || !RiWorldCompanyIsTrading ( c->companyname ) ) continue;
         bool seen = false;
-        for ( size_t k = 0; k < companies.size (); ++k ) if ( companies [k] == c->companyname ) { seen = true; break; }
+        for ( size_t k = 0; k < companies.size (); ++k ) if ( companies [k] == c->companyname.str () ) { seen = true; break; }
         if ( seen ) continue;
-        companies.push_back ( c->companyname );
+        companies.push_back ( c->companyname.str () );
         pick.push_back ( c );
     }
     delete all;
@@ -163,7 +163,7 @@ static void Ship ( RiImplant &m )
         Computer *c = pick [at];
         pick.erase ( pick.begin () + at );
         m.doors.push_back ( OpenBackdoor ( c ) );
-        list += std::string ( "  " ) + c->companyname + ": " + c->name + " (" + c->ip + ")\n";
+        list += std::string ( "  " ) + c->companyname.str () + ": " + c->name.str () + " (" + c->ip.str () + ")\n";
     }
     m.shipped = true;
     m.customers = (int) m.doors.size ();

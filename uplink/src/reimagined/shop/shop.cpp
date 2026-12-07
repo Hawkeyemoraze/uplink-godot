@@ -144,7 +144,7 @@ RiJson RiShopHardwareList ( int type )
         if ( !sv ) continue;
         std::string reason;
         std::string refusal = HardwareRefusal ( p, s, reason );
-        items.Push ( RiJson::Object ().Set ( "title", RiJson::Str ( s->title ) ).Set ( "type", RiJson::Num ( s->swhwTYPE ) )
+        items.Push ( RiJson::Object ().Set ( "title", RiJson::Str ( s->title.str () ) ).Set ( "type", RiJson::Num ( s->swhwTYPE ) )
                      .Set ( "type_name", RiJson::Str ( RiShopHardwareTypeName ( s->swhwTYPE ) ) )
                      .Set ( "cost", RiJson::Num ( RiLocScaleI ( "shop_hardware", sv->cost ) ) ).Set ( "size", RiJson::Num ( sv->size ) )
                      .Set ( "data", RiJson::Num ( sv->data ) ).Set ( "details", RiJson::Str ( Str ( sv->GetDetails () ) ) )

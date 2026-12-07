@@ -18,10 +18,10 @@
 GatewayDef::GatewayDef ()
 {
 
-	UplinkStrncpy ( name, "UnNamed", sizeof ( name ) );
-	UplinkStrncpy ( description, "UnDescribed ;)", sizeof ( description ) );
-    UplinkStrncpy ( filename, "None", sizeof ( filename ) );
-    UplinkStrncpy ( thumbnail, "None", sizeof ( thumbnail ) );
+	name = "UnNamed";		// ReImagined: RiString
+	description = "UnDescribed ;)";		// ReImagined: RiString
+    filename = "None";		// ReImagined: RiString
+    thumbnail = "None";		// ReImagined: RiString
 	cost = 0;
 	maxcpus = 0;
 	maxmemory = 0;
@@ -40,10 +40,10 @@ GatewayDef::GatewayDef ( const GatewayDef& gd )
    : cpus ( gd.cpus ), memory ( gd.memory ), security ( gd.security )
 {
 
-	memcpy ( name, gd.name, sizeof ( name ) );
-	memcpy ( description, gd.description, sizeof ( description ) );
-	memcpy ( filename, gd.filename, sizeof ( filename ) );
-	memcpy ( thumbnail, gd.thumbnail, sizeof ( thumbnail ) );
+	name = gd.name.str ();					// ReImagined: RiString
+	description = gd.description.str ();	// ReImagined: RiString
+	filename = gd.filename.str ();			// ReImagined: RiString
+	thumbnail = gd.thumbnail.str ();		// ReImagined: RiString
 	
 	cost = gd.cost;
 	maxcpus = gd.maxcpus;
@@ -104,16 +104,16 @@ void GatewayDef::LoadGatewayDefinition ( istream &thefile )
 
 	// Basics
 
-    thefile.getline ( name, SIZE_GATEWAY_NAME );
+    { std::string line; std::getline ( thefile, line ); name = line; }		// ReImagined: RiString, any length (was getline into SIZE_GATEWAY_NAME)
 
 	thefile >> cost >> maxcpus >> maxmemory >> maxupgrades 
 			>> maxsecurity >> bandwidth >> width >> height >> ws;
 
-	thefile.getline ( description, SIZE_GATEWAY_DESCRIPTION );
+	{ std::string line; std::getline ( thefile, line ); description = line; }		// ReImagined: RiString, any length (was getline into SIZE_GATEWAY_DESCRIPTION)
 
 	// Changed so users don't get confused about the 'you cannot be caught with this gateway' part
 	if ( strstr ( description, "An embedded broad-band radio transmitter provides total anonymity for the user - you cannot be caught with this gateway." ) )
-		UplinkStrncpy ( description, "A good small all rounder.", sizeof ( description ) );
+		description = "A good small all rounder.";		// ReImagined: RiString
 
 	// CPU positions
 
@@ -183,35 +183,31 @@ void GatewayDef::LoadGatewayDefinition ( istream &thefile )
 
 }
 
-void GatewayDef::SetName ( char *newname )
+void GatewayDef::SetName ( const char *newname )		// ReImagined: const
 {
 
-	UplinkTextFits ( newname, SIZE_GATEWAY_NAME );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( name, newname, sizeof ( name ) );
+	name = newname;		// ReImagined: RiString
 		
 }
 
-void GatewayDef::SetDescription ( char *newdescription )
+void GatewayDef::SetDescription ( const char *newdescription )		// ReImagined: const
 {
 
-	UplinkTextFits ( newdescription, SIZE_GATEWAY_DESCRIPTION );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( description, newdescription, sizeof ( description ) );
+	description = newdescription;		// ReImagined: RiString
 
 }
 
-void GatewayDef::SetFilename ( char *newfilename )
+void GatewayDef::SetFilename ( const char *newfilename )		// ReImagined: const
 {
 
-    UplinkTextFits ( newfilename, SIZE_GATEWAY_FILENAME );		// ReImagined: warn instead of assert
-    UplinkStrncpy ( filename, newfilename, sizeof ( filename ) );
+    filename = newfilename;		// ReImagined: RiString
 
 }
 
-void GatewayDef::SetThumbnail ( char *newthumbnail )
+void GatewayDef::SetThumbnail ( const char *newthumbnail )		// ReImagined: const
 {
 
-    UplinkTextFits ( newthumbnail, SIZE_GATEWAY_FILENAME );		// ReImagined: warn instead of assert
-    UplinkStrncpy ( thumbnail, newthumbnail, sizeof ( thumbnail ) );
+    thumbnail = newthumbnail;		// ReImagined: RiString
 
 }
 
@@ -290,7 +286,7 @@ bool GatewayDef::VerifyCorrectness ()
 {
 
 	if ( maxcpus <= 0 || maxmemory <= 0 || bandwidth <= 0 ) {
-		printf ( "WARNING : GatewayDef::VerifyCorrectness, Gateway '%s' loaded from '%s' as invald values, ( maxcpus <= %d || maxmemory <= %d || bandwidth <= %d )\n", name, filename, maxcpus, maxmemory, bandwidth );
+		printf ( "WARNING : GatewayDef::VerifyCorrectness, Gateway '%s' loaded from '%s' as invald values, ( maxcpus <= %d || maxmemory <= %d || bandwidth <= %d )\n", name.c_str (), filename.c_str (), maxcpus, maxmemory, bandwidth );		// ReImagined: .c_str () through "..."
 		return false;
 	}
 	return true;
@@ -381,10 +377,10 @@ bool GatewayDef::Load  ( FILE *file )
 
 	LoadID ( file );
 
-	if ( !LoadDynamicStringStatic ( name,        sizeof(name),        file ) ) return false;
-	if ( !LoadDynamicStringStatic ( description, sizeof(description), file ) ) return false;
-	if ( !LoadDynamicStringStatic ( filename,    sizeof(filename),    file ) ) return false;
-	if ( !LoadDynamicStringStatic ( thumbnail,   sizeof(thumbnail),   file ) ) return false;
+	if ( !LoadDynamicStringPtr ( name, file ) ) return false;		// ReImagined: RiString, no length limit
+	if ( !LoadDynamicStringPtr ( description, file ) ) return false;		// ReImagined: RiString, no length limit
+	if ( !LoadDynamicStringPtr ( filename, file ) ) return false;		// ReImagined: RiString, no length limit
+	if ( !LoadDynamicStringPtr ( thumbnail, file ) ) return false;		// ReImagined: RiString, no length limit
 
 	if ( !FileReadData ( &cost,        sizeof(cost),        1, file ) ) return false;
 	if ( !FileReadData ( &maxcpus,     sizeof(maxcpus),     1, file ) ) return false;
@@ -416,10 +412,10 @@ void GatewayDef::Save  ( FILE *file )
 
 	SaveID ( file );
 
-	SaveDynamicString ( name,        sizeof(name),        file );
-	SaveDynamicString ( description, sizeof(description), file );
-	SaveDynamicString ( filename,    sizeof(filename),    file );
-	SaveDynamicString ( thumbnail,   sizeof(thumbnail),   file );
+	SaveDynamicString ( name, file );		// ReImagined: RiString, no length limit
+	SaveDynamicString ( description, file );		// ReImagined: RiString, no length limit
+	SaveDynamicString ( filename, file );		// ReImagined: RiString, no length limit
+	SaveDynamicString ( thumbnail, file );		// ReImagined: RiString, no length limit
 
 	fwrite ( &cost,        sizeof(cost),        1, file );
 	fwrite ( &maxcpus,     sizeof(maxcpus),     1, file );

@@ -18,6 +18,7 @@
 #include "tosser.h"
 
 #include "app/uplinkobject.h"
+#include "reimagined/text/ristring.h"		// ReImagined: UTF-8 text fields
 
 #include "world/person.h"
 
@@ -45,9 +46,9 @@ protected:
 
 public:
 
-	char name [SIZE_COMPANY_NAME];
-	char boss [SIZE_PERSON_NAME];
-	char administrator [SIZE_PERSON_NAME];
+	RiString name; 		// ReImagined: was char [SIZE_COMPANY_NAME]
+	RiString boss; 		// ReImagined: was char [SIZE_PERSON_NAME]
+	RiString administrator; 		// ReImagined: was char [SIZE_PERSON_NAME]
 
 	int size;
 	int TYPE;
@@ -59,15 +60,15 @@ public:
 	Company();
 	virtual ~Company();
 
-	void SetName ( char *newname );	
+	void SetName ( const char *newname );		// ReImagined: const
 
 	void SetSize ( int newsize );
 	void SetTYPE ( int newTYPE );
 	void SetGrowth ( int newgrowth );
 	void SetAlignment ( int newalignment );
 
-	void SetBoss ( char *bossname );
-	void SetAdmin ( char *adminname );
+	void SetBoss ( const char *bossname );		// ReImagined: const
+	void SetAdmin ( const char *adminname );		// ReImagined: const
 
 	void Grow ( int dayspast );					// Applies growth
 	void VaryGrowth ();

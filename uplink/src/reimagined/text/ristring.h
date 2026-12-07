@@ -44,4 +44,21 @@ private:
     std::string s_;
 };
 
+// Comparisons compare the text (an old char [N] compared with == compared addresses, which no code relied on).
+inline bool operator== ( const RiString &a, const RiString &b )    { return a.str () == b.str (); }
+inline bool operator== ( const RiString &a, const std::string &b ) { return a.str () == b; }
+inline bool operator== ( const std::string &a, const RiString &b ) { return a == b.str (); }
+inline bool operator== ( const RiString &a, const char *b )        { return b && a.str () == b; }
+inline bool operator== ( const char *a, const RiString &b )        { return a && b.str () == a; }
+inline bool operator!= ( const RiString &a, const RiString &b )    { return !( a == b ); }
+inline bool operator!= ( const RiString &a, const std::string &b ) { return !( a == b ); }
+inline bool operator!= ( const std::string &a, const RiString &b ) { return !( a == b ); }
+inline bool operator!= ( const RiString &a, const char *b )        { return !( a == b ); }
+inline bool operator!= ( const char *a, const RiString &b )        { return !( a == b ); }
+// Joining with std::string gives a std::string.
+inline std::string operator+ ( const std::string &a, const RiString &b ) { return a + b.str (); }
+inline std::string operator+ ( const RiString &a, const std::string &b ) { return a.str () + b; }
+inline std::string operator+ ( const char *a, const RiString &b )        { return std::string ( a ? a : "" ) + b.str (); }
+inline std::string operator+ ( const RiString &a, const char *b )        { return a.str () + ( b ? b : "" ); }
+
 #endif

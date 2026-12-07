@@ -175,7 +175,7 @@ void OpMail ( const RiJson &a, RiPlotCtx &ctx )
     if ( const RiJson *l = a.Get ( "links" ) ) {
         for ( size_t i = 0; i < l->items.size () && !ctx.abort; ++i ) {
             Computer *c = RiPlotComputer ( &l->items [i], ctx );
-            if ( c ) links.push_back ( c->ip );
+            if ( c ) links.push_back ( c->ip.str () );
         }
     }
     if ( const RiJson *cl = a.Get ( "codes" ) ) {
@@ -227,7 +227,7 @@ void OpPickTopAgents ( const RiJson &a, RiPlotCtx &ctx )
     delete allpeople;
     for ( size_t i = 0; i < a.items.size (); ++i ) {
         if ( !sorted.ValidIndex ( (int) i ) ) { RiPlotFail ( ctx, "not enough agents for pick_top_agents" ); return; }
-        RiPlotSetVar ( a.items [i].string, RiJson::Str ( sorted.GetData ( (int) i )->name ), ctx );
+        RiPlotSetVar ( a.items [i].string, RiJson::Str ( sorted.GetData ( (int) i )->name.str () ), ctx );
     }
 }
 
@@ -245,7 +245,7 @@ void OpConnect ( const RiJson &a, RiPlotCtx &ctx )
     Person *p = RiPlotPerson ( a.Get ( "person" ), ctx );
     Computer *c = p ? RiPlotComputer ( a.Get ( "computer" ), ctx ) : NULL;
     if ( !c ) return;
-    if ( p->GetOBJECTID () != OID_AGENT ) { RiPlotWarn ( ctx, "connect: %s is not an agent", p->name ); return; }
+    if ( p->GetOBJECTID () != OID_AGENT ) { RiPlotWarn ( ctx, "connect: %s is not an agent", p->name.c_str () ); return; }
     ( (Agent *) p )->EstablishConnection ( c->ip );
 }
 
