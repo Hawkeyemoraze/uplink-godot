@@ -136,6 +136,15 @@ bool LoadDynamicStringInt  ( char* _file, int _line, char *string, int maxsize, 
 #define LoadDynamicStringPtr(string,file) LoadDynamicStringInt(__FILE__,__LINE__,string,file)
 #define LoadDynamicStringStatic(string,maxsize,file) LoadDynamicStringInt(__FILE__,__LINE__,string,maxsize,file)
 
+// ReImagined (UTF-8 strings, docs/reimagined/TEXT.md): the same file format for RiString fields, with no length
+// limit (maxsize is ignored), so SaveDynamicString / LoadDynamicStringStatic calls compile unchanged after a
+// char [N] field becomes an RiString. A NULL string on disk loads as "".
+#include "reimagined/text/ristring.h"
+void SaveDynamicString     ( const RiString &string, FILE *file );
+void SaveDynamicString     ( const RiString &string, int maxsize, FILE *file );
+bool LoadDynamicStringInt  ( char* _file, int _line, RiString &string, FILE *file );
+bool LoadDynamicStringInt  ( char* _file, int _line, RiString &string, int maxsize, FILE *file );
+
 
 // ============================================================================
 // Function for reading data from a file

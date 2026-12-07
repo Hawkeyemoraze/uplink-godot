@@ -81,7 +81,7 @@ public:
 	VLocation  *GetVLocation  ( char *ip );				//  These all return NULL  
 	Company    *GetCompany	  ( char *name );			//  if the specified object
 	Computer   *GetComputer   ( char *name );			//  is not found in the database
-	Person     *GetPerson     ( char *name );			//  (check before dereferencing) 
+	Person     *GetPerson     ( const char *name );		//  (check before dereferencing)   ReImagined: const
 	char	   *GetPassword   ( int index );					
 	GatewayDef *GetGatewayDef ( char *name );
 

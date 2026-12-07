@@ -102,3 +102,20 @@ func test_click_mapping_hits_frame_centre() -> void:
 	var g: Vector2i = desk._to_game(view / 2.0)
 	assert_int(g.x).is_between(int(tex.x / 2) - 2, int(tex.x / 2) + 2)
 	assert_int(g.y).is_between(int(tex.y / 2) - 2, int(tex.y / 2) + 2)
+
+
+# UTF-8 strings phase (docs/reimagined/TEXT.md): text from the core reaches Godot as UTF-8, not Latin-1.
+# The probe text is 640 bytes, 419 characters: decoded byte by byte it would be 640 long.
+func test_core_text_arrives_as_utf8() -> void:
+	var sample: String = desk.bot("text sample").strip_edges()
+	assert_str(sample).contains("名前")
+	assert_str(sample).contains("Привет")
+	assert_str(sample).ends_with("END")
+	assert_int(sample.length()).is_equal(419)
+	assert_int(sample.to_utf8_buffer().size()).is_equal(640)
+
+
+func test_core_text_fields_keep_long_utf8() -> void:
+	var rt: String = desk.bot("text roundtrip")
+	assert_str(rt).contains("ok=")
+	assert_str(rt).not_contains("CHANGED")

@@ -210,6 +210,11 @@
 			strcpy ( strDest, strSource );															\
     }
 
+// ReImagined (UTF-8 strings, docs/reimagined/TEXT.md): every cut below is counted per call site, so the bot
+// ("text cuts") and the "text" smoke mode can see text that did not fit. Prints one warning per site.
+// Defined in reimagined/text/textcheck.cpp.
+void RiTextNoteCut ( const char *file, int line, int length, int room, bool cut );
+
 // ReImagined: UplinkStrncpy used to abort (null write) when the text did not fit the buffer, so any long name,
 // translation or tooltip crashed or froze the game behind an error box. It now cuts the text at a character
 // boundary (never inside a UTF-8 sequence), prints one warning per call site and carries on.
@@ -218,12 +223,7 @@
 			size_t _1377819_retCount = strlen ( strSource );										\
 			size_t _1377819_keep = (size_t) (count) - 1;											\
 			if ( _1377819_retCount > _1377819_keep ) {												\
-				static bool _1377819_warned = false;												\
-				if ( !_1377819_warned ) {															\
-					_1377819_warned = true;															\
-					printf ( "ReImagined warning: text of %d chars cut to fit %d (%s:%d)\n",			\
-							 (int) _1377819_retCount, (int) (count), __FILE__, __LINE__ );			\
-				}																					\
+				RiTextNoteCut ( __FILE__, __LINE__, (int) _1377819_retCount, (int) (count), true );	\
 				while ( _1377819_keep > 0 && ( ((unsigned char) (strSource) [_1377819_keep] & 0xC0) == 0x80 ) ) \
 					--_1377819_keep;																\
 				strncpy ( strDest, strSource, _1377819_keep );										\
@@ -239,12 +239,7 @@
 // ReImagined: pure length checks on text that is copied with UplinkStrncpy only warn (see above).
 #define  UplinkTextFits(strSource,count)  {														\
 		if ( strlen ( strSource ) >= (size_t) (count) ) {											\
-			static bool _1377820_warned = false;													\
-			if ( !_1377820_warned ) {																\
-				_1377820_warned = true;																\
-				printf ( "ReImagined warning: text of %d chars will be cut to fit %d (%s:%d)\n",	\
-						 (int) strlen ( strSource ), (int) (count), __FILE__, __LINE__ );			\
-			}																						\
+			RiTextNoteCut ( __FILE__, __LINE__, (int) strlen ( strSource ), (int) (count), false );	\
 		}																							\
     }
 

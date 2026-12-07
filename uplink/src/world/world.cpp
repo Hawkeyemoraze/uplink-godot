@@ -314,7 +314,7 @@ Computer *World::GetComputer ( char *name )
 
 }
 
-Person *World::GetPerson ( char *name )
+Person *World::GetPerson ( const char *name )		// ReImagined: const
 {
 
 	if ( people.LookupTree("PLAYER") && strcmp ( name, GetPlayer ()->handle ) == 0 ) {
