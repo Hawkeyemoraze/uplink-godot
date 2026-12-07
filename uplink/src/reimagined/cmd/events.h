@@ -40,5 +40,7 @@ void RiEventSetStamp ( RiEventStampFn fn );
 // what changed since the last frame before a reader looks (cmd_game.cpp).
 typedef void (*RiEventPollHookFn) ();
 void RiEventSetPollHook ( RiEventPollHookFn fn );
+// More watchers (features with their own diffs, e.g. cmd_world.cpp's news watcher); run after the main hook.
+void RiEventAddPollHook ( RiEventPollHookFn fn );
 
 #endif

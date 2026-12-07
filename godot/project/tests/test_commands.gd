@@ -92,3 +92,31 @@ func test_bot_reaches_the_same_layer() -> void:
 	assert_str(desk.bot("cmd game.state")).contains("\"ok\":true")
 	assert_str(desk.bot("ui cmd events.since [1]")).starts_with("error:")
 	assert_str(desk.bot("ui events")).starts_with("received=")
+
+
+# Step 2 commands answer through the Godot client too (their behaviour is covered by the cmd* smoke modes).
+func test_area_commands_answer_through_the_client() -> void:
+	for name in ["links.list", "connection.state", "remote.screen", "software.list", "messages.list",
+			"missions.list", "shop.list", "agent.heat", "gateway.state", "econ.summary", "stock.portfolio",
+			"rivals.list", "trace.state"]:
+		var r: Dictionary = desk.client.run(name)
+		assert_bool(r.get("ok", false)).override_failure_message(name + ": " + JSON.stringify(r)).is_true()
+
+
+func test_game_speed_round_trip_through_the_client() -> void:
+	var before := int(desk.client.result("game.speed").get("speed", -1))
+	assert_int(before).is_greater_equal(0)
+	var r: Dictionary = desk.client.run("game.speed", {"speed": 0})
+	assert_bool(r.get("ok", false)).is_true()
+	assert_int(int(desk.client.result("game.speed")["speed"])).is_equal(0)
+	assert_bool(desk.client.result("game.state").get("running", false)).is_true()   # paused is still a session
+	assert_str(desk.client.run("game.speed", {"speed": 99})["error"]["code"]).is_equal("bad_speed")
+	desk.client.run("game.speed", {"speed": before})
+	assert_int(int(desk.client.result("game.speed")["speed"])).is_equal(before)
+
+
+func test_remote_commands_refuse_when_idle() -> void:
+	if desk.client.result("connection.state").get("connected", false):
+		desk.client.run("connection.disconnect")
+	assert_str(desk.client.run("remote.menu", {"option": 0})["error"]["code"]).is_equal("not_connected")
+	assert_str(desk.client.run("remote.files")["error"]["code"]).is_equal("not_connected")

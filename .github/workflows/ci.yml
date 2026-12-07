@@ -114,6 +114,10 @@ jobs:
       - name: Mission texts from data match the C++ text (tools/ci/missiontext-parity.sh)
         run: tools/ci/missiontext-parity.sh build/linux/bin build/missiontext-parity
 
+      # Phase 2: the random-server templates (public access server and friends) from data build the same computers as the C++.
+      - name: Server templates from data match the C++ generators (tools/ci/template-parity.sh)
+        run: tools/ci/template-parity.sh build/linux/bin build/template-parity
+
       - name: Smoke tests (boot to menu, save/load round trip)
         run: tools/ci/smoke-linux.sh build/linux/bin build/smoke
 

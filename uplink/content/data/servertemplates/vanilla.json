@@ -1,0 +1,262 @@
+// Phase 2: the random-server templates of the original game (WorldGenerator::GeneratePublicAccessServer and
+// friends), as data. Generated from worldgenerator.cpp by tools/dev/extract-server-templates.py: do not edit
+// by hand; mods patch entries by "id" (docs/reimagined/MODDING.md, "Server templates").
+{
+    "format": 1,
+    "templates": [
+        {
+            "id": "publicaccess",
+            "name": "{company} Public Access Server",
+            "title": "{company}",
+            "type": "publicaccess",
+            "trace_speed": {"normal": -1, "variance": 0.1},
+            "screens": [
+                {"type": "message", "subtitle": "Public Access Server", "text": "{computer}", "button": "OK", "next": 1},
+                {"type": "companyinfo", "subtitle": "Company data"}
+            ]
+        },
+        {
+            "id": "terminal",
+            "name": "{company} Access Terminal",
+            "title": "{company}",
+            "type": "unknown",
+            "trace_speed": 20,
+            "trace_action": ["disconnect"],
+            "targetable": false,
+            "screens": [{"type": "message", "subtitle": "Access Terminal", "text": "No public log-ons permitted"}]
+        },
+        {
+            "id": "internal",
+            "name": "{company} Internal Services Machine",
+            "title": "{company}",
+            "type": "internal",
+            "trace_speed": {"normal": 15, "variance": 0.1},
+            "security_by_size": [
+                {"type": "monitor", "size_above": 1, "size_minus": 1, "divide": 3, "min": 1, "max": 5},
+                {"type": "proxy", "size_above": 8, "size_minus": 8, "divide": 3, "min": 1, "max": 5},
+                {"type": "firewall", "size_above": 10, "size_minus": 10, "divide": 3, "min": 1, "max": 5}
+            ],
+            "trace_action_by_size": [
+                {"size_below": 5, "action": ["disconnect", "warningmail"]},
+                {"size_below": 12, "action": ["disconnect", "fine"]},
+                {"action": ["disconnect", "legal"]}
+            ],
+            "untargetable_companies": ["Government"],
+            "screens": [
+                {"type": "userid", "subtitle": "Log in", "difficulty": 45, "next": 1},
+                {
+                    "type": "menu",
+                    "subtitle": "Internal Services Main Menu",
+                    "options": [
+                        {"caption": "File Server", "tooltip": "Access the file server", "next": 2, "security": 10},
+                        {"caption": "View records", "tooltip": "View the records stored on this system", "next": 4, "security": 10},
+                        {"caption": "View links", "tooltip": "View all links available on this system", "next": 6, "security": 10},
+                        {"caption": "Admin", "tooltip": "Enter administrative mode", "next": 7, "security": 1}
+                    ]
+                },
+                {"type": "files", "subtitle": "File server", "next": 1},
+                {"type": "logs", "target": "access", "subtitle": "Access Logs", "next": 7},
+                {"type": "records", "subtitle": "Records", "next": 1},
+                {"type": "security", "subtitle": "Security", "next": 7},
+                {"type": "links", "subtitle": "Links", "next": 1, "links": "local"},
+                {
+                    "type": "menu",
+                    "subtitle": "Admin menu",
+                    "options": [
+                        {"caption": "View logs", "tooltip": "View the access logs on this system", "next": 3, "security": 1},
+                        {"caption": "Security", "tooltip": "Enable and disable security systems", "next": 5, "security": 1},
+                        {"caption": "Console", "tooltip": "Run a console", "next": 8, "security": 1},
+                        {"caption": "Exit", "tooltip": "Return to the main menu", "next": 1, "security": 10}
+                    ]
+                },
+                {"type": "console", "subtitle": "Console", "next": 7}
+            ],
+            "databank_size": {"normal": 100, "range": 40},
+            "random_files": {"count": {"normal": 10, "range": 5}, "size": {"normal": 6, "range": 6}, "encrypted": 5, "compressed": 5},
+            "random_logs": [0, 9],
+            "accounts": [{"name": "admin", "password": "random", "security": 1}]
+        },
+        {
+            "id": "mainframe",
+            "name": "{company} Central Mainframe",
+            "title": "{company}",
+            "type": "mainframe",
+            "listed": false,
+            "trace_speed": {"normal": 5, "variance": 0.1},
+            "security_by_size": [
+                {"type": "monitor", "size_minus": 1, "divide": 3, "min": 1, "max": 5},
+                {"type": "proxy", "size_minus": 8, "divide": 3, "min": 1, "max": 5},
+                {"type": "firewall", "size_minus": 10, "divide": 3, "min": 1, "max": 5}
+            ],
+            "trace_action": ["disconnect", "legal"],
+            "untargetable_companies": ["Government"],
+            "externally_open": false,
+            "screens": [
+                {"type": "highsecurity", "subtitle": "Authorisation required", "systems": [{"name": "UserID / password verification", "page": 1}, {"name": "Voice Print Identification", "page": 2}], "next": 3},
+                {"type": "userid", "subtitle": "Log in", "difficulty": 80, "next": 0},
+                {"type": "voiceanalysis", "subtitle": "Voice print analysis required", "next": 0},
+                {
+                    "type": "menu",
+                    "subtitle": "Central Mainframe Main Menu",
+                    "options": [
+                        {"caption": " File Server", "tooltip": "Access the file server", "next": 4, "security": 3},
+                        {"caption": "View logs", "tooltip": "View the access logs on this system", "next": 5, "security": 1},
+                        {"caption": "Console", "tooltip": "Use a console on this system", "next": 6, "security": 1}
+                    ]
+                },
+                {"type": "files", "subtitle": "File server", "next": 3},
+                {"type": "logs", "target": "access", "subtitle": "Access Logs", "next": 3},
+                {"type": "console", "subtitle": "Console", "next": 3}
+            ],
+            "databank_size": {"normal": 100, "range": 40},
+            "random_files": {"count": {"normal": 10, "range": 5}, "size": {"normal": 6, "range": 4}, "encrypted": 5, "compressed": 5},
+            "random_logs": [0, 9],
+            "accounts": [{"name": "admin", "password": "complex", "security": 1}]
+        },
+        {
+            "id": "bank",
+            "name": "{company} International Bank",
+            "title": "{company}",
+            "type": "bank",
+            "trace_speed": 5,
+            "security": [{"type": "proxy", "level": 5}, {"type": "monitor", "level": 5}],
+            "trace_action": ["disconnect", "legal"],
+            "screens": [
+                {
+                    "type": "menu",
+                    "subtitle": "Welcome to our Online Banking Server",
+                    "options": [
+                        {"caption": "About Us", "tooltip": "About us", "next": 1, "security": 10},
+                        {"caption": "Create New Account", "tooltip": "Create new account", "next": 4, "security": 10},
+                        {"caption": "Manage Existing Account", "tooltip": "Manage existing account", "next": 2, "security": 10},
+                        {"caption": "Administration", "tooltip": "Access admin features", "next": 6, "security": 10}
+                    ]
+                },
+                {"type": "companyinfo", "subtitle": "Company data", "next": 0},
+                {"type": "userid", "subtitle": "Log in", "next": 3, "difficulty": 100, "vary": false},
+                {
+                    "type": "menu",
+                    "subtitle": "Manage Existing Account",
+                    "options": [
+                        {"caption": "View Account", "tooltip": "View account", "next": 12, "security": 10},
+                        {"caption": "View Statement", "tooltip": "View Statement", "next": 11, "security": 10},
+                        {"caption": "Transfer money", "tooltip": "Transfer money", "next": 7, "security": 10},
+                        {"caption": "Loans", "tooltip": "Manage money loans", "next": 10, "security": 10},
+                        {"caption": "Done", "tooltip": "Return to the main menu", "next": 0, "security": 10}
+                    ]
+                },
+                {
+                    "type": "dialog",
+                    "subtitle": "Create new account",
+                    "widgets": [
+                        {"name": "name", "type": "basic", "x": 80, "y": 180, "width": 170, "height": 20, "caption": "Enter your name", "tooltip": "This is your name", "data1": 0, "data2": 0},
+                        {"name": "password", "type": "basic", "x": 80, "y": 210, "width": 170, "height": 20, "caption": "Enter your password", "tooltip": "You'll need this to access your account", "data1": 0, "data2": 0},
+                        {"name": "password2", "type": "basic", "x": 80, "y": 240, "width": 170, "height": 20, "caption": "Re-type your password", "tooltip": "For verification purposes", "data1": 0, "data2": 0},
+                        {"name": "nametext", "type": "textbox", "x": 270, "y": 180, "width": 170, "height": 20, "caption": "Fill this in", "tooltip": "Enter your name here", "data1": 0, "data2": 0},
+                        {"name": "passwordtext", "type": "passwordbox", "x": 270, "y": 210, "width": 170, "height": 20, "caption": "", "tooltip": "Enter your password here", "data1": 0, "data2": 0},
+                        {"name": "passwordtext2", "type": "passwordbox", "x": 270, "y": 240, "width": 170, "height": 20, "caption": "", "tooltip": "Re-type your password here", "data1": 0, "data2": 0},
+                        {"name": "create", "type": "scriptbutton", "x": 250, "y": 330, "width": 80, "height": 20, "caption": "Create", "tooltip": "Create this account", "script": 11, "data2": -1, "string1": "", "string2": ""},
+                        {"name": "cancel", "type": "nextpage", "x": 350, "y": 330, "width": 80, "height": 20, "caption": "Cancel", "tooltip": "Cancel", "next": 0, "data2": -1, "string1": "", "string2": ""}
+                    ],
+                    "return_key": "create"
+                },
+                {"type": "message", "subtitle": "Create new account", "text": "Your new account has been created.", "button": "OK", "next": 12},
+                {
+                    "type": "highsecurity",
+                    "subtitle": "Admin Authorisation required",
+                    "systems": [
+                        {"name": "Admin Password verification", "page": 13},
+                        {"name": "Voice print Identification", "page": 14},
+                        {"name": "Elliptic-Curve Encryption Cypher", "page": 15}
+                    ],
+                    "next": 16
+                },
+                {
+                    "type": "dialog",
+                    "subtitle": "Transfer money",
+                    "widgets": [
+                        {"name": "s_accno", "type": "basic", "x": 100, "y": 150, "width": 100, "height": 15, "caption": "Acc No. (From)", "tooltip": "Shows the source account number", "data1": 0, "data2": 0},
+                        {"name": "t_ip", "type": "basic", "x": 100, "y": 200, "width": 100, "height": 15, "caption": "Bank IP (To)", "tooltip": "Enter the IP of the target bank here", "data1": 0, "data2": 0},
+                        {"name": "t_accno", "type": "basic", "x": 100, "y": 230, "width": 100, "height": 15, "caption": "Acc No. (To)", "tooltip": "Enter the target account number here", "data1": 0, "data2": 0},
+                        {"name": "amount", "type": "basic", "x": 100, "y": 280, "width": 100, "height": 15, "caption": "Amount", "tooltip": "Enter the value (in credits) to transfer", "data1": 0, "data2": 0},
+                        {"name": "s_accno_value", "type": "fieldvalue", "x": 250, "y": 150, "width": 200, "height": 15, "caption": "", "tooltip": "", "data1": -1, "data2": -1, "string1": "Account Number", "string2": ""},
+                        {"name": "t_ip_value", "type": "textbox", "x": 250, "y": 200, "width": 200, "height": 15, "caption": "Fill this in", "tooltip": "Fill this in", "data1": 0, "data2": 0},
+                        {"name": "t_accno_value", "type": "textbox", "x": 250, "y": 230, "width": 200, "height": 15, "caption": "Fill this in", "tooltip": "Fill this in", "data1": 0, "data2": 0},
+                        {"name": "amount_value", "type": "textbox", "x": 250, "y": 280, "width": 200, "height": 15, "caption": "Fill this in", "tooltip": "Fill this in", "data1": 0, "data2": 0},
+                        {"name": "transfer", "type": "scriptbutton", "x": 250, "y": 330, "width": 80, "height": 15, "caption": "Transfer", "tooltip": "Perform the transaction", "script": 10, "data2": -1, "string1": "", "string2": ""},
+                        {"name": "cancel", "type": "nextpage", "x": 350, "y": 330, "width": 80, "height": 15, "caption": "Cancel", "tooltip": "Cancel the transfer", "next": 3, "data2": -1, "string1": "", "string2": ""}
+                    ]
+                },
+                {"type": "message", "subtitle": "Transfer completed", "text": "The transfer was completed successfully.", "button": "OK", "next": 3},
+                {"type": "message", "subtitle": "Transfer failed", "text": "The transfer was not completed successfully.\nPlease contact the bank administrator.", "button": "OK", "next": 3},
+                {"type": "loans", "subtitle": "Loans Management", "next": 3},
+                {"type": "logs", "target": "account", "subtitle": "Account Statement", "next": 3},
+                {"type": "accounts", "subtitle": "View account", "next": 3},
+                {"type": "password", "subtitle": "Access code required", "password": "complex", "difficulty": 300, "vary": false, "next": 6},
+                {"type": "voiceanalysis", "subtitle": "Voice print analysis required", "next": 6},
+                {"type": "cypher", "subtitle": "Enter Elliptic-Curve encryption cypher", "difficulty": 300, "vary": false, "next": 6},
+                {
+                    "type": "menu",
+                    "subtitle": "Admin Menu",
+                    "options": [
+                        {"caption": "View All Accounts", "tooltip": "View all accounts", "next": 17, "security": 10},
+                        {"caption": "View access logs", "tooltip": "View activity logs", "next": 18, "security": 10},
+                        {"caption": "Done", "tooltip": "Close admin options menu", "next": 0, "security": 10}
+                    ]
+                },
+                {"type": "records", "subtitle": "Bank accounts", "next": 16},
+                {"type": "logs", "target": "access", "subtitle": "Access logs", "next": 16},
+                {
+                    "type": "dialog",
+                    "subtitle": "Close account",
+                    "widgets": [
+                        {"name": "text", "type": "caption", "x": 100, "y": 150, "width": 200, "height": 50, "caption": "Are you sure you wish to close your account?", "tooltip": "Shows the source account number", "data1": 0, "data2": 0},
+                        {"name": "close", "type": "scriptbutton", "x": 250, "y": 330, "width": 80, "height": 15, "caption": "Close", "tooltip": "Close your account", "script": 13, "data2": -1, "string1": "", "string2": ""},
+                        {"name": "cancel", "type": "nextpage", "x": 350, "y": 330, "width": 80, "height": 15, "caption": "Cancel", "tooltip": "Do not close the account", "next": 3, "data2": -1, "string1": "", "string2": ""}
+                    ]
+                },
+                {"type": "message", "subtitle": "Account closed", "text": "Your account has been closed.\nClick OK to return to the main menu.", "button": "OK", "next": 0}
+            ]
+        },
+        {
+            "id": "fileserver",
+            "name": "{company} File Server",
+            "title": "{company}",
+            "type": "unknown",
+            "reuse_existing": true,
+            "listed": false,
+            "trace_speed": 0,
+            "trace_action": ["disconnect"],
+            "targetable": false,
+            "screens": [
+                {"type": "userid", "subtitle": "File Server", "next": 1, "difficulty": 1, "vary": false},
+                {"type": "files", "subtitle": "File Server"}
+            ],
+            "databank_size": 100
+        },
+        {
+            "id": "personal",
+            "name": "{person}'s Personal Computer",
+            "title": "{person}",
+            "type": "personal",
+            "listed": false,
+            "create_owner_company": true,
+            "trace_speed": 0,
+            "trace_action": ["disconnect"],
+            "targetable": false,
+            "screens": [{"type": "message", "subtitle": "Personal Computer", "text": "No external log-ins permitted.\nPlease leave now."}]
+        },
+        {
+            "id": "voicephone",
+            "name": "{person}'s Voice Phone System",
+            "title": "{person}",
+            "type": "voicephone",
+            "location": "phone",
+            "listed": false,
+            "trace_speed": 0,
+            "trace_action": ["disconnect"],
+            "targetable": false,
+            "screens": [{"type": "voicephone", "subtitle": "{ip}"}]
+        }
+    ]
+}

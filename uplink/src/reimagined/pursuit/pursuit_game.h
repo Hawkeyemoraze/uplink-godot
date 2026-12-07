@@ -5,6 +5,7 @@
 #define _included_reimagined_pursuit_game_h
 
 #include <string>
+#include <vector>
 
 class Connection;
 
@@ -24,5 +25,21 @@ int   RiPursuitLastResponse ();                 // RI_PURSUIT_RESP_*
 bool  RiPursuitForceResponse ( int response, std::string &err );
 void  RiPursuit_RegisterBot ();                 // called from RiBot_Start
 std::string RiPursuitReport ();                 // text used by the bot "trace" command
+
+// What RiPursuitReport and the command trace.state show. false: no agent (info keeps the saved fields).
+struct RiPursuitHop { std::string ip; bool compromised, traced; RiPursuitHop () : compromised ( false ), traced ( false ) {} };
+struct RiPursuitInfo
+{
+    bool connected, trace, penaltyPending;
+    int hops, progress, fedsTier, cpu, remainingSeconds;       // remainingSeconds -1: no countdown
+    double factor;
+    std::string response;
+    long long lockoutIn;
+    int savedProgress, savedHops;
+    std::vector<RiPursuitHop> route;                            // gateway first, target last
+    RiPursuitInfo () : connected ( false ), trace ( false ), penaltyPending ( false ), hops ( 0 ), progress ( 0 ), fedsTier ( 0 ), cpu ( 0 ),
+                       remainingSeconds ( -1 ), factor ( 1.0 ), lockoutIn ( 0 ), savedProgress ( 0 ), savedHops ( 0 ) {}
+};
+bool RiPursuitGetInfo ( RiPursuitInfo &info );
 
 #endif

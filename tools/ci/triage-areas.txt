@@ -3,6 +3,7 @@
 missiontemplates|uplink/src/reimagined/missions uplink/src/mission|missions (D2-c/B6)
 VANILLA PARITY|uplink/content/data/servers/vanilla.json uplink/content/data/companies/vanilla.json uplink/src/reimagined/world uplink/src/world/generator/worldgenerator.cpp|vanilla servers from data (phase 2)
 MISSION TEXT PARITY|uplink/content/data/missiontexts uplink/src/reimagined/missions/missiontext uplink/src/world/generator/missiongenerator.cpp tools/dev/extract-mission-texts.py|vanilla mission texts from data (phase 2)
+TEMPLATE PARITY|uplink/content/data/servertemplates uplink/src/reimagined/world uplink/src/world/generator/worldgenerator.cpp tools/dev/extract-server-templates.py tools/ci/template-parity.sh|random-server templates from data (phase 2)
 coreapi|uplink/src/reimagined/coreapi lib/gucci/gucci_sdl.cpp uplink/src/uplink.cpp|core API (uplink_core library)
 PLOT PARITY|uplink/content/data/plot uplink/src/reimagined/plot uplink/src/world/generator/plotgenerator.cpp tools/ci/plot-parity.sh tests/coreapi/plot_dump.cpp|plot scenes from data (phase 6)
 FAIL gdUnit4|godot/project tools/ci/godot-linux.sh|Godot unit tests (gdUnit4)
@@ -28,4 +29,7 @@ menu|uplink/src/interface uplink/src/app|menu / app
 botplay|uplink/src/reimagined/bot tools/bot|player-bot: real play, shortcut jobs, ledger
 pursuit|uplink/src/reimagined/pursuit uplink/src/world/player.cpp uplink/src/world/connection.cpp|trace pursuit
 cmdconnection|uplink/src/reimagined/cmd/cmd_connection.cpp uplink/src/reimagined/bot/filerows.cpp uplink/src/reimagined/bot/filerows.h|connection and remote commands (links, connect, disconnect, screen, files, logs)
+cmdagent|uplink/src/reimagined/cmd/cmd_agent.cpp uplink/src/reimagined/cmd/agent_ops uplink/src/reimagined/bot/bot_shop.cpp|agent commands: software, mail, missions, shop, heat
+cmdworld|uplink/src/reimagined/cmd/cmd_world.cpp uplink/src/reimagined/worldecon/worldecon_game.cpp uplink/src/reimagined/rivals/rivalgoals_game.cpp uplink/src/reimagined/pursuit/pursuit_game.cpp|world commands: game speed and save, gateway, economy and stocks, rivals, trace
+cmdremote|uplink/src/reimagined/cmd/cmd_remote.cpp uplink/src/interface/remoteinterface|remote screen commands (login, menu, back)
 text|uplink/src/reimagined/text uplink/src/app/serialise.h uplink/src/app/globals.h|UTF-8 text fields (RiString, cut counter)

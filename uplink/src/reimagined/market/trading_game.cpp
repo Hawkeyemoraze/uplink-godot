@@ -21,6 +21,7 @@
 #include "world/company/mission.h"
 
 #include "reimagined/c8/dirtymoney.h"
+#include "reimagined/cmd/events.h"             // command layer: stock.trade event
 #include "reimagined/core/saveext.h"
 #include "reimagined/daemon/daemon_api.h"
 #include "reimagined/data/gamedata.h"
@@ -306,6 +307,10 @@ int RiTradeShares ( const char *company, int qty )
     double impact = spot > 0 ? fabs ( fill / spot - 1.0 ) : 0.0;
     if ( qty < 0 && impact >= RiTradingGet ().tuning.impactMax * 0.5 )
         RiWorldAdjustHeat ( company, (int) ceil ( RiTradingGet ().tuning.impactSuspicion ) );
+    // command layer (docs/reimagined/COMMANDS.md): every share trade, from any screen, order or command
+    RiEventEmit ( "stock.trade", RiJson::Object ().Set ( "company", RiJson::Str ( company ) ).Set ( "qty", RiJson::Num ( qty ) )
+                                     .Set ( "price", RiJson::Num ( price ) ).Set ( "fee", RiJson::Num ( fee ) )
+                                     .Set ( "owned", RiJson::Num ( player->NumSharesOwned ( (char *) company ) ) ).Set ( "balance", RiJson::Num ( player->GetBalance () ) ) );
     return RI_TRADE_OK;
 }
 

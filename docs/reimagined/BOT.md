@@ -19,10 +19,11 @@ environment variable `UPLINK_BOT_DIR` names an existing folder. Use a throwaway 
 | `key enter\|esc\|tab\|backspace` | press a key |
 | `shot` | save a screenshot in the user folder |
 | `where`, `files`, `logs` | the connected computer, its files and its logs. `files` gives `row=` per line, the number of the `fileserverscreen_file <row>` button; free-space rows are listed as `free` |
-| `software`, `run <title>` | programs you own; start one, then `click` its target |
+| `software`, `run <title> [version]` | programs you own; start one (same path as `software.run`), then `click` its target |
 | `missions`, `messages`, `links [text]`, `heat` | your missions, mail, known addresses and heat |
 | `econ ...`, `stock ...` | the living economy: prices, treasuries, news, contracts, payouts, trading (`WORLDECON.md`) |
 | `world describe <computer>`, `world describe-company <name>`, `world describe-fixed`, `world vanilla` | one `key=value` line per fact about a computer or company (screens, accounts, security, files); the hand-made vanilla companies; which of them the last world built from data (`MODDING.md`, "Vanilla servers in data") |
+| `world templates`, `world template-parity [seeds=N] [kind ...]`, `world describe-all` | the random-server templates from `data/servertemplates/` and how many servers of each the last world built from data or code; the check that each template builds the same computer from data as from C++ (one `kind` line per template, `DIFF` lines with the first differences, last line `template-parity ... result=PASS` or `FAIL`); every company and computer of the world (`MODDING.md`, "Server templates") |
 | `newagent [handle] [background=<id>] [city=<Name_With_Underscores>]`, `newagent cities` | from the login menu (`UPLINK_SEED=<n>` fixes the world): new world, register and log in a fresh agent (what the playtest-all bot session uses). Refused while an agent is logged in |
 | `play start [hops]\|step\|auto\|set bail\|hops <n>\|stats\|log` | **real play**: plays a paid contract through the real screens and tools with the trace live (see *Real play*) |
 | `job list\|take\|do <n>\|auto [count]\|stats` | **shortcut** (no cracking, no game time, no trace): plays paid contracts end to end (see *Paid jobs*) |
