@@ -68,3 +68,5 @@ void RiPlotDataResetReport () { g_report.clear (); }
 void RiPlotNoteCode ( int act, int scene ) { Note ( act, scene, "code" ); }
 
 int RiPlotDataSceneCount () { return 0; }
+
+std::string RiPlotDataSceneList () { return ""; }   // filled in by the interpreter

@@ -24,4 +24,8 @@ void RiPlotNoteCode ( int act, int scene );
 // Number of scenes defined in data (bot "plot data").
 int RiPlotDataSceneCount ();
 
+// One "<act>.<scene>" line per scene defined in data (bot "plot data"; tools/ci/plot-parity.sh checks
+// that exactly these scenes report "data" when RI_PLOT_FROM_CODE is not set).
+std::string RiPlotDataSceneList ();
+
 #endif

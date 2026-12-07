@@ -61,6 +61,10 @@ static std::string BotNewAgent ( const std::string &args )
     if ( !game ) return "error: no game object";
     if ( game->IsRunning () && game->GetWorld () && game->GetWorld ()->GetPlayer () && strcmp ( game->GetWorld ()->GetPlayer ()->handle, "NEWAGENT" ) != 0 ) return "error: a game is already running (log out to the menu first)";
 
+    {   // UPLINK_SEED=<n> fixes the random world, as in the smoke tests (the game seeds from the clock otherwise)
+        const char *seedEnv = getenv ( "UPLINK_SEED" );
+        if ( seedEnv && *seedEnv ) srand ( (unsigned) strtoul ( seedEnv, NULL, 10 ) );
+    }
     ScriptLibrary::RunScript ( 90 );                  // new game, as the login screen does it
     if ( !game->IsRunning () ) return "error: new game did not start";
     game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();

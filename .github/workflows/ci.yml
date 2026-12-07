@@ -105,6 +105,10 @@ jobs:
       - name: Smoke tests (boot to menu, save/load round trip)
         run: tools/ci/smoke-linux.sh build/linux/bin build/smoke
 
+      # Phase 6: the Revelation plot scenes from data do what the C++ scenes do.
+      - name: Plot scenes from data match the C++ (tools/ci/plot-parity.sh)
+        run: tools/ci/plot-parity.sh build/linux/bin build/plotparity
+
       # B1: the base game's data-defined servers exist in a new world and their screens draw.
       - name: Smoke test (B1 servers)
         env:
