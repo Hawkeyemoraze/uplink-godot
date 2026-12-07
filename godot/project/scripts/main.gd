@@ -19,6 +19,7 @@ const GAME_WINDOW_POS := Vector2(40, 52)
 const MODEL_WINDOW_POS := Vector2(910, 52)
 const MODEL_ID := "rack"
 const CoreClient := preload("res://scripts/core_client.gd")
+const StartScreen := preload("res://apps/start/start_screen.gd")
 ## Native apps on CoreClient (scripts/apps/, scenes set in shell/apps/apps.json) with the
 ## `ui <id> [open <row>]` bot words.
 const NATIVE_APPS := ["mail", "missions"]
@@ -29,6 +30,7 @@ var client: Node = null       # CoreClient: commands and events (docs/reimagined
 var opts := {}
 
 var desktop: Control          # shell/desktop.gd: window manager, dock, notifications, theme
+var start_screen: Control     # apps/start: native log in / new agent, over the desktop while no agent is logged in
 var game_view: TextureRect
 var frame_tex: ImageTexture
 var model_view: SubViewportContainer
@@ -106,6 +108,9 @@ func _start_core() -> void:
 		core.set_capture(true)
 	else:
 		push_error("UplinkCore failed to start from " + _game_dir())
+	start_screen = StartScreen.new()
+	desktop.add_child(start_screen)      # inside the desktop, so it takes the shell theme (light, dark, high contrast)
+	start_screen.open(client)
 
 
 func _process(delta: float) -> void:
@@ -208,7 +213,8 @@ func _on_core_event(ev: Dictionary) -> void:
 	var data: Dictionary = ev.get("data", {})
 	match str(ev.get("type", "")):
 		"session.started":
-			status_agent.text = str(data.get("handle", ""))
+			var h := str(data.get("handle", ""))
+			status_agent.text = "" if h == "NEWAGENT" else h   # the classic first run, before registration
 		"session.ended":
 			status_agent.text = ""
 			status_balance.text = ""
@@ -310,6 +316,8 @@ func _bot_ui(args: String) -> String:
 			return "error: app '%s' did not open\n" % cmd
 		return str(app.call("bot", rest))
 	match cmd:
+		"start":
+			return start_screen.bot(rest) if is_instance_valid(start_screen) else "error: no start screen\n"
 		"model":
 			if not is_instance_valid(model_view):
 				return "error: the hardware window is closed (ui open hardware)\n"
@@ -458,6 +466,7 @@ func _run_bot_smoke() -> void:
 	if core_running:
 		await _frames(30)
 		_check(not core.is_finished(), "core running after 30 frames")
+		_check(bot("ui start state").contains("shown=1\n"), "start screen is up before an agent logs in", bot("ui start state"))
 		var r := bot("newagent godotbot")
 		_check(not r.begins_with("error"), "newagent", r)
 		# the new world takes a moment to build; wait up to ~10 s of frames for it
@@ -467,6 +476,8 @@ func _run_bot_smoke() -> void:
 				break
 			await _frames(1)
 		_check(r.contains("handle=godotbot"), "core state names the agent", r)
+		await _frames(20)
+		_check(bot("ui start state").contains("visible=0\n"), "start screen fades out once the agent is logged in", bot("ui start state"))
 		_check(bot("nosuch").contains("unknown command"), "unknown core command reported")
 		# the command layer, through the same Godot client the UI uses
 		var gs: Dictionary = client.result("game.state")
