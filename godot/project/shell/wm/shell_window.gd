@@ -239,6 +239,6 @@ func _apply_style() -> void:
 		_frame_style.set_border_width_all(Tokens.BORDER_W)
 		_frame_style.shadow_color = Color(accent, 0.2)
 	if _title_label != null:
-		_title_label.add_theme_color_override("font_color", accent.lightened(0.3) if is_focused else Tokens.TEXT_DIM)
+		_title_label.add_theme_color_override("font_color", accent if is_focused else Tokens.TEXT_DIM)
 	if _grip != null:
 		_grip.queue_redraw()

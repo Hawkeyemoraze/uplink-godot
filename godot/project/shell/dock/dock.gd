@@ -96,8 +96,8 @@ func _make_slot(id: String, title: String, icon: Texture2D = null) -> Control:
 		b.custom_minimum_size = Tokens.DOCK_BUTTON
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_color_override("font_color", accent)
-	b.add_theme_color_override("font_hover_color", accent.lightened(0.3))
-	b.add_theme_color_override("font_pressed_color", accent.lightened(0.3))
+	b.add_theme_color_override("font_hover_color", accent)
+	b.add_theme_color_override("font_pressed_color", accent)
 	b.add_theme_font_size_override("font_size", Tokens.FONT_S)
 	b.pressed.connect(_on_pressed.bind(id))
 	var badge := Label.new()

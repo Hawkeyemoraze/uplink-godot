@@ -269,7 +269,7 @@ func bot(args: String) -> String:
 
 func _record(id: String) -> String:
 	var w := _windows[id]
-	return "%s|%s|%s|%d,%d,%d,%d|%s" % [id, str(w.visible).to_lower(), str(id == _focused).to_lower(),
+	return "%s|%s|%s|%d,%d,%d,%d|%s" % [id, int(w.visible), int(id == _focused),
 		roundi(w.position.x), roundi(w.position.y), roundi(w.size.x), roundi(w.size.y), w.get_title()]
 
 

@@ -60,7 +60,7 @@ bot: list | open <id> [title...] | close <id> | focus <id> | min <id> | restore 
 - Clamping: windows stay wholly inside the manager rect (so the title bar is always reachable);
   size is at least `min_size` (default `Tokens.WINDOW_MIN`) and at most what fits right/below.
   Minimise and close pass focus to the top visible window.
-- Bot replies: `list` gives one `id|visible|focused|x,y,w,h|title` line per window (bottom to top,
+- Bot replies: `list` gives one `id|visible|focused|x,y,w,h|title` line per window, visible and focused as 0/1 (bottom to top,
   empty when none); `open`, `focus`, `min`, `restore`, `move`, `resize`, `drag` answer that window's
   line; `close` answers `closed=<id>`; `cycle` answers `focused=<id>`; `state` answers
   `count=`, `focused=`, `order=a,b,c` lines. Errors: `error: no window '<id>'`, `error: bad number '<s>'`,

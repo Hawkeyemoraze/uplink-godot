@@ -237,17 +237,17 @@ func test_cycle() -> void:
 func test_bot_list_and_state() -> void:
 	assert_str(wm.bot("list")).is_equal("")
 	assert_str(wm.bot("state")).is_equal("count=0\nfocused=\norder=")
-	assert_str(wm.bot("open mail My Mail")).is_equal("mail|true|true|%d,%d,%d,%d|My Mail" % [
+	assert_str(wm.bot("open mail My Mail")).is_equal("mail|1|1|%d,%d,%d,%d|My Mail" % [
 		Tokens.SPACE_XL, Tokens.MENU_BAR_H + Tokens.SPACE_S, Tokens.WINDOW_MIN.x * 3, Tokens.WINDOW_MIN.y * 3])
 	wm.bot("open net")
 	wm.bot("move mail 10 40")
 	wm.bot("resize mail 300 200")
 	wm.bot("min net")
-	assert_str(wm.bot("list")).is_equal("net|false|false|%d,%d,600,360|net\nmail|true|true|10,40,300,200|My Mail" % [
+	assert_str(wm.bot("list")).is_equal("net|0|0|%d,%d,600,360|net\nmail|1|1|10,40,300,200|My Mail" % [
 		Tokens.SPACE_XL + Tokens.TITLE_BAR_H, Tokens.MENU_BAR_H + Tokens.SPACE_S + Tokens.TITLE_BAR_H])
 	assert_str(wm.bot("state")).is_equal("count=2\nfocused=mail\norder=net,mail")
-	assert_str(wm.bot("restore net")).starts_with("net|true|true|")
-	assert_str(wm.bot("focus mail")).starts_with("mail|true|true|")
+	assert_str(wm.bot("restore net")).starts_with("net|1|1|")
+	assert_str(wm.bot("focus mail")).starts_with("mail|1|1|")
 	assert_str(wm.bot("close net")).is_equal("closed=net")
 	assert_str(wm.bot("state")).is_equal("count=1\nfocused=mail\norder=mail")
 
