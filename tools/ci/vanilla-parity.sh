@@ -19,7 +19,7 @@
 # tools/dev/extract-story-companies.py --check: the story data is what plotgenerator.cpp gives.
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-STORY="ARC,vanilla-andromeda,Arunmor,Darwin Research Associates"
+STORY="ARC,vanilla-andromeda,Arunmor,Darwin Research Associates,Government,vanilla-localmachine"   # exact groups: story companies, Government and the local machine
 BIN_DIR=$(realpath "${1:-build/linux/bin}")
 OUT_DIR=$(realpath -m "${2:-build/parity}")
 rm -rf "$OUT_DIR"; mkdir -p "$OUT_DIR"

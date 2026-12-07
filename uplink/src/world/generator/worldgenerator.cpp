@@ -448,6 +448,7 @@ static const char *const kRiVanillaSocialSecurity [] = { "vanilla-socialsecurity
 static const char *const kRiVanillaAcademic [] = { "vanilla-academic", NULL };
 static const char *const kRiVanillaInterNIC [] = { "vanilla-internic", NULL };
 static const char *const kRiVanillaStockMarket [] = { "vanilla-stockmarket", NULL };
+static const char *const kRiVanillaLocalMachine [] = { "vanilla-localmachine", NULL };		// ReImagined (phase 2)
 
 void WorldGenerator::GenerateSpecifics ()
 {
@@ -461,9 +462,9 @@ void WorldGenerator::GenerateSpecifics ()
 	// Generate some specific companies and computers
 	//
 
-	GenerateLocalMachine ();
+	if ( !RiWorldBuildVanilla ( NULL, kRiVanillaLocalMachine ) ) GenerateLocalMachine ();					// ReImagined (phase 2): from data/servers/vanilla.json
 
-	GenerateCompanyGovernment ();
+	if ( !RiWorldBuildVanilla ( "Government", NULL ) ) GenerateCompanyGovernment ();				// ReImagined (phase 2): from data/companies/vanilla.json
 	if ( !RiWorldBuildVanilla ( NULL, kRiVanillaCriminal ) ) GenerateGlobalCriminalDatabase ();				// ReImagined (phase 2)
 	if ( !RiWorldBuildVanilla ( NULL, kRiVanillaSocialSecurity ) ) GenerateInternationalSocialSecurityDatabase ();	// ReImagined (phase 2)
 //	GenerateCentralMedicalDatabase ();
