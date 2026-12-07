@@ -21,6 +21,7 @@
 #include "world/vlocation.h"
 #include "world/company/companyuplink.h"
 #include "world/company/news.h"
+#include "world/company/mission.h"
 #include "world/computer/computer.h"
 #include "world/computer/databank.h"
 #include "world/computer/logbank.h"
@@ -71,6 +72,10 @@ int RiPlotConst ( const RiJson *v, int def, RiPlotCtx &ctx )
         C ( SCREEN_NUCLEARWAR ); C ( SCREEN_RADIOTRANSMITTER );
         C ( LOG_NOTSUSPICIOUS ); C ( LOG_SUSPICIOUS ); C ( LOG_SUSPICIOUSANDNOTICED ); C ( LOG_UNDERINVESTIGATION );
         C ( LOG_TYPE_NONE ); C ( LOG_TYPE_TEXT ); C ( LOG_TYPE_CONNECTIONOPENED ); C ( LOG_TYPE_CONNECTIONCLOSED );
+        C ( SPECIALMISSION_BACKFIRE ); C ( SPECIALMISSION_TRACER ); C ( SPECIALMISSION_TAKEMETOYOURLEADER );
+        C ( SPECIALMISSION_ARCINFILTRATION ); C ( SPECIALMISSION_COUNTERATTACK ); C ( SPECIALMISSION_MAIDENFLIGHT );
+        C ( SPECIALMISSION_DARWIN ); C ( SPECIALMISSION_SAVEITFORTHEJURY ); C ( SPECIALMISSION_SHINYHAMMER );
+        C ( SPECIALMISSION_GRANDTOUR ); C ( SPECIALMISSION_MOLE ); C ( SPECIALMISSION_WARGAMES );
         C ( LOG_TYPE_BOUNCEBEGIN ); C ( LOG_TYPE_BOUNCE ); C ( LOG_TYPE_DELETED ); C ( LOG_TYPE_TRANSFERTO );
 #undef C
     }
@@ -390,6 +395,55 @@ void OpWidgets ( const RiJson &a, RiPlotCtx &ctx )
         for ( size_t i = 0; i < rem->items.size (); ++i ) ds->RemoveWidget ( (char *) rem->items [i].string.c_str () );
 }
 
+// ---- missions and the virus -------------------------------------------------------------
+
+// { "special_mission": { "id": SPECIALMISSION_*, "to": "player" | "bbs" | cond } }
+// PlotGenerator::GenerateMission_* (the mission itself is still built in C++), then
+// Player::GiveMission or CompanyUplink::CreateMission. A cond gives it to the player when true.
+void OpSpecialMission ( const RiJson &a, RiPlotCtx &ctx )
+{
+    int id = RiPlotConst ( a.Get ( "id" ), -1, ctx );
+    Mission *m = RiPlotAccess::GenerateMission ( *ctx.plot, id );
+    if ( !m ) { RiPlotFail ( ctx, "special_mission: no mission made" ); return; }
+    const RiJson *to = a.Get ( "to" );
+    bool player = false;
+    if ( !to || ( to->IsString () && to->string == "player" ) ) player = true;
+    else if ( to->IsString () && to->string == "bbs" ) player = false;
+    else player = RiPlotCond ( *to, ctx );
+    if ( player ) {
+        game->GetWorld ()->GetPlayer ()->GiveMission ( m );
+    } else {
+        CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
+        UplinkAssert ( cu );
+        cu->CreateMission ( m );
+    }
+}
+
+// { "run_revelation": { "computer": c, "version": number | { "var": name }, "player_responsible": false, "success": n } }
+// PlotGenerator::RunRevelation ( ip, version, playerresponsible[, success] ) ("success" absent = the 3-argument form).
+void OpRunRevelation ( const RiJson &a, RiPlotCtx &ctx )
+{
+    Computer *comp = RiPlotComputer ( a.Get ( "computer" ), ctx );
+    if ( !comp ) return;
+    const RiJson *v = a.Get ( "version" );
+    float version = 1.0f;
+    if ( v && v->IsNumber () ) version = (float) v->number;
+    else if ( v && v->IsObject () ) { double n = 0; std::string t; RiPlotGetVar ( v->GetString ( "var", "" ), ctx, &n, &t ); version = (float) n; }
+    bool resp = a.GetBool ( "player_responsible", false );
+    if ( a.Has ( "success" ) ) ctx.plot->RunRevelation ( comp->ip, version, resp, a.GetInt ( "success", 0 ) );
+    else ctx.plot->RunRevelation ( comp->ip, version, resp );
+}
+
+// { "add": { "numuses_revelation": 1 } }  ++ / += on numeric plot variables
+void OpAdd ( const RiJson &a, RiPlotCtx &ctx )
+{
+    for ( size_t i = 0; i < a.members.size (); ++i ) {
+        double n = 0; std::string t;
+        if ( !RiPlotGetVar ( a.members [i].first, ctx, &n, &t ) ) continue;
+        RiPlotSetVar ( a.members [i].first, RiJson::Num ( n + a.members [i].second.number ), ctx );
+    }
+}
+
 }   // namespace
 
 // { "when": { "cond": c, "then": [...], "else": [...] } }
@@ -415,3 +469,6 @@ RI_PLOT_OP ( "log", OpLog );
 RI_PLOT_OP ( "file", OpFile );
 RI_PLOT_OP ( "screen", OpScreen );
 RI_PLOT_OP ( "widgets", OpWidgets );
+RI_PLOT_OP ( "special_mission", OpSpecialMission );
+RI_PLOT_OP ( "run_revelation", OpRunRevelation );
+RI_PLOT_OP ( "add", OpAdd );

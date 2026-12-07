@@ -58,6 +58,9 @@ C++ `UplinkIncompatibleSaveGameAssert` did.
 | `file` `{ computer, title, type, size, encrypted, compressed, version, softwaretype, grow_databank }` | `Data` + `databank.PutData` |
 | `screen` `{ computer, index, delete_existing, type: password / menu / generic / dialog / message, ... }` | building a `ComputerScreen` |
 | `widgets` `{ computer, screen, add, remove }` | `DialogScreen::AddWidget` / `RemoveWidget` |
+| `special_mission` `{ id: SPECIALMISSION_*, to: player / bbs / cond }` | `GenerateMission_*` then `GiveMission` / `CreateMission` (mission text is still C++) |
+| `run_revelation` `{ computer, version, player_responsible, success }` | `PlotGenerator::RunRevelation` |
+| `add` `{ var: n }` | `++` / `+=` on a numeric plot variable |
 
 A new op is a function plus `RI_PLOT_OP ( "name", Fn );` in its own file under
 `reimagined/plot/` (`plotops.h` has the helpers). Keep logic-heavy parts (sorting, searching)
