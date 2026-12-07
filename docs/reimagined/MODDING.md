@@ -615,6 +615,8 @@ stay the same). Only the words come from data.
   field give that kind or field back to the code's text. So does a field that names an unknown token (reported once
   as `DATA : missiontexts: ...` in `debug.log`).
 * `RI_MISSIONTEXT_FROM_CODE=1` ignores the files and uses the code's text everywhere.
+* Text is UTF-8 in the file and converted to Latin-1 like other data text. The vanilla strings are plain ASCII (the
+  extractor notes any other byte), so `vanilla.json` holds exactly the bytes of the C++ literals.
 * Kinds: `steal_single`, `steal_all`, `destroy_single`, `destroy_all`, `find_financial`, `change_academic`,
   `change_social`, `change_criminal`, `frameuser`, `traceuser`, `payfine`, `tracehacker`, `changeaccount`,
   `removecomputer`, `removeuser`. Data kinds of later features (B6, B8 DNS) keep their own text.
