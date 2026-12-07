@@ -37,3 +37,4 @@ cmdagent|uplink/src/reimagined/cmd/cmd_agent.cpp uplink/src/reimagined/cmd/agent
 cmdworld|uplink/src/reimagined/cmd/cmd_world.cpp uplink/src/reimagined/worldecon/worldecon_game.cpp uplink/src/reimagined/rivals/rivalgoals_game.cpp uplink/src/reimagined/pursuit/pursuit_game.cpp|world commands: game speed and save, gateway, economy and stocks, rivals, trace
 cmdremote|uplink/src/reimagined/cmd/cmd_remote.cpp uplink/src/interface/remoteinterface|remote screen commands (login, menu, back)
 text|uplink/src/reimagined/text uplink/src/app/serialise.h uplink/src/app/globals.h|UTF-8 text fields (RiString, cut counter)
+cmdtools|uplink/src/reimagined/cmd/cmd_tools.cpp uplink/src/interface/taskmanager|tool commands (run, aim, deliver, close)

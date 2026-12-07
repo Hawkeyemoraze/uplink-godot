@@ -411,6 +411,11 @@ func _run_bot_smoke() -> void:
 	_check(bot("ui dock state").contains("running=") and bot("ui dock list").contains("mail|1|1|"),
 			"dock marks the open app running and focused", bot("ui dock list"))
 	_check(bot("ui wm close mail") == "closed=mail\n", "window closes")
+	# the world map app (apps/map, dock "Network"): draws what map.locations lists
+	var map_open := bot("ui open network")
+	var map_state := bot("ui app network state")
+	_check(map_open.begins_with("network|") and not map_state.contains("locations=0\n"), "world map app shows the known links", map_state)
+	bot("ui wm close network")
 	var nid := bot("ui notify send success Shell ready|smoke check")
 	_check(nid.begins_with("id=") and bot("ui notify list").contains("|success|"), "notification shows", nid)
 	bot("ui notify advance 60")

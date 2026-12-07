@@ -66,8 +66,8 @@ generators stream into briefings and mails (`out << "text"`, `SetWhySoMuchMoney/
 `MissionNotCompleted/MissionFailed` replies, `UplinkStrncpy ( description, "text" )`). Same English text, same
 key. `world/generator/missiongenerator.cpp` is converted (area `missions.gen`, 374 strings). These are
 sentence fragments in the original word order; a translation keeps the order. "END" (the briefing terminator)
-and strings used as keys stay English. Generated missions keep the language they were created in. The `missions` smoke mode
-also passes under the `qps` pseudo-locale.
+and strings used as keys stay English. Generated missions keep the language they were created in. The `missions`, `features`,
+`worldecon`, `rivalgoals` and `text` smoke modes also pass under the `qps` pseudo-locale (CI step, `SMOKE_LOCALE=qps`).
 
 The same tool converted the world's own text: `world/generator/newsgenerator.cpp` (area `world.news`),
 `consequencegenerator.cpp` (`world.conseq`) and the mails written by `world/scheduler/*` (`world.events`).

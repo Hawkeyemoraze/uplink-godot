@@ -29,6 +29,14 @@ int main ( int argc, char **argv )
 		if ( nl > pos ) out += "plotdata[" + data.substr ( pos, nl - pos ) + "]=1\n";
 		pos = nl + 1;
 	}
+	std::string missions = uc_execute ( "plot missions" );
+	pos = 0;
+	while ( pos < missions.size () ) {
+		size_t nl = missions.find ( '\n', pos );
+		if ( nl == std::string::npos ) nl = missions.size ();
+		if ( nl > pos ) out += "plotmissiondata[" + missions.substr ( pos, nl - pos ) + "]=1\n";
+		pos = nl + 1;
+	}
 	out += uc_execute ( ( std::string ( "plot run-all " ) + argv [2] ).c_str () );
 	FILE *f = fopen ( argv [3], "wb" );
 	if ( !f ) std::_Exit ( 1 );

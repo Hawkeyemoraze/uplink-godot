@@ -125,6 +125,13 @@ jobs:
       - name: Smoke tests (boot to menu, save/load round trip)
         run: tools/ci/smoke-linux.sh build/linux/bin build/smoke
 
+      # Strings phase: modes whose checks read generated text also pass under the qps pseudo-locale
+      # (accents, [brackets], ~ padding), so a self-test never depends on the English wording.
+      - name: Smoke tests (qps pseudo-locale)
+        env:
+          SMOKE_LOCALE: qps
+        run: tools/ci/smoke-linux.sh build/linux/bin build/smoke-qps features worldecon rivalgoals missions text
+
       # Phase 6: the Revelation plot scenes from data do what the C++ scenes do.
       - name: Plot scenes from data match the C++ (tools/ci/plot-parity.sh)
         run: tools/ci/plot-parity.sh build/linux/bin build/plotparity
