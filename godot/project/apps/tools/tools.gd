@@ -210,6 +210,12 @@ func _read_tasks(force: bool = false) -> void:
 	if not force and key == _tasks_key:
 		return
 	_tasks_key = key
+	_show_tasks(fresh)
+
+
+## Lists `fresh` (tools.list tasks), keeping the selection, or moving it to a download that has
+## just finished.
+func _show_tasks(fresh: Array) -> void:
 	var keep := _selected_pid()
 	var was_waiting := {}
 	for t: Dictionary in tasks:

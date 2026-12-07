@@ -243,7 +243,7 @@ func refresh() -> void:
 	message_label.visible = k == "message"
 	message_label.text = str(screen.get("text", "")).strip_edges()
 	continue_button.visible = k == "message" and str(screen.get("button", "")) != ""
-	continue_button.text = str(screen.get("button", "")).strip_edges().capitalize() if continue_button.visible else "Continue"
+	continue_button.text = str(screen.get("button", "")).strip_edges() if continue_button.visible else "Continue"
 	login_box.visible = k == "userid" or k == "password"
 	user_edit.visible = k == "userid"
 	login_box.get_child(0).visible = k == "userid"
