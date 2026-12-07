@@ -447,6 +447,12 @@ func _run_bot_smoke() -> void:
 	_check(cn_open.begins_with("connection|") and not cn_state.contains("links=0\n") and cn_state.contains("code=\n"),
 			"Connection app lists the links", cn_state)
 	bot("ui wm close connection")
+	# the Browser app (apps/browser): the remote screen the core has open
+	var br_open := bot("ui open browser")
+	var br_state := bot("ui app browser state")
+	_check(br_open.begins_with("browser|") and not br_state.contains("kind=\n") and br_state.contains("code=\n"),
+			"Browser app shows the remote screen", br_state)
+	bot("ui wm close browser")
 	var nid := bot("ui notify send success Shell ready|smoke check")
 	_check(nid.begins_with("id=") and bot("ui notify list").contains("|success|"), "notification shows", nid)
 	bot("ui notify advance 60")
