@@ -2,7 +2,7 @@
 #include "stdafx.h"
 #include <string.h>
 #ifndef _WIN32
-#include <strings.h>
+#include <strings.h>  // lint-ok: guarded by _WIN32
 #endif
 #include <stdlib.h>
 #include <algorithm>
