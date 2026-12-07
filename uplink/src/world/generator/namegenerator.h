@@ -18,6 +18,8 @@ protected:
 
 	static void LoadNames ();
 
+	friend struct RiPeopleNames;			// ReImagined (phase 2, people): data/people/ name lists
+
 public:
 
 	static void Initialise ();

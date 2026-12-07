@@ -669,6 +669,62 @@ that `RI_LANS_FROM_CODE=1` builds nothing from data, and that a mod removing `le
 `hub` falls back to the C++ with one warning each. `world lans` shows what the last world built from
 data or code.
 
+### People and agents (phase 2): `data/people/*.json`
+
+The tables and texts of `WorldGenerator::GeneratePerson` / `GenerateAgent` and the records every person
+gets (`RecordGenerator`): name lists and the name format, age, photo, voice and Uplink rating ranges, the
+social security, criminal, academic and financial records, and the player's own records.
+`uplink/content/data/people/vanilla.json` is written from the C++ by `tools/dev/extract-people.py`
+(`--check` in CI). The code keeps all logic and draws the same random numbers in the same order, so a
+world is the same whether its people come from data or from C++. Only the words and numbers come from data.
+
+One `"people"` object, merged section by section and, inside a section, field by field (a field replaces
+the same field of the base file). `"criminal": null` or `{ "remove": true }` removes a section; a removed,
+missing or invalid section falls back to the C++ for that section only, with one `DATA : people:` line in
+`debug.log`. `RI_PEOPLE_FROM_CODE=1` uses the C++ everywhere.
+
+```json
+{ "format": 1, "people": {
+    "names": { "format": "{forename} {surname}",
+               "forenames": { "file": "data/fornames.txt", "add": [ "Ada" ] },
+               "surnames": { "file": "data/surnames.txt" },
+               "agent_handles": { "list": [ "Neon", "Nyx" ] } },
+    "person": { "age": { "normal": 30, "range": 20 }, "photo": { "count": 21 }, "voice": { "count": 4, "first": 1 } },
+    "agent": { "age": { "normal": 30, "range": 10 }, "photo": { "count": 21 }, "voice": { "count": 4, "first": 1 },
+               "uplink_rating": { "normal": 7, "range": 7 } },
+    "criminal": { "agent": { "chance": 40, "count": { "rating": 1, "random": 2 }, "roll": { "normal": 6, "range": 6 },
+                             "convictions": [ "High tech fraud", "...", "", "", "", "", "..." ] } } } }
+```
+
+| Section | Fields |
+|---|---|
+| `names` | `format` (tokens `{forename}`, `{surname}`); `forenames`, `surnames`, `agent_handles`: `file` (read like the 2001 loader: one word per line, and that loader drops the final entry) or `list` (inline), plus optional `add`. The vanilla lists stay in the game's `data/*.txt` files (a mod can also ship its own copy of those). Surnames and handles are used up and the list is reloaded when empty, as before. A list left out uses the C++ loader. |
+| `person`, `agent` | `age`: `{ "normal", "range" }` (a normal number clamped to normal +- range); `photo.count` (photo index 0 to count - 1); `voice.count`, `voice.first`; agents: `uplink_rating`. |
+| `social_security` | `dob` (tokens `{day}`, `{month}`, `{year}`), `dob_day` / `dob_month` (random 1..n), `dob_year` (minus the age), `number` `{ "base", "random" }`, `marital_status`, `personal_status` (one entry is picked). |
+| `criminal` | `none` (no convictions); `person` (Uplink rating 0) and `agent` tables: `chance` (percent), `count` (`age_divide`: age / n, `rating`: times the rating, `random`: plus 0..n - 1), `roll` (a normal number per conviction), `convictions` (by roll; `""` = that roll gives none). |
+| `academic` | `none`, `brains` (IQ is brains + `iq_offset`); `college`: `min_age`, `per_brains` (up to brains / n subjects), `subjects`, `grades`, `line` (`{subject}`, `{grade}`); `university`: `min_age`, `brains_above`, `subjects`, `text` (`{subject}`, `{class}`); `other`: `min_age`, `brains_above`, `qualifications`. |
+| `financial` | `situation` (credit rating; balance, loan and transfers follow from it in the code). |
+| `player` | `social_security`, `criminal`, `academic`: the player's record fields and values. |
+
+* Lists can be shorter or longer than vanilla's: the code still draws one random number per pick (the
+  pick is spread over the list), so a modded list changes values, not the number of draws.
+* Record field names (`Social Security`, `Convictions`, `College`, ...) stay in the code: missions, the record
+  screens and the bot look records up by them. The grade, degree class, balance, loan and transfer formulas
+  stay in the code too.
+* `{{` and `}}` are literal braces; an unknown token makes the section invalid (back to the C++).
+* These texts never went through `UT()`; they stay untranslated, as before.
+* Quirk kept on purpose: the C++ agent generator draws its name and handle twice and keeps the second
+  (`UplinkStrncpy` is a macro that evaluates its source twice), so each agent uses up two surnames and two
+  handles. The data path does the same.
+
+**Checking.** `tools/ci/people-parity.sh` (CI, Linux job) runs the extractor's `--check`, then the bot
+command `world people-parity seeds=3` in two worlds: people, agents, records for each age threshold and
+rating, and the player's records are generated with the C++ and from data from the same random state and
+must give the same person, records, bank accounts and logs, computers and name lists (`BOT.md`). It also
+checks that the world built its people from data, that `RI_PEOPLE_FROM_CODE=1` builds nothing from data,
+and that a world with no people data falls back to the C++ with one warning. `world describe-people`
+lists every person, record and bank account (comparing whole worlds by hand, with `world describe-all`).
+
 ## Missions (D2-c)
 
 `data/missions/*.json` decides which contracts appear on the Uplink BBS. Base file:

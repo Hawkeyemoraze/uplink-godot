@@ -11,6 +11,9 @@
 //   world template-parity [seeds=N] [kind ...]   templateparity.cpp
 //   world lans                         the random-LAN data (landata.cpp) and what the last world built from it
 //   world lan-parity [seeds=N] [part ...]        lanparity.cpp
+//   world people                       the people and agent tables (data/people/) and what was built from them
+//   world people-parity [seeds=N] [kind ...]     peopleparity.cpp
+//   world describe-people              every person, record and bank account (comparing whole worlds by hand)
 //
 // tools/ci/vanilla-parity.sh compares "describe-fixed" for a world whose vanilla servers come from
 // data against one where they come from the C++ generators (RI_VANILLA_FROM_CODE=1).
@@ -52,6 +55,7 @@
 #include "reimagined/world/worlddescribe.h"
 #include "reimagined/world/worlddata.h"
 #include "reimagined/world/landata.h"
+#include "reimagined/world/peopledata.h"
 
 namespace {
 
@@ -348,7 +352,10 @@ std::string BotWorld ( const std::string &args )
     if ( cmd == "template-parity" ) return RiWorldTemplateParity ( rest );
     if ( cmd == "lans" ) return RiLanReport () + RiLanVariantReport ();
     if ( cmd == "lan-parity" ) return RiLanParity ( rest );
-    return "error: world describe <computer>|describe-company <name>|describe-fixed|describe-all|vanilla|templates|template-parity [seeds=N] [kind ...]|lans|lan-parity [seeds=N] [part ...]\n";
+    if ( cmd == "people" ) return RiPeopleReport ();
+    if ( cmd == "people-parity" ) return RiPeopleParity ( rest );
+    if ( cmd == "describe-people" ) return RiPeopleDescribeAll ();
+    return "error: world describe <computer>|describe-company <name>|describe-fixed|describe-all|describe-people|vanilla|templates|template-parity [seeds=N] [kind ...]|lans|lan-parity [seeds=N] [part ...]|people|people-parity [seeds=N] [kind ...]\n";
 }
 
 struct WorldDescribeReg { WorldDescribeReg () { RiBotRegisterCommand ( "world", BotWorld ); } } s_reg;

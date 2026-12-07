@@ -13,6 +13,7 @@
 #include "reimagined/mods/modloader.h"
 #include "reimagined/story/story_game.h"
 #include "reimagined/world/worlddata.h"
+#include "reimagined/world/peopledata.h"
 #include "reimagined/platform/nodialogs.h"
 
 bool RiLoadModsAndGameData ( const char *apppath, const char *userpath )
@@ -22,6 +23,7 @@ bool RiLoadModsAndGameData ( const char *apppath, const char *userpath )
     std::string error;
     if ( RiGameDataLoad ( error ) ) {
         RiWorldDataLoad ();          // D2-b: companies, servers, LANs (warnings only)
+        RiPeopleReload ();           // phase 2: people and agent tables (warnings only)
         RiStoryInit ();              // F-COND, F-MAIL, F-BEATS: contacts and storylines (warnings only)
         return true;
     }
