@@ -856,8 +856,17 @@ static double Severity ()
     return severity;
 }
 
+static int g_hooksSuspended = 0;
+
+void RiMarketSuspendHooks ( bool suspend )
+{
+    g_hooksSuspended += suspend ? 1 : -1;
+    if ( g_hooksSuspended < 0 ) g_hooksSuspended = 0;
+}
+
 static bool Ready ()
 {
+    if ( g_hooksSuspended > 0 ) return false;
     // Hooks can fire before the first tick has listed the companies.
     if ( !GameReady () ) return false;
     if ( !RiMarketGet ().IsSeeded () ) SyncCompanies ();
