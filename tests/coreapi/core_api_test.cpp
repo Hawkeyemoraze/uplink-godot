@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <ctime>
 #include <string>
 
 #include "reimagined/coreapi/uplink_core.h"
@@ -21,6 +22,7 @@ int main ( int argc, char **argv )
 {
 	const char *bin = argc > 1 ? argv [1] : ".";
 	const char *args [] = { "-graphics_fullscreen" };
+	time_t start = time ( NULL );
 	Check ( uc_init ( bin, 1, args ) == 1, "init" );
 	if ( fails ) return 1;
 
@@ -33,6 +35,13 @@ int main ( int argc, char **argv )
 
 	reply = uc_execute ( "state" );
 	Check ( reply.find ( "coretest" ) != std::string::npos, "state names the new agent", reply );
+
+	// A fresh profile plays the first-run intro on timers; it used to end in its own NewGame
+	// about 20 seconds after start-up and replace the agent just registered.
+	time_t until = start + 30;
+	while ( time ( NULL ) < until && !uc_finished () ) uc_step ();
+	reply = uc_execute ( "state" );
+	Check ( reply.find ( "coretest" ) != std::string::npos, "agent still playing after the first-run intro's timers", reply );
 
 	reply = uc_execute ( "nosuchcommand" );
 	Check ( reply.find ( "unknown command" ) != std::string::npos, "unknown command is reported", reply );
