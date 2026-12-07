@@ -50,6 +50,8 @@ RI_REGISTER_COMMAND ( "connection.connect", Cmd_Connect, "ip:string,hops:int?", 
 | `cmd.list` | `prefix:string?` | every command: name, args, action, needs_game, summary |
 | `game.state` | | `running`; when running: handle, date, balance, rating, missions, messages, `remote` {ip, computer, connected, screen, title, subtitle}, `trace` {active, progress, hops} |
 | `events.since` | `since:int?,max:int?` | the event read below, for a bot that only has commands |
+| `news.list` | `max:int?` | the Uplink news board, newest first: `count`, `items` [{index, date, headline, details, type}] (default 50) (`cmd_uplink.cpp`) |
+| `uplink.rankings` | `max:int?` | the rankings screen's order (agents and the player by Uplink score): `count`, `items` [{rank, handle, score, rating, rating_name, status (active, in_jail, deceased), player}] (default top 10), `player` (the same, with the player's rank) |
 
 ## Events
 
