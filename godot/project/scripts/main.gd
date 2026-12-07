@@ -12,11 +12,12 @@ extends Control
 ##   --shot=<file.png>                             with --bot-smoke and a real window: save a screenshot
 ## Environment: UPLINK_GODOT_BOT_DIR=<folder> polls <folder>/cmd.txt and writes reply.txt, like the classic bot.
 
-const DOCK_APPS := ["Monitor", "Network", "Connection", "Tools", "Mail", "Missions", "Browser", "Gateway", "Market"]
-const ACCENTS := [Color("#4fc3f7"), Color("#81c784"), Color("#ffb74d"), Color("#ba68c8"), Color("#e57373"),
-		Color("#fff176"), Color("#4db6ac"), Color("#90a4ae"), Color("#f06292")]
-const GLASS_SHADER := preload("res://shaders/glass.gdshader")
-const MODEL_PATH := "res://models/rack.gltf"
+const Desktop := preload("res://shell/desktop.gd")
+const Tokens := preload("res://shell/theme/tokens.gd")
+const ModelViewer := preload("res://shell/model/model_viewer.gd")
+const GAME_WINDOW_POS := Vector2(40, 52)
+const MODEL_WINDOW_POS := Vector2(910, 52)
+const MODEL_ID := "rack"
 const CoreClient := preload("res://scripts/core_client.gd")
 
 var core: Node = null
@@ -24,17 +25,20 @@ var core_running := false
 var client: Node = null       # CoreClient: commands and events (docs/reimagined/COMMANDS.md)
 var opts := {}
 
-var game_window: Control
+var desktop: Control          # shell/desktop.gd: window manager, dock, notifications, theme
 var game_view: TextureRect
 var frame_tex: ImageTexture
-var model_window: Control
-var model_root: Node3D
-var model_mesh_count := 0
-var dock_box: HBoxContainer
-var clock_label: Label
+var model_view: SubViewportContainer
 var status_agent: Label
 var status_balance: Label
 var last_click := ""
+## The built-in windows (null once closed; the dock opens them again).
+var game_window: Control:
+	get: return desktop.wm.window("classic") if desktop != null else null
+var model_window: Control:
+	get: return desktop.wm.window("hardware") if desktop != null else null
+var model_mesh_count: int:
+	get: return int(model_view.state()["meshes"]) if is_instance_valid(model_view) else 0
 
 var smoke_fails := 0
 var bot_dir := ""
@@ -84,6 +88,7 @@ func _start_core() -> void:
 	client.name = "CoreClient"
 	add_child(client)
 	client.attach(core)
+	desktop.client = client      # apps reach the command layer through the desktop
 	client.event.connect(_on_core_event)
 	client.resync.connect(func(_dropped: int) -> void: _refresh_status())
 	OS.set_environment("UPLINK_HIDDEN_WINDOW", "1")   # Godot shows the frames itself
@@ -102,13 +107,10 @@ func _process(delta: float) -> void:
 		if img != null:
 			if frame_tex == null or frame_tex.get_size() != Vector2(img.get_size()):
 				frame_tex = ImageTexture.create_from_image(img)
-				game_view.texture = frame_tex
+				if is_instance_valid(game_view):
+					game_view.texture = frame_tex
 			else:
 				frame_tex.update(img)
-	if model_root != null:
-		model_root.rotate_y(delta * 0.4)
-	if clock_label != null:
-		clock_label.text = Time.get_time_string_from_system().substr(0, 5)
 	if bot_dir != "":
 		bot_timer += delta
 		if bot_timer >= 0.2:
@@ -118,25 +120,34 @@ func _process(delta: float) -> void:
 
 # ---- desktop -------------------------------------------------------------------------
 
+## The shell desktop (docs/reimagined/GODOT_SHELL.md) with the two built-in windows: the
+## classic game's frames and the 3D hardware view. The dock opens and closes them like any app.
 func _build_desktop() -> void:
-	var bg := TextureRect.new()
-	var grad := Gradient.new()
-	grad.set_color(0, Color("#0b1a2e"))
-	grad.set_color(1, Color("#1d3b5c"))
-	var gtex := GradientTexture2D.new()
-	gtex.gradient = grad
-	gtex.fill_from = Vector2(0, 0)
-	gtex.fill_to = Vector2(1, 1)
-	bg.texture = gtex
-	bg.stretch_mode = TextureRect.STRETCH_SCALE
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
+	desktop = Desktop.new()
+	add_child(desktop)
+	desktop.register_content("classic", _make_game_view)
+	desktop.register_content("hardware", _make_model_view)
+	desktop.dock.app_pressed.connect(func(id: String) -> void: last_click = "dock_" + id)
+	# menu bar status (agent and balance), kept up to date by core events
+	var bell: Node = desktop.menu_row.get_node("btn_notifications")
+	status_agent = Label.new()
+	status_agent.name = "status_agent"
+	status_agent.add_theme_color_override("font_color", Tokens.TEXT)
+	desktop.menu_row.add_child(status_agent)
+	desktop.menu_row.move_child(status_agent, bell.get_index())
+	status_balance = Label.new()
+	status_balance.name = "status_balance"
+	status_balance.custom_minimum_size = Vector2(130, 0)
+	status_balance.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	status_balance.add_theme_color_override("font_color", Tokens.SUCCESS)
+	desktop.menu_row.add_child(status_balance)
+	desktop.menu_row.move_child(status_balance, bell.get_index())
+	desktop.open_app("classic", {"pos": GAME_WINDOW_POS})
+	desktop.open_app("hardware", {"pos": MODEL_WINDOW_POS})
+	desktop.wm.focus("classic")
 
-	_build_menu_bar()
 
-	game_window = _make_window("game_window", "Classic gateway", Vector2(40, 52), Vector2(840, 680), ACCENTS[0])
+func _make_game_view() -> Control:
 	game_view = TextureRect.new()
 	game_view.name = "game_view"
 	game_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -145,47 +156,19 @@ func _build_desktop() -> void:
 	game_view.focus_mode = Control.FOCUS_ALL
 	game_view.mouse_filter = Control.MOUSE_FILTER_STOP
 	game_view.gui_input.connect(_on_game_input)
-	game_window.get_meta("content").add_child(game_view)
-
-	model_window = _make_window("model_window", "Hardware (3D)", Vector2(910, 52), Vector2(480, 420), ACCENTS[7])
-	model_window.get_meta("content").add_child(_build_model_view())
-
-	_build_dock()
+	game_view.texture = frame_tex
+	return game_view
 
 
-func _build_menu_bar() -> void:
-	var bar := PanelContainer.new()
-	bar.name = "menu_bar"
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.03, 0.06, 0.1, 0.75)
-	sb.content_margin_left = 14
-	sb.content_margin_right = 14
-	bar.add_theme_stylebox_override("panel", sb)
-	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	bar.offset_bottom = 30
-	var row := HBoxContainer.new()
-	var logo := Label.new()
-	logo.text = "ZephyrOS"
-	logo.add_theme_color_override("font_color", Color("#cfe8ff"))
-	row.add_child(logo)
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(spacer)
-	status_agent = Label.new()
-	status_agent.name = "status_agent"
-	status_agent.add_theme_color_override("font_color", Color("#9fd4ff"))
-	row.add_child(status_agent)
-	status_balance = Label.new()
-	status_balance.name = "status_balance"
-	status_balance.custom_minimum_size = Vector2(130, 0)
-	status_balance.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	status_balance.add_theme_color_override("font_color", Color("#81c784"))
-	row.add_child(status_balance)
-	clock_label = Label.new()
-	clock_label.add_theme_color_override("font_color", Color("#cfe8ff"))
-	row.add_child(clock_label)
-	bar.add_child(row)
-	add_child(bar)
+func _make_model_view() -> Control:
+	model_view = ModelViewer.new()
+	model_view.name = "model_view"
+	model_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	model_view.set_registry(desktop.assets)
+	if model_view.load_model(MODEL_ID) != OK:
+		push_error("could not load model '%s'" % MODEL_ID)
+	model_view.set_spin(0.4)
+	return model_view
 
 
 ## Menu bar status, kept up to date by the core's events only (no per-frame polling).
@@ -209,152 +192,10 @@ func _refresh_status() -> void:
 	status_balance.text = ("%d c" % int(st.get("balance", 0))) if running else ""
 
 
-## A glass window: blurred backdrop, border with the app's accent, title, content box.
-## The content container is stored in the "content" meta.
-func _make_window(node_name: String, title: String, pos: Vector2, size: Vector2, accent: Color) -> Control:
-	var win := Control.new()
-	win.name = node_name
-	win.position = pos
-	win.size = size
-	win.clip_contents = true
-
-	var glass := ColorRect.new()
-	var mat := ShaderMaterial.new()
-	mat.shader = GLASS_SHADER
-	glass.material = mat
-	glass.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	glass.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	win.add_child(glass)
-
-	var frame := Panel.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(1, 1, 1, 0.03)
-	sb.border_color = Color(accent, 0.8)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(10)
-	sb.shadow_color = Color(accent, 0.25)
-	sb.shadow_size = 8
-	frame.add_theme_stylebox_override("panel", sb)
-	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	win.add_child(frame)
-
-	var box := VBoxContainer.new()
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	box.offset_left = 10
-	box.offset_right = -10
-	box.offset_top = 6
-	box.offset_bottom = -10
-	var label := Label.new()
-	label.text = title
-	label.add_theme_color_override("font_color", accent.lightened(0.3))
-	box.add_child(label)
-	win.add_child(box)
-	win.set_meta("content", box)
-	add_child(win)
-	return win
-
-
-func _build_model_view() -> Control:
-	var container := SubViewportContainer.new()
-	container.name = "model_view"
-	container.stretch = true
-	container.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var vp := SubViewport.new()
-	vp.own_world_3d = true
-	vp.transparent_bg = true
-	container.add_child(vp)
-
-	var cam := Camera3D.new()
-	cam.position = Vector3(1.8, 1.6, 2.6)
-	vp.add_child(cam)
-	cam.look_at_from_position(cam.position, Vector3(0, 0.9, 0))
-	var light := DirectionalLight3D.new()
-	light.rotation_degrees = Vector3(-40, 30, 0)
-	light.light_energy = 1.4
-	vp.add_child(light)
-	var env := Environment.new()
-	env.background_mode = Environment.BG_CLEAR_COLOR
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#9fb8d8")
-	env.ambient_light_energy = 0.8
-	var world_env := WorldEnvironment.new()
-	world_env.environment = env
-	vp.add_child(world_env)
-
-	model_root = Node3D.new()
-	model_root.name = "model_root"
-	vp.add_child(model_root)
-	var doc := GLTFDocument.new()
-	var state := GLTFState.new()
-	var err := doc.append_from_file(ProjectSettings.globalize_path(MODEL_PATH), state)
-	if err == OK:
-		var scene: Node = doc.generate_scene(state)
-		if scene != null:
-			model_root.add_child(scene)
-			model_mesh_count = _count_meshes(scene)
-	else:
-		push_error("could not load %s (%d)" % [MODEL_PATH, err])
-	return container
-
-
-func _count_meshes(n: Node) -> int:
-	var c := 1 if n is MeshInstance3D else 0
-	for child in n.get_children():
-		c += _count_meshes(child)
-	return c
-
-
-func _build_dock() -> void:
-	var dock := PanelContainer.new()
-	dock.name = "dock"
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.09, 0.15, 0.7)
-	sb.set_corner_radius_all(14)
-	sb.content_margin_left = 10
-	sb.content_margin_right = 10
-	sb.content_margin_top = 6
-	sb.content_margin_bottom = 6
-	dock.add_theme_stylebox_override("panel", sb)
-	dock_box = HBoxContainer.new()
-	dock_box.add_theme_constant_override("separation", 8)
-	for i in DOCK_APPS.size():
-		_add_dock_button("dock_" + DOCK_APPS[i].to_lower(), DOCK_APPS[i], ACCENTS[i])
-	_add_dock_button("dock_classic", "Classic", Color("#cfd8dc"))
-	_add_dock_button("dock_3d", "3D", Color("#cfd8dc"))
-	dock.add_child(dock_box)
-	dock.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 14)
-	dock.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	dock.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	add_child(dock)
-
-
-func _add_dock_button(node_name: String, caption: String, accent: Color) -> void:
-	var b := Button.new()
-	b.name = node_name
-	b.text = caption
-	b.tooltip_text = caption
-	b.custom_minimum_size = Vector2(64, 40)
-	b.add_theme_color_override("font_color", accent)
-	b.pressed.connect(_on_dock.bind(node_name))
-	dock_box.add_child(b)
-
-
-func _on_dock(node_name: String) -> void:
-	last_click = node_name
-	match node_name:
-		"dock_classic":
-			game_window.visible = not game_window.visible
-		"dock_3d":
-			model_window.visible = not model_window.visible
-		_:
-			pass   # apps are rebuilt one per PR (docs/reimagined/GODOT.md, phase 5)
-
-
 # ---- input to the classic game -------------------------------------------------------
 
 func _to_game(p: Vector2) -> Vector2i:
-	if frame_tex == null:
+	if frame_tex == null or not is_instance_valid(game_view):
 		return Vector2i(-1, -1)
 	var tex := frame_tex.get_size()
 	var s := game_view.size
@@ -408,25 +249,30 @@ func bot(line: String) -> String:
 	return core.execute(line)
 
 
+const SHELL_COMMANDS := ["wm", "dock", "notify", "apps", "assets", "theme", "open", "app"]
+
+
 func _bot_ui(args: String) -> String:
 	var parts := args.split(" ", false, 1)
 	var cmd := parts[0] if parts.size() > 0 else "state"
+	var rest := parts[1] if parts.size() > 1 else ""
+	if cmd in SHELL_COMMANDS:
+		return desktop.bot(cmd, rest)
 	match cmd:
+		"model":
+			if not is_instance_valid(model_view):
+				return "error: the hardware window is closed (ui open hardware)\n"
+			return model_view.bot(rest)
 		"list":
-			var out := ""
-			for c in [game_window, model_window]:
-				out += "%s|%d|%d,%d,%d,%d\n" % [c.name, int(c.visible), c.position.x, c.position.y, c.size.x, c.size.y]
-			for b in dock_box.get_children():
-				out += "%s|%d|%s\n" % [b.name, int(b.visible), b.text]
+			# windows (wm list format) then dock buttons (dock_<id>|running|focused|badge|title)
+			var out: String = desktop.wm.bot("list")
+			for line in desktop.dock.bot("list").split("\n", false):
+				out += "dock_" + line + "\n"
 			return out
 		"click":
-			if parts.size() < 2:
-				return "error: ui click <name>\n"
-			var b := dock_box.get_node_or_null(NodePath(parts[1]))
-			if b == null:
-				return "error: no button '%s'\n" % parts[1]
-			(b as Button).pressed.emit()
-			return "ok\n"
+			if rest == "":
+				return "error: ui click <dock_id|id>\n"
+			return desktop.dock.bot("click " + rest.trim_prefix("dock_"))
 		"events":
 			# the last events Godot received, one JSON object per line ("ui events agent." filters)
 			var out := "received=%d cursor=%d\n" % [client.received, client.cursor]
@@ -449,10 +295,14 @@ func _bot_ui(args: String) -> String:
 			return "agent=%s\nbalance=%s\n" % [status_agent.text, status_balance.text]
 		"state":
 			var fs := frame_tex.get_size() if frame_tex != null else Vector2.ZERO
-			return "core=%d\ngame_window=%d\nmodel_window=%d\nframe=%dx%d\nmeshes=%d\nlast_click=%s\n" % [
-				int(core_running), int(game_window.visible), int(model_window.visible), fs.x, fs.y,
-				model_mesh_count, last_click]
+			return "core=%d\ngame_window=%d\nmodel_window=%d\nframe=%dx%d\nmeshes=%d\nlast_click=%s\nwindows=%d\nfocused=%s\n" % [
+				int(core_running), int(_shown(game_window)), int(_shown(model_window)), fs.x, fs.y,
+				model_mesh_count, last_click, desktop.wm.ids().size(), desktop.wm.focused()]
 	return "error: unknown ui command '%s'\n" % cmd
+
+
+func _shown(win: Control) -> bool:
+	return win != null and win.visible
 
 
 func _poll_bot_folder() -> void:
@@ -535,17 +385,40 @@ func _run_bot_smoke() -> void:
 		_check(frame_tex != null and frame_tex.get_width() >= 640 and frame_tex.get_height() >= 480,
 				"classic frames reach Godot", st.replace("\n", " "))
 
+	# the shell (docs/reimagined/GODOT_SHELL.md), all through bot commands
 	var list := bot("ui list")
 	var all_apps := true
-	for app in DOCK_APPS:
-		all_apps = all_apps and list.contains("dock_" + app.to_lower())
-	_check(all_apps, "dock has every app")
+	for app in desktop.apps.apps():
+		all_apps = all_apps and list.contains("dock_%s|" % app["id"])
+	_check(all_apps, "dock has every app in apps.json")
 	_check(model_mesh_count >= 2, "3D model loaded", "%d meshes" % model_mesh_count)
-	bot("ui click dock_3d")
-	_check(bot("ui state").contains("model_window=0"), "dock toggles the 3D window off")
-	bot("ui click dock_3d")
-	_check(bot("ui state").contains("model_window=1"), "dock toggles the 3D window on")
+	bot("ui click dock_hardware")
+	_check(bot("ui state").contains("focused=hardware"), "dock raises the 3D window", bot("ui wm state"))
+	bot("ui click dock_hardware")
+	_check(bot("ui state").contains("model_window=0"), "dock minimises the focused 3D window")
+	bot("ui click dock_hardware")
+	_check(bot("ui state").contains("model_window=1"), "dock restores the 3D window")
 	_check(bot("ui click nosuch").begins_with("error"), "unknown ui button reported")
+	var before := bot("ui wm list")
+	var moved := bot("ui wm drag hardware -40 30")
+	_check(not moved.begins_with("error") and moved != before, "window drags", moved)
+	bot("ui wm move hardware %d %d" % [MODEL_WINDOW_POS.x, MODEL_WINDOW_POS.y])
+	var opened := bot("ui open mail")
+	_check(opened.begins_with("mail|1|1|") and desktop.wm.window("mail").find_child("placeholder_mail", true, false) != null,
+			"dock app opens a placeholder window", opened)
+	_check(bot("ui dock state").contains("running=") and bot("ui dock list").contains("mail|1|1|"),
+			"dock marks the open app running and focused", bot("ui dock list"))
+	_check(bot("ui wm close mail") == "closed=mail\n", "window closes")
+	var nid := bot("ui notify send success Shell ready|smoke check")
+	_check(nid.begins_with("id=") and bot("ui notify list").contains("|success|"), "notification shows", nid)
+	bot("ui notify advance 60")
+	_check(bot("ui notify state").contains("visible=0"), "notification expires")
+	var ml := bot("ui model load terminal")
+	_check(ml.contains("path=res://models/terminal.gltf") and model_mesh_count >= 1, "model viewer switches models", ml)
+	bot("ui model load " + MODEL_ID)
+	_check(bot("ui assets validate").contains("problems=0"), "asset manifest valid")
+	_check(bot("ui theme check").contains("violations=0"), "shell uses only theme tokens", bot("ui theme check"))
+	_check(bot("ui wm focus classic").begins_with("classic|"), "classic window focused again")
 
 	if opts.has("shot") and DisplayServer.get_name() != "headless":
 		await _frames(10)
