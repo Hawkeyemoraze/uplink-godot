@@ -29,6 +29,7 @@
 #include "reimagined/heat/heat.h"
 
 #include "reimagined/bot/bot.h"
+#include "reimagined/bot/filerows.h"
 #include "interface/remoteinterface/fileserverscreen_interface.h"	// ReImagined: scroll offset for files
 #include "reimagined/pursuit/pursuit_game.h"
 
@@ -188,21 +189,14 @@ std::string CmdFiles ( const std::string & )
 	if ( !comp ) return NOT_RUNNING;
 	DataBank *db = &comp->databank;
 	std::string out = Format ( "size=%d\noffset=%d\n", db->GetSize (), FileServerScreenInterface::ScrollOffset () );   // ReImagined: offset = rows scrolled off the top; button = row - offset
-	int memorySize = db->GetSize (), row = 0, lastEnd = -1;
-	Data *lastData = NULL;
-	for ( int m = 0; m < memorySize && db->GetDataSize () > 0; ++m ) {
-		int di = db->GetDataIndex ( m );
-		Data *d = db->GetDataFile ( di );
-		if ( !d || d == lastData ) continue;
-		int gapFrom = lastEnd == -1 ? 0 : lastEnd;
-		if ( m > gapFrom ) out += Format ( "row=%d|free|size=%d|memory=%d\n", row++, m - gapFrom, gapFrom );
-		out += Format ( "row=%d|%d|%s|%s|v%.1f|size=%d|enc=%d|memory=%d\n", row++, di, d->title,
-		                d->TYPE == DATATYPE_PROGRAM ? "program" : "data", d->version, d->size, d->encrypted, m );
-		lastEnd = m + d->size;
-		lastData = d;
+	std::vector<RiFileRow> rows;
+	RiFileRows ( db, rows );	// ReImagined: shared with the game command remote.files (filerows.h)
+	for ( size_t i = 0; i < rows.size (); ++i ) {
+		const RiFileRow &r = rows [i];
+		if ( r.free ) out += Format ( "row=%d|free|size=%d|memory=%d\n", r.row, r.size, r.memory );
+		else          out += Format ( "row=%d|%d|%s|%s|v%.1f|size=%d|enc=%d|memory=%d\n", r.row, r.dataIndex, r.title.c_str (),
+		                              r.program ? "program" : "data", r.version, r.size, r.encrypted, r.memory );
 	}
-	if ( lastEnd != -1 && memorySize > lastEnd ) out += Format ( "row=%d|free|size=%d|memory=%d\n", row++, memorySize - lastEnd, lastEnd );
-	if ( row == 0 && memorySize > 0 ) out += Format ( "row=0|free|size=%d|memory=0\n", memorySize );
 	return out;
 }
 
