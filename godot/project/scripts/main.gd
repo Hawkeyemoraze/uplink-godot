@@ -502,12 +502,16 @@ func _run_bot_smoke() -> void:
 	var moved := bot("ui wm drag hardware -40 30")
 	_check(not moved.begins_with("error") and moved != before, "window drags", moved)
 	bot("ui wm move hardware %d %d" % [MODEL_WINDOW_POS.x, MODEL_WINDOW_POS.y])
+	# every dock app has a scene now: pretend the Browser is not built to check the placeholder path
+	var browser_scene: String = desktop.apps.get_app("browser").get("scene", "")
+	desktop.apps.get_app("browser")["scene"] = ""
 	var opened := bot("ui open browser")
 	_check(opened.begins_with("browser|1|1|") and desktop.wm.window("browser").find_child("placeholder_browser", true, false) != null,
 			"dock app opens a placeholder window", opened)
 	_check(bot("ui dock state").contains("running=") and bot("ui dock list").contains("browser|1|1|"),
 			"dock marks the open app running and focused", bot("ui dock list"))
 	_check(bot("ui wm close browser") == "closed=browser\n", "window closes")
+	desktop.apps.get_app("browser")["scene"] = browser_scene
 	# the Monitor app (apps/monitor): the agent's state from game.state
 	var mon := bot("ui open monitor")
 	var mon_state := bot("ui app monitor state")

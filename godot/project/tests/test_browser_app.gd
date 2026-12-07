@@ -72,7 +72,7 @@ func test_shows_the_core_screen_and_follows_it() -> void:
 
 func test_log_in_open_an_option_and_go_back() -> void:
 	desk.bot("ui open browser")
-	var ip := _connect_to("Internal Services")
+	var ip := _connect_to("Uplink Internal Services")
 	if ip == "":
 		return
 	await _wait_frames(40)      # the login screen builds its boxes
