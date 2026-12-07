@@ -1,0 +1,477 @@
+// ReImagined (phase 6, story beats in data): bot command "plot", the parity harness for the
+// Revelation plot scenes (docs/reimagined/BOT.md, "Plot"; tools/ci/plot-parity.sh).
+//
+//   plot describe                  one key=value line per piece of PlotGenerator state
+//   plot report                    RiPlotDataReport (): which scenes ran from data, which from code
+//   plot data                      RiPlotDataSceneList (): one "A.S" line per scene defined in data
+//   plot run-all <arc|arunmor|none>
+//                                  sets the player's loyalty, then runs every scene through
+//                                  PlotGenerator::Run_Scene in story order, with no game time and no
+//                                  scheduler in between. After each scene it prints what changed in
+//                                  the world as "scene[A.S].<key>=<value>" lines (news, mail, missions,
+//                                  plot scenes waiting in the scheduler, plot state, people, computers,
+//                                  story flags) and the scene's report lines.
+//
+// The point is determinism, not story realism: the scenes run back to back in one world, so a
+// scene may see state a real game never has. Both runs (data and RI_PLOT_FROM_CODE=1) see the same.
+
+#include "stdafx.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include <algorithm>
+#include <map>
+#include <string>
+#include <vector>
+
+#include "game/game.h"
+#include "game/data/data.h"
+#include "world/world.h"
+#include "world/player.h"
+#include "world/person.h"
+#include "world/agent.h"
+#include "world/message.h"
+#include "world/vlocation.h"
+#include "world/company/company.h"
+#include "world/company/companyuplink.h"
+#include "world/company/mission.h"
+#include "world/company/news.h"
+#include "world/computer/computer.h"
+#include "world/computer/databank.h"
+#include "world/computer/logbank.h"
+#include "world/computer/computerscreen/computerscreen.h"
+#include "world/computer/computerscreen/genericscreen.h"
+#include "world/computer/computerscreen/messagescreen.h"
+#include "world/computer/computerscreen/menuscreen.h"
+#include "world/computer/computerscreen/dialogscreen.h"
+#include "world/computer/computerscreen/passwordscreen.h"
+#include "world/computer/computerscreen/useridscreen.h"
+#include "world/computer/computerscreen/logscreen.h"
+#include "world/computer/computerscreen/bbsscreen.h"
+#include "world/computer/computerscreen/linksscreen.h"
+#include "world/computer/computerscreen/shareslistscreen.h"
+#include "world/computer/computerscreen/cypherscreen.h"
+#include "world/computer/computerscreen/highsecurityscreen.h"
+#include "world/computer/computerscreen/disconnectedscreen.h"
+#include "world/generator/plotgenerator.h"
+#include "world/scheduler/eventscheduler.h"
+#include "world/scheduler/runplotsceneevent.h"
+
+#include "reimagined/bot/bot.h"
+#include "reimagined/story/story.h"
+#include "reimagined/plot/plotaccess.h"
+#include "reimagined/plot/plotdata.h"
+
+namespace {
+
+typedef std::map<std::string, std::string> Facts;
+
+std::string Esc ( const char *s )
+{
+    if ( !s ) return "(null)";
+    std::string out;
+    for ( const char *p = s; *p; ++p ) {
+        if ( *p == '\n' ) out += "\\n";
+        else if ( *p == '\r' ) out += "\\r";
+        else if ( *p == '\\' ) out += "\\\\";
+        else out += *p;
+    }
+    return out;
+}
+
+std::string Int ( int v ) { char b [32]; snprintf ( b, sizeof b, "%d", v ); return b; }
+std::string Flt ( float v ) { char b [64]; snprintf ( b, sizeof b, "%.4f", (double) v ); return b; }
+std::string Idx ( const std::string &k, int i ) { return k + "[" + Int ( i ) + "]"; }
+std::string DateStr ( Date &d ) { return Esc ( d.GetLongString () ); }
+
+void Put ( Facts &f, const std::string &k, const std::string &v ) { f [k] = v; }
+void PutS ( Facts &f, const std::string &k, const char *v ) { f [k] = Esc ( v ); }
+
+// A key for the n-th item with this name in a list: "<prefix>[<name>#n]".
+std::string Occurrence ( std::map<std::string, int> &seen, const std::string &prefix, const char *name )
+{
+    std::string n = Esc ( name );
+    int k = seen [prefix + n]++;
+    return prefix + "[" + n + "#" + Int ( k ) + "]";
+}
+
+std::string Links ( LList<char *> &links )
+{
+    std::string out;
+    for ( int i = 0; i < links.Size (); ++i ) out += ( i ? "," : "" ) + Esc ( links.GetData ( i ) );
+    return out;
+}
+
+std::string Codes ( BTree<char *> &codes )
+{
+    std::string out;
+    DArray<char *> *keys = codes.ConvertIndexToDArray ();
+    DArray<char *> *vals = codes.ConvertToDArray ();
+    for ( int i = 0; i < keys->Size (); ++i ) {
+        if ( !keys->ValidIndex ( i ) || !vals->ValidIndex ( i ) ) continue;
+        if ( !out.empty () ) out += ",";
+        out += Esc ( keys->GetData ( i ) ) + ":" + Esc ( vals->GetData ( i ) );
+    }
+    delete keys;
+    delete vals;
+    return out;
+}
+
+std::string DataLine ( Data *d )
+{
+    if ( !d ) return "none";
+    return Esc ( d->title ) + " type " + Int ( d->TYPE ) + " size " + Int ( d->size ) + " enc " + Int ( d->encrypted ) +
+           " comp " + Int ( d->compressed ) + " version " + Flt ( d->version ) + " software " + Int ( d->softwareTYPE );
+}
+
+// ---- plot state ---------------------------------------------------------------------------
+
+void DescribePlot ( Facts &f, const std::string &p )
+{
+    PlotGenerator &pg = game->GetWorld ()->plotgenerator;
+    Put  ( f, p + "act", Int ( RiPlotAccess::Act ( pg ) ) );
+    Put  ( f, p + "scene", Int ( RiPlotAccess::Scene ( pg ) ) );
+    PutS ( f, p + "act1scene3agent", RiPlotAccess::Act1Scene3Agent ( pg ) );
+    PutS ( f, p + "act1scene4agent", RiPlotAccess::Act1Scene4Agent ( pg ) );
+    PutS ( f, p + "act2scene1agent", RiPlotAccess::Act2Scene1Agent ( pg ) );
+    PutS ( f, p + "saveitforthejury_guytobeframed", RiPlotAccess::SaveItForTheJuryGuy ( pg ) );
+    PutS ( f, p + "saveitforthejury_targetbankip", RiPlotAccess::SaveItForTheJuryBank ( pg ) );
+    PutS ( f, p + "tracer_lastknownip", RiPlotAccess::TracerLastKnownIp ( pg ) );
+    Put  ( f, p + "playervisitsplotsites", Int ( RiPlotAccess::PlayerVisitsPlotSites ( pg ) ) );
+    Put  ( f, p + "playercancelsmail", Int ( RiPlotAccess::PlayerCancelsMail ( pg ) ) );
+    Put  ( f, p + "playerloyalty", Int ( RiPlotAccess::PlayerLoyalty ( pg ) ) );
+    Put  ( f, p + "completed_tracer", Int ( RiPlotAccess::CompletedTracer ( pg ) ) );
+    Put  ( f, p + "completed_takemetoyourleader", Int ( RiPlotAccess::CompletedTakeMeToYourLeader ( pg ) ) );
+    Put  ( f, p + "completed_arcinfiltration", Int ( RiPlotAccess::CompletedArcInfiltration ( pg ) ) );
+    Put  ( f, p + "completed_darwin", Int ( RiPlotAccess::CompletedDarwin ( pg ) ) );
+    Put  ( f, p + "completed_saveitforthejury", Int ( RiPlotAccess::CompletedSaveItForTheJury ( pg ) ) );
+    Put  ( f, p + "completed_shinyhammer", Int ( RiPlotAccess::CompletedShinyHammer ( pg ) ) );
+    Put  ( f, p + "numuses_revelation", Int ( RiPlotAccess::NumUsesRevelation ( pg ) ) );
+    Put  ( f, p + "version_revelation", Flt ( RiPlotAccess::VersionRevelation ( pg ) ) );
+    Put  ( f, p + "version_faith", Flt ( RiPlotAccess::VersionFaith ( pg ) ) );
+    Put  ( f, p + "specialmissionscompleted", Int ( pg.specialmissionscompleted ) );
+    Put  ( f, p + "infected", Links ( pg.infected ) );
+    Put  ( f, p + "revelation_releaseuncontrolled", Int ( pg.revelation_releaseuncontrolled ) );
+    Put  ( f, p + "revelation_releasefailed", Int ( pg.revelation_releasefailed ) );
+    Put  ( f, p + "revelation_arcbusted", Int ( pg.revelation_arcbusted ) );
+}
+
+std::string FactsText ( const Facts &f, const std::string &prefix = "" )
+{
+    std::string out;
+    for ( Facts::const_iterator it = f.begin (); it != f.end (); ++it ) out += prefix + it->first + "=" + it->second + "\n";
+    return out;
+}
+
+// ---- the world the scenes touch -----------------------------------------------------------
+
+// Mission::GetDetails and GetFullDetails assert on NULL (the tutorial's test mission has none), so the
+// text fields are read through member pointers, which a derived class may take legally.
+struct MissionText : Mission {
+    static char *Mission::*Details ()     { return &MissionText::details; }
+    static char *Mission::*FullDetails () { return &MissionText::fulldetails; }
+};
+
+struct MessageText : Message {
+    static char *Message::*Subject () { return &MessageText::subject; }
+    static char *Message::*Body ()    { return &MessageText::body; }
+};
+
+void DescribeMission ( Facts &f, const std::string &k, Mission *m )
+{
+    Put  ( f, k + ".type", Int ( m->TYPE ) );
+    PutS ( f, k + ".employer", m->employer );
+    PutS ( f, k + ".contact", m->contact );
+    PutS ( f, k + ".details", m->*MissionText::Details () );
+    PutS ( f, k + ".fulldetails", m->*MissionText::FullDetails () );
+    PutS ( f, k + ".whysomuchmoney", m->GetWhySoMuchMoney () );
+    PutS ( f, k + ".howsecure", m->GetHowSecure () );
+    PutS ( f, k + ".whoisthetarget", m->GetWhoIsTheTarget () );
+    Put  ( f, k + ".createdate", DateStr ( m->createdate ) );
+    Put  ( f, k + ".duedate", m->GetDueDate () ? DateStr ( *m->GetDueDate () ) : std::string ( "none" ) );
+    Put  ( f, k + ".completion", Esc ( m->completionA ) + " | " + Esc ( m->completionB ) + " | " + Esc ( m->completionC ) +
+                                 " | " + Esc ( m->completionD ) + " | " + Esc ( m->completionE ) );
+    Put  ( f, k + ".payment", Int ( m->payment ) + " max " + Int ( m->maxpayment ) + " method " + Int ( m->paymentmethod ) );
+    Put  ( f, k + ".difficulty", Int ( m->difficulty ) );
+    Put  ( f, k + ".rating", "min " + Int ( m->minuplinkrating ) + " accept " + Int ( m->acceptrating ) + " npcpriority " + Int ( m->npcpriority ) );
+    Put  ( f, k + ".links", Links ( m->links ) );
+    Put  ( f, k + ".codes", Codes ( m->codes ) );
+}
+
+void DescribeScreen ( Facts &f, const std::string &k, ComputerScreen *cs )
+{
+    if ( !cs ) { Put ( f, k, "none" ); return; }
+    PutS ( f, k + ".title", cs->maintitle );
+    PutS ( f, k + ".subtitle", cs->subtitle );
+    Put  ( f, k + ".oid", Int ( cs->GetOBJECTID () ) );
+    if ( MessageScreen *s = dynamic_cast<MessageScreen *> ( cs ) ) {
+        PutS ( f, k + ".text", s->textmessage );
+        PutS ( f, k + ".button", s->buttonmessage );
+        Put  ( f, k + ".next", Int ( s->nextpage ) );
+        Put  ( f, k + ".mailthistome", Int ( s->mailthistome ) );
+    }
+    else if ( PasswordScreen *s = dynamic_cast<PasswordScreen *> ( cs ) ) {
+        PutS ( f, k + ".password", s->password );
+        Put  ( f, k + ".difficulty", Int ( s->difficulty ) );
+        Put  ( f, k + ".next", Int ( s->nextpage ) );
+    }
+    else if ( UserIDScreen *s = dynamic_cast<UserIDScreen *> ( cs ) ) {
+        Put ( f, k + ".difficulty", Int ( s->difficulty ) );
+        Put ( f, k + ".next", Int ( s->nextpage ) );
+    }
+    else if ( CypherScreen *s = dynamic_cast<CypherScreen *> ( cs ) ) {
+        Put ( f, k + ".difficulty", Int ( s->difficulty ) );
+        Put ( f, k + ".next", Int ( s->nextpage ) );
+    }
+    else if ( HighSecurityScreen *s = dynamic_cast<HighSecurityScreen *> ( cs ) ) {
+        for ( int i = 0; i < s->systems.Size (); ++i ) {
+            MenuScreenOption *o = s->systems.GetData ( i );
+            if ( o ) Put ( f, Idx ( k + ".system", i ), Esc ( o->caption.c_str () ) + " | " + Esc ( o->tooltip.c_str () ) +
+                           " -> " + Int ( o->nextpage ) + " security " + Int ( o->security ) );
+        }
+        Put ( f, k + ".next", Int ( s->nextpage ) );
+    }
+    else if ( MenuScreen *s = dynamic_cast<MenuScreen *> ( cs ) ) {
+        for ( int i = 0; i < s->NumOptions (); ++i )
+            Put ( f, Idx ( k + ".option", i ), Esc ( s->GetCaption ( i ) ) + " | " + Esc ( s->GetTooltip ( i ) ) +
+                  " -> " + Int ( s->GetNextPage ( i ) ) + " security " + Int ( s->GetSecurity ( i ) ) );
+    }
+    else if ( DialogScreen *s = dynamic_cast<DialogScreen *> ( cs ) ) {
+        for ( int i = 0; i < s->widgets.Size (); ++i ) {
+            DialogScreenWidget *w = s->widgets.GetData ( i );
+            if ( !w ) continue;
+            char b [160];
+            snprintf ( b, sizeof b, " | type %d at %d,%d size %dx%d data %d,%d", w->WIDGETTYPE, w->x, w->y, w->width, w->height, w->data1, w->data2 );
+            Put ( f, Idx ( k + ".widget", i ), Esc ( w->GetName () ) + " | " + Esc ( w->GetCaption () ) + " | " + Esc ( w->GetTooltip () ) +
+                  " | " + Esc ( w->GetStringData1 () ) + " | " + Esc ( w->GetStringData2 () ) + b );
+        }
+        PutS ( f, k + ".returnkey", s->returnkeybutton );
+        PutS ( f, k + ".escapekey", s->escapekeybutton );
+    }
+    else if ( LogScreen *s = dynamic_cast<LogScreen *> ( cs ) ) {
+        Put ( f, k + ".target", Int ( s->TARGET ) );
+        Put ( f, k + ".next", Int ( s->nextpage ) );
+    }
+    else if ( LinksScreen *s = dynamic_cast<LinksScreen *> ( cs ) ) {
+        Put ( f, k + ".links", Int ( s->SCREENTYPE ) );
+        Put ( f, k + ".next", Int ( s->nextpage ) );
+    }
+    else if ( BBSScreen *s = dynamic_cast<BBSScreen *> ( cs ) ) {
+        Put ( f, k + ".next", Int ( s->nextpage ) );
+        Put ( f, k + ".contact", Int ( s->contactpage ) );
+    }
+    else if ( SharesListScreen *s = dynamic_cast<SharesListScreen *> ( cs ) ) {
+        Put ( f, k + ".shares", Int ( s->SCREENTYPE ) );
+        Put ( f, k + ".next", Int ( s->nextpage ) );
+        Put ( f, k + ".view", Int ( s->viewpage ) );
+    }
+    else if ( DisconnectedScreen *s = dynamic_cast<DisconnectedScreen *> ( cs ) ) {
+        PutS ( f, k + ".text", s->textmessage );
+        Put  ( f, k + ".next", Int ( s->nextpage ) );
+    }
+    else if ( GenericScreen *s = dynamic_cast<GenericScreen *> ( cs ) ) {
+        Put ( f, k + ".screentype", Int ( s->SCREEN_TYPE ) );
+        Put ( f, k + ".next", Int ( s->nextpage ) );
+    }
+}
+
+void DescribeFiles ( Facts &f, const std::string &k, DataBank &db )
+{
+    int files = 0, n = db.NumDataFiles ();
+    for ( int i = 0; files < n && i < 100000; ++i ) {
+        Data *d = db.GetDataFile ( i );
+        if ( !d ) continue;
+        Put ( f, Idx ( k + ".file", files++ ), DataLine ( d ) );
+    }
+    Put ( f, k + ".databank_size", Int ( db.GetSize () ) );
+}
+
+void DescribeComputer ( Facts &f, Computer *comp )
+{
+    std::string k = std::string ( "computer[" ) + Esc ( comp->name ) + "]";
+    PutS ( f, k + ".company", comp->companyname );
+    PutS ( f, k + ".ip", comp->ip );
+    Put  ( f, k + ".type", Int ( comp->TYPE ) );
+    Put  ( f, k + ".trace", Int ( comp->tracespeed ) + " action " + Int ( comp->traceaction ) );
+    Put  ( f, k + ".flags", "targetable " + Int ( comp->istargetable ) + " open " + Int ( comp->isexternallyopen ) + " running " + Int ( comp->isrunning ) );
+    Put  ( f, k + ".infected_revelation", Flt ( comp->isinfected_revelation ) );
+    for ( int i = 0; i < comp->screens.Size (); ++i )
+        DescribeScreen ( f, Idx ( k + ".screen", i ), comp->screens.ValidIndex ( i ) ? comp->screens.GetData ( i ) : NULL );
+    DescribeFiles ( f, k, comp->databank );
+    for ( int i = 0; i < comp->logbank.logs.Size (); ++i ) {
+        if ( !comp->logbank.logs.ValidIndex ( i ) ) continue;
+        AccessLog *al = comp->logbank.logs.GetData ( i );
+        if ( !al ) continue;
+        Put ( f, Idx ( k + ".log", i ), DateStr ( al->date ) + " | " + Esc ( al->fromip ) + " | " + Esc ( al->fromname ) +
+              " | " + Esc ( al->data1 ) + " | " + Esc ( al->data2 ) + " | " + Esc ( al->data3 ) +
+              " | type " + Int ( al->TYPE ) + " suspicious " + Int ( al->SUSPICIOUS ) );
+    }
+}
+
+void Snapshot ( Facts &f )
+{
+    World *w = game->GetWorld ();
+    DescribePlot ( f, "plot." );
+    Put ( f, "game.speed", Int ( game->GameSpeed () ) );
+    Put ( f, "game.codewon", Int ( game->IsCodeWon () ) );
+
+    const std::map<std::string, int> &flags = RiStoryFlags ();
+    for ( std::map<std::string, int>::const_iterator it = flags.begin (); it != flags.end (); ++it )
+        Put ( f, "story.flag[" + Esc ( it->first.c_str () ) + "]", Int ( it->second ) );
+
+    std::map<std::string, int> seen;
+    CompanyUplink *cu = (CompanyUplink *) w->GetCompany ( (char *) "Uplink" );
+    if ( cu ) {
+        for ( int i = 0; i < cu->news.Size (); ++i ) {
+            News *n = cu->news.GetData ( i );
+            if ( !n ) continue;
+            std::string k = Occurrence ( seen, "news", n->headline );
+            PutS ( f, k + ".details", n->GetDetails () );
+            Put  ( f, k + ".date", DateStr ( n->date ) );
+            Put  ( f, k + ".data", Int ( n->NEWSTYPE ) + " | " + Esc ( n->data1 ) + " | " + Esc ( n->data2 ) );
+        }
+        for ( int i = 0; i < cu->missions.Size (); ++i ) {
+            Mission *m = cu->missions.GetData ( i );
+            if ( m ) DescribeMission ( f, Occurrence ( seen, "bbs", m->description ), m );
+        }
+    }
+
+    Player *pl = w->GetPlayer ();
+    Put ( f, "player.balance", Int ( pl->GetBalance () ) );
+    Put ( f, "player.rating", "uplink " + Int ( pl->rating.uplinkscore ) + " neuromancer " + Int ( pl->rating.neuromancerscore ) +
+                              " credit " + Int ( pl->rating.creditrating ) );
+    Put ( f, "player.links", Links ( pl->links ) );
+    Put ( f, "player.codes", Codes ( pl->codes ) );
+    DescribeFiles ( f, "player.gateway", pl->gateway.databank );
+    for ( int i = 0; i < pl->messages.Size (); ++i ) {
+        Message *m = pl->messages.GetData ( i );
+        if ( !m ) continue;
+        std::string k = Occurrence ( seen, "message", m->*MessageText::Subject () );
+        PutS ( f, k + ".from", m->from );
+        PutS ( f, k + ".to", m->to );
+        PutS ( f, k + ".body", m->*MessageText::Body () );
+        Put  ( f, k + ".date", DateStr ( m->date ) );
+        Put  ( f, k + ".links", Links ( m->links ) );
+        Put  ( f, k + ".codes", Codes ( m->codes ) );
+        Put  ( f, k + ".data", DataLine ( m->GetData () ) );
+    }
+    for ( int i = 0; i < pl->missions.Size (); ++i ) {
+        Mission *m = pl->missions.GetData ( i );
+        if ( m ) DescribeMission ( f, Occurrence ( seen, "mission", m->description ), m );
+    }
+
+    std::map<std::string, std::vector<std::string> > sched;
+    for ( int i = 0; i < w->scheduler.events.Size (); ++i ) {
+        RunPlotSceneEvent *e = dynamic_cast<RunPlotSceneEvent *> ( w->scheduler.events.GetData ( i ) );
+        if ( e ) sched [Int ( e->act ) + "." + Int ( e->scene )].push_back ( DateStr ( e->rundate ) );
+    }
+    for ( std::map<std::string, std::vector<std::string> >::iterator it = sched.begin (); it != sched.end (); ++it ) {
+        std::sort ( it->second.begin (), it->second.end () );
+        std::string v;
+        for ( size_t i = 0; i < it->second.size (); ++i ) v += ( i ? ", " : "" ) + it->second [i];
+        Put ( f, "schedule[" + it->first + "]", v );
+    }
+
+    DArray<Person *> *people = w->people.ConvertToDArray ();
+    for ( int i = 0; i < people->Size (); ++i ) {
+        if ( !people->ValidIndex ( i ) ) continue;
+        Person *p = people->GetData ( i );
+        if ( p && p->GetStatus () != PERSON_STATUS_NONE ) Put ( f, "person[" + Esc ( p->name ) + "].status", Int ( p->GetStatus () ) );
+    }
+    delete people;
+
+    DArray<Computer *> *comps = w->computers.ConvertToDArray ();
+    for ( int i = 0; i < comps->Size (); ++i )
+        if ( comps->ValidIndex ( i ) && comps->GetData ( i ) ) DescribeComputer ( f, comps->GetData ( i ) );
+    delete comps;
+}
+
+// Changed and added facts as "<prefix><key>=<value>", removed ones as "<prefix><key>=<removed>".
+std::string Diff ( const Facts &before, const Facts &after, const std::string &prefix )
+{
+    std::string out;
+    Facts::const_iterator b = before.begin (), a = after.begin ();
+    while ( b != before.end () || a != after.end () ) {
+        if ( a == after.end () || ( b != before.end () && b->first < a->first ) ) { out += prefix + b->first + "=<removed>\n"; ++b; }
+        else if ( b == before.end () || a->first < b->first ) { out += prefix + a->first + "=" + a->second + "\n"; ++a; }
+        else { if ( a->second != b->second ) out += prefix + a->first + "=" + a->second + "\n"; ++a; ++b; }
+    }
+    return out;
+}
+
+// Every scene PlotGenerator::Run_Scene knows, in story order. 5.7 (the uncontrolled release,
+// game over) runs last.
+const int kScenes [][2] = {
+    { 1, 1 }, { 1, 2 }, { 1, 3 }, { 1, 4 }, { 1, 5 }, { 1, 7 }, { 1, 8 },
+    { 2, 1 }, { 2, 2 }, { 2, 3 },
+    { 3, 1 }, { 3, 2 }, { 3, 3 }, { 3, 4 },
+    { 4, 1 }, { 4, 2 }, { 4, 3 }, { 4, 4 }, { 4, 5 }, { 4, 6 }, { 4, 7 }, { 4, 8 }, { 4, 9 }, { 4, 10 },
+    { 4, 11 }, { 4, 12 }, { 4, 13 }, { 4, 14 }, { 4, 15 },
+    { 5, 1 }, { 5, 2 }, { 5, 3 }, { 5, 4 }, { 5, 5 }, { 5, 6 },
+    { 6, 1 }, { 6, 2 }, { 6, 3 },
+    { 5, 7 },
+};
+
+std::string RunAll ( const std::string &loyaltyName )
+{
+    int loyalty;
+    if ( loyaltyName == "arc" ) loyalty = -1;
+    else if ( loyaltyName == "arunmor" ) loyalty = 1;
+    else if ( loyaltyName == "none" ) loyalty = 0;
+    else return "error: plot run-all <arc|arunmor|none>\n";
+
+    PlotGenerator &pg = game->GetWorld ()->plotgenerator;
+    RiPlotAccess::PlayerLoyalty ( pg ) = loyalty;
+
+    // The same date and random numbers in every run of one world, whatever ran before this command:
+    // making the agent can move the clock by a second or so of real time.
+    Date start;
+    start.SetDate ( GAME_START_DATE );
+    game->GetWorld ()->date.SetDate ( &start );
+    const char *seedEnv = getenv ( "UPLINK_SEED" );
+    srand ( seedEnv && *seedEnv ? (unsigned) strtoul ( seedEnv, NULL, 10 ) : 1u );
+
+    std::string out = "loyalty=" + loyaltyName + "\n";
+    Facts before;
+    Snapshot ( before );
+    for ( size_t i = 0; i < sizeof ( kScenes ) / sizeof ( kScenes [0] ); ++i ) {
+        int act = kScenes [i][0], scene = kScenes [i][1];
+        std::string prefix = "scene[" + Int ( act ) + "." + Int ( scene ) + "].";
+        RiPlotDataResetReport ();
+        pg.Run_Scene ( act, scene );
+        std::string report = RiPlotDataReport ();
+        size_t pos = 0;
+        while ( pos < report.size () ) {
+            size_t nl = report.find ( '\n', pos );
+            if ( nl == std::string::npos ) nl = report.size ();
+            if ( nl > pos ) out += prefix + report.substr ( pos, nl - pos ) + "\n";
+            pos = nl + 1;
+        }
+        Facts after;
+        Snapshot ( after );
+        out += Diff ( before, after, prefix );
+        before.swap ( after );
+    }
+    out += "run-all=done\n";
+    return out;
+}
+
+std::string BotPlot ( const std::string &args )
+{
+    size_t sp = args.find ( ' ' );
+    std::string cmd = args.substr ( 0, sp ), rest = sp == std::string::npos ? "" : args.substr ( sp + 1 );
+    while ( !rest.empty () && rest [rest.size () - 1] == ' ' ) rest.erase ( rest.size () - 1 );
+    if ( cmd == "data" ) return RiPlotDataSceneList ();
+    if ( cmd == "report" ) return RiPlotDataReport ();
+    if ( !game || !game->IsRunning () || !game->GetWorld () || !game->GetWorld ()->GetPlayer () ) return "error: no game running\n";
+    if ( cmd == "describe" ) { Facts f; DescribePlot ( f, "" ); return FactsText ( f ); }
+    if ( cmd == "run-all" ) return RunAll ( rest );
+    return "error: plot describe|report|data|run-all <arc|arunmor|none>\n";
+}
+
+struct PlotBotRegistrar { PlotBotRegistrar () { RiBotRegisterCommand ( "plot", BotPlot ); } };
+static PlotBotRegistrar g_plotBot;
+
+} // namespace

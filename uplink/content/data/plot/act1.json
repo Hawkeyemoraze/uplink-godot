@@ -1,0 +1,560 @@
+{
+  "plot": {
+    "comment": "Revelation plot, act 1 (moved from PlotGenerator::Run_Act1Scene*; texts copied by tools/dev/plot-cstr.py). Ops: docs/reimagined/PLOTDATA.md",
+    "scenes": [
+      {
+        "act": 1,
+        "scene": 1,
+        "comment": "ARC begin work on Revelation; scene 2 a day after the game starts",
+        "do": [
+          {
+            "set": {
+              "version_revelation": 0.2
+            }
+          },
+          {
+            "schedule": {
+              "act": 1,
+              "scene": 2,
+              "from": "start",
+              "days": 1,
+              "hours_random": 12
+            }
+          }
+        ]
+      },
+      {
+        "act": 1,
+        "scene": 2,
+        "comment": "ARC are hiring all the top Uplink Agents",
+        "do": [
+          {
+            "news": {
+              "headline": "Unusual hiring practices noticed by analysts",
+              "details": "Andromeda Research Corporation, otherwise known as ARC, have been extremely busy lately.\n\nThe company has been hiring all of the top Uplink Agents for the past couple of weeks, sometimes posting several missions in one day.\n\nDetails are thin but it appears that the work done is very vague in nature - ARC are keeping quiet about the ultimate goal of this work and all of the Agents involved are sworn to secrecy.  Analysts predict that ARC has spent over fifty-thousand credits in the last week alone on agent fees.\n\nAt the time of writing, ARC was unwilling to comment."
+            }
+          },
+          {
+            "pick_top_agents": [
+              "act1scene4agent",
+              "act1scene3agent"
+            ]
+          },
+          {
+            "screen": {
+              "computer": {
+                "personal_pc": "act1scene4agent"
+              },
+              "index": 0,
+              "delete_existing": true,
+              "type": "password",
+              "sub_title": "Speak friend, and enter",
+              "password": "MySocratesNote",
+              "difficulty": 50,
+              "next": 1
+            }
+          },
+          {
+            "screen": {
+              "computer": {
+                "personal_pc": "act1scene4agent"
+              },
+              "index": 1,
+              "type": "menu",
+              "sub_title": "Menu",
+              "options": [
+                [
+                  "Filez",
+                  "Mess with my files",
+                  2
+                ],
+                [
+                  "eMailz",
+                  "Edit my mail settings",
+                  3
+                ]
+              ]
+            }
+          },
+          {
+            "screen": {
+              "computer": {
+                "personal_pc": "act1scene4agent"
+              },
+              "index": 2,
+              "type": "generic",
+              "sub_title": "Filez",
+              "screen_type": "SCREEN_FILESERVERSCREEN",
+              "next": 1
+            }
+          },
+          {
+            "screen": {
+              "computer": {
+                "personal_pc": "act1scene4agent"
+              },
+              "index": 3,
+              "type": "dialog",
+              "sub_title": "eMailz",
+              "widgets": [
+                {
+                  "name": "close",
+                  "type": "WIDGET_NEXTPAGE",
+                  "x": 270,
+                  "y": 380,
+                  "w": 100,
+                  "h": 20,
+                  "caption": "Close",
+                  "tooltip": "Click to close this screen",
+                  "data1": 1,
+                  "data2": -1
+                }
+              ]
+            }
+          },
+          {
+            "schedule": {
+              "act": 1,
+              "scene": 3,
+              "days": 4,
+              "hours_random": 12
+            }
+          }
+        ]
+      },
+      {
+        "act": 1,
+        "scene": 3,
+        "comment": "act1scene3agent raises suspicion over ARC",
+        "do": [
+          {
+            "news": {
+              "headline": "High ranking Agent raises doubts over ARC",
+              "details": [
+                {
+                  "ut": "plot.one_of_the_top_ranking_uplink",
+                  "en": "One of the top ranking Uplink Agents has broken the silence over the recent activity of ARC (Andromeda Research Corporation) and raised doubts over the morality of the work being done.\n\nThe announcement comes less than a month after ARC began recruiting all the top agents for work on some unspecified project.\n\nThe man in question, known as Agent "
+                },
+                {
+                  "handle": "act1scene3agent"
+                },
+                {
+                  "ut": "plot.is_on_one_of_the_top",
+                  "en": ", is on one of the top ranked Agents in the world and is well respected throughout the hacker community.\n\nHe states that 'We don't know anything about this company ARC - some of the work that i've seen done for them is highly suspicious and could be used in a very destructive manner if properly exploited.  ARC are relying on the unofficial code of honour of Uplink Agents - that they won't discuss what they were working on.  Someone needs to come forward and explain what this company is up to.'\n\nOnce again, ARC refused to comment, but did say that a press release was imminent."
+                }
+              ]
+            }
+          },
+          {
+            "schedule": {
+              "act": 1,
+              "scene": 4,
+              "days": 2,
+              "hours_random": 12
+            }
+          }
+        ]
+      },
+      {
+        "act": 1,
+        "scene": 4,
+        "comment": "act1scene4agent re-assures everyone; ARC delete logs",
+        "do": [
+          {
+            "require": {
+              "person": "act1scene4agent"
+            }
+          },
+          {
+            "require": {
+              "person": "act1scene3agent"
+            }
+          },
+          {
+            "set": {
+              "version_revelation": 0.7
+            }
+          },
+          {
+            "news": {
+              "headline": "Top Uplink Agent re-assures community",
+              "details": [
+                {
+                  "ut": "plot.in_a_suprising_development_in_the",
+                  "en": "In a suprising development in the mystery of Andromeda Research Corporation (ARC), the number one rated Uplink Agent has come forward and tried to re-assure the community.\n\nThis comes two days after Agent "
+                },
+                {
+                  "handle": "act1scene3agent"
+                },
+                {
+                  "ut": "plot.publicly_expressed_concern_that_arc_were",
+                  "en": " publicly expressed concern that ARC were hiring agents to work on some kind of weapon.\n\nThe Agent, known amoungst the hacker community as "
+                },
+                {
+                  "handle": "act1scene4agent"
+                },
+                {
+                  "ut": "plot.says_in_his_statement_that_i",
+                  "en": ", says in his statement that 'I have been working for ARC on a confidential project for the past two weeks.  The project is immensly ambitious in nature but is nothing to worry about.  ARC have been keeping the public in the dark to protect their trade secrets.  Uplink Agents should not be afraid of accepting jobs from this company.'\n'Some people have said they think ARC are building some kind of military weapon - I can say that I have had full access to the ARC Central Mainframe for the past week and there is nothing of the sort on the system.  What they are doing is being kept under wraps but it is definately not a weapon.'\n\nAgent "
+                },
+                {
+                  "handle": "act1scene4agent"
+                },
+                {
+                  "ut": "plot.is_a_well_respected_hacker_with",
+                  "en": " is a well respected hacker with years of experience and his comments will certainly re-assure the community."
+                }
+              ]
+            }
+          },
+          {
+            "require": {
+              "computer": {
+                "central_mainframe": "ARC"
+              }
+            }
+          },
+          {
+            "log": {
+              "computer": {
+                "central_mainframe": "ARC"
+              },
+              "from_ip": "random_location",
+              "from_name": " ",
+              "data1": "Deleted file RevelationCoreV0.7"
+            }
+          },
+          {
+            "log": {
+              "computer": {
+                "central_mainframe": "ARC"
+              },
+              "from_ip": "random_location",
+              "from_name": " ",
+              "data1": "Deleted file RevelationDataV0.7"
+            }
+          },
+          {
+            "log": {
+              "computer": {
+                "central_mainframe": "ARC"
+              },
+              "from_ip": "random_location",
+              "from_name": " ",
+              "data1": "Deleted file RevelationSpecV0.7"
+            }
+          },
+          {
+            "schedule": {
+              "act": 1,
+              "scene": 5,
+              "days": 7,
+              "hours_random": 12
+            }
+          }
+        ]
+      },
+      {
+        "act": 1,
+        "scene": 5,
+        "comment": "act1scene4agent copies Revelation, sets up a delayed mail and is found dead",
+        "do": [
+          {
+            "require": {
+              "person": "act1scene4agent"
+            }
+          },
+          {
+            "require": {
+              "computer": {
+                "central_mainframe": "ARC"
+              }
+            }
+          },
+          {
+            "connect": {
+              "person": "act1scene4agent",
+              "computer": {
+                "central_mainframe": "ARC"
+              }
+            }
+          },
+          {
+            "log": {
+              "computer": {
+                "central_mainframe": "ARC"
+              },
+              "from_ip": "unknown",
+              "from_name": "unknown",
+              "data1": "Copied file RevelationCoreV0.7"
+            }
+          },
+          {
+            "require": {
+              "computer": {
+                "personal_pc": "act1scene4agent"
+              }
+            }
+          },
+          {
+            "file": {
+              "computer": {
+                "personal_pc": "act1scene4agent"
+              },
+              "title": "RevelationCoreV0.7",
+              "type": "DATATYPE_DATA",
+              "size": 3,
+              "encrypted": 5,
+              "compressed": 0,
+              "version": 0.7,
+              "grow_databank": 5
+            }
+          },
+          {
+            "widgets": {
+              "computer": {
+                "personal_pc": "act1scene4agent"
+              },
+              "screen": 3,
+              "add": [
+                {
+                  "name": "scheduletitle",
+                  "type": "WIDGET_CAPTION",
+                  "x": 50,
+                  "y": 150,
+                  "w": 200,
+                  "h": 20,
+                  "caption": "Scheduled emails",
+                  "tooltip": ""
+                },
+                {
+                  "name": "email1",
+                  "type": "WIDGET_TEXTBOX",
+                  "x": 80,
+                  "y": 180,
+                  "w": 200,
+                  "h": 30,
+                  "caption": "TO: subscriptions@hackers.com\nSUBJECT: continuation of order",
+                  "tooltip": ""
+                },
+                {
+                  "name": "email2",
+                  "type": "WIDGET_TEXTBOX",
+                  "x": 80,
+                  "y": 220,
+                  "w": 200,
+                  "h": 30,
+                  "caption": "TO: all-agents@uplink.com\nSUBJECT: Warning about ARC",
+                  "tooltip": ""
+                },
+                {
+                  "name": "view1",
+                  "type": "WIDGET_SCRIPTBUTTON",
+                  "x": 280,
+                  "y": 180,
+                  "w": 50,
+                  "h": 14,
+                  "caption": "View",
+                  "tooltip": "Click to view this email",
+                  "data1": 62,
+                  "data2": -1
+                },
+                {
+                  "name": "view2",
+                  "type": "WIDGET_SCRIPTBUTTON",
+                  "x": 280,
+                  "y": 220,
+                  "w": 50,
+                  "h": 14,
+                  "caption": "View",
+                  "tooltip": "Click to view this email",
+                  "data1": 63,
+                  "data2": -1
+                },
+                {
+                  "name": "cancel1",
+                  "type": "WIDGET_SCRIPTBUTTON",
+                  "x": 280,
+                  "y": 195,
+                  "w": 50,
+                  "h": 14,
+                  "caption": "Cancel",
+                  "tooltip": "Click to stop this mail from being sent",
+                  "data1": 60,
+                  "data2": -1
+                },
+                {
+                  "name": "cancel2",
+                  "type": "WIDGET_SCRIPTBUTTON",
+                  "x": 280,
+                  "y": 235,
+                  "w": 50,
+                  "h": 14,
+                  "caption": "Cancel",
+                  "tooltip": "Click to stop this mail from being sent",
+                  "data1": 61,
+                  "data2": -1
+                },
+                {
+                  "name": "mailtext",
+                  "type": "WIDGET_TEXTBOX",
+                  "x": 30,
+                  "y": 270,
+                  "w": 400,
+                  "h": 100,
+                  "caption": "",
+                  "tooltip": ""
+                }
+              ]
+            }
+          },
+          {
+            "person_status": {
+              "person": "act1scene4agent",
+              "status": "PERSON_STATUS_DEAD"
+            }
+          },
+          {
+            "news": {
+              "headline": "Top agent working for ARC found dead",
+              "details": [
+                {
+                  "ut": "plot.agent",
+                  "en": "Agent "
+                },
+                {
+                  "handle": "act1scene4agent"
+                },
+                {
+                  "ut": "plot.has_been_found_dead_in_his",
+                  "en": " has been found dead in his house after an apparent suicide.\nPreliminary forensic analysis suggests he overdosed on sleeping pills.\n\nHe was at the top of the Agent leaderboard and made the news recently after commenting on the actions of Andromeda Research Corporation (ARC).  He had been working for them on their latest product which is currently shrowded in mystery.  This latest development will no doubt add to the mystery surrounding the project.\n\nARC released a statement earlier today, stating 'He was the best programmer we had ever seen and was a lead player in the project.  For something like this happen is a tradgedy of the greatest order.  Our thoughts go out to this mans family and friends.'"
+                }
+              ]
+            }
+          },
+          {
+            "schedule": {
+              "act": 1,
+              "scene": 7,
+              "days": 5,
+              "hours_random": 12
+            }
+          }
+        ]
+      },
+      {
+        "act": 1,
+        "scene": 7,
+        "comment": "act1scene4agent's delayed warning mail goes out unless the player cancelled it",
+        "do": [
+          {
+            "when": {
+              "cond": {
+                "var": "playercancelsmail",
+                "equals": false
+              },
+              "then": [
+                {
+                  "require": {
+                    "person": "act1scene4agent"
+                  }
+                },
+                {
+                  "mail": {
+                    "to": "PLAYER",
+                    "from": [
+                      "Agent ",
+                      {
+                        "handle": "act1scene4agent"
+                      }
+                    ],
+                    "from_size": 32,
+                    "subject": {
+                      "ut": "plot.warning_about_arc",
+                      "en": "Warning about ARC"
+                    },
+                    "body": {
+                      "ut": "plot.autosend_7_day_delay_expired_sent",
+                      "en": "[Autosend - 7 day delay expired]\n[Sent to ALL-AGENTS]\n\nAgents,\nIf you are reading this email then it means I am dead.  I have been working for Andromeda for the past month on a top secret project - and until yesterday I did not even know what exactly I was coding.\n\nThis story hit the news and I decided that I should try to find out what was happening with project Revelation - and yesterday I managed to gain access to their stand-alone server room and copy the files that we were working on.\n\nUnfortunately they saw what I was doing and I had to leave quick, and I haven't had time to analyse the project files yet.  If you read this then they have already caught me.\n\nARC cannot be trusted.  We must come together as a group and find out what they are up to before something terrible happens.  I don't know if it's already too late."
+                    },
+                    "links": [
+                      {
+                        "central_mainframe": "ARC"
+                      }
+                    ],
+                    "codes": [
+                      {
+                        "computer": {
+                          "central_mainframe": "ARC"
+                        },
+                        "handle": {
+                          "handle": "act1scene4agent"
+                        },
+                        "password": "MySocratesNote"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "widgets": {
+                    "computer": {
+                      "personal_pc": "act1scene4agent"
+                    },
+                    "screen": 3,
+                    "remove": [
+                      "email2",
+                      "view2",
+                      "cancel2"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "schedule": {
+              "act": 1,
+              "scene": 8,
+              "hours_random": 12,
+              "hours": 2
+            }
+          }
+        ]
+      },
+      {
+        "act": 1,
+        "scene": 8,
+        "comment": "Uplink issue a formal warning; Maiden Flight a few days later",
+        "do": [
+          {
+            "when": {
+              "cond": {
+                "var": "playercancelsmail",
+                "equals": false
+              },
+              "then": [
+                {
+                  "news": {
+                    "headline": "Formal warning issued by Uplink Corporation",
+                    "details": {
+                      "ut": "plot.uplink_corporation_has_issued_a_formal",
+                      "en": "Uplink Corporation has issued a formal warning to all of its agents, warning them against accepting work for Andromeda Research Corporation (ARC).\n\nIn a statement released today, they say 'Uplink Corporation is currently investigating the claim that ARC have been developing some kind of high-tech weapon, using the expertise of freelance Uplink agents to assist them.  Federal agents have been called in to assist and are also persuing the matter of a recent suicide, which they believe may have been a related murder.\n\n'Until we can determine if these charges have any truth in them, we must insist that all Uplink Agents refuse any work being offered to them from ARC or anyone working for that company.  Anyone caught working for this company will lose their Uplink status immediately.\n\n"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "schedule": {
+              "act": 2,
+              "scene": 1,
+              "days": 3,
+              "hours_random": 12
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
