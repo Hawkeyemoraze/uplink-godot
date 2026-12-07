@@ -111,6 +111,7 @@ const ACCENTS := {
 	"monitor": Color("#2f86ff"), "network": Color("#2fc463"), "connection": Color("#ff9a1f"),
 	"tools": Color("#a55eea"), "mail": Color("#ff4d4f"), "missions": Color("#ffc928"),
 	"browser": Color("#1fc0e6"), "gateway": Color("#6c63ff"), "market": Color("#ff4f8b"),
+	"finance": Color("#e0a526"),
 }
 const ACCENT_DEFAULT := Color("#8e8e99")
 

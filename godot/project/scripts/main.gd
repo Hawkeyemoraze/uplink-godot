@@ -541,6 +541,12 @@ func _run_bot_smoke() -> void:
 	_check(mk_open.begins_with("market|") and not mk_state.contains("companies=0\n") and not mk_state.contains("selected=\n") and mk_state.contains("code=\n"),
 			"Market app lists the companies", mk_state)
 	bot("ui wm close market")
+	# the Finance app (apps/finance): the agent's accounts through bank.accounts
+	var fn_open := bot("ui open finance")
+	var fn_state := bot("ui app finance state")
+	_check(fn_open.begins_with("finance|") and not fn_state.contains("accounts=0\n") and fn_state.contains("code=\n"),
+			"Finance app lists the agent's accounts", fn_state)
+	bot("ui wm close finance")
 	# the Connection app (apps/connection): links, route builder, trace
 	var cn_open := bot("ui open connection")
 	var cn_state := bot("ui app connection state")

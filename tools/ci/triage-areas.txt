@@ -26,6 +26,7 @@ savejson|uplink/src/reimagined/core/savejson uplink/src/reimagined/savemeta upli
 commands|uplink/src/reimagined/cmd uplink/src/reimagined/coreapi|sim/UI command layer
 mapcmds|uplink/src/reimagined/cmd/cmd_map.cpp|World map commands
 uplinkcmds|uplink/src/reimagined/cmd/cmd_uplink.cpp|Uplink news and rankings commands
+bankcmds|uplink/src/reimagined/cmd/cmd_bank.cpp|Bank account and transfer commands
 hwshop|uplink/src/reimagined/shop uplink/src/reimagined/cmd/cmd_shop.cpp|Uplink hardware shop commands
 savefixtures|uplink/src/reimagined/save tests/reimagined/fixtures|saves
 saveload|uplink/src/reimagined/save uplink/src/world|saves
