@@ -534,8 +534,13 @@ bool RiBounceReroute ( std::string &err )
     }
     if ( best.empty () ) { err = UT ( "reimagined.bounce.no_substitute", "No server you can use is left to reroute through." ); return false; }
 
-    char *slot = conn->vlocations.GetData ( at );
-    UplinkStrncpy ( slot, best.c_str (), SIZE_VLOCATION_IP );
+    // The route keeps each hop in a buffer sized to its own ip (Connection::AddVLocation, TEXT.md), so the
+    // new hop gets a new buffer: writing SIZE_VLOCATION_IP bytes into the old one overran it (ASan, bounce smoke).
+    char *slot = new char [best.size () + 1];
+    memcpy ( slot, best.c_str (), best.size () + 1 );
+    delete [] conn->vlocations.GetData ( at );
+    conn->vlocations.RemoveData ( at );
+    conn->vlocations.PutDataAtIndex ( slot, at );
     Computer *nc = ComputerAt ( best.c_str () );
     if ( nc && RiBounceOwned ( best.c_str () ) == RI_BOUNCE_OWN_NONE ) {
         AccessLog *log = new AccessLog ();
