@@ -317,6 +317,13 @@ if(UPLINK_BUILD_CORE)
     set_target_properties(core_api_test PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
         BUILD_RPATH "$ORIGIN")
+    # Phase 2: world description for tools/ci/vanilla-parity.sh
+    add_executable(core_world_dump tests/coreapi/world_dump.cpp)
+    target_include_directories(core_world_dump PRIVATE ${SRCDIR})
+    target_link_libraries(core_world_dump PRIVATE uplink_core)
+    set_target_properties(core_world_dump PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
+        BUILD_RPATH "$ORIGIN")
     # Phase 6: the Revelation plot run scene by scene, for tools/ci/plot-parity.sh
     add_executable(core_plot_dump tests/coreapi/plot_dump.cpp)
     target_include_directories(core_plot_dump PRIVATE ${SRCDIR})

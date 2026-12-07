@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 
+#include <godot_cpp/classes/json.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
 
@@ -35,6 +36,9 @@ void UplinkCore::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("step", "frames"), &UplinkCore::step);
 	ClassDB::bind_method(D_METHOD("is_finished"), &UplinkCore::is_finished);
 	ClassDB::bind_method(D_METHOD("execute", "line"), &UplinkCore::execute);
+	ClassDB::bind_method(D_METHOD("command", "name", "args"), &UplinkCore::command, DEFVAL(Dictionary()));
+	ClassDB::bind_method(D_METHOD("command_json", "request"), &UplinkCore::command_json);
+	ClassDB::bind_method(D_METHOD("events", "since", "max"), &UplinkCore::events, DEFVAL(256));
 	ClassDB::bind_method(D_METHOD("set_capture", "on"), &UplinkCore::set_capture);
 	ClassDB::bind_method(D_METHOD("get_frame"), &UplinkCore::get_frame);
 	ClassDB::bind_method(D_METHOD("mouse", "button", "down", "x", "y"), &UplinkCore::mouse);
@@ -64,6 +68,37 @@ bool UplinkCore::is_finished() const { return uc_finished() != 0; }
 String UplinkCore::execute(const String &line) {
 	GlGuard guard;
 	return String::utf8(uc_execute(line.utf8().get_data()));
+}
+
+namespace {
+Dictionary ParseReply(const char *text) {
+	Variant v = JSON::parse_string(String::utf8(text ? text : ""));
+	if (v.get_type() == Variant::DICTIONARY) return v;
+	Dictionary err;
+	err["code"] = "bad_reply";
+	err["message"] = String("core reply is not a JSON object: ") + String::utf8(text ? text : "");
+	Dictionary env;
+	env["ok"] = false;
+	env["error"] = err;
+	return env;
+}
+} // namespace
+
+Dictionary UplinkCore::command(const String &name, const Dictionary &args) {
+	Dictionary req;
+	req["cmd"] = name;
+	req["args"] = args;
+	return ParseReply(command_json(JSON::stringify(req)).utf8().get_data());
+}
+
+String UplinkCore::command_json(const String &request) {
+	GlGuard guard;
+	return String::utf8(uc_command(request.utf8().get_data()));
+}
+
+Dictionary UplinkCore::events(int64_t since, int max) {
+	GlGuard guard;
+	return ParseReply(uc_events((long long)since, max));
 }
 
 void UplinkCore::set_capture(bool on) { uc_set_capture(on ? 1 : 0); }
