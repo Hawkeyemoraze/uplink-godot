@@ -50,6 +50,7 @@
 #include "reimagined/data/gamedata.h"
 #include "reimagined/world/worlddata.h"
 #include "reimagined/world/landata.h"
+#include "reimagined/world/worlddescribe.h"
 #include "reimagined/tutorial/training.h"
 
 namespace {
@@ -907,7 +908,9 @@ Computer *BuildServer ( const Entry &e, bool lazy = false )
     }
     if ( !CheckCompany ( company, j, e.source ) ) return NULL;
 
-    VLocation *vl = MakeLocation ( j, e.source );
+    // Phase 2 (story servers): "location": "generated" takes WorldGenerator::GenerateLocation, as
+    // PlotGenerator::Initialise_Andromeda does (map position first, then the address).
+    VLocation *vl = Str ( j, "location" ) == "generated" ? WorldGenerator::GenerateLocation () : MakeLocation ( j, e.source );
     if ( !vl ) return NULL;
 
     Computer *comp = new Computer ();
@@ -929,30 +932,87 @@ Computer *BuildServer ( const Entry &e, bool lazy = false )
     return comp;
 }
 
+// Phase 2 (story companies): a "staff" step picks a random CEO, then a random administrator, as
+// PlotGenerator::Initialise_ARC does at that point of the company ("targetable": false hides both).
+void BuildCompanyStaff ( const std::string &company, const RiJson &spec, const std::string &source )
+{
+    std::string c = company;
+    Company *co = game->GetWorld ()->GetCompany ( Ch ( c ) );
+    bool targetable = spec.GetBool ( "targetable", true );
+    Person *ceo = WorldGenerator::GetRandomPerson ();
+    if ( ceo && !targetable ) ceo->SetIsTargetable ( false );
+    if ( ceo && co ) co->SetBoss ( ceo->name );
+    Person *admin = WorldGenerator::GetRandomPerson ();
+    if ( admin && !targetable ) admin->SetIsTargetable ( false );
+    if ( admin && co ) co->SetAdmin ( admin->name );
+    if ( !ceo || !admin ) Warn ( source, spec.line, "no random person for the CEO or administrator of \"" + company + "\"" );
+}
+
+// Phase 2 (story companies): what a server step changes on the computer it built: "targetable",
+// "add_systems" (entries of an existing high-security screen) and "add_screens" (screens at an index).
+void ApplyServerStep ( Computer *comp, const RiJson &spec, const std::string &source )
+{
+    if ( !comp || !spec.IsObject () ) return;
+    if ( spec.Has ( "targetable" ) ) comp->SetIsTargetable ( spec.GetBool ( "targetable", true ) );
+    if ( const RiJson *list = spec.Get ( "add_systems" ) ) {
+        for ( size_t i = 0; list->IsArray () && i < list->items.size (); ++i ) {
+            const RiJson &a = list->items[i];
+            int screen = Num ( a, "screen", 0 );
+            ComputerScreen *cs = comp->screens.ValidIndex ( screen ) ? comp->screens.GetData ( screen ) : NULL;
+            HighSecurityScreen *hs = dynamic_cast<HighSecurityScreen *> ( cs );
+            if ( !hs ) { Warn ( source, a.line, "\"add_systems\": screen " + IntStr ( screen ) + " of " + comp->name.str () + " is not a high-security screen" ); continue; }
+            std::string name = Str ( a, "name", "Security system" );
+            hs->AddSystem ( Ch ( name ), Num ( a, "page", -1 ) );
+        }
+    }
+    if ( const RiJson *list = spec.Get ( "add_screens" ) ) {
+        PasswordMap passwords;
+        ScreenBuild b;
+        b.source = &source;
+        b.title = comp->companyname.str ();
+        b.passwords = &passwords;
+        for ( size_t i = 0; list->IsArray () && i < list->items.size (); ++i ) {
+            const RiJson &a = list->items[i];
+            int index = Num ( a, "index", -1 );
+            if ( index < 0 ) { Warn ( source, a.line, "\"add_screens\" entry needs an \"index\"" ); continue; }
+            if ( comp->screens.ValidIndex ( index ) ) { Warn ( source, a.line, "screen " + IntStr ( index ) + " of " + comp->name.str () + " is already used" ); continue; }
+            ComputerScreen *cs = BuildScreen ( a, b );
+            if ( cs ) comp->AddComputerScreen ( cs, index );
+        }
+    }
+}
+
 // Templates for a company's servers (the vanilla generators).
 void BuildCompanyServer ( const std::string &company, const RiJson &spec, const std::string &source )
 {
+    if ( spec.IsObject () && spec.Has ( "staff" ) ) { BuildCompanyStaff ( company, spec, source ); return; }
     std::string kind = Lower ( spec.IsString () ? spec.string : spec.GetString ( "template", "" ) );
     int count = spec.IsObject () ? Num ( spec, "count", 1 ) : 1;
     std::string c = company;
     for ( int i = 0; i < count; ++i ) {
-        if      ( kind == "publicaccess" ) WorldGenerator::GeneratePublicAccessServer ( Ch ( c ) );
-        else if ( kind == "internal" )     WorldGenerator::GenerateInternalServicesMachine ( Ch ( c ) );
-        else if ( kind == "mainframe" )    WorldGenerator::GenerateCentralMainframe ( Ch ( c ) );
-        else if ( kind == "bank" )         WorldGenerator::GeneratePublicBankServer ( Ch ( c ) );
-        else if ( kind == "terminal" )     WorldGenerator::GenerateComputer ( Ch ( c ) );
+        Computer *made = NULL;
+        if      ( kind == "publicaccess" ) made = WorldGenerator::GeneratePublicAccessServer ( Ch ( c ) );
+        else if ( kind == "internal" )     made = WorldGenerator::GenerateInternalServicesMachine ( Ch ( c ) );
+        else if ( kind == "mainframe" )    made = WorldGenerator::GenerateCentralMainframe ( Ch ( c ) );
+        else if ( kind == "bank" )         made = WorldGenerator::GeneratePublicBankServer ( Ch ( c ) );
+        else if ( kind == "terminal" )     made = WorldGenerator::GenerateComputer ( Ch ( c ) );
+        else if ( kind == "lan" && spec.IsObject () && spec.GetString ( "difficulty", "" ) == "by_size" ) {
+            made = WorldGenerator::GenerateLAN ( Ch ( c ) );       // phase 2: 4 above size 40, else size / 10
+        }
         else if ( kind == "lan" ) {
             int difficulty = spec.IsObject () && spec.Has ( "difficulty" ) ? Num ( spec, "difficulty", 0 )
                                                                            : NumberGenerator::RandomNumber ( 5 );
             if ( difficulty < 0 ) difficulty = 0;
             if ( difficulty > 4 ) difficulty = 4;
-            LanGenerator::GenerateLAN ( Ch ( c ), difficulty );
+            made = LanGenerator::GenerateLAN ( Ch ( c ), difficulty );
         }
         else if ( RiWorldHasTemplate ( kind.c_str () ) ) {
             // Phase 2: any other template id from data/servertemplates/ (a mod's own kind, or "fileserver").
-            if ( !RiWorldBuildTemplateFromData ( kind.c_str (), c.c_str () ) ) { Warn ( source, spec.line, "server template \"" + kind + "\" built nothing" ); return; }
+            made = RiWorldBuildTemplateFromData ( kind.c_str (), c.c_str () );
+            if ( !made ) { Warn ( source, spec.line, "server template \"" + kind + "\" built nothing" ); return; }
         }
         else { Warn ( source, spec.line, "unknown server template \"" + kind + "\"" ); return; }
+        ApplyServerStep ( made, spec, source );
     }
 }
 
@@ -964,9 +1024,13 @@ void BuildCompany ( const Entry &e )
     if ( name.size () >= SIZE_COMPANY_NAME ) { Warn ( e.source, j.line, "company name \"" + name + "\" is too long (skipped)" ); return; }
     if ( game->GetWorld ()->GetCompany ( Ch ( name ) ) ) { Warn ( e.source, j.line, "company \"" + name + "\" already exists (skipped)" ); return; }
 
-    int size      = Num ( j, "size",      (int) NumberGenerator::RandomNormalNumber ( COMPANYSIZE_AVERAGE,      COMPANYSIZE_RANGE ) );
-    int growth    = Num ( j, "growth",    (int) NumberGenerator::RandomNormalNumber ( COMPANYGROWTH_AVERAGE,    COMPANYGROWTH_RANGE ) );
-    int alignment = Num ( j, "alignment", (int) NumberGenerator::RandomNormalNumber ( COMPANYALIGNMENT_AVERAGE, COMPANYALIGNMENT_RANGE ) );
+    // Without "exact_rand": true the three random defaults are drawn even when the entry gives the value
+    // (as every world so far was made); with it, only for what it leaves out, as the C++ it stands in
+    // for (phase 2, story companies: the same rand () sequence either way).
+    bool exact = j.GetBool ( "exact_rand", false );
+    int size      = exact && j.Has ( "size" )      ? Num ( j, "size", 0 )      : Num ( j, "size",      (int) NumberGenerator::RandomNormalNumber ( COMPANYSIZE_AVERAGE,      COMPANYSIZE_RANGE ) );
+    int growth    = exact && j.Has ( "growth" )    ? Num ( j, "growth", 0 )    : Num ( j, "growth",    (int) NumberGenerator::RandomNormalNumber ( COMPANYGROWTH_AVERAGE,    COMPANYGROWTH_RANGE ) );
+    int alignment = exact && j.Has ( "alignment" ) ? Num ( j, "alignment", 0 ) : Num ( j, "alignment", (int) NumberGenerator::RandomNormalNumber ( COMPANYALIGNMENT_AVERAGE, COMPANYALIGNMENT_RANGE ) );
     int type      = Lookup ( kCompanyTypes, j.Get ( "type" ), COMPANYTYPE_COMMERCIAL, e.source, "company type" );
 
     std::string boss = Str ( j, "boss" );
@@ -1242,15 +1306,24 @@ static const Entry *FindEntry ( const Collection &c, const std::string &key )
     return NULL;
 }
 
+// A group's name in the report: its company, else its first server id.
+static std::string GroupKey ( const char *company, const char *const *serverIds )
+{
+    return company ? company : ( serverIds && serverIds[0] ? serverIds[0] : "?" );
+}
+
 // Which vanilla groups the last world built from data and which from code ("world vanilla").
 static std::vector<std::string> s_vanillaReport;
-static bool s_vanillaReportDone = false;
+static std::string s_probePending;      // RI_VANILLA_PROBE: the group whose rand_after is still to be taken
 
 static bool VanillaResult ( const char *company, const char *const *serverIds, bool fromData )
 {
-    if ( s_vanillaReportDone ) { s_vanillaReport.clear (); s_vanillaReportDone = false; }
-    std::string key = company ? company : ( serverIds && serverIds[0] ? serverIds[0] : "?" );
-    s_vanillaReport.push_back ( "vanilla[" + key + "]=" + ( fromData ? "data" : "code" ) );
+    std::string line = "vanilla[" + GroupKey ( company, serverIds ) + "]=";
+    // A group that is already in the report means a new world (the story companies come after
+    // RiWorldAfterGenerateAll, so the end of GenerateAll cannot start the new report).
+    for ( size_t i = 0; i < s_vanillaReport.size (); ++i )
+        if ( s_vanillaReport[i].compare ( 0, line.size (), line ) == 0 ) { s_vanillaReport.clear (); break; }
+    s_vanillaReport.push_back ( line + ( fromData ? "data" : "code" ) );
     return fromData;
 }
 
@@ -1261,16 +1334,66 @@ std::string RiWorldVanillaReport ()
     return out;
 }
 
+// Phase 2 (story companies): RI_VANILLA_PROBE=1 (tools/ci/vanilla-parity.sh only) checks that a group
+// draws exactly the random numbers its C++ did, in a world that is otherwise the same (RI_VANILLA_ONLY:
+// a group's map positions depend on the locations already there). Each group starts from srand (its
+// name and UPLINK_SEED), and the next rand () after it ("rand_after[<group>]=N" in "world vanilla") is
+// taken where the next group starts, at RiWorldGenerateSpecifics (after the Uplink group) and after the
+// story companies (RiWorldVanillaProbe). The data and the code world of a seed must give the same numbers. It changes
+// the world, so it is never on in a game.
+static bool VanillaProbeOn ()
+{
+    const char *v = getenv ( "RI_VANILLA_PROBE" );
+    return v && *v && strcmp ( v, "0" ) != 0;
+}
+
+static std::string s_probeSnapshot;
+
+static void VanillaProbeTake ()
+{
+    if ( s_probePending.empty () || !VanillaProbeOn () ) return;
+    s_vanillaReport.push_back ( "rand_after[" + s_probePending + "]=" + IntStr ( rand () ) );
+    s_probePending.clear ();
+}
+
+void RiWorldVanillaProbe ()
+{
+    if ( !VanillaProbeOn () ) return;
+    VanillaProbeTake ();
+    s_probeSnapshot = RiWorldDescribeAll () + RiWorldDescribeFixed () + RiWorldDescribePeople ();
+}
+
+std::string RiWorldVanillaSnapshot () { return s_probeSnapshot; }
+
+static void VanillaProbeStart ( const std::string &key )
+{
+    if ( !VanillaProbeOn () ) return;
+    VanillaProbeTake ();
+    unsigned int h = 2166136261u;
+    const char *seed = getenv ( "UPLINK_SEED" );
+    std::string text = key + "/" + ( seed ? seed : "" );
+    for ( size_t i = 0; i < text.size (); ++i ) h = ( h ^ (unsigned char) text[i] ) * 16777619u;
+    srand ( h );
+    s_probePending = key;
+}
+
 static bool BuildVanilla ( const char *company, const char *const *serverIds );
 
 bool RiWorldBuildVanilla ( const char *company, const char *const *serverIds )
 {
+    VanillaProbeStart ( GroupKey ( company, serverIds ) );
     return VanillaResult ( company, serverIds, BuildVanilla ( company, serverIds ) );
 }
 
 static bool BuildVanilla ( const char *company, const char *const *serverIds )
 {
     if ( VanillaFromCode () ) return false;
+    // RI_VANILLA_ONLY=<group>,<group>...: only these groups come from data, the rest from code
+    // (tools/ci/vanilla-parity.sh compares whole worlds that differ in nothing else).
+    if ( const char *only = getenv ( "RI_VANILLA_ONLY" ) ) {
+        std::string list = std::string ( "," ) + only + ",";
+        if ( list.find ( "," + GroupKey ( company, serverIds ) + "," ) == std::string::npos ) return false;
+    }
     // The whole group comes from data or none of it does, so a mod that removes one entry
     // gets the vanilla function back instead of half a company.
     const Entry *ce = company ? FindEntry ( g_companies, company ) : NULL;
@@ -1286,6 +1409,7 @@ static bool BuildVanilla ( const char *company, const char *const *serverIds )
 
 void RiWorldGenerateSpecifics ()
 {
+    VanillaProbeTake ();            // phase 2: the Uplink group's rand_after (RI_VANILLA_PROBE only)
     for ( size_t i = 0; i < g_companies.entries.size (); ++i ) if ( !IsVanilla ( g_companies.entries[i] ) ) BuildCompany ( g_companies.entries[i] );
     for ( size_t i = 0; i < g_servers.entries.size (); ++i )   if ( !IsVanilla ( g_servers.entries[i] ) ) BuildServer ( g_servers.entries[i] );
     for ( size_t i = 0; i < g_lans.entries.size (); ++i )      BuildLan ( g_lans.entries[i] );
@@ -1293,7 +1417,6 @@ void RiWorldGenerateSpecifics ()
 
 void RiWorldAfterGenerateAll ()
 {
-    s_vanillaReportDone = true;     // the next world starts a new report
     Player *player = game->GetWorld ()->GetPlayer ();
     for ( size_t i = 0; i < g_servers.entries.size (); ++i ) {
         const RiJson &j = g_servers.entries[i].json;

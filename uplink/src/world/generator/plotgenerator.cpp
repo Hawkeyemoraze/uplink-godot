@@ -46,6 +46,7 @@
 #include "interface/remoteinterface/remoteinterface.h"
 
 #include "reimagined/story/story_game.h"		// ReImagined (B3): story engine hooks
+#include "reimagined/world/worlddata.h"		// ReImagined (phase 2): story companies from data
 #include "mmgr.h"
 
 
@@ -126,10 +127,13 @@ PlotGenerator::~PlotGenerator ()
 void PlotGenerator::Initialise ()
 {
 
-	Initialise_ARC ();
-    Initialise_Andromeda ();
-    Initialise_ARUNMOR ();
-    Initialise_DARWIN ();
+	// ReImagined (phase 2): the story companies come from data/companies/vanilla-story.json and data/servers/vanilla-story.json
+	static const char *const kRiStoryAndromeda [] = { "vanilla-andromeda", NULL };		// ReImagined (phase 2)
+	if ( !RiWorldBuildVanilla ( "ARC", NULL ) ) Initialise_ARC ();						// ReImagined (phase 2)
+    if ( !RiWorldBuildVanilla ( NULL, kRiStoryAndromeda ) ) Initialise_Andromeda ();		// ReImagined (phase 2)
+    if ( !RiWorldBuildVanilla ( "Arunmor", NULL ) ) Initialise_ARUNMOR ();				// ReImagined (phase 2)
+    if ( !RiWorldBuildVanilla ( "Darwin Research Associates", NULL ) ) Initialise_DARWIN ();	// ReImagined (phase 2)
+	RiWorldVanillaProbe ();										// ReImagined (phase 2): vanilla-parity only (RI_VANILLA_PROBE)
 
 	if ( !RiPlotRunSceneFromData ( 1, 1 ) ) Run_Act1Scene1 ();		// ReImagined (phase 6): scene 1.1 from data/plot when there
 
