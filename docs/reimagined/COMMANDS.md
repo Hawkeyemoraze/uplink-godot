@@ -52,6 +52,8 @@ RI_REGISTER_COMMAND ( "connection.connect", Cmd_Connect, "ip:string,hops:int?", 
 | `events.since` | `since:int?,max:int?` | the event read below, for a bot that only has commands |
 | `news.list` | `max:int?` | the Uplink news board, newest first: `count`, `items` [{index, date, headline, details, type}] (default 50) (`cmd_uplink.cpp`) |
 | `uplink.rankings` | `max:int?` | the rankings screen's order (agents and the player by Uplink score): `count`, `items` [{rank, handle, score, rating, rating_name, status (active, in_jail, deceased), player}] (default top 10), `player` (the same, with the player's rank) |
+| `hardware.list` | `type:int?` | gateway parts: `items` [{title, type, type_name, cost, size, data, details, can_buy, refusal, reason}], `pending` [{title, due}] engineer visits |
+| `hardware.buy` | `item:string` | pays and books the engineer like the hardware screen (installed about 14 game hours later); codes `not_for_sale`, `no_money`, `no_fit`, `no_memory`, `owned`; event `shop.bought` |
 | `links.list` | `filter:string?` | known addresses in link order: `count`, `links` [{index, ip, computer}]; `filter` matches part of the ip or the name (`cmd_connection.cpp`) |
 | `connection.state` | | `connected`, `ip`, `computer` (empty when idle), `gateway`, `route` [ips, gateway first, target last], `hops` (bounces), `trace` {active, progress, percent, traced} |
 | `connection.connect` | `ip:string,hops:int?` | action. Bounces through up to `hops` (default 2, 0..16) known, running computers that pass the world map's bounce check, in link order, then connects and opens the target's first screen (what the map does after dialling). Result as `connection.state`. Codes: `already_connected`, `unknown_ip` (empty or no computer there), `is_gateway`, `not_known` (not in your links), `offline`, `route_refused` (bounce check, message says why), `connect_failed`, `bad_args` (hops out of range) |
@@ -84,6 +86,7 @@ already sees its effects.
 | `screen.changed` | screen, title, subtitle, computer | the remote screen changed |
 | `trace.started`, `trace.progress`, `trace.ended` | hops, progress | an active trace started, moved a hop, stopped |
 | `world.day` | | the game date passed midnight |
+| `shop.bought` | kind (hardware), title, type, type_name, cost, balance, message | `hardware.buy` bought a part |
 
 The session watcher (`cmd_game.cpp`) diffs these facts every frame and before every read, so
 no original file had to change. A feature with its own news emits directly: `RiEventEmit ( "rivals.hunt", data )`;
