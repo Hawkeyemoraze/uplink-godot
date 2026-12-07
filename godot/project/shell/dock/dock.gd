@@ -5,6 +5,7 @@ extends PanelContainer
 ## With an icon resolver (setup's icon_for) an app with an icon gets an icon-only button, title as tooltip.
 
 signal app_pressed(id: String)
+signal keyboard_left(activated: bool)   # keyboard focus left the dock (true: Enter opened an app)
 
 const Tokens := preload("res://shell/theme/tokens.gd")
 
@@ -19,6 +20,7 @@ var _running := {}
 var _badges := {}
 var _focused := ""
 var _icons := 0
+var _keyboard := false    # buttons take keyboard focus only between focus_keyboard() and leaving
 
 
 func _init() -> void:
@@ -72,6 +74,7 @@ func setup(apps: Array[Dictionary], icon_for: Callable = Callable()) -> void:
 		if tex != null:
 			_icons += 1
 		_box.add_child(_make_slot(id, _titles[id], tex))
+	_link_neighbours()
 	reset_size()
 
 
@@ -100,6 +103,8 @@ func _make_slot(id: String, title: String, icon: Texture2D = null) -> Control:
 	b.add_theme_color_override("font_pressed_color", accent)
 	b.add_theme_font_size_override("font_size", Tokens.FONT_S)
 	b.pressed.connect(_on_pressed.bind(id))
+	b.gui_input.connect(_on_button_input)
+	b.focus_exited.connect(_on_button_focus_exited)
 	var badge := Label.new()
 	badge.name = "badge_" + id
 	badge.visible = false
@@ -143,7 +148,84 @@ func _button_width(id: String, run: ColorRect) -> float:
 
 
 func _on_pressed(id: String) -> void:
+	var by_keyboard := _keyboard
+	if by_keyboard:
+		_set_keyboard(false)
 	app_pressed.emit(id)
+	if by_keyboard:
+		keyboard_left.emit(true)
+
+
+# ---- keyboard ------------------------------------------------------------------------
+# Dock buttons keep FOCUS_NONE for the mouse (a click must not take keyboard focus from the
+# focused window, e.g. the classic game view). focus_keyboard() (Ctrl+D) makes them focusable
+# and focuses one; Left/Right move (wrapping), Enter/Space open, Esc leaves.
+
+## Focuses the focused app's button (else the first) for keyboard use. Returns its id ("" if none).
+func focus_keyboard() -> String:
+	if _ids.is_empty():
+		return ""
+	var id := _focused if has_app(_focused) else _ids[0]
+	_set_keyboard(true)
+	var b := get_button(id)
+	if b.is_inside_tree():
+		b.grab_focus()
+	return id
+
+
+func is_keyboard_active() -> bool:
+	return _keyboard
+
+
+## Id of the dock button that has keyboard focus ("" if none).
+func keyboard_focus() -> String:
+	for id in _ids:
+		var b := get_button(id)
+		if b != null and b.has_focus():
+			return id
+	return ""
+
+
+func leave_keyboard() -> void:
+	if _keyboard:
+		_set_keyboard(false)
+		keyboard_left.emit(false)
+
+
+func _set_keyboard(on: bool) -> void:
+	_keyboard = on
+	for id in _ids:
+		var b := get_button(id)
+		if b != null:
+			b.focus_mode = Control.FOCUS_ALL if on else Control.FOCUS_NONE
+
+
+func _link_neighbours() -> void:
+	var n := _ids.size()
+	for i in n:
+		var b := get_button(_ids[i])
+		b.focus_neighbor_left = b.get_path_to(get_button(_ids[(i + n - 1) % n]))
+		b.focus_neighbor_right = b.get_path_to(get_button(_ids[(i + 1) % n]))
+		b.focus_neighbor_top = NodePath(".")
+		b.focus_neighbor_bottom = NodePath(".")
+		b.focus_next = b.focus_neighbor_right
+		b.focus_previous = b.focus_neighbor_left
+
+
+func _on_button_input(event: InputEvent) -> void:
+	if _keyboard and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		leave_keyboard()
+
+
+func _on_button_focus_exited() -> void:
+	if not _keyboard or not is_inside_tree():
+		return
+	# Moving between dock buttons keeps keyboard mode; focus going anywhere else ends it.
+	(func() -> void:
+		if _keyboard and keyboard_focus() == "":
+			_set_keyboard(false)
+			keyboard_left.emit(false)).call_deferred()
 
 
 func has_app(id: String) -> bool:
