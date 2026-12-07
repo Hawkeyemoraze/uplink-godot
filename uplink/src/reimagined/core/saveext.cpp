@@ -90,12 +90,25 @@ const RiSaveExtLoadStats &RiSaveExtLastLoadStats ()
 // ============================================================================
 // Reset
 
+static std::vector<RiGameResetListenerFn> &ResetListeners ()
+{
+    static std::vector<RiGameResetListenerFn> listeners;
+    return listeners;
+}
+
+void RiAddGameResetListener ( RiGameResetListenerFn fn )
+{
+    if ( fn ) ResetListeners ().push_back ( fn );
+}
+
 void RiSaveExtResetAll ()
 {
 
     std::vector<RiSaveExtension> &list = Extensions ();
     for ( size_t i = 0; i < list.size (); ++i )
         if ( list[i].reset ) list[i].reset ();
+    for ( size_t i = 0; i < ResetListeners ().size (); ++i )
+        ResetListeners () [i] ();
 
 }
 

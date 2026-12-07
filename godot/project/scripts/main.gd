@@ -17,9 +17,11 @@ const ACCENTS := [Color("#4fc3f7"), Color("#81c784"), Color("#ffb74d"), Color("#
 		Color("#fff176"), Color("#4db6ac"), Color("#90a4ae"), Color("#f06292")]
 const GLASS_SHADER := preload("res://shaders/glass.gdshader")
 const MODEL_PATH := "res://models/rack.gltf"
+const CoreClient := preload("res://scripts/core_client.gd")
 
 var core: Node = null
 var core_running := false
+var client: Node = null       # CoreClient: commands and events (docs/reimagined/COMMANDS.md)
 var opts := {}
 
 var game_window: Control
@@ -30,6 +32,8 @@ var model_root: Node3D
 var model_mesh_count := 0
 var dock_box: HBoxContainer
 var clock_label: Label
+var status_agent: Label
+var status_balance: Label
 var last_click := ""
 
 var smoke_fails := 0
@@ -76,6 +80,12 @@ func _start_core() -> void:
 	core = ClassDB.instantiate("UplinkCore")
 	core.name = "UplinkCore"
 	add_child(core)
+	client = CoreClient.new()
+	client.name = "CoreClient"
+	add_child(client)
+	client.attach(core)
+	client.event.connect(_on_core_event)
+	client.resync.connect(func(_dropped: int) -> void: _refresh_status())
 	OS.set_environment("UPLINK_HIDDEN_WINDOW", "1")   # Godot shows the frames itself
 	core_running = core.start(_game_dir(), PackedStringArray(["-graphics_fullscreen"]))
 	if core_running:
@@ -87,6 +97,7 @@ func _start_core() -> void:
 func _process(delta: float) -> void:
 	if core_running and not core.is_finished():
 		core.step(1)
+		client.poll()
 		var img: Image = core.get_frame()
 		if img != null:
 			if frame_tex == null or frame_tex.get_size() != Vector2(img.get_size()):
@@ -160,11 +171,42 @@ func _build_menu_bar() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(spacer)
+	status_agent = Label.new()
+	status_agent.name = "status_agent"
+	status_agent.add_theme_color_override("font_color", Color("#9fd4ff"))
+	row.add_child(status_agent)
+	status_balance = Label.new()
+	status_balance.name = "status_balance"
+	status_balance.custom_minimum_size = Vector2(130, 0)
+	status_balance.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	status_balance.add_theme_color_override("font_color", Color("#81c784"))
+	row.add_child(status_balance)
 	clock_label = Label.new()
 	clock_label.add_theme_color_override("font_color", Color("#cfe8ff"))
 	row.add_child(clock_label)
 	bar.add_child(row)
 	add_child(bar)
+
+
+## Menu bar status, kept up to date by the core's events only (no per-frame polling).
+func _on_core_event(ev: Dictionary) -> void:
+	var data: Dictionary = ev.get("data", {})
+	match str(ev.get("type", "")):
+		"session.started":
+			status_agent.text = str(data.get("handle", ""))
+		"session.ended":
+			status_agent.text = ""
+			status_balance.text = ""
+		"agent.balance":
+			status_balance.text = "%d c" % int(data.get("balance", 0))
+
+
+## Re-reads the status after missed events.
+func _refresh_status() -> void:
+	var st: Dictionary = client.result("game.state")
+	var running: bool = st.get("running", false)
+	status_agent.text = str(st.get("handle", "")) if running else ""
+	status_balance.text = ("%d c" % int(st.get("balance", 0))) if running else ""
 
 
 ## A glass window: blurred backdrop, border with the app's accent, title, content box.
@@ -385,6 +427,26 @@ func _bot_ui(args: String) -> String:
 				return "error: no button '%s'\n" % parts[1]
 			(b as Button).pressed.emit()
 			return "ok\n"
+		"events":
+			# the last events Godot received, one JSON object per line ("ui events agent." filters)
+			var out := "received=%d cursor=%d\n" % [client.received, client.cursor]
+			for ev in client.seen(parts[1] if parts.size() > 1 else ""):
+				out += JSON.stringify(ev) + "\n"
+			return out
+		"cmd":
+			# a command through the same Godot path the UI uses: ui cmd <name> [json args]
+			if parts.size() < 2:
+				return "error: ui cmd <name> [json args]\n"
+			var cp := parts[1].split(" ", false, 1)
+			var cmd_args := {}
+			if cp.size() > 1:
+				var v = JSON.parse_string(cp[1])
+				if typeof(v) != TYPE_DICTIONARY:
+					return "error: args must be a JSON object\n"
+				cmd_args = v
+			return JSON.stringify(client.run(cp[0], cmd_args)) + "\n"
+		"status":
+			return "agent=%s\nbalance=%s\n" % [status_agent.text, status_balance.text]
 		"state":
 			var fs := frame_tex.get_size() if frame_tex != null else Vector2.ZERO
 			return "core=%d\ngame_window=%d\nmodel_window=%d\nframe=%dx%d\nmeshes=%d\nlast_click=%s\n" % [
@@ -459,6 +521,16 @@ func _run_bot_smoke() -> void:
 			await _frames(1)
 		_check(r.contains("handle=godotbot"), "core state names the agent", r)
 		_check(bot("nosuch").contains("unknown command"), "unknown core command reported")
+		# the command layer, through the same Godot client the UI uses
+		var gs: Dictionary = client.result("game.state")
+		_check(str(gs.get("handle", "")) == "godotbot", "game.state through the client", JSON.stringify(gs))
+		await _frames(2)
+		var want := "%d c" % int(gs.get("balance", -1))
+		_check(status_balance.text == want and status_agent.text == "godotbot",
+				"menu bar status follows core events", bot("ui status"))
+		_check(bot("ui events session.").contains("\"session.started\""), "Godot received session.started")
+		_check(bot("ui cmd no.such").contains("unknown_command"), "unknown command through the client reported")
+		_check(bot("ui cmd game.state").contains("\"ok\":true"), "ui cmd reaches the core")
 		var st := bot("ui state")
 		_check(frame_tex != null and frame_tex.get_width() >= 640 and frame_tex.get_height() >= 480,
 				"classic frames reach Godot", st.replace("\n", " "))

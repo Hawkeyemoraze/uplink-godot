@@ -17,6 +17,7 @@ zephyr|uplink/src/reimagined/ui uplink/src/reimagined/zephyr|ZephyrOS shell / HU
 ui|uplink/src/reimagined/ui uplink/src/interface lib/eclipse|UI framework
 hardware|uplink/src/reimagined/hardware|hardware
 savejson|uplink/src/reimagined/core/savejson uplink/src/reimagined/savemeta uplink/src/reimagined/data/rijson|JSON save blocks (saves v2)
+commands|uplink/src/reimagined/cmd uplink/src/reimagined/coreapi|sim/UI command layer
 savefixtures|uplink/src/reimagined/save tests/reimagined/fixtures|saves
 saveload|uplink/src/reimagined/save uplink/src/world|saves
 playtest|uplink/src/reimagined/balance|balance
