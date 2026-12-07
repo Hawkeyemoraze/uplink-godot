@@ -19,7 +19,7 @@ func _on_pressed(id: String) -> void:
 func _apps() -> Array[Dictionary]:
 	var reg := AppRegistry.new()
 	reg.load()
-	return reg.apps()
+	return reg.apps().filter(func(a: Dictionary) -> bool: return bool(a["dock"]))  # settings is not docked
 
 
 func _dock() -> Control:

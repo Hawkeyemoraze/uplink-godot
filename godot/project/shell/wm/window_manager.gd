@@ -16,6 +16,7 @@ const CASCADE_STEPS := 8
 
 var _windows: Dictionary[String, ShellWindow] = {}
 var _focused: String = ""
+var top_inset := 0.0
 var _opened_count: int = 0
 
 
@@ -73,7 +74,7 @@ func open(id: String, title: String, content: Control = null, opts: Dictionary =
 	add_child(win)
 	var step := float(Tokens.TITLE_BAR_H * (_opened_count % CASCADE_STEPS))
 	_opened_count += 1
-	var default_pos := Vector2(Tokens.SPACE_XL + step, Tokens.MENU_BAR_H + Tokens.SPACE_S + step)
+	var default_pos := Vector2(Tokens.SPACE_XL + step, maxf(top_inset, Tokens.MENU_BAR_H) + Tokens.SPACE_S + step)
 	var default_size := Tokens.WINDOW_MIN * 3.0
 	win.size = (opts.get("size", default_size) as Vector2).max(win.min_size)
 	move(id, opts.get("pos", default_pos))
@@ -117,8 +118,40 @@ func focus(id: String) -> bool:
 		_windows[_focused].set_focused(false)
 	_focused = id
 	win.set_focused(true)
+	focus_content(id)
 	window_focused.emit(id)
 	return true
+
+
+## Gives keyboard focus to the window's first focusable content control (FOCUS_ALL, visible,
+## enabled), unless focus is already inside the window. Called when a window becomes focused, so
+## typing follows the focused window (e.g. the classic game view). Returns true if focus is in it.
+func focus_content(id: String) -> bool:
+	if not _windows.has(id) or not is_inside_tree():
+		return false
+	var win := _windows[id]
+	var holder := get_viewport().gui_get_focus_owner()
+	if holder != null and win.is_ancestor_of(holder):
+		return true
+	var target := _first_focusable(win.content())
+	if target == null:
+		return false
+	target.grab_focus()
+	return true
+
+
+func _first_focusable(node: Node) -> Control:
+	for child in node.get_children():
+		var c := child as Control
+		if c == null or not c.visible:
+			continue
+		var disabled := c is BaseButton and (c as BaseButton).disabled
+		if c.focus_mode == Control.FOCUS_ALL and not disabled:
+			return c
+		var inner := _first_focusable(c)
+		if inner != null:
+			return inner
+	return null
 
 
 ## Hides the window (kept open); focus passes to the next top visible window.
@@ -294,8 +327,17 @@ func _clamp_pos(pos: Vector2, win_size: Vector2) -> Vector2:
 	if size.x > 0.0:
 		p.x = clampf(p.x, 0.0, maxf(0.0, size.x - win_size.x))
 	if size.y > 0.0:
-		p.y = clampf(p.y, 0.0, maxf(0.0, size.y - win_size.y))
+		p.y = clampf(p.y, top_inset, maxf(top_inset, size.y - win_size.y))
 	return p
+
+
+## Keeps windows below a bar drawn over the top of the manager (the desktop's menu bar), so title
+## bars stay clickable. The desktop updates it whenever the menu bar resizes.
+func set_top_inset(px: float) -> void:
+	top_inset = maxf(0.0, px)
+	for id in _windows:
+		var w := _windows[id]
+		w.position = _clamp_pos(w.position, w.size)
 
 
 func _accent_from(v: Variant) -> Color:

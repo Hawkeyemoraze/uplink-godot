@@ -36,7 +36,10 @@ func _app_content() -> Control:
 
 func test_every_docked_app_has_a_button() -> void:
 	for app in desk.apps.apps():
-		assert_object(desk.dock.get_button(app["id"])).is_not_null()
+		if bool(app["dock"]):
+			assert_object(desk.dock.get_button(app["id"])).is_not_null()
+		else:
+			assert_object(desk.dock.get_button(app["id"])).is_null()
 
 
 func test_unbuilt_app_opens_placeholder() -> void:
