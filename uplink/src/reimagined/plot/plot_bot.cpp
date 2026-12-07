@@ -507,10 +507,10 @@ void MailSteps ( const std::string &id, bool backfire, bool complete, std::vecto
         out.push_back ( MailSpec ( "ARC" ) );               // 2.1: the player accepts ARC's offer
     }
     else if ( id == "2.2" ) {
-        if ( complete ) {                                   // Maiden Flight check, Arunmor not infected: not complete
-            out.push_back ( State ( "arunmor_clean" ) );
-            out.push_back ( MailSpec ( "ARC" ) );
-            out.push_back ( State ( "arunmor_restore" ) );
+        if ( complete ) {                                   // Maiden Flight check both ways (complete moves on to 2.4)
+            out.push_back ( State ( "arunmor_infection_0" ) );
+            out.push_back ( MailSpec ( "ARC" ) );           //   0.0: not complete
+            out.push_back ( State ( "arunmor_infection_1" ) );
         }
         out.push_back ( MailSpec ( "ARC" ) );               // Maiden Flight check
     }
@@ -562,6 +562,7 @@ void MailSteps ( const std::string &id, bool backfire, bool complete, std::vecto
             const char *lan [3] = { "lan_0_1", "lan_0_0", "lan_1_1" };
             for ( int i = 0; i < 3; ++i ) {
                 out.push_back ( State ( "reset_completed" ) );
+                if ( i == 2 ) out.push_back ( State ( "faith_low" ) );                      // version_faith ends below 0.2
                 out.push_back ( State ( lan [i] ) );
                 out.push_back ( MailSpec ( "ARC", SPECIALMISSION_SHINYHAMMER ) );           // the three successes
             }
@@ -622,15 +623,13 @@ void AddArrestNews ( const char *name, const char *ip )
 bool ApplyState ( const std::string &name )
 {
     PlotGenerator &pg = game->GetWorld ()->plotgenerator;
-    static float savedInfection = 0.0f;
     Computer *arunmorIs = NamedComputer ( NameGenerator::GenerateInternalServicesServerName ( (char *) "Arunmor" ) );
-    if ( name == "arunmor_clean" || name == "arunmor_restore" || name.compare ( 0, 18, "arunmor_infection_" ) == 0 ) {
+    if ( name.compare ( 0, 18, "arunmor_infection_" ) == 0 ) {
         if ( !arunmorIs ) return false;
-        if ( name == "arunmor_clean" ) { savedInfection = arunmorIs->isinfected_revelation; arunmorIs->isinfected_revelation = 0.0f; }
-        else if ( name == "arunmor_restore" ) arunmorIs->isinfected_revelation = savedInfection;
-        else arunmorIs->isinfected_revelation = (float) atof ( name.c_str () + 18 );
+        arunmorIs->isinfected_revelation = (float) atof ( name.c_str () + 18 );
         return true;
     }
+    if ( name == "faith_low" ) { RiPlotAccess::VersionFaith ( pg ) = 0.5f; return true; }
     if ( name == "tracer_hit" ) {
         Computer *arcIs = NamedComputer ( NameGenerator::GenerateInternalServicesServerName ( (char *) "ARC" ) );
         if ( !arcIs ) return false;
