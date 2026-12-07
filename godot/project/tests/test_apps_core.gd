@@ -1,0 +1,168 @@
+# ReImagined (Godot front end): the native Mail and Missions shell apps against the real core,
+# through main.tscn (docs/reimagined/GODOT.md, GODOT_SHELL.md, COMMANDS.md). The core-free
+# checks of the same apps are in test_apps.gd. Run by tools/ci/godot-linux.sh.
+# One shared main.tscn per suite (the core runs once per process).
+extends GdUnitTestSuite
+
+var desk: Node
+
+
+func before() -> void:
+	desk = load("res://main.tscn").instantiate()
+	Engine.get_main_loop().root.add_child(desk)
+	for i in 600:
+		await Engine.get_main_loop().process_frame
+		if desk.frame_tex != null:
+			break
+	if not desk.client.result("game.state").get("running", false):
+		desk.bot("newagent gdapps")
+		for i in 600:
+			await Engine.get_main_loop().process_frame
+			if desk.client.result("game.state").get("running", false):
+				break
+	for i in 5:
+		await Engine.get_main_loop().process_frame
+
+
+func after() -> void:
+	if is_instance_valid(desk):
+		desk.queue_free()
+		await Engine.get_main_loop().process_frame
+
+
+func before_test() -> void:
+	# every test starts with both apps open, Mail on top
+	desk.bot("ui open missions")
+	desk.bot("ui open mail")
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await Engine.get_main_loop().process_frame
+
+
+func _items(cmd: String) -> Array:
+	return desk.client.result(cmd).get("items", [])
+
+
+func test_dock_toggles_the_app_windows() -> void:
+	for app in ["mail", "missions"]:
+		desk.bot("ui wm close " + app)
+		assert_object(desk.get(app + "_app")).is_null()
+		assert_str(desk.bot("ui state")).contains(app + "_window=0")
+		assert_str(desk.bot("ui click dock_" + app)).is_equal("ok\n")
+		assert_object(desk.get(app + "_app")).is_not_null()
+		assert_str(desk.bot("ui wm list")).contains(app + "|1|1|")
+		assert_str(desk.bot("ui state")).contains(app + "_window=1")
+		assert_str(desk.bot("ui list")).contains("dock_%s|1|1|" % app)
+		desk.bot("ui click dock_" + app)           # focused: minimise
+		assert_str(desk.bot("ui state")).contains(app + "_window=0")
+		assert_str(desk.bot("ui wm list")).contains(app + "|0|")
+		desk.bot("ui click dock_" + app)           # restore
+		assert_str(desk.bot("ui state")).contains(app + "_window=1")
+
+
+func test_apps_get_the_core_client() -> void:
+	assert_object(desk.desktop.client).is_same(desk.client)
+	assert_object(desk.mail_app.client).is_same(desk.client)
+	assert_object(desk.missions_app.client).is_same(desk.client)
+
+
+func test_mail_rows_match_messages_list() -> void:
+	var items := _items("messages.list")
+	assert_int(desk.mail_app.rows.size()).is_equal(items.size())
+	for i in items.size():
+		assert_str(str(desk.mail_app.rows[i]["subject"])).is_equal(str(items[i]["subject"]))
+		assert_str(desk.mail_app.tree.get_root().get_child(i).get_text(0)).is_equal(str(items[i]["from"]))
+	assert_str(desk.bot("ui mail")).starts_with("rows=%d " % items.size())
+	assert_str(desk.bot("ui app mail rows")).is_equal(desk.bot("ui mail"))
+
+
+func test_open_mail_shows_its_body() -> void:
+	var items := _items("messages.list")
+	assert_int(items.size()).is_greater(0)     # a new agent has the welcome mail
+	var last := items.size() - 1
+	var want := str(desk.client.result("message.read", {"index": int(items[last]["index"])})["body"])
+	assert_str(desk.mail_app.open(last)).is_equal(want)
+	assert_str(desk.mail_app.body.text).is_equal(want)
+	assert_object(desk.mail_app.tree.get_selected()).is_equal(desk.mail_app.tree.get_root().get_child(last))
+	assert_str(desk.bot("ui mail open %d" % last)).contains(want)
+	assert_str(desk.bot("ui mail open 9999")).starts_with("error")
+	assert_str(desk.bot("ui mail open x")).starts_with("error")
+
+
+func test_ui_words_open_a_closed_app() -> void:
+	desk.bot("ui wm close mail")
+	desk.bot("ui wm close missions")
+	assert_str(desk.bot("ui mail")).starts_with("rows=")
+	assert_str(desk.bot("ui state")).contains("mail_window=1")
+	assert_str(desk.bot("ui missions")).starts_with("rows=")
+	assert_str(desk.bot("ui state")).contains("missions_window=1")
+	assert_str(desk.bot("ui mail frob")).starts_with("error")
+
+
+func test_lists_are_not_polled() -> void:
+	var m: int = desk.mail_app.refreshes
+	var k: int = desk.missions_app.refreshes
+	await _frames(30)
+	assert_int(desk.mail_app.refreshes).is_equal(m)
+	assert_int(desk.missions_app.refreshes).is_equal(k)
+
+
+func test_game_mail_and_mission_show_up_after_their_events() -> void:
+	var mails_before: int = desk.mail_app.rows.size()
+	var missions_before: int = desk.missions_app.rows.size()
+	# take a contract from the board (mission.added) ...
+	var taken: String = desk.bot("job take")
+	assert_str(taken).starts_with("taken=1")
+	await _frames(2)
+	assert_int(desk.missions_app.rows.size()).is_equal(missions_before + 1)
+	assert_int(desk.missions_app.rows.size()).is_equal(_items("missions.list").size())
+	var row: int = desk.missions_app.rows.size() - 1
+	var mission: Dictionary = desk.missions_app.rows[row]
+	assert_str(desk.missions_app.open(row)).contains(str(mission["description"]))
+	assert_str(desk.bot("ui missions")).contains("|%d|%s" % [int(mission["pay"]), mission["description"]])
+	assert_str(desk.bot("ui missions open %d" % row)).contains(str(mission["employer"]))
+	# ... and report it done without the goods: the employer refuses by mail (message.received)
+	desk.bot("ui wm focus missions")             # Mail in the background: the new mail is unread
+	var unread: int = desk.mail_unread
+	var toasts: int = desk.desktop.notify.history().size()
+	var r: Dictionary = desk.client.run("mission.complete", {"index": int(mission["index"])})
+	assert_str(str(r.get("error", {}).get("code", ""))).is_equal("not_accepted")
+	await _frames(2)
+	assert_int(desk.mail_app.rows.size()).is_greater(mails_before)
+	assert_int(desk.mail_app.rows.size()).is_equal(_items("messages.list").size())
+	var reply: Dictionary = desk.mail_app.rows.back()
+	assert_str(str(reply["from"])).is_equal(str(mission["contact"]))
+	var got := false
+	for ev in desk.client.seen("message.received"):
+		if str(ev["data"]["from"]) == str(mission["contact"]):
+			got = true
+	assert_bool(got).is_true()
+	# toast and dock badge for the new mail; focusing Mail clears the badge
+	assert_int(desk.mail_unread).is_greater(unread)
+	assert_int(desk.desktop.dock.badge("mail")).is_equal(desk.mail_unread)
+	assert_int(desk.desktop.notify.history().size()).is_greater(toasts)
+	assert_str(str(desk.desktop.notify.history().back()["app"])).is_equal("mail")
+	desk.bot("ui wm focus mail")
+	assert_int(desk.mail_unread).is_equal(0)
+	assert_int(desk.desktop.dock.badge("mail")).is_equal(0)
+
+
+func test_removed_and_new_mail_follow_events() -> void:
+	OS.set_environment("RI_CHEATS", "1")
+	assert_str(desk.bot("cheat clearinbox")).not_contains("error")
+	await _frames(2)
+	assert_int(desk.mail_app.rows.size()).is_equal(0)       # message.removed
+	assert_int(desk.mail_app.selected).is_equal(-1)
+	assert_str(desk.bot("ui mail")).starts_with("rows=0 ")
+	assert_str(desk.bot("cheat fillinbox")).not_contains("error")
+	await _frames(2)
+	assert_int(desk.mail_app.rows.size()).is_equal(10)      # message.received x10
+	assert_str(desk.mail_app.open(9)).contains("Filler mail 10")
+	OS.set_environment("RI_CHEATS", "0")
+
+
+func test_theme_check_with_apps_open() -> void:
+	desk.mail_app.open(0)
+	assert_str(desk.bot("ui theme check")).contains("violations=0")

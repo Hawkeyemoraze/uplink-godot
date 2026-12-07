@@ -271,7 +271,11 @@ network, connection, tools, mail, missions, browser, gateway, market, then the t
 windows `classic` "Classic gateway" and `hardware` "Hardware (3D)" with `builtin: true`, then
 `settings` with `dock: false`, opened from the menu bar).
 `scene` may be empty (placeholder window until the app's PR); `icon` is an id under `icons` in the
-asset manifest (`classic` uses `terminal`).
+asset manifest (`classic` uses `terminal`). Apps with a scene so far: `mail`
+(`res://scripts/apps/mail_app.tscn`) and `missions` (`res://scripts/apps/missions_app.tscn`), also
+listed under `scenes` in the manifest; bot `ui app mail|missions [rows | open <row>]` (and
+`ui mail|missions [open <row>]` in `main.gd`, which opens the window first). `main.gd` sets the
+Mail dock badge and a toast on `message.received` (`GODOT.md`, "Native apps").
 `app_registry.gd` (RefCounted): `load(path := "res://shell/apps/apps.json") -> Error` (keeps valid
 entries; duplicate ids, missing or mistyped fields go into `errors`), `apps() -> Array[Dictionary]`
 (`size` as `Vector2i`, `builtin` defaulted to false), `get_app(id)` (`{}` if unknown), `has(id)`,
