@@ -419,7 +419,7 @@ int Smoke_Stage ( int, std::string &, std::string &error )
         c->isrunning = true;
         c->SetTraceSpeed ( -1 );
         p->GiveLink ( c->ip );
-        FAILIF ( !ForceAccess ( c ), "%s has no admin record", c->name );
+        FAILIF ( !ForceAccess ( c ), "%s has no admin record", c->name.c_str () );
         const char *titles [2] = { "ri-smoke-copy", "ri-smoke-delete" };
         for ( int k = 0; k < 2; ++k ) {
             if ( c->databank.GetData ( (char *) titles [k] ) ) continue;
@@ -551,7 +551,7 @@ int Smoke_Stage ( int, std::string &, std::string &error )
         int ended = 0;
         for ( size_t i = 0; ev.Get ( "events" ) && i < ev.Get ( "events" )->items.size (); ++i )
             if ( ev.Get ( "events" )->items [i].GetString ( "type", "" ) == "tool.ended" ) ++ended;
-        RiSmokeLog ( "cmdtools: %s, copied, deleted a file and log %d; %d tool.ended", TargetComputer ()->name, s_logIndex, ended );
+        RiSmokeLog ( "cmdtools: %s, copied, deleted a file and log %d; %d tool.ended", TargetComputer ()->name.c_str (), s_logIndex, ended );
         FAILIF ( ended != 3, "%d tool.ended events, want 3", ended );
         return 0;
     }
