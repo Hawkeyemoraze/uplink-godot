@@ -519,6 +519,13 @@ func _run_bot_smoke() -> void:
 	var map_state := bot("ui app network state")
 	_check(map_open.begins_with("network|") and not map_state.contains("locations=0\n"), "world map app shows the known links", map_state)
 	bot("ui wm close network")
+	# the Uplink services app (apps/uplink): news, rankings and both shops through the commands
+	var up := bot("ui open uplink")
+	var up_state := bot("ui app uplink state")
+	_check(up.begins_with("uplink|") and not up_state.contains("news=0\n") and not up_state.contains("agents=0\n")
+			and not up_state.contains("hardware=0\n") and bot("ui app uplink list software").contains("Password_Breaker|"),
+			"Uplink services app shows news, rankings, software and hardware", up_state)
+	bot("ui wm close uplink")
 	var nid := bot("ui notify send success Shell ready|smoke check")
 	_check(nid.begins_with("id=") and bot("ui notify list").contains("|success|"), "notification shows", nid)
 	bot("ui notify advance 60")
