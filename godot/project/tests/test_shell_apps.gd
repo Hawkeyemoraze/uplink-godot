@@ -4,6 +4,8 @@ extends GdUnitTestSuite
 const AppRegistry := preload("res://shell/apps/app_registry.gd")
 const DOCK_ORDER := ["monitor", "network", "connection", "tools", "mail", "missions", "browser",
 	"gateway", "market", "classic", "hardware"]
+const ALL_APPS := ["monitor", "network", "connection", "tools", "mail", "missions", "browser",
+	"gateway", "market", "classic", "hardware", "settings"]   # settings: dock false, opened from the menu bar
 const BAD_PATH := "user://test_shell_apps_bad.json"
 
 
@@ -25,8 +27,8 @@ func test_real_file_loads_in_dock_order() -> void:
 	var ids: Array[String] = []
 	for app in reg.apps():
 		ids.append(String(app["id"]))
-		assert_bool(bool(app["dock"])).is_true()
-	assert_array(ids).is_equal(DOCK_ORDER)
+		assert_bool(bool(app["dock"])).is_equal(String(app["id"]) != "settings")
+	assert_array(ids).is_equal(ALL_APPS)
 
 
 func test_get_app_and_builtins() -> void:
@@ -84,7 +86,7 @@ func test_bot_formats() -> void:
 	var reg := AppRegistry.new()
 	reg.load()
 	var lines := reg.bot("list").split("\n", false)
-	assert_int(lines.size()).is_equal(DOCK_ORDER.size())
+	assert_int(lines.size()).is_equal(ALL_APPS.size())
 	assert_str(lines[0]).is_equal("monitor|Monitor||1")
 	assert_str(lines[9]).is_equal("classic|Classic gateway||1")
 	var show := reg.bot("show hardware")

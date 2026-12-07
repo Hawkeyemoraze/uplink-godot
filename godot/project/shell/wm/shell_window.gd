@@ -78,9 +78,9 @@ func _build() -> void:
 	_title_label.add_theme_font_size_override("font_size", Tokens.FONT_S)
 	_title_bar.add_child(_title_label)
 
-	var btn_min := _title_button("btn_min", "_")
+	var btn_min := _title_button("btn_min", "_", "Minimise")
 	btn_min.pressed.connect(func() -> void: minimize_requested.emit())
-	_btn_close = _title_button("btn_close", "x")
+	_btn_close = _title_button("btn_close", "x", "Close")
 	_btn_close.pressed.connect(func() -> void: close_requested.emit())
 
 	_content = MarginContainer.new()
@@ -112,12 +112,15 @@ func _build() -> void:
 	_apply_style()
 
 
-func _title_button(node_name: String, text: String) -> Button:
+func _title_button(node_name: String, text: String, tip: String) -> Button:
 	var b := Button.new()
 	b.name = node_name
 	b.text = text
+	b.tooltip_text = tip
 	b.flat = true
-	b.focus_mode = Control.FOCUS_NONE
+	# Keyboard-reachable (Tab / Shift+Tab, theme focus ring). A mouse click takes focus too; the
+	# window manager hands it back to the next window's content when this window goes away.
+	b.focus_mode = Control.FOCUS_ALL
 	b.custom_minimum_size = Vector2(Tokens.TITLE_BAR_H, Tokens.TITLE_BAR_H - Tokens.SPACE_XS)
 	b.add_theme_font_size_override("font_size", Tokens.FONT_S)
 	_title_bar.add_child(b)
