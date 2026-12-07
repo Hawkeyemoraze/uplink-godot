@@ -125,10 +125,16 @@ func _show() -> void:
 		for key: String in ["gateway", "cpu", "memory", "modem"]:
 			rows[key].text = "-"
 	else:
-		rows["gateway"].text = str(gateway.get("model", gateway.get("name", "")))
-		rows["cpu"].text = _join(gateway.get("cpu", ""))
-		rows["memory"].text = _join(gateway.get("memory", ""))
-		rows["modem"].text = _join(gateway.get("modem", ""))
+		# gateway.state (command layer): model {name, ...}, cpu {speed, count, ...},
+		# memory {size, used, ...}, modem {type, speed, ...}; anything else is shown as given
+		var model: Variant = gateway.get("model", "")
+		rows["gateway"].text = str(model.get("name", "")) if model is Dictionary else str(model)
+		var cpu: Variant = gateway.get("cpu", "")
+		rows["cpu"].text = "%d x %s" % [int(cpu.get("count", 1)), str(cpu.get("speed", ""))] if cpu is Dictionary and cpu.has("speed") else _join(cpu)
+		var mem: Variant = gateway.get("memory", "")
+		rows["memory"].text = "%s / %s Gq" % [str(mem.get("used", 0)), str(mem.get("size", 0))] if mem is Dictionary and mem.has("size") else _join(mem)
+		var modem: Variant = gateway.get("modem", "")
+		rows["modem"].text = "%s (%s)" % [str(modem.get("type", "")), str(modem.get("speed", ""))] if modem is Dictionary and modem.has("type") else _join(modem)
 
 
 func _join(v: Variant) -> String:
