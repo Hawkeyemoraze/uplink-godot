@@ -343,7 +343,7 @@ void RiNgEndingReached ( const char *id )
     RiEndgameOnEnding ();                               // ReImagined (E5): remember the score (Nameless keeps it)
     RiNgGetProfile ();
     World *world = game->GetWorld ();
-    if ( RiNgProfileRecord ( g_profile, id, g_state.level, world->GetPlayer ()->handle, world->date.GetLongString () ) )
+    if ( RiNgProfileRecord ( g_profile, id, g_state.level, world->GetPlayer ()->handle.str (), world->date.GetLongString () ) )
         if ( !RiNgProfileWrite ( ProfilePath (), g_profile ) ) printf ( "ReImagined ngplus: could not write %s\n", ProfilePath ().c_str () );
 
     // Endings that leave the agent alive: play on, and say that a new identity is on offer.

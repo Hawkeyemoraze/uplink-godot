@@ -28,7 +28,7 @@ Button::Button ()
 }
 
 Button::Button ( int newx, int newy, int newwidth, int newheight,
-				 char *newcaption, char *newname )
+				 const char *newcaption, char *newname )		// ReImagined: const caption
 {
 
 	caption = name = tooltip = NULL;
@@ -64,7 +64,7 @@ Button::~Button ()
 }
 
 void Button::SetProperties ( int newx, int newy, int newwidth, int newheight,
-			   				 char *newcaption, char *newname )
+			   				 const char *newcaption, char *newname )		// ReImagined: const caption
 {
 
 	x = newx;
@@ -79,7 +79,7 @@ void Button::SetProperties ( int newx, int newy, int newwidth, int newheight,
 	
 }
 
-void Button::SetCaption ( char *newcaption )
+void Button::SetCaption ( const char *newcaption )		// ReImagined: const
 {
 
 	if ( !caption || strcmp ( newcaption, caption ) != 0 ) 
@@ -91,7 +91,7 @@ void Button::SetCaption ( char *newcaption )
 
 }
 
-void Button::SetTooltip ( char *newtooltip )
+void Button::SetTooltip ( const char *newtooltip )		// ReImagined: const
 {
 
 	if ( tooltip ) delete [] tooltip;

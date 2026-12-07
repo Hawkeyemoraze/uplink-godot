@@ -93,7 +93,7 @@ RemoteInterface::RemoteInterface ()
 	previousscreenindex = 0;
 	screen = NULL;
 	security_level = 10;
-	UplinkStrncpy ( security_name, " ", sizeof ( security_name ) );
+	security_name = " ";		// ReImagined: RiString
 
 }
 
@@ -116,7 +116,7 @@ void RemoteInterface::RunNewLocation ()
 
 	previousscreenindex = 0;
 	currentscreenindex = 0;
-	UplinkStrncpy ( security_name, "Guest", sizeof ( security_name ) );
+	security_name = "Guest";		// ReImagined: RiString
 	security_level = 10;
 
     if ( game->GetWorld ()->GetPlayer ()->GetRemoteHost ()->GetOBJECTID () == OID_VLOCATIONSPECIAL ) {
@@ -231,9 +231,7 @@ void RemoteInterface::Remove ()
 void RemoteInterface::SetSecurity ( char *newname, int newvalue )
 {
 	
-	UplinkTextFits ( newname, SIZE_PERSON_NAME );		// ReImagined: warn instead of assert
-
-	UplinkStrncpy ( security_name, newname, sizeof ( security_name ) );
+	security_name = newname;		// ReImagined: RiString, no length limit
 	security_level = newvalue;
 
 }
@@ -251,7 +249,7 @@ void RemoteInterface::RunScreen ( int screenindex, Computer *compref )
 	if ( compref && comp != compref ) {
 		printf ( "RemoteInterface warning : Trying to run a screen on a different computer ('%s', %s)"
 		         " then the one currently connected to ('%s', %s).\n",
-				 compref->name, compref->ip, comp->name, comp->ip );
+				 compref->name.c_str (), compref->ip.c_str (), comp->name.c_str (), comp->ip.c_str () );		// ReImagined: .c_str () through "..."
 		return;
 	}
 
@@ -326,7 +324,7 @@ void RemoteInterface::RunScreen ( int screenindex, Computer *compref )
 						// ReImagined: screen types added by features (reimagined/core/screenregistry.h)
 						screen = RiCreateRemoteScreenByType ( ((GenericScreen *) cs)->SCREEN_TYPE );
 						if ( !screen )
-							UplinkAbortArgs ( "Unrecognised GenericScreen %d, computer '%s' (%s)", ((GenericScreen *) cs)->SCREEN_TYPE, comp->name, comp->ip );
+							UplinkAbortArgs ( "Unrecognised GenericScreen %d, computer '%s' (%s)", ((GenericScreen *) cs)->SCREEN_TYPE, comp->name.c_str (), comp->ip.c_str () );		// ReImagined: .c_str () through "..."
 
 				}
 				break;
@@ -339,7 +337,7 @@ void RemoteInterface::RunScreen ( int screenindex, Computer *compref )
 				// ReImagined: ComputerScreen classes added by features (reimagined/core/screenregistry.h)
 				screen = RiCreateRemoteScreenByOID ( cs->GetOBJECTID () );
 				if ( !screen )
-					UplinkAbortArgs ("Unrecognised ComputerScreen %d, computer '%s' (%s)", cs->GetOBJECTID (), comp->name, comp->ip );
+					UplinkAbortArgs ("Unrecognised ComputerScreen %d, computer '%s' (%s)", cs->GetOBJECTID (), comp->name.c_str (), comp->ip.c_str () );		// ReImagined: .c_str () through "..."
 
 		}
 
@@ -356,7 +354,7 @@ void RemoteInterface::RunScreen ( int screenindex, Computer *compref )
 	else {
 
 		// There is no interface to this computer system
-		UplinkAbortArgs ( "Tried to run an invalid screenid %d, computer '%s' (%s)", screenindex, comp->name, comp->ip );
+		UplinkAbortArgs ( "Tried to run an invalid screenid %d, computer '%s' (%s)", screenindex, comp->name.c_str (), comp->ip.c_str () );		// ReImagined: .c_str () through "..."
 
 	}
 
@@ -430,7 +428,7 @@ bool RemoteInterface::VerifyScreen ( int screenindex )
 
 					default:
 						if ( RiHasRemoteScreenByType ( ((GenericScreen *) cs)->SCREEN_TYPE ) ) break;		// ReImagined
-						UplinkPrintAbortArgs ( "Unrecognised GenericScreen %d, computer '%s' (%s)", ((GenericScreen *) cs)->SCREEN_TYPE, comp->name, comp->ip );
+						UplinkPrintAbortArgs ( "Unrecognised GenericScreen %d, computer '%s' (%s)", ((GenericScreen *) cs)->SCREEN_TYPE, comp->name.c_str (), comp->ip.c_str () );		// ReImagined: .c_str () through "..."
 						return false;
 
 				}
@@ -443,7 +441,7 @@ bool RemoteInterface::VerifyScreen ( int screenindex )
 
 			default:
 				if ( RiHasRemoteScreenByOID ( cs->GetOBJECTID () ) ) break;							// ReImagined
-				UplinkPrintAbortArgs ( "Unrecognised ComputerScreen %d, computer '%s' (%s)", cs->GetOBJECTID (), comp->name, comp->ip );
+				UplinkPrintAbortArgs ( "Unrecognised ComputerScreen %d, computer '%s' (%s)", cs->GetOBJECTID (), comp->name.c_str (), comp->ip.c_str () );		// ReImagined: .c_str () through "..."
 				return false;
 
 		}
@@ -452,7 +450,7 @@ bool RemoteInterface::VerifyScreen ( int screenindex )
 	else {
 
 		// There is no interface to this computer system
-		UplinkPrintAbortArgs ( "Tried to run an invalid screenid %d, computer '%s' (%s)", screenindex, comp->name, comp->ip );
+		UplinkPrintAbortArgs ( "Tried to run an invalid screenid %d, computer '%s' (%s)", screenindex, comp->name.c_str (), comp->ip.c_str () );		// ReImagined: .c_str () through "..."
 		return false;
 
 	}
@@ -491,16 +489,7 @@ bool RemoteInterface::Load ( FILE *file )
 
 	if ( !FileReadData ( &previousscreenindex, sizeof(previousscreenindex), 1, file ) ) return false;
 	if ( !FileReadData ( &currentscreenindex, sizeof(currentscreenindex), 1, file ) ) return false;
-	if ( strcmp( game->GetLoadedSavefileVer(), "SAV59" ) >= 0 ) {
-		if ( !LoadDynamicStringStatic ( security_name, sizeof(security_name), file ) ) return false;
-	}
-	else {
-		if ( !FileReadData ( security_name, sizeof(security_name), 1, file ) ) {
-			security_name [ sizeof(security_name) - 1 ] = '\0';
-			return false;
-		}
-		security_name [ sizeof(security_name) - 1 ] = '\0';
-	}
+	if ( !LoadDynamicStringPtr ( security_name, file ) ) return false;		// ReImagined: RiString (pre-SAV59 fixed-size branch removed)
 	if ( !FileReadData ( &security_level, sizeof(security_level), 1, file ) ) return false;
 
 	if ( !VerifyScreen ( currentscreenindex ) ) return false;
@@ -521,7 +510,7 @@ void RemoteInterface::Save ( FILE *file )
 
 	fwrite ( &previousscreenindex, sizeof(previousscreenindex), 1, file );
 	fwrite ( &currentscreenindex, sizeof(currentscreenindex), 1, file );
-	SaveDynamicString ( security_name, sizeof(security_name), file );
+	SaveDynamicString ( security_name, file );		// ReImagined: RiString
 	fwrite ( &security_level, sizeof(security_level), 1, file );
 
 	SaveID_END ( file );
@@ -533,7 +522,7 @@ void RemoteInterface::Print ()
 
 	printf ( "RemoteInterface : CurrentScreenIndex = %d\n, PreviousScreenIndex = %d\n, "
 			 "Security_Name = %s, Security_Level = %d\n", 
-			 currentscreenindex, previousscreenindex, security_name, security_level );
+			 currentscreenindex, previousscreenindex, security_name.c_str (), security_level );		// ReImagined: c_str
 
 }
 

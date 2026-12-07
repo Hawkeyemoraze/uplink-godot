@@ -234,7 +234,7 @@ int RiRansomCheckTarget ( float version, std::string *name )
     if ( r != RI_C7_OK ) return r;
     if ( !RansomTargetType ( comp ) || RiC7ProtectedCompany ( comp->companyname ) || !comp->isrunning ) return RI_C7_BADTARGET;
     for ( size_t i = 0; i < RiC7Get ().cases.size (); ++i )
-        if ( RiC7Get ().cases [i].ip == comp->ip ) return RI_C7_EXISTS;
+        if ( RiC7Get ().cases [i].ip == comp->ip.str () ) return RI_C7_EXISTS;
     int tier = RiC7Tier ( version, 3 );
     if ( RiRansomCountOpen () >= RiC7Tune ().ransomMaxCases [tier - 1] ) return RI_C7_LIMIT;
     if ( RiRansomOnCooldown ( comp->companyname, RiC7DayNow () ) ) return RI_C7_COOLDOWN;

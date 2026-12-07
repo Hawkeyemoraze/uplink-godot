@@ -351,7 +351,7 @@ static std::string AliasFor ( const char *key )
     switch ( RiDefAttackerClass ( key ) ) {
         case RI_ATTACKER_AGENT: {
             Person *p = game->GetWorld ()->GetPerson ( (char *) name.c_str () );
-            if ( p && p->GetOBJECTID () == OID_AGENT && ( (Agent *) p )->handle [0] ) return ( (Agent *) p )->handle;
+            if ( p && p->GetOBJECTID () == OID_AGENT && ( (Agent *) p )->handle [0] ) return ( (Agent *) p )->handle.str ();
             return name;
         }
         case RI_ATTACKER_CORP:  return F ( UT ( "reimagined.c1.alias_corp", "{1} security" ), name.c_str () );

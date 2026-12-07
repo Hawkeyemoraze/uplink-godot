@@ -210,11 +210,11 @@ Mission *DemoPlotGenerator::Generate_ChangeSocialRecordARC ()
 	char personname [SIZE_PERSON_NAME];					// Person to send completion email to
 	UplinkStrncpy ( personname, "internal@ARC.net", sizeof ( personname ) );
 
-	char description [SIZE_MISSION_DESCRIPTION];
+	std::string description;		// ReImagined: was char [SIZE_MISSION_DESCRIPTION], never cut
 	std::ostrstream details;
 	std::ostrstream fulldetails;
 
-    UplinkStrncpy ( description, "Modify a protected Social Security document", sizeof ( description ) );
+    description = "Modify a protected Social Security document";		// ReImagined: std::string
 
 	details << "Payment for this job is " << payment << " credits.\n"
 			<< "This job has been assigned an Uplink difficulty of " << difficulty << ".\n"
@@ -277,7 +277,7 @@ Mission *DemoPlotGenerator::Generate_ChangeSocialRecordARC ()
 	UplinkStrncpy ( completionA, target->ip, sizeof ( completionA ) );
 	UplinkStrncpy ( completionB, person->name, sizeof ( completionB ) );
 
-    UplinkStrncpy ( arcmissiontarget, person->name, sizeof ( arcmissiontarget ) );
+    arcmissiontarget = person->name;		// ReImagined: RiString
 
 	fulldetails	<< "\nTARGET INDIVIDUAL :\n"
 				<< "   NAME    : " << person->name << "\n"
@@ -304,7 +304,7 @@ Mission *DemoPlotGenerator::Generate_ChangeSocialRecordARC ()
 	mission->SetDifficulty   ( difficulty );
 	mission->SetMinRating    ( minrating );
 	mission->SetAcceptRating ( acceptrating );
-	mission->SetDescription  ( description );
+	mission->SetDescription  ( description.c_str () );		// ReImagined: std::string
 	mission->SetDetails		 ( details.str () );
 	mission->SetFullDetails  ( fulldetails.str () );
 	mission->GiveLink ( target->ip );

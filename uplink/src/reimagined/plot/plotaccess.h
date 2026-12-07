@@ -10,12 +10,12 @@ struct RiPlotAccess
 {
     static int   &Act        ( PlotGenerator &p ) { return p.act; }
     static int   &Scene      ( PlotGenerator &p ) { return p.scene; }
-    static char  *Act1Scene3Agent ( PlotGenerator &p ) { return p.act1scene3agent; }
-    static char  *Act1Scene4Agent ( PlotGenerator &p ) { return p.act1scene4agent; }
-    static char  *Act2Scene1Agent ( PlotGenerator &p ) { return p.act2scene1agent; }
-    static char  *SaveItForTheJuryGuy ( PlotGenerator &p ) { return p.saveitforthejury_guytobeframed; }
-    static char  *SaveItForTheJuryBank ( PlotGenerator &p ) { return p.saveitforthejury_targetbankip; }
-    static char  *TracerLastKnownIp ( PlotGenerator &p ) { return p.tracer_lastknownip; }
+    static RiString &Act1Scene3Agent ( PlotGenerator &p ) { return p.act1scene3agent; }
+    static RiString &Act1Scene4Agent ( PlotGenerator &p ) { return p.act1scene4agent; }
+    static RiString &Act2Scene1Agent ( PlotGenerator &p ) { return p.act2scene1agent; }
+    static RiString &SaveItForTheJuryGuy ( PlotGenerator &p ) { return p.saveitforthejury_guytobeframed; }
+    static RiString &SaveItForTheJuryBank ( PlotGenerator &p ) { return p.saveitforthejury_targetbankip; }
+    static RiString &TracerLastKnownIp ( PlotGenerator &p ) { return p.tracer_lastknownip; }
     static bool  &PlayerVisitsPlotSites ( PlotGenerator &p ) { return p.playervisitsplotsites; }
     static bool  &PlayerCancelsMail ( PlotGenerator &p ) { return p.playercancelsmail; }
     static int   &PlayerLoyalty ( PlotGenerator &p ) { return p.playerloyalty; }
@@ -33,6 +33,12 @@ struct RiPlotAccess
     // Special-mission generators and helpers the interpreter may call by name.
     static Mission *GenerateMission ( PlotGenerator &p, int id );
     static bool IncompatibleSaveGameAssert ( bool condition, const char *file, int line );
+    static bool RemoveSpecialMission ( PlotGenerator &p, int id ) { return p.RemoveSpecialMission ( id ); }
+
+    // Acts 5 and 6 (plotops_act56.cpp).
+    static void PlayerFailsSpecialMission ( PlotGenerator &p, int id ) { p.PlayerFailsSpecialMission ( id ); }
+    static void PlayerCompletesSpecialMission ( PlotGenerator &p, int id ) { p.PlayerCompletesSpecialMission ( id ); }
+    static void RunAct5Scene6 ( PlotGenerator &p ) { p.Run_Act5Scene6 (); }
 };
 
 #endif

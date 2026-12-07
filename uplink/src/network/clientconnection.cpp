@@ -53,12 +53,12 @@ ClientConnection::ClientConnection()
 
 	balance = 0;
 	numaccounts = 0;
-	UplinkStrncpy ( convictions, " ", sizeof ( convictions ) );
+	convictions = " ";		// ReImagined: RiString
 
 	hudupgrades = 0;
 	cpumodemmemory = 0;
 	numhwitems = 0;
-	UplinkStrncpy ( ip, " ", sizeof ( ip ) );
+	ip = " ";		// ReImagined: RiString
 
 }
 
@@ -327,7 +327,7 @@ void ClientConnection::Handle_ClientStatusInterface ()
 		msgstream.rdbuf()->freeze( 0 );
 		//delete [] msgstream.str ();
 
-		UplinkStrncpy ( convictions, crimrec, sizeof ( convictions ) );
+		convictions = crimrec;		// ReImagined: RiString
 
 	}
 
@@ -424,7 +424,7 @@ void ClientConnection::Handle_ClientStatusInterface ()
 		msgstream.rdbuf()->freeze( 0 );
 		//delete [] msgstream.str ();
 
-		UplinkStrncpy ( ip, player->GetRemoteHost ()->ip, sizeof ( ip ) );
+		ip = player->GetRemoteHost ()->ip;		// ReImagined: RiString
 
 	}
 

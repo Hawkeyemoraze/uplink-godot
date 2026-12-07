@@ -81,7 +81,7 @@ bool RiMarketSelfTest ( std::string &report )
 
     // Destroy a company's systems until trading is suspended.
     if ( ok && company ) {
-        std::string name = company->name;
+        std::string name = company->name.str ();
         Computer *comp = NULL;
         DArray <Computer *> *all = world->computers.ConvertToDArray ();
         for ( int i = 0; i < all->Size () && !comp; ++i )
@@ -127,7 +127,7 @@ bool RiMarketSelfTest ( std::string &report )
     // RI_MARKET_DUMP=1 prints the stories the soak produced (for tuning the news flow).
     if ( getenv ( "RI_MARKET_DUMP" ) )
         for ( int i = cu->news.Size () - newsBefore - 1; i >= 0; --i )
-            printf ( "[market] %s | %s\n", cu->news.GetData ( i )->date.GetShortString (), cu->news.GetData ( i )->headline );
+            printf ( "[market] %s | %s\n", cu->news.GetData ( i )->date.GetShortString (), cu->news.GetData ( i )->headline.c_str () );		// ReImagined: RiString
 
     // Put everything back.
     while ( cu->news.Size () > newsBefore ) {

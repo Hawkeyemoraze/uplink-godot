@@ -41,7 +41,7 @@ protected:
 	static void PrevVersionClick ( Button *button );
 	static void ExitClick		 ( Button *button );
 	static void ManualClick		 ( Button *button );		// ReImagined (C6)
-    static void ScrollChange     ( char *scrollname, int newValue );
+    static void ScrollChange     ( const char *scrollname, int newValue );		// ReImagined: const
 
     static int NumItemsOnScreen ();
 

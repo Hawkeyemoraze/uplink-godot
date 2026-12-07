@@ -18,6 +18,7 @@
 // ============================================================================
 
 #include "app/uplinkobject.h"
+#include "reimagined/text/ristring.h"		// ReImagined: UTF-8 text fields
 
 
 #define SIZE_COMPUTERSCREEN_MAINTITLE 64
@@ -36,9 +37,9 @@ class ComputerScreen : public UplinkObject
 
 public:
 
-	char maintitle [SIZE_COMPUTERSCREEN_MAINTITLE];
-	char subtitle  [SIZE_COMPUTERSCREEN_SUBTITLE];
-	char computer  [SIZE_COMPUTER_NAME];
+	RiString maintitle; 	// ReImagined: was char [SIZE_COMPUTERSCREEN_MAINTITLE]
+	RiString subtitle;  	// ReImagined: was char [SIZE_COMPUTERSCREEN_SUBTITLE]
+	RiString computer;  	// ReImagined: was char [SIZE_COMPUTER_NAME]
 
 public:
 
@@ -46,9 +47,9 @@ public:
 	virtual ~ComputerScreen();
 
 
-	void SetMainTitle ( char *newmaintitle );
-	void SetSubTitle  ( char *newsubtitle );
-	void SetComputer  ( char *newcomputer );
+	void SetMainTitle ( const char *newmaintitle );		// ReImagined: const
+	void SetSubTitle  ( const char *newsubtitle );		// ReImagined: const
+	void SetComputer  ( const char *newcomputer );		// ReImagined: const
 
 	Computer *GetComputer ();
 

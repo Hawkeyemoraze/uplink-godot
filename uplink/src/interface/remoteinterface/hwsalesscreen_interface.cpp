@@ -172,11 +172,11 @@ void HWSalesScreenInterface::DrawHWButton ( Button *button, bool highlighted, bo
 		if ( hasmoney && RiHwCanBuy ( sale, NULL ) ) 	SetColour ( "DefaultText" );		// ReImagined (HW): dimmed if it does not fit
 		else                SetColour ( "DimmedText" );
 
-		char name [SIZE_SALE_TITLE];		
+		std::string name;		// ReImagined: was char [SIZE_SALE_TITLE], never cut
 		char cost [32];
-		UplinkStrncpy ( name, sale->title, sizeof ( name ) );
+		name = sale->title.str ();		// ReImagined: RiString
 		UplinkSnprintf ( cost, sizeof ( cost ), "%dc", RiLocScaleI ( "shop_hardware", sv->cost ) );
-		GciDrawText ( button->x + 5, button->y + 10, name );		
+		GciDrawText ( button->x + 5, button->y + 10, const_cast<char *> ( name.c_str () ) );		// ReImagined: const_cast: Gucci only reads the text
 		GciDrawText ( button->x + 330, button->y + 10, cost );
 
 	}

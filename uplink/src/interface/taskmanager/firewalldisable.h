@@ -16,6 +16,7 @@
 #include "world/vlocation.h"
 
 #include "interface/taskmanager/uplinktask.h"
+#include "reimagined/text/ristring.h"		// ReImagined: UTF-8 text fields
 
 
 
@@ -32,7 +33,7 @@ protected:
 
 protected:
 
-	char ip [SIZE_VLOCATION_IP];				// Target IP
+	RiString ip; 	// ReImagined: was char [SIZE_VLOCATION_IP] -- Target IP
 
 	int progress;								// 0 = static, 1 = analysing, 2 = disabling, 3 = unable to proceed, 4 = done
 	

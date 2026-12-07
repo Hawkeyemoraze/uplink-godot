@@ -22,9 +22,9 @@
 Company::Company()
 {
 
-	UplinkStrncpy ( name, " ", sizeof ( name ) );
-	UplinkStrncpy ( boss, "Unlisted", sizeof ( boss ) );
-	UplinkStrncpy ( administrator, "Unlisted", sizeof ( administrator ) );
+	name = " ";		// ReImagined: RiString, any length
+	boss = "Unlisted";		// ReImagined: RiString, any length
+	administrator = "Unlisted";		// ReImagined: RiString, any length
 	size=0;
 	TYPE=0;
 	growth=0;
@@ -42,27 +42,24 @@ Company::~Company()
 
 }
 
-void Company::SetName ( char *newname )
+void Company::SetName ( const char *newname )		// ReImagined: const
 {
 
-	UplinkTextFits ( newname, SIZE_COMPANY_NAME );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( name, newname, sizeof ( name ) );
+	name = newname;		// ReImagined: RiString, any length
 
 }
 
-void Company::SetBoss ( char *bossname )
+void Company::SetBoss ( const char *bossname )		// ReImagined: const
 {
 
-	UplinkTextFits ( bossname, SIZE_PERSON_NAME );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( boss, bossname, sizeof ( boss ) );
+	boss = bossname;		// ReImagined: RiString, any length
 
 }
 
-void Company::SetAdmin ( char *adminname )
+void Company::SetAdmin ( const char *adminname )		// ReImagined: const
 {
 
-	UplinkTextFits ( adminname, SIZE_PERSON_NAME );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( administrator, adminname, sizeof ( administrator ) );
+	administrator = adminname;		// ReImagined: RiString, any length
 
 }
 
@@ -213,9 +210,9 @@ bool Company::Load  ( FILE *file )
 
 	LoadID ( file );
 
-	if ( !LoadDynamicStringStatic ( name, SIZE_COMPANY_NAME, file ) ) return false;
-	if ( !LoadDynamicStringStatic ( boss, SIZE_PERSON_NAME, file ) ) return false;
-	if ( !LoadDynamicStringStatic ( administrator, SIZE_PERSON_NAME, file ) ) return false;
+	if ( !LoadDynamicStringPtr ( name, file ) ) return false;		// ReImagined: RiString
+	if ( !LoadDynamicStringPtr ( boss, file ) ) return false;		// ReImagined: RiString
+	if ( !LoadDynamicStringPtr ( administrator, file ) ) return false;		// ReImagined: RiString
 
 	if ( !FileReadData ( &size, sizeof(size), 1, file ) ) return false;
 	if ( !FileReadData ( &TYPE, sizeof(TYPE), 1, file ) ) return false;
@@ -238,9 +235,9 @@ void Company::Save  ( FILE *file )
 
 	SaveID ( file );
 
-	SaveDynamicString ( name, SIZE_COMPANY_NAME, file );
-	SaveDynamicString ( boss, SIZE_PERSON_NAME, file );
-	SaveDynamicString ( administrator, SIZE_PERSON_NAME, file );
+	SaveDynamicString ( name, file );		// ReImagined: RiString, no length limit
+	SaveDynamicString ( boss, file );		// ReImagined: RiString, no length limit
+	SaveDynamicString ( administrator, file );		// ReImagined: RiString, no length limit
 
 	fwrite ( &size, sizeof(size), 1, file );
 	fwrite ( &TYPE, sizeof(TYPE), 1, file );
@@ -259,10 +256,10 @@ void Company::Save  ( FILE *file )
 void Company::Print ()
 {
 
-	printf ( "Company : %s\n", name );	
+	printf ( "Company : %s\n", name.c_str () );		// ReImagined: RiString
 	printf ( "\tSize=%d, type=%d, Growth=%d, Alignment=%d\n", size, TYPE, growth, alignment );
-	printf ( "Boss    : %s\n", boss );
-	printf ( "Admin   : %s\n", administrator );
+	printf ( "Boss    : %s\n", boss.c_str () );		// ReImagined: RiString
+	printf ( "Admin   : %s\n", administrator.c_str () );		// ReImagined: RiString
 
 	printf ( "Share history\n" );
 	for ( int i = 0; i < 12; ++i ) 

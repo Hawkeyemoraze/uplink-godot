@@ -39,9 +39,9 @@ Computer::Computer()
 {
 
 	TYPE = COMPUTER_TYPE_UNKNOWN;
-	UplinkStrncpy ( name, "", sizeof ( name ) );
-	UplinkStrncpy ( companyname, "", sizeof ( companyname ) );
-	UplinkStrncpy ( ip, "", sizeof ( ip ) );
+	name = "";		// ReImagined: RiString
+	companyname = "";		// ReImagined: RiString
+	ip = "";		// ReImagined: RiString
 	tracespeed = 0;
 	traceaction = COMPUTER_TRACEACTION_NONE;
 
@@ -70,33 +70,30 @@ void Computer::SetTYPE ( int newTYPE )
 
 }
 
-void Computer::SetName ( char *newname )
+void Computer::SetName ( const char *newname )		// ReImagined: const
 {
 
-	UplinkTextFits ( newname, SIZE_COMPUTER_NAME );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( name, newname, sizeof ( name ) );
+	name = newname;		// ReImagined: RiString
 
 }
 
-void Computer::SetCompanyName ( char *newname )
+void Computer::SetCompanyName ( const char *newname )		// ReImagined: const
 {
 
 	if ( newname ) {
 
-		UplinkTextFits ( newname, SIZE_COMPANY_NAME );		// ReImagined: warn instead of assert
 		UplinkAssert ( game->GetWorld ()->GetCompany ( newname ) );
-		UplinkStrncpy ( companyname, newname, sizeof ( companyname ) );
+		companyname = newname;		// ReImagined: RiString
 
 	}
 
 }
 
-void Computer::SetIP ( char *newip )
+void Computer::SetIP ( const char *newip )		// ReImagined: const
 {
 
-	UplinkTextFits ( newip, SIZE_VLOCATION_IP );		// ReImagined: warn instead of assert
 	UplinkAssert ( game->GetWorld ()->GetVLocation ( newip ) );
-	UplinkStrncpy ( ip, newip, sizeof ( ip ) );
+	ip = newip;		// ReImagined: RiString
 
 }
 
@@ -531,9 +528,9 @@ bool Computer::Load  ( FILE *file )
 
 	if ( !FileReadData ( &TYPE, sizeof(TYPE), 1, file ) ) return false;
 
-	if ( !LoadDynamicStringStatic ( name, SIZE_COMPUTER_NAME, file ) ) return false;
-	if ( !LoadDynamicStringStatic ( companyname, SIZE_COMPANY_NAME, file ) ) return false;
-	if ( !LoadDynamicStringStatic ( ip, SIZE_VLOCATION_IP, file ) ) return false;
+	if ( !LoadDynamicStringPtr ( name, file ) ) return false;		// ReImagined: RiString, no length limit
+	if ( !LoadDynamicStringPtr ( companyname, file ) ) return false;		// ReImagined: RiString, no length limit
+	if ( !LoadDynamicStringPtr ( ip, file ) ) return false;		// ReImagined: RiString, no length limit
 
 	if ( !FileReadData ( &tracespeed, sizeof(tracespeed), 1, file ) ) return false;
 	if ( !FileReadData ( &traceaction, sizeof(traceaction), 1, file ) ) return false;
@@ -568,9 +565,9 @@ void Computer::Save  ( FILE *file )
 
 	fwrite ( &TYPE, sizeof(TYPE), 1, file );
 
-	SaveDynamicString ( name, SIZE_COMPUTER_NAME, file );
-	SaveDynamicString ( companyname, SIZE_COMPANY_NAME, file );
-	SaveDynamicString ( ip, SIZE_VLOCATION_IP, file );
+	SaveDynamicString ( name, file );		// ReImagined: RiString, no length limit
+	SaveDynamicString ( companyname, file );		// ReImagined: RiString, no length limit
+	SaveDynamicString ( ip, file );		// ReImagined: RiString, no length limit
 
 	fwrite ( &tracespeed, sizeof(tracespeed), 1, file );
 	fwrite ( &traceaction, sizeof(traceaction), 1, file );
@@ -599,8 +596,8 @@ void Computer::Save  ( FILE *file )
 void Computer::Print ()
 {
 
-	printf ( "Computer : Name = %s\n", name );
-	printf ( "TYPE = %d, Companyname = %s, ip = %s, tracespeed = %d, traceaction = %d, targetable = %d, externally open = %d, running = %d\n", TYPE, companyname, ip, tracespeed, traceaction, istargetable, isexternallyopen, isrunning );
+	printf ( "Computer : Name = %s\n", name.c_str () );		// ReImagined: .c_str () through "..."
+	printf ( "TYPE = %d, Companyname = %s, ip = %s, tracespeed = %d, traceaction = %d, targetable = %d, externally open = %d, running = %d\n", TYPE, companyname.c_str (), ip.c_str (), tracespeed, traceaction, istargetable, isexternallyopen, isrunning );		// ReImagined: .c_str () through "..."
 	printf ( "numrecenthacks = %d, numhacksthismonth = %d, numhackslastmonth = %d\n", numrecenthacks, numhacksthismonth, numhackslastmonth );
 	printf ( "infected with revelation = %f\n", isinfected_revelation );
     
@@ -696,17 +693,17 @@ void Computer::Update ()
 
 }
 
-void Computer::GenerateAccessCode( char *code, char *result, size_t resultsize )
+void Computer::GenerateAccessCode( const char *code, char *result, size_t resultsize )		// ReImagined: const
 {
     UplinkSnprintf( result, resultsize, "%s:'%s'", "CODE", code );
 }
 
-void Computer::GenerateAccessCode( char *name, char *code, char *result, size_t resultsize )
+void Computer::GenerateAccessCode( const char *name, const char *code, char *result, size_t resultsize )		// ReImagined: const
 {
     UplinkSnprintf( result, resultsize, "%s:'%s', %s:'%s'", "NAME", name, "CODE", code );
 }
 
-void Computer::GenerateAccessCode( int accNo, char *code, char *result, size_t resultsize )
+void Computer::GenerateAccessCode( int accNo, const char *code, char *result, size_t resultsize )		// ReImagined: const
 {
     UplinkSnprintf( result, resultsize, "%s:'%d', %s:'%s'", "NAME", accNo, "CODE", code );
 }

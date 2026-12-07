@@ -97,7 +97,7 @@ struct GameHost : DaemonHost
             if ( strcmp ( d->title, RI_DAEMON_SOFTWARE ) == 0 || !RiFindTool ( d->title ) ) continue;
             bool seen = false;
             for ( size_t k = 0; k < out.size (); ++k )
-                if ( out [k].name == d->title && out [k].version == d->version ) seen = true;
+                if ( out [k].name == d->title.str () && out [k].version == d->version ) seen = true;
             if ( seen ) continue;
             DaemonProgram p;
             p.name = d->title;

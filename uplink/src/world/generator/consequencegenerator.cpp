@@ -199,7 +199,7 @@ void ConsequenceGenerator::CaughtHacking ( Person *person, Computer *comp )
 
 			char reason [128 + SIZE_COMPUTER_NAME];
 			UplinkSnprintf ( reason, sizeof ( reason ), "Our system security agents have caught you making unauthorised access "
-														  "to our computer system %s.", comp->name );
+														  "to our computer system %s.", comp->name.c_str () );		// ReImagined: .c_str () through "..."
 
 			// You have a few days to complete it
 
@@ -542,9 +542,9 @@ void ConsequenceGenerator::MissionCompleted_StealFile	( Mission *mission, Person
 	UplinkAssert ( mission );
 	UplinkAssert ( person );
 
-	char *ip = mission->completionA;
-	char *filename = mission->completionB;
-	char *filetype = mission->completionE;
+	const char *ip = mission->completionA;		// ReImagined: const (RiString)
+	const char *filename = mission->completionB;		// ReImagined: const (RiString)
+	const char *filetype = mission->completionE;		// ReImagined: const (RiString)
 
     int numfiles;
     int totalfilesize;
@@ -577,7 +577,7 @@ void ConsequenceGenerator::MissionCompleted_DestroyFile ( Mission *mission, Pers
 	UplinkAssert (mission);
 	UplinkAssert (person);
 
-	char *filename = mission->completionB;
+	const char *filename = mission->completionB;		// ReImagined: const (RiString)
 
 	if ( strcmp (filename, "ALL") == 0 ) {
 
@@ -665,7 +665,7 @@ void ConsequenceGenerator::MissionCompleted_TraceUser ( Mission *mission, Person
 	// Look up the guilty person
 	//
 
-	char *personname = mission->completionA;
+	const char *personname = mission->completionA;		// ReImagined: const (RiString)
 	Person *guiltyperson = game->GetWorld ()->GetPerson ( personname );
 	UplinkAssert ( guiltyperson );
 

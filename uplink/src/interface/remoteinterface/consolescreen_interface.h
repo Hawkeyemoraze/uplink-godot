@@ -15,6 +15,7 @@
 
 #include "tosser.h"
 #include "eclipse.h"
+#include "reimagined/text/ristring.h"	// ReImagined
 
 #include "interface/remoteinterface/remoteinterfacescreen.h"
 
@@ -29,13 +30,13 @@ class ConsoleScreenInterface : public RemoteInterfaceScreen
 
 protected:
 	
-	LList <char *> users;							// 0 is system, 1 is player
+	LList <const char *> users;							// 0 is system, 1 is player	ReImagined: const
 	
 	LList <ConsoleCommand *> queue;					// Commands NOT YET RUN
 	bool waiting;									// True if waiting for commands to "scroll" on
 
 	int timesync;									// Used to syncronise things
-	char currentdir [8];
+	RiString currentdir;	// ReImagined: was char [8]
 
 	bool deleted_sys;
 
@@ -57,7 +58,7 @@ public:
 	ConsoleScreenInterface ();
 	~ConsoleScreenInterface ();
 
-	void AddUser ( char *name );
+	void AddUser ( const char *name );		// ReImagined: const
 
 	void SetCurrentDir ( char *currentdir );
 	

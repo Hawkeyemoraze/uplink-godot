@@ -88,7 +88,7 @@ int Ransom ( std::string &shot, std::string &error )
         if ( RiRansomCheckTarget ( 3.0f, NULL ) == RI_C7_OK ) target = list [i];
     }
     if ( !target ) { error = "no system Ransomware accepts"; return -1; }
-    RiSmokeLog ( "C7 ransomware target %s (%s)", target->name, target->companyname );
+    RiSmokeLog ( "C7 ransomware target %s (%s)", target->name.c_str (), target->companyname.c_str () );
 
     game->GetInterface ()->GetTaskManager ()->RunSoftware ( (char *) "Ransomware", 3.0f );
     int heatBefore = RiHeatGet ( RiHeatKey ( RI_HEAT_KIND_CORP, target->companyname ).c_str () );
@@ -147,7 +147,7 @@ int Botnet ( std::string &shot, std::string &error )
     int before = Player::TimeToTrace ( target->ip, target->ip );
     if ( RiBotFlood () != RI_C7_OK ) { error = "flood refused"; return -1; }
     int during = Player::TimeToTrace ( target->ip, target->ip );
-    RiSmokeLog ( "C7 flood on %s: hop time %d s -> %d s, monitors off mask %d", target->name, before, during, RiC7Get ().floodMonitorMask );
+    RiSmokeLog ( "C7 flood on %s: hop time %d s -> %d s, monitors off mask %d", target->name.c_str (), before, during, RiC7Get ().floodMonitorMask );
     if ( RiC7TraceDivisor ( target->ip ) != RiBotFloodTraceMult () || during < before ) { error = "the flood did not slow the trace"; return -1; }
     if ( before > 2 && during < before * 2 - 1 ) { error = "the flood did not double the hop time"; return -1; }
     if ( RiC7Get ().floodMonitorMask == 0 ) { error = "the flood did not silence the monitor"; return -1; }
@@ -178,7 +178,7 @@ int Implant ( std::string &shot, std::string &error )
     if ( !vendor ) { error = "no Technology vendor to implant"; return -1; }
     game->GetInterface ()->GetTaskManager ()->RunSoftware ( (char *) "Update_Implant", 2.0f );
     if ( RiImplantPlant ( 2.0f ) != RI_C7_OK ) { error = "plant failed"; return -1; }
-    RiSmokeLog ( "C7 implant planted at %s", vendor->companyname );
+    RiSmokeLog ( "C7 implant planted at %s", vendor->companyname.c_str () );
 
     // jump to the shipping day (the discovery roll may find it first: then plant again once)
     RiImplant &m = RiC7Get ().implants.back ();

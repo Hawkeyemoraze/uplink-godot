@@ -32,7 +32,7 @@ Gateway::Gateway ()
 	nuked = false;
 	proximity = 0;
 
-	UplinkStrncpy ( modemtype, " ", sizeof ( modemtype ) );
+	modemtype = " ";		// ReImagined: RiString
 	modemspeed = 0;
 	memorysize = 0;
 
@@ -301,11 +301,10 @@ void Gateway::ExchangeGatewayComplete ()
 
 }
 
-void Gateway::SetModemType ( char *newmodem, int newmodemspeed )
+void Gateway::SetModemType ( const char *newmodem, int newmodemspeed )		// ReImagined: const
 {
 
-	UplinkTextFits ( newmodem, 64 );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( modemtype, newmodem, sizeof ( modemtype ) );
+	modemtype = newmodem;		// ReImagined: RiString
 
 	modemspeed = newmodemspeed;
 
@@ -354,7 +353,7 @@ bool Gateway::HasAnyHUDUpgrade ()
 
 }
 
-void Gateway::GiveCPU ( char *CPUName )
+void Gateway::GiveCPU ( const char *CPUName )		// ReImagined: const
 {
 
 	GatewayDef *gatewaydef = curgatewaydef;
@@ -558,7 +557,7 @@ void Gateway::GiveStartingHardware ()
 
 }
 
-void Gateway::GiveHardware ( char *newhardware )
+void Gateway::GiveHardware ( const char *newhardware )		// ReImagined: const
 {
 
 	char *hwtitle = new char [strlen(newhardware)+1];
@@ -697,7 +696,7 @@ bool Gateway::Load  ( FILE *file )
 
 	if ( !FileReadData ( &modemspeed, sizeof(modemspeed), 1, file ) ) return false;
 	if ( !FileReadData ( &memorysize, sizeof(memorysize), 1, file ) ) return false;
-	if ( !FileReadData ( &modemtype,  sizeof(modemtype),  1, file ) ) return false;
+	if ( !LoadDynamicStringPtr ( modemtype, file ) ) return false;		// ReImagined: RiString; was 64 raw bytes (old saves no longer load)
 
 	if ( !FileReadData ( &hudupgrades, sizeof(hudupgrades), 1, file ) ) return false;
 
@@ -774,7 +773,7 @@ void Gateway::Save  ( FILE *file )
 
 	fwrite ( &modemspeed, sizeof(modemspeed), 1, file );
 	fwrite ( &memorysize, sizeof(memorysize), 1, file );
-	fwrite ( &modemtype,  sizeof(modemtype),  1, file );
+	SaveDynamicString ( modemtype, file );		// ReImagined: RiString; was 64 raw bytes
 
 	fwrite ( &hudupgrades, sizeof(hudupgrades), 1, file );
 
