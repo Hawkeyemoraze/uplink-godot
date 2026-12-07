@@ -14,6 +14,11 @@ const TEXT_DIM := Color("#8aa4bf")
 const TEXT_INVERSE := Color("#0b1a2e")
 const BORDER := Color(1, 1, 1, 0.12)
 const FOCUS := Color("#4fc3f7")
+const SURFACE_HOVER := Color(0.12, 0.19, 0.29, 0.92)  # hovered buttons and rows
+const SURFACE_PRESSED := Color(0.03, 0.06, 0.1, 0.92) # pressed buttons, input fields
+const SELECTION := Color(0.31, 0.76, 0.97, 0.28)      # selected rows, text selection
+const TEXT_DISABLED := Color(0.54, 0.64, 0.75, 0.45)
+const SCRIM := Color(0, 0, 0, 0.35)                   # drop shadows
 
 # Status colours (notifications, badges).
 const INFO := Color("#4fc3f7")
@@ -40,6 +45,8 @@ const RADIUS_M := 10
 const RADIUS_L := 14
 const BORDER_W := 1
 const SHADOW := 8
+const FOCUS_W := 2
+const SCROLLBAR_W := 8
 
 const FONT_S := 13
 const FONT_M := 16

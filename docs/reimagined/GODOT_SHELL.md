@@ -55,11 +55,39 @@ title bar (drag to move, minimise and close buttons), resize grip, content conta
 
 ### Theme (`shell/theme/shell_theme.gd`)
 
-`build() -> Theme` from tokens (Button, Label, PanelContainer, LineEdit, ItemList, ScrollContainer,
-ProgressBar, TooltipPanel, plus type variations `TitleBar`, `DockButton`, `Toast`, `MenuBar`).
-`main.gd` sets it on the root Control so every app inherits it.
-Bot: `ui theme` lists token names and values; `ui theme check` reports any shell node with a
-colour override that is not a token value.
+A dark glass look: translucent navy surfaces over the gradient desktop, hairline white borders,
+rounded corners, a cyan focus ring. Every value comes from `tokens.gd`:
+
+- Colours: `SURFACE` (panels, dock, toasts), `SURFACE_RAISED` (buttons, title bars, tooltips),
+  `SURFACE_HOVER`, `SURFACE_PRESSED` (pressed buttons, input fields), `SELECTION`, `BORDER`,
+  `FOCUS`, `TEXT` / `TEXT_DIM` / `TEXT_DISABLED` / `TEXT_INVERSE`, `SCRIM` (shadows), status
+  `INFO` / `SUCCESS` / `WARNING` / `DANGER`, per-app `ACCENTS` (`Tokens.accent(id)`).
+- Sizes: `SPACE_*` (padding), `RADIUS_S/M/L`, `BORDER_W`, `FOCUS_W`, `SHADOW`, `SCROLLBAR_W`,
+  `FONT_S/M/L/XL` (default font size `FONT_M`), bar and button sizes. Timings: `ANIM_*`, `TOAST_SECONDS`.
+
+`static build() -> Theme` styles Button, OptionButton, MenuButton, CheckBox, Label, PanelContainer,
+Panel, LineEdit, TextEdit, ItemList, Tree, ScrollContainer, V/HScrollBar, ProgressBar, PopupMenu,
+TooltipPanel/TooltipLabel, TabContainer and Godot's MenuBar. Type variations (set
+`theme_type_variation`):
+
+| Variation | Base | Use |
+|---|---|---|
+| `TitleBar` | PanelContainer | window title bar (raised, top corners rounded, bottom hairline) |
+| `DockButton` | Button | dock buttons (flat until hovered, `FONT_S`; accent font colour per app) |
+| `Toast` | PanelContainer | notification card (glass with shadow) |
+| `MenuBarPanel` | PanelContainer | top menu bar strip (flat `SURFACE`, bottom hairline) |
+| `HeaderLabel` | Label | headings (`FONT_L`) |
+| `DimLabel` | Label | secondary text (`FONT_S`, `TEXT_DIM`) |
+
+The menu bar variation is `MenuBarPanel`, not `MenuBar`: `MenuBar` is a built-in Godot class and
+`Theme` refuses it as a variation name (a PanelContainer using it silently gets the default panel).
+
+`main.gd` sets the theme on the root Control so every app inherits it. Components still may set
+colour overrides, but only to token values (for example an app accent).
+Bot (`static bot(args, root = null)`): `ui theme` / `ui theme tokens` lists every token as
+`NAME=value` (colours `#rrggbbaa`, dictionaries as `ACCENTS.mail=...`); `ui theme check` walks
+`root` and prints `path|override|#rrggbbaa` for each font colour override that is not a token
+colour, then `violations=N`.
 
 ### Dock (`shell/dock/dock.gd`)
 
