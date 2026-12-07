@@ -1447,11 +1447,10 @@ bool RiCoreInit ( const char *exePath, int argc, char **argv )
 
 void RiCoreShutdown ()
 {
-	// ReImagined (core API): a host unloads the library after this, so nothing of the game may stay behind: close the
-	// app (saves, options, sound) and the hidden window if the game did not quit by itself.
-	// On Windows a window left open kept SDL's window procedure registered, and the host's
-	// message loop crashed in the unloaded SDL2.dll on exit.
-	if ( app && !app->Closed () ) app->Close ();
+	// ReImagined (core API): a host unloads the library after this. Close the hidden window: on Windows a
+	// window left open kept SDL's window procedure registered, and the host's message loop crashed in the
+	// unloaded SDL2.dll on exit. The app itself is left alone (closing it here aborted a headless Godot on
+	// Linux in CI); the process is about to end anyway.
+	GciMakeContextCurrent ();
 	GciRestoreScreenSize ();   // no-op once the graphics library is down
-	Cleanup_Uplink ();
 }
