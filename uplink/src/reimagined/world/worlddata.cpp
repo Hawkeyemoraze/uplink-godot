@@ -11,6 +11,8 @@
 #include <string>
 #include <vector>
 
+#include "app/app.h"
+#include "options/options.h"
 #include "game/game.h"
 #include "game/data/data.h"
 
@@ -532,7 +534,7 @@ void AddAccounts ( Computer *comp, const RiJson *list, PasswordMap &passwords, c
 
 void AddFiles ( Computer *comp, const RiJson &j, const std::string &source )
 {
-    struct File { std::string title; int type, size, enc, comp; };
+    struct File { std::string title; int type, size, enc, comp; float version; int swtype; };
     std::vector<File> files;
     const RiJson *list = j.Get ( "files" );
     if ( list && list->IsArray () ) {
@@ -548,6 +550,9 @@ void AddFiles ( Computer *comp, const RiJson &j, const std::string &source )
                 file.size = Num ( f, "size", 1 + NumberGenerator::RandomNumber ( 8 ) );
                 file.enc  = Num ( f, "encrypted", 0 );
                 file.comp = Num ( f, "compressed", 0 );
+                const RiJson *ver = f.Get ( "version" );                 // phase 2: as vanilla's SetDetails
+                file.version = ver && ver->IsNumber () ? (float) ver->number : 1.0f;
+                file.swtype = Num ( f, "software_type", SOFTWARETYPE_NONE );
                 if ( file.title.empty () || file.size < 1 ) continue;
                 files.push_back ( file );
             }
@@ -564,6 +569,8 @@ void AddFiles ( Computer *comp, const RiJson &j, const std::string &source )
         if ( file.size < 1 ) file.size = 1;
         file.enc  = NumberGenerator::RandomNumber ( 2 ) ? NumberGenerator::RandomNumber ( 5 ) : 0;
         file.comp = NumberGenerator::RandomNumber ( 2 ) ? NumberGenerator::RandomNumber ( 5 ) : 0;
+        file.version = 1.0f;
+        file.swtype = SOFTWARETYPE_NONE;
         files.push_back ( file );
     }
 
@@ -577,7 +584,7 @@ void AddFiles ( Computer *comp, const RiJson &j, const std::string &source )
     for ( size_t i = 0; i < files.size (); ++i ) {
         Data *data = new Data ();
         data->SetTitle ( Ch ( files[i].title ) );
-        data->SetDetails ( files[i].type, files[i].size, files[i].enc, files[i].comp );
+        data->SetDetails ( files[i].type, files[i].size, files[i].enc, files[i].comp, files[i].version, files[i].swtype );
         if ( !comp->databank.PutData ( data ) ) delete data;
     }
 }
@@ -711,6 +718,9 @@ ComputerScreen *BuildScreen ( const RiJson &s, ScreenBuild &b )
         if ( list && list->IsArray () ) {
             for ( size_t i = 0; i < list->items.size (); ++i ) {
                 const RiJson &o = list->items[i];
+#ifndef TESTGAME
+                if ( o.GetBool ( "testgame", false ) ) continue;      // phase 2: options vanilla only had in TESTGAME builds
+#endif
                 std::string caption = Str ( o, "caption", "?" ), tip = Str ( o, "tooltip" );
                 ms->AddOption ( Ch ( caption ), Ch ( tip ), Page ( o, "next", 0, b ), Num ( o, "security", 10 ) );
             }
@@ -732,9 +742,19 @@ ComputerScreen *BuildScreen ( const RiJson &s, ScreenBuild &b )
                 int data1 = Num ( w, "data1", -1 ), data2 = Num ( w, "data2", -1 );
                 if ( wtype == WIDGET_NEXTPAGE || wtype == WIDGET_IMAGEBUTTON ) data1 = Page ( w, "next", data1, b );
                 if ( wtype == WIDGET_SCRIPTBUTTON ) { data1 = Num ( w, "script", data1 ); data2 = Page ( w, "next", data2, b ); }
+#ifdef TESTGAME
+                if ( wtype == WIDGET_SCRIPTBUTTON && w.Has ( "script_testgame" ) ) data1 = Num ( w, "script_testgame", data1 );
+#endif
+                // Phase 2: "x_from_right" / "y_from_bottom" place a widget from the screen edge, as vanilla's
+                // "connecting" caption does (screen size from the options when the world is made).
+                int wx = Num ( w, "x", 0 ), wy = Num ( w, "y", 0 );
+                if ( w.Has ( "x_from_right" ) )  wx = app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" ) - Num ( w, "x_from_right", 0 );
+                if ( w.Has ( "y_from_bottom" ) ) wy = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" ) - Num ( w, "y_from_bottom", 0 );
                 std::string s1 = Str ( w, "string1" ), s2 = Str ( w, "string2" );
-                ds->AddWidget ( Ch ( name ), wtype, Num ( w, "x", 0 ), Num ( w, "y", 0 ), Num ( w, "width", 80 ), Num ( w, "height", 15 ),
-                                Ch ( caption ), Ch ( tip ), data1, data2, s1.empty () ? NULL : Ch ( s1 ), s2.empty () ? NULL : Ch ( s2 ) );
+                // An explicit "" (as vanilla passes for some buttons) is kept; a missing string is NULL.
+                ds->AddWidget ( Ch ( name ), wtype, wx, wy, Num ( w, "width", 80 ), Num ( w, "height", 15 ),
+                                Ch ( caption ), Ch ( tip ), data1, data2, s1.empty () && !w.Has ( "string1" ) ? NULL : Ch ( s1 ),
+                                s2.empty () && !w.Has ( "string2" ) ? NULL : Ch ( s2 ) );
             }
         }
         std::string ret = Str ( s, "return_key" ), esc = Str ( s, "escape_key" );
@@ -810,6 +830,8 @@ void AddScreens ( Computer *comp, const RiJson &j, const PasswordMap &passwords,
         if ( !id.empty () ) b.ids[id] = (int) i;
     }
     for ( size_t i = 0; i < list->items.size (); ++i ) {
+        // Phase 2: "type": "none" leaves the index empty (vanilla's stock market has no screen 6).
+        if ( Lower ( list->items[i].GetString ( "type", "" ) ) == "none" ) continue;
         ComputerScreen *cs = BuildScreen ( list->items[i], b );
         if ( !cs ) {
             MessageScreen *ms = new MessageScreen ();
