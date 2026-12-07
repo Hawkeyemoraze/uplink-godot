@@ -39,6 +39,9 @@ struct RiPlotAccess
     static void PlayerFailsSpecialMission ( PlotGenerator &p, int id ) { p.PlayerFailsSpecialMission ( id ); }
     static void PlayerCompletesSpecialMission ( PlotGenerator &p, int id ) { p.PlayerCompletesSpecialMission ( id ); }
     static void RunAct5Scene6 ( PlotGenerator &p ) { p.Run_Act5Scene6 (); }
+
+    // Replies to the player's mail to ARC / Arunmor (plotops_replies.cpp).
+    static bool IsMissionComplete ( PlotGenerator &p, int id );
 };
 
 #endif
