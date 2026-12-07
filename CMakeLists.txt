@@ -206,10 +206,12 @@ list(FILTER UPLINK_SOURCES EXCLUDE REGEX "/app/resizex\\.cpp$")   # GLUT/X11 rel
 list(FILTER UPLINK_SOURCES EXCLUDE REGEX "/version\\.cpp$")       # standalone version printer
 # ReImagined (docs/reimagined/BUG_PATTERNS.md): -fpermissive above let new code pass a const char * where
 # the engine wants char *, which MSVC rejects, so Windows CI was the first to fail (PRs 108, 122, 131).
-# New code drops -fpermissive on GCC so Linux catches it first. The 2001-era code keeps it.
+# All game sources drop -fpermissive on GCC so Linux catches it first. Since the UTF-8 strings phase
+# (docs/reimagined/TEXT.md) this covers the 2001-era code too: an RiString field reads as const char *, and
+# every engine parameter that receives one has to be const. The libraries (lib/, contrib/) keep -fpermissive.
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     set(UPLINK_NEW_SOURCES ${UPLINK_SOURCES})
-    list(FILTER UPLINK_NEW_SOURCES INCLUDE REGEX "/reimagined/.*\\.cpp$")
+    list(FILTER UPLINK_NEW_SOURCES INCLUDE REGEX "\\.cpp$")
     set_property(SOURCE ${UPLINK_NEW_SOURCES} APPEND PROPERTY COMPILE_OPTIONS -fno-permissive)
 endif()
 if(WIN32)

@@ -96,6 +96,10 @@ jobs:
       - name: Lint GL calls (all through the ri_* shim)
         run: tools/dev/check-gl-shim.sh
 
+      # UTF-8 strings phase (docs/reimagined/TEXT.md): RiString / std::string passed through printf-style "...".
+      - name: Varargs check (clang syntax pass)
+        run: tools/dev/check-varargs.sh build/linux
+
       - name: Unit tests (tests/reimagined)
         run: |
           cmake -S tests/reimagined -B build/tests-reimagined -G Ninja

@@ -34,7 +34,7 @@ Rating::Rating ()
 
 	creditrating = 0;
 
-	UplinkStrncpy ( owner, "", sizeof ( owner ) );
+	owner = "";				// ReImagined: RiString
 
 }
 
@@ -58,11 +58,10 @@ char *Rating::GetNeuromancerRatingString ( int nrating )
 
 }
 
-void Rating::SetOwner ( char *newowner )
+void Rating::SetOwner ( const char *newowner )		// ReImagined: const
 {
 
-	UplinkTextFits ( newowner, SIZE_PERSON_NAME );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( owner, newowner, sizeof ( owner ) );
+	owner = newowner;		// ReImagined: RiString, any length
 
 }
 
@@ -222,7 +221,7 @@ void Rating::ChangeUplinkScore ( int amount )
 
 		if ( game->GetWorld ()->GetPerson (owner) ) {
 
-			char *agenthandle = strcmp ( owner, "PLAYER" ) != 0 ? owner : game->GetWorld ()->GetPlayer ()->handle;
+			const char *agenthandle = strcmp ( owner, "PLAYER" ) != 0 ? owner.c_str () : game->GetWorld ()->GetPlayer ()->handle;		// ReImagined: RiString
 
 			std::ostrstream body;
 			body << "Congratulations Agent " << agenthandle
@@ -255,7 +254,7 @@ void Rating::ChangeUplinkScore ( int amount )
 
 		if ( game->GetWorld ()->GetPerson (owner) ) {
 
-			char *agenthandle = strcmp ( owner, "PLAYER" ) != 0 ? owner : game->GetWorld ()->GetPlayer ()->handle;
+			const char *agenthandle = strcmp ( owner, "PLAYER" ) != 0 ? owner.c_str () : game->GetWorld ()->GetPlayer ()->handle;		// ReImagined: RiString
 			std::ostrstream body;
 			body << "This is a warning Agent " << agenthandle << " - your performance recently has been unsatisfactory.\n"
 					"As such we have been forced to review your case, and have decided to decrease your Uplink rating.\n\n"
@@ -322,7 +321,7 @@ void Rating::ChangeNeuromancerScore ( int amount )
 			char body [128];
 			UplinkSnprintf ( body, sizeof ( body ), "Agent %s - your Neuromancer rating appears to have changed.\n\n"
 													"Your rating is now %s.",
-													strcmp ( owner, "PLAYER" ) != 0 ? owner : game->GetWorld ()->GetPlayer ()->handle,
+													strcmp ( owner, "PLAYER" ) != 0 ? owner.c_str () : (const char *) game->GetWorld ()->GetPlayer ()->handle,		// ReImagined: RiString
 													GetNeuromancerRating () );
 
 			Message *msg = new Message ();
@@ -383,7 +382,7 @@ bool Rating::Load  ( FILE *file )
 
 	LoadID ( file );
 
-	if ( !LoadDynamicStringStatic ( owner, SIZE_PERSON_NAME, file ) ) return false;
+	if ( !LoadDynamicStringPtr ( owner, file ) ) return false;		// ReImagined: RiString
 
 	if ( !FileReadData ( &uplinkscore, sizeof(uplinkscore), 1, file ) ) return false;
 	if ( !FileReadData ( &neuromancerscore, sizeof(neuromancerscore), 1, file ) ) return false;
@@ -402,7 +401,7 @@ void Rating::Save  ( FILE *file )
 
 	SaveID ( file );
 
-	SaveDynamicString ( owner, SIZE_PERSON_NAME, file );
+	SaveDynamicString ( owner, file );		// ReImagined: RiString, no length limit
 
 	fwrite ( &uplinkscore, sizeof(uplinkscore), 1, file );
 	fwrite ( &neuromancerscore, sizeof(neuromancerscore), 1, file );
@@ -417,7 +416,7 @@ void Rating::Save  ( FILE *file )
 void Rating::Print ()
 {
 
-	printf ( "Rating : Owner:%s\n", owner );
+	printf ( "Rating : Owner:%s\n", owner.c_str () );		// ReImagined: RiString
 	printf ( "\tUplink Score      = %d (%s)\n", uplinkscore, GetUplinkRating () );
 	printf ( "\tNeuromancer Score = %d (%s)\n", neuromancerscore, GetNeuromancerRating () );
 	printf ( "\tCredit rating     = %d\n", creditrating );

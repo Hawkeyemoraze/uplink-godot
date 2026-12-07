@@ -36,7 +36,7 @@
 Connection::Connection()
 {
 
-	UplinkStrncpy ( owner, "", sizeof ( owner ) );
+	owner = "";				// ReImagined: RiString
 	traceinprogress = false;
 	traceprogress = 0;
 
@@ -49,11 +49,10 @@ Connection::~Connection()
 
 }
 
-void Connection::SetOwner ( char *newowner )
+void Connection::SetOwner ( const char *newowner )		// ReImagined: const
 {
 
-	UplinkTextFits ( newowner, 64 );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( owner, newowner, sizeof ( owner ) );
+	owner = newowner;		// ReImagined: RiString, any length
 
 }
 
@@ -452,16 +451,8 @@ bool Connection::Load ( FILE *file )
 
 	LoadID ( file );
 
-	if ( strcmp( game->GetLoadedSavefileVer(), "SAV59" ) >= 0 ) {
-		if ( !LoadDynamicStringStatic ( owner, sizeof(owner), file ) ) return false;
-	}
-	else {
-		if ( !FileReadData ( owner, sizeof(owner), 1, file ) ) {
-			owner [ sizeof(owner) - 1 ] = '\0';
-			return false;
-		}
-		owner [ sizeof(owner) - 1 ] = '\0';
-	}
+	// ReImagined: RiString owner; saves older than SAV59 (fixed 64 bytes) are no longer read.
+	if ( !LoadDynamicStringPtr ( owner, file ) ) return false;
 	if ( !FileReadData ( &traceinprogress, sizeof(traceinprogress), 1, file ) ) return false;
 	if ( !FileReadData ( &traceprogress, sizeof(traceprogress), 1, file ) ) return false;
 
@@ -478,7 +469,7 @@ void Connection::Save ( FILE *file )
 
 	SaveID ( file );
 
-	SaveDynamicString ( owner, sizeof(owner), file );
+	SaveDynamicString ( owner, file );			// ReImagined: RiString, no length limit
 	fwrite ( &traceinprogress, sizeof(traceinprogress), 1, file );
 	fwrite ( &traceprogress, sizeof(traceprogress), 1, file );
 
@@ -491,7 +482,7 @@ void Connection::Save ( FILE *file )
 void Connection::Print ()
 {
 
-	printf ( "Connection : Owner = %s, TraceInProgress = %d, TraceProgress = %d\n", owner, traceinprogress, traceprogress );
+	printf ( "Connection : Owner = %s, TraceInProgress = %d, TraceProgress = %d\n", owner.c_str (), traceinprogress, traceprogress );
 	PrintLList ( &vlocations );
 
 }

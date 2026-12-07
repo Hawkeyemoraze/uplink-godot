@@ -31,3 +31,4 @@ timetrial|uplink/src/reimagined/timetrial uplink/src/reimagined/bot tools/timetr
 pursuit|uplink/src/reimagined/pursuit uplink/src/world/player.cpp uplink/src/world/connection.cpp|trace pursuit
 swbalance|uplink/src/reimagined/taskmanager uplink/content/data/software|software versions and prices
 cmdconnection|uplink/src/reimagined/cmd/cmd_connection.cpp uplink/src/reimagined/bot/filerows.cpp uplink/src/reimagined/bot/filerows.h|connection and remote commands (links, connect, disconnect, screen, files, logs)
+text|uplink/src/reimagined/text uplink/src/app/serialise.h uplink/src/app/globals.h|UTF-8 text fields (RiString, cut counter)

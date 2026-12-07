@@ -52,6 +52,7 @@
   parameter (Linux now rejects it in `reimagined/`), and `.ps1` changes need `[CmdletBinding(PositionalBinding = $false)]`,
   paths with spaces and Windows PowerShell 5.1 in mind.
 - Text goes in `std::string`, never a new `char[N]` field: translations and templates are longer than the English.
+  Engine text fields are becoming `RiString` (`docs/reimagined/TEXT.md`): no `sizeof`, `.c_str ()` through `...`, const params.
 - A random pick (`GetRandom*`, accounts, contacts, links) can be empty in some worlds: handle it, don't assert.
   New or changed smoke mode: `tools/ci/seed-sweep.sh --random --count 5 <mode>` before pushing.
 - Don't keep a pointer into a container or an Eclipse button across a call that can add or remove entries; look it up
