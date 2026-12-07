@@ -1,7 +1,7 @@
 # ReImagined CI triage: smoke mode (or log pattern) -> path prefixes that own it. Tab-free, "pattern|prefixes (space separated)|area".
 # Add a line when a new smoke mode ships (see docs/reimagined/DEVTOOLS.md).
 missiontemplates|uplink/src/reimagined/missions uplink/src/mission|missions (D2-c/B6)
-VANILLA PARITY|uplink/content/data/servers/vanilla.json uplink/content/data/companies/vanilla.json uplink/src/reimagined/world uplink/src/world/generator/worldgenerator.cpp|vanilla servers from data (phase 2)
+VANILLA PARITY|uplink/content/data/servers/vanilla.json uplink/content/data/companies/vanilla.json uplink/content/data/servers/vanilla-story.json uplink/content/data/companies/vanilla-story.json uplink/src/reimagined/world uplink/src/world/generator/worldgenerator.cpp uplink/src/world/generator/plotgenerator.cpp tools/dev/extract-story-companies.py tools/ci/vanilla-parity.sh|vanilla servers and story companies from data (phase 2)
 MISSION TEXT PARITY|uplink/content/data/missiontexts uplink/src/reimagined/missions/missiontext uplink/src/world/generator/missiongenerator.cpp tools/dev/extract-mission-texts.py|vanilla mission texts from data (phase 2)
 TEMPLATE PARITY|uplink/content/data/servertemplates uplink/src/reimagined/world uplink/src/world/generator/worldgenerator.cpp tools/dev/extract-server-templates.py tools/ci/template-parity.sh|random-server templates from data (phase 2)
 NEWS TEXT PARITY|uplink/content/data/newstexts uplink/src/reimagined/news uplink/src/world/generator/newsgenerator.cpp tools/dev/extract-news-texts.py tools/ci/newstext-parity.sh|news story texts from data (phase 2)
@@ -41,3 +41,4 @@ cmdworld|uplink/src/reimagined/cmd/cmd_world.cpp uplink/src/reimagined/worldecon
 cmdremote|uplink/src/reimagined/cmd/cmd_remote.cpp uplink/src/interface/remoteinterface|remote screen commands (login, menu, back)
 text|uplink/src/reimagined/text uplink/src/app/serialise.h uplink/src/app/globals.h|UTF-8 text fields (RiString, cut counter)
 cmdtools|uplink/src/reimagined/cmd/cmd_tools.cpp uplink/src/interface/taskmanager|tool commands (run, aim, deliver, close)
+cmdsession|uplink/src/reimagined/cmd/cmd_session.cpp uplink/src/reimagined/cmd/session_ops uplink/src/reimagined/bot/bot_newagent.cpp|session commands (new, load, end, list)

@@ -1,0 +1,74 @@
+// Phase 2: the story companies (PlotGenerator::Initialise_ARC, _ARUNMOR, _DARWIN), as data. Generated from
+// plotgenerator.cpp by tools/dev/extract-story-companies.py: do not edit by hand; mods patch entries by
+// "name" (docs/reimagined/MODDING.md, "Vanilla servers in data").
+{
+    "format": 1,
+    "companies": [
+        {
+            "name": "ARC",
+            "vanilla": true,
+            "exact_rand": true,
+            "type": "commercial",
+            "size": 50,
+            "growth": 10,
+            "alignment": -100,
+            "servers": [
+                {"template": "publicaccess", "targetable": false},
+                {"template": "internal", "targetable": false},
+                {
+                    "template": "mainframe",
+                    "add_systems": [{"screen": 0, "name": "Elliptic-Curve Encryption Cypher", "page": 7}],
+                    "add_screens": [
+                        {"index": 7, "type": "cypher", "title": "ARC", "subtitle": "Enter elliptic-curve encryption cypher", "difficulty": 600, "vary": false, "next": 0}
+                    ],
+                    "targetable": false
+                },
+                {"template": "lan", "difficulty": "by_size", "targetable": false},
+                {"staff": "random", "targetable": false},
+                {"template": "terminal", "count": 8, "targetable": false}
+            ]
+        },
+        {
+            "name": "Arunmor",
+            "vanilla": true,
+            "exact_rand": true,
+            "type": "commercial",
+            "size": 50,
+            "growth": 10,
+            "alignment": 0,
+            "boss": "Unlisted",
+            "servers": [
+                {"template": "publicaccess", "targetable": false},
+                {"template": "internal", "targetable": false},
+                {
+                    "template": "mainframe",
+                    "add_systems": [{"screen": 0, "name": "Elliptic-Curve Encryption Cypher", "page": 7}],
+                    "add_screens": [
+                        {"index": 7, "type": "cypher", "title": "Arunmor", "subtitle": "Enter elliptic-curve encryption cypher", "difficulty": 600, "vary": false, "next": 0}
+                    ],
+                    "targetable": false
+                },
+                {"template": "lan", "difficulty": "by_size", "targetable": false},
+                {"staff": "random", "targetable": false},
+                {"template": "terminal", "count": 8, "targetable": false}
+            ]
+        },
+        {
+            "name": "Darwin Research Associates",
+            "vanilla": true,
+            "exact_rand": true,
+            "type": "academic",
+            "size": 20,
+            "growth": 10,
+            "alignment": 0,
+            "servers": [
+                {"template": "publicaccess", "targetable": false},
+                {"template": "internal", "targetable": false},
+                {"template": "mainframe", "targetable": false},
+                {"template": "lan", "difficulty": "by_size", "targetable": false},
+                {"template": "terminal", "count": 3, "targetable": false},
+                {"staff": "random"}
+            ]
+        }
+    ]
+}

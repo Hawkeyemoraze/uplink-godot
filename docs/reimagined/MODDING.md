@@ -209,7 +209,8 @@ world gets. Values merge key by key, so a mod can change just one.
 | `name` | Key, and the company name in the game (max 63 characters). A name that already exists is skipped. |
 | `type` | `commercial` (default), `industrial`, `financial`, `academic`, `government`, `unknown`. |
 | `size`, `growth`, `alignment` | As for random companies. Left out: random like a random company. |
-| `servers` | Left out: the vanilla set (public access server, internal services machine, central mainframe, LAN, access terminals, contact address). Given: only these templates: `publicaccess`, `internal`, `mainframe`, `bank`, `terminal`, `lan` (with optional `difficulty` 0 to 4), or the id of any other server template (`fileserver`, or a mod's own, see *Server templates*), each a string or `{ "template": ..., "count": N }`. Add fixed servers with `data/servers/`. |
+| `servers` | Left out: the vanilla set (public access server, internal services machine, central mainframe, LAN, access terminals, contact address). Given: only these templates: `publicaccess`, `internal`, `mainframe`, `bank`, `terminal`, `lan` (with optional `difficulty` 0 to 4, or `"by_size"`: 4 above size 40, else size / 10, as the vanilla companies), or the id of any other server template (`fileserver`, or a mod's own, see *Server templates*), each a string or `{ "template": ..., "count": N }`. An object may also change what it built: `"targetable": false`, `"add_systems": [{ "screen": 0, "name": ..., "page": 7 }]` (entries of the high-security screen at that index), `"add_screens": [{ "index": 7, "type": "cypher", ... }]` (screens as in *Servers*, at a free index). `{ "staff": "random" }` in the list picks the CEO and then the administrator from the generated people at that point (`"targetable": false` hides both from missions). Add fixed servers with `data/servers/`. |
+| `exact_rand` | `true`: no random `size`, `growth` or `alignment` is drawn when the entry gives them. Without it three random numbers are drawn and thrown away, as in every world made so far (the story companies set it, so a world is the same as from their C++). |
 | `mission_target` | `false` keeps random missions away from the company, like Government and Uplink. |
 | `industry` | Id from `data/industries/*.json` (below). Optional. Drives the company's contracts, news and market sector. |
 
@@ -290,6 +291,7 @@ servers and after the data companies, so `company` can name either.
 | `name` | The computer's name (unique, max 63 characters). Missions and other code find servers by name. |
 | `company` | Owner; must exist. Default `Government`. |
 | `ip` | Fixed IP. Left out (or already taken): random. |
+| `location` | `"generated"`: address and position from `WorldGenerator::GenerateLocation` (position first; the address may repeat one already used), as the story's Andromeda server. Leave it out otherwise. |
 | `x`, `y` | Position on the standard world map (594 x 315). Left out: random, on land. |
 | `listed` | Shown in the InterNIC listing. Default `true`. |
 | `title` | Default main title of every screen. Default: `name`. |
@@ -474,6 +476,12 @@ If a mod removes or disables any entry of a group, that whole group falls back t
 | (Government) | `vanilla-criminal`, `vanilla-socialsecurity`, `vanilla-academic` | phase 2 step 2 |
 | (Government) | `vanilla-internic`, `vanilla-stockmarket` | phase 2 step 3 |
 | (Uplink) | `vanilla-uplink-publicaccess`, `vanilla-uplink-internal`, `vanilla-uplink-test`, `vanilla-uplink-credits` (one group) | phase 2 step 4 |
+| ARC | (company only; `PlotGenerator::Initialise_ARC`) | phase 2, story companies |
+| (ARC) | `vanilla-andromeda` (`Initialise_Andromeda`) | phase 2, story companies |
+| Arunmor | (company only; `Initialise_ARUNMOR`) | phase 2, story companies |
+| Darwin Research Associates | (company only; `Initialise_DARWIN`) | phase 2, story companies |
+| Government | (company only; `GenerateCompanyGovernment`, `exact_rand`) | phase 2, last step |
+| (Player) | `vanilla-localmachine` (`GenerateLocalMachine`, the gateway's own screens 0 to 10, none at 4) | phase 2, last step |
 
 Fields added for this: on a company, `boss` and `"contact": false` (no `internal@<name>.net` on its
 public access server); on a server, `"contact": true` (put that address on this server); screen
@@ -484,7 +492,27 @@ missing one is none; a widget's `x_from_right` / `y_from_bottom` place it from t
 size from the options when the world is made), and `script_testgame` replaces `script` in TESTGAME builds;
 a file's `version` (default 1.0) and `software_type` (number, default 0) are as vanilla's `Data::SetDetails`.
 
-Still in C++ on purpose: the player's gateway (`GenerateLocalMachine`), the Uplink company object with
+**Story companies.** `data/companies/vanilla-story.json` and `data/servers/vanilla-story.json` hold the
+companies and the server the plot needs from the start. `PlotGenerator::Initialise` builds each group
+through `RiWorldBuildVanilla` where it called `Initialise_ARC`, `_Andromeda`, `_ARUNMOR` and `_DARWIN`
+(after the world, before scene 1.1), and falls back to that function like any group. Both files are
+written from `plotgenerator.cpp` by `tools/dev/extract-story-companies.py` (`--write`; `--check` runs in
+vanilla-parity): never edit them by hand, patch entries from a mod instead. The companies use templates
+(`publicaccess`, `internal`, `mainframe`, `lan` by size, `terminal`), the cypher screen on the central
+mainframe (`add_systems`, `add_screens`), a `staff` step and `exact_rand`; they draw exactly the random
+numbers the C++ did, so a world is the same either way and the plot finds the same names
+(`ARC Central Mainframe`, `Andromeda Access Terminal`, `internal@ARC.net`, ...). A mod that changes the
+order or the number of random draws (a different size, another server) changes the rest of the world,
+which is fine for new profiles.
+
+The local machine keeps vanilla's screen numbers (the game jumps to them by index: 1 and 2 when a
+connection ends, 3 and 5 to 7 at log-in, 8 to 10 for errors and a new gateway), so a mod may change its
+texts but not move or remove screens. A screen's `"title": null` keeps the screen's own default title
+(vanilla sets none on two of its dialogs); screen type `disconnected` is the "connection terminated" screen.
+`GenerateGlobalIntelligenceAgency` builds nothing in vanilla and `GenerateCentralMedicalDatabase` is never
+called, so neither has data.
+
+Still in C++ on purpose: the Uplink company object with
 its software and hardware sales (already from `data/software` and `data/hardware`) and the Uplink bank.
 The per-company template servers (`GeneratePublicAccessServer` and friends) are data too, see
 *Server templates* below. A group with no company (the Government databases) is reported by
@@ -496,7 +524,14 @@ company with the bot command `world describe-fixed`, and fails on any line that 
 change from seed to seed (passwords, positions, random LANs) are skipped. `world vanilla` tells
 which groups the last world built from data; the script also fails if a group silently fell back
 to code. Bot commands: `world describe <computer>`, `world describe-company <name>`,
-`world describe-fixed`, `world vanilla` (`BOT.md`).
+`world describe-fixed`, `world vanilla`, `world vanilla-snapshot` (`BOT.md`).
+
+The story groups are checked exactly: three more pairs of worlds where only they come from data
+(`RI_VANILLA_ONLY=<group>,...`; the other groups still draw other random numbers than their C++, so
+the rest of a data world differs) against all from code, with `RI_VANILLA_PROBE=1`: each group starts
+from a fixed `srand` and `world vanilla` adds `rand_after[<group>]=N`, the next `rand ()` after it.
+`world vanilla-snapshot` is every company, computer and person right after the story companies,
+before the game runs. Per seed, the snapshots and the `rand_after` lines must be the same.
 
 ### Server templates (phase 2): `data/servertemplates/*.json`
 

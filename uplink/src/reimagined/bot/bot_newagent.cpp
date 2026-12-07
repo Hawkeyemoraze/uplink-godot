@@ -24,6 +24,7 @@
 #include "world/vlocation.h"
 #include "reimagined/bot/bot.h"
 #include "reimagined/opening/opening.h"
+#include "reimagined/cmd/session_ops.h"
 
 #ifdef _WIN32
 #define RI_STRICMP _stricmp
@@ -32,12 +33,6 @@
 #endif
 
 namespace {
-
-static void SetCaption ( const char *name, const char *text )
-{
-    Button *b = EclGetButton ( (char *) name );
-    if ( b ) b->SetCaption ( (char *) text );
-}
 
 static std::string BotNewAgent ( const std::string &args )
 {
@@ -59,42 +54,13 @@ static std::string BotNewAgent ( const std::string &args )
         else if ( t.compare ( 0, 5, "city=" ) == 0 ) { city = t.substr ( 5 ); for ( size_t k = 0; k < city.size (); ++k ) if ( city [k] == '_' ) city [k] = ' '; }
         else handle = t.substr ( 0, 20 );
     }
-    if ( !game ) return "error: no game object";
-    if ( game->IsRunning () && game->GetWorld () && game->GetWorld ()->GetPlayer () && strcmp ( game->GetWorld ()->GetPlayer ()->handle, "NEWAGENT" ) != 0 ) return "error: a game is already running (log out to the menu first)";
-
-    {   // UPLINK_SEED=<n> fixes the random world, as in the smoke tests (the game seeds from the clock otherwise)
-        const char *seedEnv = getenv ( "UPLINK_SEED" );
-        if ( seedEnv && *seedEnv ) srand ( (unsigned) strtoul ( seedEnv, NULL, 10 ) );
-    }
-    ScriptLibrary::RunScript ( 90 );                  // new game, as the login screen does it
-    if ( !game->IsRunning () ) return "error: new game did not start";
-    game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
-    game->GetInterface ()->GetRemoteInterface ()->RunScreen ( 3 );   // "Create your agent profile"
-    if ( !EclGetButton ( (char *) "nametext 0 0" ) ) return "error: registration screen did not appear";
-
-    if ( !background.empty () ) {
-        int n = RiOpeningChoiceCount (), k = 0;
-        while ( k++ < n && RiOpeningChoiceId ( RiOpeningPendingIndex () ) != background ) RiOpeningCyclePending ();
-        if ( RiOpeningChoiceId ( RiOpeningPendingIndex () ) != background ) return "error: unknown background " + background;
-    }
-    SetCaption ( "nametext 0 0", handle.c_str () );
-    SetCaption ( "passwordtext 0 0", "bot" );
-    SetCaption ( "passwordtext2 0 0", "bot" );
-    ScriptLibrary::RunScript ( 33 );                  // the registration Done button
-    Player *pl = game->GetWorld ()->GetPlayer ();
-    if ( strcmp ( pl->handle, handle.c_str () ) != 0 ) return "error: registration did not complete";
-    app->GetOptions ()->SetOptionValue ( "game_firsttime", 0 );   // the first game happened (Script42 does this in the intro)
-
-    if ( !city.empty () ) {
-        bool def = game->GetWorldMapType () == Game::defconworldmap;
-        int n = def ? NUM_PHYSICALGATEWAYLOCATIONS_DEFCON : NUM_PHYSICALGATEWAYLOCATIONS;
-        bool found = false;
-        for ( int k = 0; k < n && !found; ++k ) {
-            const PhysicalGatewayLocation &p = def ? PHYSICALGATEWAYLOCATIONS_DEFCON [k] : PHYSICALGATEWAYLOCATIONS [k];
-            if ( RI_STRICMP ( p.city, city.c_str () ) == 0 ) { pl->GetLocalHost ()->SetPLocation ( p.x, p.y ); found = true; }
-        }
-        if ( !found ) return "error: unknown city " + city + " (agent created; see newagent cities)";
-    }
+    // ReImagined (command layer): the same path as the session.new command (cmd/session_ops.h)
+    RiNewAgent a;
+    a.handle = handle; a.password = "bot"; a.background = background; a.city = city;
+    std::string why;
+    RiSessionResult r = RiSessionNew ( a, why );
+    if ( r == RI_SESSION_UNKNOWN_CITY ) return "error: " + why + "; see newagent cities";
+    if ( r != RI_SESSION_OK ) return "error: " + why;
     return "ok handle=" + handle + " background=" + ( background.empty () ? "none" : background ) + " city=" + ( city.empty () ? "default" : city );
 }
 

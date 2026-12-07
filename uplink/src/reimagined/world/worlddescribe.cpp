@@ -6,6 +6,9 @@
 //   world describe-fixed               every company the vanilla generator makes by hand
 //                                      (Player, Government, Uplink, ...) with all their computers
 //   world vanilla                      which of those the last world built from data, which from code
+//                                      (and, with RI_VANILLA_PROBE=1, the next rand () after each group)
+//   world vanilla-snapshot             RI_VANILLA_PROBE=1 only: describe-all, describe-fixed and every person,
+//                                      as they were right after the story companies (before the game ran)
 //   world describe-all                 every company and computer (server templates, phase 2)
 //   world templates                    the random-server templates and what the last world built from them
 //   world template-parity [seeds=N] [kind ...]   templateparity.cpp
@@ -279,6 +282,12 @@ std::string RiWorldDescribeCompany ( const char *name )
     Line ( out, k + ".alignment", c->alignment );
     Line ( out, k + ".boss", c->boss );
     Line ( out, k + ".administrator", c->administrator );
+    // Phase 2 (story companies): whether the CEO and the administrator, when they are people of the
+    // world, can be picked as mission targets (PlotGenerator::Initialise_ARC hides them).
+    Person *boss = game->GetWorld ()->GetPerson ( c->boss );
+    Person *admin = game->GetWorld ()->GetPerson ( c->administrator );
+    if ( boss ) Line ( out, k + ".boss_targetable", (int) boss->istargetable );
+    if ( admin ) Line ( out, k + ".administrator_targetable", (int) admin->istargetable );
 
     std::vector<std::string> names, contacts;
     DArray<Computer *> *comps = game->GetWorld ()->computers.ConvertToDArray ();
@@ -294,7 +303,8 @@ std::string RiWorldDescribeCompany ( const char *name )
         for ( int p = 0; p < people->Size (); ++p ) {
             if ( !people->ValidIndex ( p ) ) continue;
             Person *person = people->GetData ( p );
-            if ( strchr ( person->name, '@' ) && strcmp ( person->localhost, comp->ip ) == 0 ) contacts.push_back ( std::string ( person->name ) + " on " + comp->name );
+            if ( strchr ( person->name, '@' ) && strcmp ( person->localhost, comp->ip ) == 0 ) contacts.push_back ( std::string ( person->name ) + " on " + comp->name +
+                                 ( person->istargetable ? "" : " (not targetable)" ) );
         }
         delete people;
     }
@@ -304,7 +314,8 @@ std::string RiWorldDescribeCompany ( const char *name )
 }
 
 const char *const kRiFixedCompanies [] = {
-    "Player", "Government", "Uplink", "Protovision", "OCP", "Steve Jackson Games", "Introversion Software", NULL };
+    "Player", "Government", "Uplink", "Protovision", "OCP", "Steve Jackson Games", "Introversion Software",
+    "ARC", "Arunmor", "Darwin Research Associates", NULL };       // phase 2: the story companies (PlotGenerator::Initialise)
 
 std::string RiWorldDescribeFixed ()
 {
@@ -333,6 +344,22 @@ std::string RiWorldDescribeAll ()
     return out;
 }
 
+// Phase 2 (story companies): every person of the world, for comparing whole worlds.
+std::string RiWorldDescribePeople ()
+{
+    std::string out;
+    DArray<Person *> *people = game->GetWorld ()->people.ConvertToDArray ();
+    for ( int i = 0; i < people->Size (); ++i ) {
+        if ( !people->ValidIndex ( i ) || !people->GetData ( i ) ) continue;
+        Person *p = people->GetData ( i );
+        Line ( out, std::string ( "person[" ) + p->name.c_str () + "]", std::string ( "age " ) + std::to_string ( p->age ) +
+               " localhost " + Esc ( p->localhost.c_str () ) + " phone " + Esc ( p->phonenumber.c_str () ) +
+               " targetable " + std::to_string ( (int) p->istargetable ) );
+    }
+    delete people;
+    return out;
+}
+
 namespace {
 
 std::string BotWorld ( const std::string &args )
@@ -347,6 +374,7 @@ std::string BotWorld ( const std::string &args )
     if ( cmd == "describe-company" && !rest.empty () ) return RiWorldDescribeCompany ( rest.c_str () );
     if ( cmd == "describe-fixed" ) return RiWorldDescribeFixed ();
     if ( cmd == "vanilla" ) return RiWorldVanillaReport ();
+    if ( cmd == "vanilla-snapshot" ) return RiWorldVanillaSnapshot ();
     if ( cmd == "describe-all" ) return RiWorldDescribeAll ();
     if ( cmd == "templates" ) return RiWorldTemplateReport ();
     if ( cmd == "template-parity" ) return RiWorldTemplateParity ( rest );
@@ -355,7 +383,7 @@ std::string BotWorld ( const std::string &args )
     if ( cmd == "people" ) return RiPeopleReport ();
     if ( cmd == "people-parity" ) return RiPeopleParity ( rest );
     if ( cmd == "describe-people" ) return RiPeopleDescribeAll ();
-    return "error: world describe <computer>|describe-company <name>|describe-fixed|describe-all|describe-people|vanilla|templates|template-parity [seeds=N] [kind ...]|lans|lan-parity [seeds=N] [part ...]|people|people-parity [seeds=N] [kind ...]\n";
+    return "error: world describe <computer>|describe-company <name>|describe-fixed|describe-all|describe-people|vanilla|vanilla-snapshot|templates|template-parity [seeds=N] [kind ...]|lans|lan-parity [seeds=N] [part ...]|people|people-parity [seeds=N] [kind ...]\n";
 }
 
 struct WorldDescribeReg { WorldDescribeReg () { RiBotRegisterCommand ( "world", BotWorld ); } } s_reg;

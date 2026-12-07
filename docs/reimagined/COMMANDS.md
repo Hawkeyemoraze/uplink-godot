@@ -53,6 +53,10 @@ RI_REGISTER_COMMAND ( "connection.connect", Cmd_Connect, "ip:string,hops:int?,ro
 |---|---|---|
 | `cmd.list` | `prefix:string?` | every command: name, args, action, needs_game, summary |
 | `game.state` | | `running`; when running: handle, date, balance, rating, missions, messages, `remote` {ip, computer, connected, screen, title, subtitle}, `trace` {active, progress, hops} |
+| `session.list` | | at any time: `running`, `handle` and `balance` when an agent is logged in, saved `agents`, and the choices for `session.new`: `cities`, `backgrounds`, `difficulties` |
+| `session.new` | `handle:string,password:string,background:string?,city:string?,difficulty:string?,opening:bool?` | action, at the login screen: new world and agent, as New Game plus the registration page (its own Done script). `opening` opts in to the C6 opening day as answering Yes to the tutorial question does. Codes `session_running`, `bad_handle` (empty, reserved, or one of `: / \ ? . , " < > \| *` or a space), `bad_password` (1 to 32 characters), `exists`, `unknown_background`, `unknown_difficulty`, `unknown_city` (the agent is created at the default city), `failed` |
+| `session.load` | `handle:string` | action, at the login screen: loads a saved agent as the login screen's Proceed does. Codes `session_running`, `no_agent`, `failed` |
+| `session.end` | | action: saves and logs out to the login screen, as the HUD's main-menu button does -> saved, running. Code `no_agent` |
 | `events.since` | `since:int?,max:int?` | the event read below, for a bot that only has commands |
 | `map.locations` | | what the world map shows: `width`, `height` (virtual map size), `gateway` and `locations` [{ip, computer, x, y, colored, displayed, in_route}] (known links that are displayed or in the route, link order), `route` [ips], `connected` (`cmd_map.cpp`) |
 | `news.list` | `max:int?` | the Uplink news board, newest first: `count`, `items` [{index, date, headline, details, type}] (default 50) (`cmd_uplink.cpp`) |
