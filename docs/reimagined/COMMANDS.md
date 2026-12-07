@@ -101,6 +101,9 @@ RI_REGISTER_COMMAND ( "connection.connect", Cmd_Connect, "ip:string,hops:int?,ro
 | `tool.run` | `title:string,version:number?,file:int?,log:int?` | action: starts an owned program (`software.run`) and aims it the way the player does, by clicking the row on the screen shown: `file` = a `remote.files` row on the file server screen, `log` = a `remote.logs` index on the log screen (the screen scrolls there first; the click leaves the screen's own access log). -> the task, version, target. Codes `bad_args` (neither or both of file/log), `not_connected`, `not_ready`, `wrong_screen`, `no_file`, `no_log`, `blocked` (firewall for files, proxy for logs), `not_owned`, `not_program`, `refused` |
 | `tool.deliver` | `pid:int,slot:int?` | action: puts a File_Copier download that is `waiting_for_target` into gateway memory (`slot`, or the first place it fits), as clicking a memory slot does. Codes `no_task`, `wrong_tool`, `not_ready`, `bad_slot`, `no_memory` |
 | `tool.close` | `pid:int` | action: closes a running program as its close button does -> pid, closed. Code `no_task` |
+| `bank.accounts` | | the player's accounts: `items` [{ip, bank, account, name, balance, loan}], `total`, `connected_bank` (ip of the bank connected to, else empty) (`cmd_bank.cpp`) |
+| `bank.open` | `name:string,password:string` | action: opens an account at the bank the player is connected to, as its "open account" screen does (link to the bank kept) -> ip, account, bank. Codes `not_connected` (no bank connected), `bad_args` (empty name or password), `name_taken`; event `bank.opened` |
+| `bank.transfer` | `from_ip:string,from_account:string,to_ip:string,to_account:string,amount:int` | action: moves money from one of the player's accounts while connected to its bank (the transfer screen's rule) through `BankAccount::TransferMoney` (logs, robbery check, C6 "Moving money") -> balance (source after), amount. Codes `bad_amount` (< 1), `not_yours`, `not_connected`, `no_account`, `same_account`, `no_money`, `failed`; event `bank.transfer` |
 
 ## Events
 
@@ -133,6 +136,8 @@ already sees its effects.
 | `world.news` | headline, type, subject, news_date | a news story was posted (any source; stories a loaded save already held are not reported) |
 | `shop.bought` | kind (hardware), title, type, type_name, cost, balance, message | `hardware.buy` bought a part |
 | `tool.ended` | pid | a program started by `tool.run` stopped (closed, or it closed itself) |
+| `bank.opened` | ip, account | `bank.open` opened an account |
+| `bank.transfer` | from_ip, from_account, to_ip, to_account, amount | `bank.transfer` moved money |
 
 The session watcher (`cmd_game.cpp`) diffs these facts every frame and before every read, so
 no original file had to change. A feature with its own news emits directly: `RiEventEmit ( "rivals.hunt", data )`;

@@ -8,6 +8,7 @@
 	{"id": "browser", "title": "Browser", "icon": "browser", "scene": "res://apps/browser/browser.tscn", "size": [820, 600], "dock": true},
 	{"id": "gateway", "title": "Gateway", "icon": "gateway", "scene": "res://apps/gateway/gateway.tscn", "size": [600, 460], "dock": true},
 	{"id": "market", "title": "Market", "icon": "market", "scene": "res://apps/market/market.tscn", "size": [680, 500], "dock": true},
+	{"id": "finance", "title": "Finance", "icon": "finance", "scene": "res://apps/finance/finance.tscn", "size": [620, 460], "dock": true},
 	{"id": "uplink", "title": "Uplink services", "icon": "logo", "scene": "res://apps/uplink/uplink.tscn", "size": [760, 500], "dock": true},
 	{"id": "classic", "title": "Classic gateway", "icon": "terminal", "scene": "", "size": [840, 680], "dock": true, "builtin": true},
 	{"id": "hardware", "title": "Hardware (3D)", "icon": "hardware", "scene": "", "size": [480, 420], "dock": true, "builtin": true},

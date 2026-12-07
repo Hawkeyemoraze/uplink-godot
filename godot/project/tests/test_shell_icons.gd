@@ -54,7 +54,7 @@ func test_every_app_has_an_icon_that_loads_at_256() -> void:
 		assert_object(tex).override_failure_message("icon %s does not load" % icon_id).is_not_null()
 		assert_int(tex.get_width()).is_equal(ICON_SIZE)
 		assert_int(tex.get_height()).is_equal(ICON_SIZE)
-	assert_str(_apps()[10]["icon"]).is_equal("terminal")  # classic
+	assert_str(_apps()[11]["icon"]).is_equal("terminal")  # classic
 
 
 func test_every_app_including_undocked_has_its_icon() -> void:
@@ -132,7 +132,7 @@ func test_dock_with_resolver_shows_icons() -> void:
 	# The list format does not change with icons.
 	var lines: PackedStringArray = d.bot("list").split("\n", false)
 	assert_str(lines[0]).is_equal("monitor|0|0|0|Monitor")
-	assert_str(lines[11]).is_equal("hardware|0|0|0|Hardware (3D)")
+	assert_str(lines[12]).is_equal("hardware|0|0|0|Hardware (3D)")
 
 
 func test_dock_without_resolver_has_text_buttons() -> void:
