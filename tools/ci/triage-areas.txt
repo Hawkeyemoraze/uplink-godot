@@ -12,6 +12,8 @@ missions|uplink/src/reimagined/missions uplink/src/mission|missions
 economy|uplink/src/reimagined/economy|economy (Batch 4)
 worldecon|uplink/src/reimagined/economy uplink/src/reimagined/market|living economy / stock market
 rivalsui|uplink/src/reimagined/rivals uplink/src/reimagined/zephyr|Rivals screen (trails, frames)
+startscreen|uplink/src/reimagined/ui uplink/src/game/scriptlibrary.cpp uplink/src/interface/remoteinterface/linksscreen_interface.cpp|Start animation and Gateway link list (glass)
+disconnect|uplink/src/reimagined/zephyr|Menu bar Disconnect button and Ctrl+D
 rivalgoals|uplink/src/reimagined/rival|rival goals
 security|uplink/src/reimagined/security|security v2
 zephyr|uplink/src/reimagined/ui uplink/src/reimagined/zephyr|ZephyrOS shell / HUD
@@ -27,7 +29,9 @@ saveload|uplink/src/reimagined/save uplink/src/world|saves
 playtest|uplink/src/reimagined/balance|balance
 menu|uplink/src/interface uplink/src/app|menu / app
 botplay|uplink/src/reimagined/bot tools/bot|player-bot: real play, shortcut jobs, ledger
+timetrial|uplink/src/reimagined/timetrial uplink/src/reimagined/bot tools/timetrial.ps1|time trial: human vs bot on a day-one job
 pursuit|uplink/src/reimagined/pursuit uplink/src/world/player.cpp uplink/src/world/connection.cpp|trace pursuit
+swbalance|uplink/src/reimagined/taskmanager uplink/content/data/software|software versions and prices
 cmdconnection|uplink/src/reimagined/cmd/cmd_connection.cpp uplink/src/reimagined/bot/filerows.cpp uplink/src/reimagined/bot/filerows.h|connection and remote commands (links, connect, disconnect, screen, files, logs)
 cmdagent|uplink/src/reimagined/cmd/cmd_agent.cpp uplink/src/reimagined/cmd/agent_ops uplink/src/reimagined/bot/bot_shop.cpp|agent commands: software, mail, missions, shop, heat
 cmdworld|uplink/src/reimagined/cmd/cmd_world.cpp uplink/src/reimagined/worldecon/worldecon_game.cpp uplink/src/reimagined/rivals/rivalgoals_game.cpp uplink/src/reimagined/pursuit/pursuit_game.cpp|world commands: game speed and save, gateway, economy and stocks, rivals, trace
