@@ -173,3 +173,19 @@ entries; duplicate ids, missing or mistyped fields go into `errors`), `apps() ->
 later update"). Bot: `list` (id|title|scene|dock) | `show <id>` (key=value) | `errors` (one per
 line, then `errors=N`). `manifest.json`: `{models: {id: path}, icons: {...}, scenes: {...}}`.
 `tools/ci/check-godot-assets.sh` checks that every manifest entry exists and every glTF parses.
+
+`assets/asset_registry.gd` (extends `RefCounted`): `load(path := "res://assets/manifest.json") -> Error`,
+`resolve(kind, id) -> String` (`""` if unknown), `ids(kind)`, `kinds()`, `validate() -> PackedStringArray`
+(missing files, glTF/GLB that `GLTFDocument` can't parse). Bot: `list [kind]` (`kind|id|path` lines) |
+`resolve <kind> <id>` (`path=...`) | `validate` (one problem per line, then `problems=N`).
+The model viewer resolves bare ids through it (`load_model("terminal")`).
+
+**Adding a model:**
+1. Put a glTF 2.0 file (`.gltf` with embedded buffers, or `.glb`) in `godot/project/models/`. Only
+   original or licence-cleared art; the procedural ones come from `tools/art/rack_gltf.py` and
+   `tools/art/terminal_gltf.py` (rerun the script, commit the output). Commit the `.import` file Godot
+   writes next to it, like `rack.gltf.import`.
+2. Add `"<id>": "res://models/<file>"` under `models` in `godot/project/assets/manifest.json`.
+3. Run `tools/ci/check-godot-assets.sh` (uses `GODOT_BIN`, default
+   `build/godot/Godot_v4.4.1-stable_linux.x86_64`; optional argument: another manifest). It prints
+   each problem and `problems=N` and exits 1 on any. Then try it: `ui model load <id>`.
