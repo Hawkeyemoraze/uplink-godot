@@ -422,6 +422,12 @@ func _run_bot_smoke() -> void:
 	var map_state := bot("ui app network state")
 	_check(map_open.begins_with("network|") and not map_state.contains("locations=0\n"), "world map app shows the known links", map_state)
 	bot("ui wm close network")
+	# the Tools app (apps/tools): programs in memory and running tasks
+	var tl_open := bot("ui open tools")
+	var tl_state := bot("ui app tools state")
+	_check(tl_open.begins_with("tools|") and not tl_state.contains("programs=0\n") and tl_state.contains("code=\n"),
+			"Tools app lists the programs", tl_state)
+	bot("ui wm close tools")
 	var nid := bot("ui notify send success Shell ready|smoke check")
 	_check(nid.begins_with("id=") and bot("ui notify list").contains("|success|"), "notification shows", nid)
 	bot("ui notify advance 60")
