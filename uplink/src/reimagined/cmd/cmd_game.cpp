@@ -74,7 +74,7 @@ void Stamp ( RiJson &event )
 struct Facts
 {
     bool running;
-    std::string handle, ip, computer, screenTitle, screenSubtitle;
+    std::string handle, ip, computer, company, screenTitle, screenSubtitle;
     int balance, rating, messages, missions, screen, traceProgress, traceSize, day;
     bool connected, tracing;
     Facts () : running ( false ), balance ( 0 ), rating ( 0 ), messages ( 0 ), missions ( 0 ), screen ( -1 ),
@@ -103,7 +103,7 @@ Facts Read ()
     }
     VLocation *loc = p->GetRemoteHost ();
     Computer *comp = loc ? loc->GetComputer () : NULL;
-    if ( comp ) f.computer = Str ( comp->name );
+    if ( comp ) { f.computer = Str ( comp->name ); f.company = Str ( comp->companyname ); }
     if ( game->GetInterface () ) {
         RemoteInterface *ri = game->GetInterface ()->GetRemoteInterface ();
         if ( ri ) {
@@ -223,7 +223,7 @@ bool Cmd_GameState ( const RiJson &, RiCmdReply &reply )
     RiJson trace = RiJson::Object ();
     trace.Set ( "active", RiJson::Bool ( f.tracing ) ).Set ( "progress", RiJson::Num ( f.traceProgress ) ).Set ( "hops", RiJson::Num ( f.traceSize ) );
     RiJson remote = RiJson::Object ();
-    remote.Set ( "ip", RiJson::Str ( f.ip ) ).Set ( "computer", RiJson::Str ( f.computer ) ).Set ( "connected", RiJson::Bool ( f.connected ) )
+    remote.Set ( "ip", RiJson::Str ( f.ip ) ).Set ( "computer", RiJson::Str ( f.computer ) ).Set ( "company", RiJson::Str ( f.company ) ).Set ( "connected", RiJson::Bool ( f.connected ) )
           .Set ( "screen", RiJson::Num ( f.screen ) ).Set ( "title", RiJson::Str ( f.screenTitle ) ).Set ( "subtitle", RiJson::Str ( f.screenSubtitle ) );
     r.Set ( "handle", RiJson::Str ( f.handle ) )
      .Set ( "date", RiJson::Str ( Str ( game->GetWorld ()->date.GetLongString () ) ) )

@@ -28,6 +28,7 @@
 #include "interface/taskmanager/taskmanager.h"
 #include "reimagined/heat/heat.h"
 #include "reimagined/cmd/agent_ops.h"
+#include "reimagined/cmd/cmd.h"
 
 #include "reimagined/bot/bot.h"
 #include "reimagined/bot/filerows.h"
@@ -123,14 +124,52 @@ std::string CmdShot ( const std::string & )
 	return "ok: saved to the screenshots folder in the user folder\n";
 }
 
+// ReImagined (command layer step 3, COMMANDS.md): text commands that read the game are formatters over the
+// shared game commands, so the bot text, the Godot apps and the command API share one implementation.
+// Ask runs a command; Refused turns a failed reply into the bot's error line.
+RiJson Ask ( const char *name, const RiJson &args = RiJson::Object () )
+{
+	return RiCmdRun ( name, args );
+}
+
+bool Refused ( const RiJson &reply, std::string &text )
+{
+	if ( reply.GetBool ( "ok", false ) ) return false;
+	const RiJson *e = reply.Get ( "error" );
+	std::string code = e ? e->GetString ( "code", "" ) : "";
+	text = code == "no_game" ? std::string ( "error: no game running\n" ) : "error: " + ( e ? e->GetString ( "message", "" ) : code ) + "\n";
+	return true;
+}
+
+const RiJson &Result ( const RiJson &reply )
+{
+	static const RiJson none = RiJson::Object ();
+	const RiJson *r = reply.Get ( "result" );
+	return r ? *r : none;
+}
+
+double Number ( const RiJson &j, const char *key )
+{
+	const RiJson *v = j.Get ( key );
+	return v && v->type == RiJson::NUMBER ? v->number : 0;
+}
+
+const std::vector<RiJson> &Items ( const RiJson &j, const char *key )
+{
+	static const std::vector<RiJson> none;
+	const RiJson *v = j.Get ( key );
+	return v && v->type == RiJson::ARRAY ? v->items : none;
+}
+
 std::string CmdState ( const std::string & )
 {
-	if ( !game || !game->IsRunning () ) return "running=0\n";
-	Player *player = game->GetWorld ()->GetPlayer ();
+	RiJson reply = Ask ( "game.state" );
+	const RiJson &r = Result ( reply );
+	if ( !r.GetBool ( "running", false ) ) return "running=0\n";
 	char buf [512];
 	snprintf ( buf, sizeof ( buf ), "running=1\nhandle=%s\ndate=%s\nbalance=%d\nrating=%d\nmissions=%d\nmessages=%d\n",
-	           player->handle.c_str (), game->GetWorld ()->date.GetLongString (), player->GetBalance (),
-	           player->rating.uplinkrating, player->missions.Size (), player->messages.Size () );
+	           r.GetString ( "handle", "" ).c_str (), r.GetString ( "date", "" ).c_str (), r.GetInt ( "balance", 0 ),
+	           r.GetInt ( "rating", 0 ), r.GetInt ( "missions", 0 ), r.GetInt ( "messages", 0 ) );
 	return buf;
 }
 
@@ -175,10 +214,13 @@ Computer *RemoteComputer ()
 
 std::string CmdWhere ( const std::string & )
 {
-	Computer *comp = RemoteComputer ();
-	if ( !comp ) return NOT_RUNNING;
-	return Format ( "ip=%s\ncomputer=%s\ncompany=%s\ntrace=%d\n", ThePlayer ()->remotehost.c_str (), comp->name.c_str (),
-	                comp->companyname.c_str (), ThePlayer ()->GetConnection ()->TraceInProgress () ? 1 : 0 );
+	RiJson reply = Ask ( "game.state" );
+	const RiJson &r = Result ( reply );
+	const RiJson *remote = r.Get ( "remote" );
+	const RiJson *trace = r.Get ( "trace" );
+	if ( !r.GetBool ( "running", false ) || !remote || remote->GetString ( "computer", "" ).empty () ) return NOT_RUNNING;
+	return Format ( "ip=%s\ncomputer=%s\ncompany=%s\ntrace=%d\n", remote->GetString ( "ip", "" ).c_str (), remote->GetString ( "computer", "" ).c_str (),
+	                remote->GetString ( "company", "" ).c_str (), trace && trace->GetBool ( "active", false ) ? 1 : 0 );
 }
 
 // ReImagined: on the file server screen the buttons ("fileserverscreen_file <row>") count free-space rows too, so
@@ -186,17 +228,18 @@ std::string CmdWhere ( const std::string & )
 // Same walk as FileServerScreenInterface::GetInfoRowDisplayDataBank.
 std::string CmdFiles ( const std::string & )
 {
-	Computer *comp = RemoteComputer ();
-	if ( !comp ) return NOT_RUNNING;
-	DataBank *db = &comp->databank;
-	std::string out = Format ( "size=%d\noffset=%d\n", db->GetSize (), FileServerScreenInterface::ScrollOffset () );   // ReImagined: offset = rows scrolled off the top; button = row - offset
-	std::vector<RiFileRow> rows;
-	RiFileRows ( db, rows );	// ReImagined: shared with the game command remote.files (filerows.h)
+	if ( !RemoteComputer () ) return NOT_RUNNING;
+	RiJson reply = Ask ( "remote.files" );
+	std::string out;
+	if ( Refused ( reply, out ) ) return out;
+	const RiJson &r = Result ( reply );
+	out = Format ( "size=%d\noffset=%d\n", r.GetInt ( "memory", 0 ), r.GetInt ( "offset", 0 ) );   // offset = rows scrolled off the top; button = row - offset
+	const std::vector<RiJson> &rows = Items ( r, "rows" );
 	for ( size_t i = 0; i < rows.size (); ++i ) {
-		const RiFileRow &r = rows [i];
-		if ( r.free ) out += Format ( "row=%d|free|size=%d|memory=%d\n", r.row, r.size, r.memory );
-		else          out += Format ( "row=%d|%d|%s|%s|v%.1f|size=%d|enc=%d|memory=%d\n", r.row, r.dataIndex, r.title.c_str (),
-		                              r.program ? "program" : "data", r.version, r.size, r.encrypted, r.memory );
+		const RiJson &w = rows [i];
+		if ( w.GetBool ( "free", false ) ) out += Format ( "row=%d|free|size=%d|memory=%d\n", w.GetInt ( "row", 0 ), w.GetInt ( "size", 0 ), w.GetInt ( "memory", 0 ) );
+		else out += Format ( "row=%d|%d|%s|%s|v%.1f|size=%d|enc=%d|memory=%d\n", w.GetInt ( "row", 0 ), w.GetInt ( "index", 0 ), w.GetString ( "title", "" ).c_str (),
+		                     w.GetString ( "type", "" ).c_str (), Number ( w, "version" ), w.GetInt ( "size", 0 ), w.GetInt ( "encrypted", 0 ), w.GetInt ( "memory", 0 ) );
 	}
 	return out;
 }
@@ -209,16 +252,14 @@ std::string CmdSoftware ( const std::string & )
 
 std::string CmdLogs ( const std::string & )
 {
-	Computer *comp = RemoteComputer ();
-	if ( !comp ) return NOT_RUNNING;
+	if ( !RemoteComputer () ) return NOT_RUNNING;
+	RiJson reply = Ask ( "remote.logs" );
 	std::string out;
-	for ( int i = 0; i < comp->logbank.logs.Size (); ++i ) {
-		if ( !comp->logbank.logs.ValidIndex ( i ) ) continue;
-		AccessLog *log = comp->logbank.logs.GetData ( i );
-		char *text = log->GetDescription ();
-		out += Format ( "%d|type=%d|from=%s|", i, log->TYPE, log->fromip.c_str () ) + OneLine ( text ) + "\n";
-		delete [] text;
-	}
+	if ( Refused ( reply, out ) ) return out;
+	const std::vector<RiJson> &logs = Items ( Result ( reply ), "logs" );
+	for ( size_t i = 0; i < logs.size (); ++i )
+		out += Format ( "%d|type=%d|from=%s|", logs [i].GetInt ( "index", 0 ), logs [i].GetInt ( "type", 0 ), logs [i].GetString ( "from_ip", "" ).c_str () ) +
+		       OneLine ( logs [i].GetString ( "text", "" ).c_str () ) + "\n";
 	return out;
 }
 
@@ -249,26 +290,26 @@ std::string CmdMessages ( const std::string & )
 
 std::string CmdLinks ( const std::string &filter )
 {
-	Player *player = ThePlayer ();
-	if ( !player ) return NOT_RUNNING;
+	RiJson reply = Ask ( "links.list" );
 	std::string out;
-	for ( int i = 0; i < player->links.Size (); ++i ) {
-		char *ip = player->links.GetData ( i );
-		VLocation *loc = ip ? game->GetWorld ()->GetVLocation ( ip ) : NULL;
-		if ( !loc ) continue;
-		std::string line = std::string ( ip ) + "|" + OneLine ( loc->computer ) + "\n";
-		if ( filter.empty () || line.find ( filter ) != std::string::npos ) out += line;
+	if ( Refused ( reply, out ) ) return out;
+	const std::vector<RiJson> &links = Items ( Result ( reply ), "links" );
+	for ( size_t i = 0; i < links.size (); ++i ) {
+		std::string line = links [i].GetString ( "ip", "" ) + "|" + OneLine ( links [i].GetString ( "computer", "" ).c_str () ) + "\n";
+		if ( filter.empty () || line.find ( filter ) != std::string::npos ) out += line;     // the filter matches the whole line, as before
 	}
 	return out;
 }
 
 std::string CmdHeat ( const std::string & )
 {
-	if ( !ThePlayer () ) return NOT_RUNNING;
-	std::vector<RiHeatEntry> top;
-	RiHeatTop ( 20, top );
-	std::string out = Format ( "total=%d\n", RiHeatTotal () );
-	for ( size_t i = 0; i < top.size (); ++i ) out += Format ( "%s|%.1f\n", top [i].key.c_str (), top [i].heat );
+	RiJson reply = Ask ( "agent.heat", RiJson::Object ().Set ( "top", RiJson::Num ( 20 ) ) );
+	std::string out;
+	if ( Refused ( reply, out ) ) return out;
+	const RiJson &r = Result ( reply );
+	out = Format ( "total=%d\n", r.GetInt ( "total", 0 ) );
+	const std::vector<RiJson> &top = Items ( r, "top" );
+	for ( size_t i = 0; i < top.size (); ++i ) out += Format ( "%s|%.1f\n", top [i].GetString ( "key", "" ).c_str (), Number ( top [i], "heat" ) );
 	return out;
 }
 

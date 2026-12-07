@@ -79,6 +79,24 @@ int main ( int argc, char **argv )
 	Check ( reply.find ( "\"type\":\"session.started\"" ) != std::string::npos && reply.find ( "coretest" ) != std::string::npos,
 	        "uc_events has session.started", reply.substr ( 0, 400 ) );
 
+	// Text bot commands are formatters over the game commands (COMMANDS.md, step 3): same facts, one implementation.
+	{
+		std::string links = uc_execute ( "links" ), json = uc_command ( "{\"cmd\":\"links.list\"}" );
+		size_t lines = 0;
+		for ( size_t i = 0; i < links.size (); ++i ) if ( links [i] == '\n' ) ++lines;
+		char want [32]; snprintf ( want, sizeof want, "\"count\":%d", (int) lines );
+		Check ( lines > 0 && json.find ( want ) != std::string::npos, "bot links = links.list", links + json.substr ( 0, 200 ) );
+		std::string where = uc_execute ( "where" ), state = uc_command ( "{\"cmd\":\"game.state\"}" );
+		size_t at = where.find ( "computer=" ), end = where.find ( '\n', at );
+		std::string comp = at == std::string::npos ? "" : where.substr ( at + 9, end - at - 9 );
+		Check ( !comp.empty () && state.find ( "\"computer\":\"" + comp + "\"" ) != std::string::npos, "bot where = game.state remote", where );
+		// a paused game is still a session for the text bot too (it reads game.state)
+		uc_command ( "{\"cmd\":\"game.speed\",\"args\":{\"speed\":0}}" );
+		reply = uc_execute ( "state" );
+		Check ( reply.find ( "running=1" ) != std::string::npos && reply.find ( "handle=coretest" ) != std::string::npos, "bot state while paused", reply );
+		uc_command ( "{\"cmd\":\"game.speed\",\"args\":{\"speed\":1}}" );
+	}
+
 	uc_set_capture ( 1 );
 	Steps ( 5 );
 	int w = 0, h = 0;
