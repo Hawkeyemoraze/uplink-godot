@@ -106,6 +106,10 @@ func _init() -> void:
 	for sig: String in ["window_opened", "window_closed", "window_focused", "window_minimized", "window_restored"]:
 		wm.connect(sig, func(_id: String) -> void: _update_active_app())
 	notify.activated.connect(_on_toast_activated)
+	# Windows: minimise flies into the app's dock icon; zoom and snap stop above the dock.
+	wm.minimize_target = _dock_target
+	dock.item_rect_changed.connect(_update_wm_bottom_inset)
+	wm.resized.connect(_update_wm_bottom_inset)
 	shortcuts = Shortcuts.new(self)
 	add_child(shortcuts)
 	driver = UiDriver.new(self)
@@ -576,6 +580,22 @@ func menu_bot(args: String) -> String:
 	return "error: unknown menu command '%s'" % cmd
 
 
+## Where window `id` minimises to: its dock button's centre in wm coordinates (null: wm fallback).
+func _dock_target(id: String) -> Variant:
+	var b: Control = dock.get_button(id) if dock.has_app(id) else null
+	if b == null or not b.is_visible_in_tree():
+		return null
+	return b.get_global_rect().get_center() - wm.get_global_rect().position
+
+
+## Zoom area bottom = dock top (plus the gap the wm adds itself).
+func _update_wm_bottom_inset() -> void:
+	if dock.visible:
+		wm.set_bottom_inset(maxf(0.0, wm.size.y - dock.position.y))
+	else:
+		wm.set_bottom_inset(0.0)
+
+
 ## Content for an app window: provider(id) -> Control. Built-in apps use this; others
 ## instance their apps.json scene, or show a placeholder until their app exists.
 func register_content(id: String, provider: Callable) -> void:
@@ -663,7 +683,8 @@ func _bot(component: String, args: String) -> String:
 			var w: Control = wm.window(ap[0])
 			if w == null:
 				return "error: app '%s' is not open\n" % ap[0]
-			var c: Node = w.call("content").get_child(0) if w.call("content").get_child_count() > 0 else null
+			var holder: Node = wm.content_of(ap[0])
+			var c: Node = holder.get_child(0) if holder.get_child_count() > 0 else null
 			if c == null or not c.has_method("bot"):
 				return "error: app '%s' has no bot commands\n" % ap[0]
 			return str(c.call("bot", ap[1] if ap.size() > 1 else ""))

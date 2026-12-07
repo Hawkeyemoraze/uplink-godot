@@ -276,3 +276,44 @@ static func adapt(col: Color) -> Color:
 		if (DARK[k] as Color).is_equal_approx(col):
 			return c(k)
 	return col
+
+
+# ---- windows (shell/wm: macOS-like chrome, snapping, tabs, window animations) ---------
+const WIN_RADIUS := 12                 # window corner radius
+const WIN_TITLE_H := 38                # unified title bar / toolbar height
+const WIN_TAB_H := 30                  # tab strip under the title bar (windows with 2+ tabs)
+const WIN_TAB_ACTIVE := Color(1, 1, 1, 0.1)   # selected tab fill (accent underline on top)
+const WIN_LIGHT_D := 12                # traffic-light circle diameter
+const WIN_LIGHT_GAP := 8               # gap between traffic-light circles
+const WIN_LIGHT_LEFT := 14             # left inset of the first traffic light
+const WIN_LIGHT_HIT := 20              # traffic-light button hit square
+const WIN_TRAFFIC_RED := Color("#f25a52")
+const WIN_TRAFFIC_YELLOW := Color("#f6b93b")
+const WIN_TRAFFIC_GREEN := Color("#3cc35c")
+const WIN_TRAFFIC_IDLE := Color(0.55, 0.6, 0.68, 0.4)   # unfocused window, disabled button
+const WIN_GLYPH := Color(0.12, 0.05, 0.02, 0.62)        # x - and zoom glyphs on hover
+const WIN_SHADOW := 44                 # focused window shadow blur (px)
+const WIN_SHADOW_IDLE := 26            # unfocused window shadow blur
+const WIN_SHADOW_Y := 16               # shadow drop (px down)
+const WIN_SHADOW_Y_IDLE := 8
+const WIN_SHADOW_COLOR := Color(0, 0, 0, 0.72)
+const WIN_SHADOW_IDLE_COLOR := Color(0, 0, 0, 0.42)
+const WIN_BORDER_FOCUS := Color(1, 1, 1, 0.2)           # 1px hairline, focused window
+const WIN_BORDER_IDLE := Color(1, 1, 1, 0.09)
+const WIN_TINT_START := 0.36           # accent tint of the title bar, left end (alpha)
+const WIN_TINT_END := 0.07             # ... right end
+const WIN_TINT_IDLE := 0.45            # unfocused windows multiply the tint by this
+const WIN_BLUR := 7.0                  # frosted glass blur radius (px)
+const WIN_EDGE := 8                    # invisible resize band along each edge (half outside)
+const WIN_CORNER := 16                 # resize corner square
+const WIN_SNAP_EDGE := 6               # pointer this close to a screen edge snaps (px)
+const WIN_SNAP_GAP := 6                # gap around zoomed and snapped windows
+const WIN_DETACH_DIST := 26            # drag a tab this far out of the strip to detach it
+const WIN_OPEN_SCALE := 0.92           # open animation starts at this scale
+const WIN_CLOSE_SCALE := 0.9           # close animation ends at this scale
+const WIN_MIN_SCALE := 0.06            # minimise animation ends at this scale (at the dock icon)
+const ANIM_WINDOW_OPEN := 0.18
+const ANIM_WINDOW_CLOSE := 0.15
+const ANIM_WINDOW_MIN := 0.32
+const ANIM_WINDOW_ZOOM := 0.22
+const ANIM_WINDOW_MERGE_DWELL := 0.5  # rest a dragged title on another title this long to merge

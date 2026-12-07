@@ -136,17 +136,25 @@ LineEdit, Button, OptionButton, CheckBox, Label; `@window` paths; errors).
 
 ```
 open(id, title, content: Control = null, opts := {}) -> Control   # opts: pos, size, accent, min_size, resizable, closable
-window(id) -> Control               # null if not open (not get_window: Node.get_window() exists)
+window(id) -> Control               # null if not open (for a tab: the window holding it)
+content_of(id) -> Container         # id's content holder (its own window's, or its tab page)
 close(id) -> bool
-focus(id) -> bool                   # raises to the top, marks focused (restores a minimised window)
+focus(id) -> bool                   # raises to the top, marks focused (restores; selects the tab)
 minimize(id) -> bool / restore(id) -> bool
 move(id, pos: Vector2) / resize(id, size: Vector2)   # clamped to the desktop and min size
+zoom(id) -> bool                    # toggle: zoom area <-> the rect before (false: not resizable)
+snap(id, "left"|"right"|"max"|"restore") -> bool / is_zoomed(id) / zoom_mode(id) -> "", "zoom", "left", ...
+zoom_area() -> Rect2 / snap_rect(mode) -> Rect2   # between top_inset (menu bar) and bottom_inset (dock), WIN_SNAP_GAP inside
+merge(a, b) -> bool / detach(id) -> bool / tabs_of(id) -> PackedStringArray
 ids() -> PackedStringArray          # bottom to top
 focused() -> String                 # "" when no visible window
 cycle() -> String                   # focus the lowest visible unfocused window (alt-tab)
 state() -> Dictionary               # count, focused, order, windows: {id: {title, visible, focused, rect}}
+set_top_inset(px) / set_bottom_inset(px); minimize_target: Callable(id) -> Vector2 or null
+instant / edge_snap / drag_merge / merge_dwell; running_animations(), finish_animations(), drag_preview()
 signals: window_opened(id), window_closed(id), window_focused(id), window_minimized(id), window_restored(id)
 bot: list | open <id> [title...] | close <id> | focus <id> | min <id> | restore <id> | move <id> <x> <y> | resize <id> <w> <h> | drag <id> <dx> <dy> | cycle | state
+     | zoom <id> | snap <id> <left|right|max|restore> | merge <a> <b> | detach <id> | tabs [id] | anim [finish]
 ```
 - Windows are children named `win_<id>`; child order is z-order. The manager has `mouse_filter`
   IGNORE (the desktop below gets clicks) and focuses a window on any left click inside it (`_input`).
@@ -157,19 +165,50 @@ bot: list | open <id> [title...] | close <id> | focus <id> | min <id> | restore 
 - Clamping: windows stay wholly inside the manager rect (so the title bar is always reachable);
   size is at least `min_size` (default `Tokens.WINDOW_MIN`) and at most what fits right/below.
   Minimise and close pass focus to the top visible window.
+- Zoom and snap: double-click on the title bar or the green light toggles zoom. Dragging a title bar
+  with the pointer at the left/right screen edge snaps to that half, at the top edge (under the menu
+  bar) maximises; a translucent accent `snap_preview` shows the target while dragging (`edge_snap`
+  false turns it off). Dragging a zoomed or snapped window restores its old size under the cursor. A
+  zoomed window follows inset and desktop size changes. The desktop sets `bottom_inset` to the dock
+  top and `minimize_target` to the dock button centre (fallback: bottom centre).
+- Resizing: invisible bands on all four edges and corners (`edge_*`, `corner_*`, `grip` bottom-right)
+  with resize cursors; `WIN_EDGE` wide, half outside the window.
+- Tabs ("windows like tabs"): `merge(a, b)` puts b's window (and its tabs) into a's window as tabs
+  (`tab_strip` with `tab_<id>` buttons under the title bar); the merged window keeps a's rect.
+  `window(id)` for any tab returns that window, `focus(id)` selects the tab, `content_of(id)` gives
+  its page; closing the selected tab closes only that tab. `detach(id)` gives the tab its own window
+  back (offset from the group). Dragging a title bar and resting the pointer on another window's
+  title bar for `merge_dwell` (`ANIM_WINDOW_MERGE_DWELL`) shows a merge preview, and dropping merges;
+  passing over a title bar never merges. Dragging a tab `WIN_DETACH_DIST` out of the strip detaches it.
+  The bot list keeps one line per id (tabs share the window's rect; only the selected tab is visible).
+- Animations (visual only, state changes at once): open (scale `WIN_OPEN_SCALE` -> 1 and fade,
+  `ANIM_WINDOW_OPEN`), close (a ghost picture fades and shrinks, then is freed), minimise (a ghost
+  flies and shrinks into the dock icon; the window is hidden at once) and restore (grows back out of
+  the icon), zoom/snap (scale from the old rect). Skipped under `Tokens.reduce_motion` or `instant`;
+  `finish_animations()` / `ui wm anim finish` jumps to the end.
 - Bot replies: `list` gives one `id|visible|focused|x,y,w,h|title` line per window, visible and focused as 0/1 (bottom to top,
-  empty when none); `open`, `focus`, `min`, `restore`, `move`, `resize`, `drag` answer that window's
-  line; `close` answers `closed=<id>`; `cycle` answers `focused=<id>`; `state` answers
-  `count=`, `focused=`, `order=a,b,c` lines. Errors: `error: no window '<id>'`, `error: bad number '<s>'`,
-  `error: usage: ...`, `error: no visible window` (cycle), `error: unknown wm command '<word>'`.
+  empty when none); `open`, `focus`, `min`, `restore`, `move`, `resize`, `drag`, `detach` answer that window's
+  line; `zoom` and `snap` add `zoom=<mode>` (`-` when not zoomed); `merge` and `tabs <id>` answer `host|a,b|selected`
+  (`tabs` alone: one such line per tabbed window); `anim` answers `running=<n>`; `close` answers
+  `closed=<id>`; `cycle` answers `focused=<id>`; `state` answers `count=`, `focused=`, `order=a,b,c`
+  lines. Errors: `error: no window '<id>'`, `error: bad number '<s>'`, `error: usage: ...`,
+  `error: no visible window` (cycle), `error: window '<id>' is not resizable`, `error: bad snap mode
+  '<s>' (left|right|max|restore)`, `error: cannot merge '<a>' with itself`, `error: '<a>' and '<b>'
+  are already tabs of one window`, `error: '<id>' is not a tab`, `error: unknown wm command '<word>'`.
 
-A `shell_window.gd` window: glass backdrop (`glass`, `res://shaders/glass.gdshader`), accent border
-(`frame`, `StyleBoxFlat`; focused: `FOCUS` colour, double width), title bar (`title_bar` with
-`title`, `btn_min`, `btn_close`), resize grip (`grip`, bottom-right), content container (`content`,
-`content()`). Signals to the manager: `focus_requested`, `close_requested`, `minimize_requested`,
-`move_requested(pos)`, `resize_requested(size)`. Title-bar and grip drags call `drag_by(delta)` /
-`resize_by(delta)`, the same functions the bot's `drag` uses, so tests can emit `gui_input` events
-and get the same result.
+A `shell_window.gd` window, modern-macOS style: soft drop shadow (`shadow`, `window_shadow.gdshader`;
+larger and darker when focused), frosted glass body clipped to `WIN_RADIUS` (`glass`,
+`window_glass.gdshader`, behind a full-viewport `backbuffer` copy so it blurs the windows below) with
+an accent-tinted unified title bar (`WIN_TINT_*`, quieter when unfocused), a hairline border (`frame`,
+`StyleBoxFlat`, `WIN_BORDER_FOCUS` / `WIN_BORDER_IDLE`), the title bar (`title_bar` with centred
+`title` and traffic lights on the left: `btn_close` red, `btn_min` yellow, `btn_zoom` green; glyphs
+on hover, grey when the window is unfocused, tooltips Close / Minimise / Zoom), the content container
+(`content`, `content()`) and the resize handles. Signals to the manager: `focus_requested`,
+`close_requested`, `minimize_requested`, `zoom_requested`, `move_requested(pos)`,
+`resize_requested(size)`, `rect_requested(rect)`, `drag_started/moved/ended`, `tab_selected(id)`,
+`tab_detach_requested(id, pointer)`. Title-bar and grip drags call the same move/resize code the bot's
+`drag` uses, so tests can emit `gui_input` events and get the same result. Visual check:
+`res://tools/wm_shot.gd` (focused, unfocused, tabbed and snapped windows; run like `compose_shot.gd`).
 
 ### Theme (`shell/theme/shell_theme.gd`)
 
