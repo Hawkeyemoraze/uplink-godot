@@ -409,6 +409,12 @@ func _run_bot_smoke() -> void:
 	_check(bot("ui dock state").contains("running=") and bot("ui dock list").contains("mail|1|1|"),
 			"dock marks the open app running and focused", bot("ui dock list"))
 	_check(bot("ui wm close mail") == "closed=mail\n", "window closes")
+	# the shop app (apps/shop): opens from the dock and lists what Uplink sells through the commands
+	var shop := bot("ui open shop")
+	var shop_state := bot("ui app shop state")
+	_check(shop.begins_with("shop|") and not shop_state.contains("software=0\n") and not shop_state.contains("hardware=0\n")
+			and bot("ui app shop list software").contains("Password_Breaker|"), "shop app lists software and hardware", shop_state)
+	bot("ui wm close shop")
 	var nid := bot("ui notify send success Shell ready|smoke check")
 	_check(nid.begins_with("id=") and bot("ui notify list").contains("|success|"), "notification shows", nid)
 	bot("ui notify advance 60")

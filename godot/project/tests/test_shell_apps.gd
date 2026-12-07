@@ -3,7 +3,7 @@ extends GdUnitTestSuite
 
 const AppRegistry := preload("res://shell/apps/app_registry.gd")
 const DOCK_ORDER := ["monitor", "network", "connection", "tools", "mail", "missions", "browser",
-	"gateway", "market", "classic", "hardware"]
+	"gateway", "market", "shop", "classic", "hardware"]
 const BAD_PATH := "user://test_shell_apps_bad.json"
 
 
@@ -86,7 +86,7 @@ func test_bot_formats() -> void:
 	var lines := reg.bot("list").split("\n", false)
 	assert_int(lines.size()).is_equal(DOCK_ORDER.size())
 	assert_str(lines[0]).is_equal("monitor|Monitor||1")
-	assert_str(lines[9]).is_equal("classic|Classic gateway||1")
+	assert_str(lines[10]).is_equal("classic|Classic gateway||1")
 	var show := reg.bot("show hardware")
 	assert_str(show).contains("id=hardware\n")
 	assert_str(show).contains("title=Hardware (3D)\n")
