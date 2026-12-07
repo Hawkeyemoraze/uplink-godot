@@ -26,6 +26,7 @@ environment variable `UPLINK_BOT_DIR` names an existing folder. Use a throwaway 
 | `world templates`, `world template-parity [seeds=N] [kind ...]`, `world describe-all` | the random-server templates from `data/servertemplates/` and how many servers of each the last world built from data or code; the check that each template builds the same computer from data as from C++ (one `kind` line per template, `DIFF` lines with the first differences, last line `template-parity ... result=PASS` or `FAIL`); every company and computer of the world (`MODDING.md`, "Server templates") |
 | `newagent [handle] [background=<id>] [city=<Name_With_Underscores>]`, `newagent cities` | from the login menu (`UPLINK_SEED=<n>` fixes the world): new world, register and log in a fresh agent (what the playtest-all bot session uses). Refused while an agent is logged in |
 | `play start [hops]\|step\|auto\|set bail\|hops <n>\|stats\|log` | **real play**: plays a paid contract through the real screens and tools with the trace live (see *Real play*) |
+| `timetrial setup [hops=<n>] [seed=<n>] [who=human\|bot]\|status\|result\|reset` | the time trial: the bot's day-one job as a launch mode for a human, with timestamps and a result file (`TIMETRIAL.md`) |
 | `job list\|take\|do <n>\|auto [count]\|stats` | **shortcut** (no cracking, no game time, no trace): plays paid contracts end to end (see *Paid jobs*) |
 | `shop`, `buy <title> [version]`, `route <ip> [hops]`, `peek <ip>` | the software list with prices, a purchase, a bounce route plus connect, and a computer's user records (debugging) |
 | `plot describe\|report\|data\|missions\|complete\|run-all <arc\|arunmor\|none>[+]\|mail <ARC\|ARUNMOR> ...` | the Revelation plot's state, which scenes ran from data, and every scene run back to back (see *Plot*) |
@@ -40,6 +41,7 @@ Rivals (`RIVALGOALS.md`): `rivals list|traces|hunts`, `rivals hit <company>`, `r
 Scenarios: `tools\bot\scenarios\rivals.ps1`, `tools\bot\scenarios\rivalsui.ps1`.
 
 Saves v2 (`SAVES.md`, "JSON blocks"): `savejson list|dump [tag]|roundtrip|stats`. Scenario: `tools\bot\scenarios\savejson.ps1`.
+Disconnect: `disconnect` (drop the connection), `disconnect click` (the menu bar button), `disconnect key` (Ctrl+D), `disconnect status`. Scenario: `tools\bot\scenarios\disconnect.ps1`.
 
 UTF-8 text fields (`TEXT.md`): `text probes|roundtrip [name]|cuts [reset]|sample`. Scenario: `tools\bot\scenarios\text.ps1`.
 Command layer (`COMMANDS.md`): `cmd <name> [json args]` runs a named command and prints its JSON envelope, `cmds [prefix]` lists them,
