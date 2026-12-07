@@ -25,4 +25,21 @@ void RiPlotReplyResetReport ();
 // One "reply <to>" line per company with a reply in data (bot "plot data").
 std::string RiPlotReplyList ();
 
+// ---- special mission completion checks (plotops_complete.cpp, data/plot/complete.json) ----
+
+class PlotGenerator;
+
+// Called at the top of each PlotGenerator::IsMissionComplete_* with its SPECIALMISSION_*. Returns 1
+// (complete) or 0 (not) when the check ran from data, -1 when it did not (the caller then runs its
+// C++: no check in data for that id, a mod removed it, or RI_PLOT_FROM_CODE=1). Either way the call
+// is recorded for RiPlotCompleteReport.
+int RiPlotIsMissionComplete ( PlotGenerator &p, int id );
+
+// One line per call since the last reset: "plotcomplete[SPECIALMISSION_*]=data" or "=code" (bot "plot report").
+std::string RiPlotCompleteReport ();
+void RiPlotCompleteResetReport ();
+
+// One "SPECIALMISSION_*" line per completion check in data (bot "plot complete").
+std::string RiPlotCompleteList ();
+
 #endif

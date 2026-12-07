@@ -66,6 +66,7 @@ void SceneFile ( const RiJson &root, const std::string &source, int layer, void 
     const RiJson *plot = root.Get ( "plot" );
     const RiJson *list = plot ? plot->Get ( "scenes" ) : NULL;
     if ( !list && plot && plot->Has ( "missions" ) ) return;       // a special missions file (plotmissions.cpp)
+    if ( !list && plot && ( plot->Has ( "complete" ) || plot->Has ( "replies" ) ) ) return;  // checks / replies only (plotops_complete.cpp, plotops_replies.cpp)
     if ( !list || !list->IsArray () ) { printf ( "DATA : %s: expected { \"plot\": { \"scenes\": [...] } }\n", source.c_str () ); return; }
     for ( size_t i = 0; i < list->items.size (); ++i ) {
         const RiJson &s = list->items [i];

@@ -231,7 +231,8 @@ void OpPlotActScene ( const RiJson &a, RiPlotCtx &ctx )
     RiPlotAccess::Scene ( *ctx.plot ) = a.GetInt ( "scene", RiPlotAccess::Scene ( *ctx.plot ) );
 }
 
-// { "is_mission_complete": SPECIALMISSION_* }  PlotGenerator::IsMissionComplete_* (still C++); result unused
+// { "is_mission_complete": SPECIALMISSION_* }  PlotGenerator::IsMissionComplete_* (which runs the check from
+// data/plot/complete.json when it is there, plotops_complete.cpp); result unused
 void OpIsMissionComplete ( const RiJson &a, RiPlotCtx &ctx )
 {
     RiPlotAccess::IsMissionComplete ( *ctx.plot, RiPlotConst ( &a, -1, ctx ) );

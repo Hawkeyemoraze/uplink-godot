@@ -3843,6 +3843,7 @@ Mission *PlotGenerator::GenerateMission_GrandTour ()
 
 bool PlotGenerator::IsMissionComplete_Tracer ()
 {
+	{ int riDone = RiPlotIsMissionComplete ( *this, SPECIALMISSION_TRACER ); if ( riDone >= 0 ) return riDone != 0; }	// ReImagined (phase 6): check from data/plot/complete.json (reimagined/plot/plotreplies.h)
 
     // Find the target computer
 
@@ -3906,6 +3907,7 @@ bool PlotGenerator::IsMissionComplete_Tracer ()
 
 bool PlotGenerator::IsMissionComplete_TakeMeToYourLeader ()
 {
+	{ int riDone = RiPlotIsMissionComplete ( *this, SPECIALMISSION_TAKEMETOYOURLEADER ); if ( riDone >= 0 ) return riDone != 0; }	// ReImagined (phase 6): check from data/plot/complete.json (reimagined/plot/plotreplies.h)
 
     // Nice and fucking simple
 
@@ -3960,6 +3962,7 @@ bool PlotGenerator::IsMissionComplete_TakeMeToYourLeader ()
 
 bool PlotGenerator::IsMissionComplete_ARCInfiltration ()
 {
+	{ int riDone = RiPlotIsMissionComplete ( *this, SPECIALMISSION_ARCINFILTRATION ); if ( riDone >= 0 ) return riDone != 0; }	// ReImagined (phase 6): check from data/plot/complete.json (reimagined/plot/plotreplies.h)
 
 
     // Player thinks he has completed the ARC Infiltration mission
@@ -4075,6 +4078,7 @@ bool PlotGenerator::IsMissionComplete_ARCInfiltration ()
 
 bool PlotGenerator::IsMissionComplete_MaidenFlight ()
 {
+	{ int riDone = RiPlotIsMissionComplete ( *this, SPECIALMISSION_MAIDENFLIGHT ); if ( riDone >= 0 ) return riDone != 0; }	// ReImagined (phase 6): check from data/plot/complete.json (reimagined/plot/plotreplies.h)
 
     Computer *comp = game->GetWorld ()->GetComputer ( NameGenerator::GenerateInternalServicesServerName("Arunmor") );
 	if ( UplinkIncompatibleSaveGameAssert (comp, __FILE__, __LINE__) )
@@ -4128,6 +4132,7 @@ bool PlotGenerator::IsMissionComplete_MaidenFlight ()
 
 bool PlotGenerator::IsMissionComplete_Darwin ()
 {
+	{ int riDone = RiPlotIsMissionComplete ( *this, SPECIALMISSION_DARWIN ); if ( riDone >= 0 ) return riDone != 0; }	// ReImagined (phase 6): check from data/plot/complete.json (reimagined/plot/plotreplies.h)
 
     // Player thinks he has completed the Darwin mission
 
@@ -4239,6 +4244,7 @@ bool PlotGenerator::IsMissionComplete_Darwin ()
 
 bool PlotGenerator::IsMissionComplete_SaveItForTheJury ()
 {
+	{ int riDone = RiPlotIsMissionComplete ( *this, SPECIALMISSION_SAVEITFORTHEJURY ); if ( riDone >= 0 ) return riDone != 0; }	// ReImagined (phase 6): check from data/plot/complete.json (reimagined/plot/plotreplies.h)
 
     // Look up the persons computer
 
@@ -4414,6 +4420,7 @@ bool PlotGenerator::IsMissionComplete_SaveItForTheJury ()
 
 bool PlotGenerator::IsMissionComplete_ShinyHammer ()
 {
+	{ int riDone = RiPlotIsMissionComplete ( *this, SPECIALMISSION_SHINYHAMMER ); if ( riDone >= 0 ) return riDone != 0; }	// ReImagined (phase 6): check from data/plot/complete.json (reimagined/plot/plotreplies.h)
 
     // Look up the system
 
