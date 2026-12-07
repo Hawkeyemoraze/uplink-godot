@@ -149,11 +149,11 @@ func test_rankings_list_the_top_agents_and_the_player() -> void:
 func test_contract_board_lists_and_accepts() -> void:
 	desk.bot("ui open uplink")
 	desk.bot("ui app uplink refresh")
+	assert_str(desk.bot("ui app uplink tab contracts")).contains("tab=contracts")
 	var avail: Dictionary = desk.client.result("missions.available")
 	var items: Array = avail.get("items", [])
 	var st := _state()
 	assert_int(int(st["contracts"])).is_equal(items.size())
-	assert_str(st["tab"]).is_equal("contracts")
 	if items.is_empty():
 		assert_str(desk.bot("ui app uplink accept")).starts_with("error: Accept is disabled")
 		return
@@ -168,7 +168,7 @@ func test_contract_board_lists_and_accepts() -> void:
 		return
 	var shown: String = desk.bot("ui app uplink contract %d" % pick)
 	assert_str(shown).contains(str(items[pick]["description"]).strip_edges())
-	var before := desk.client.result("missions.list").get("items", []).size()
+	var before: int = desk.client.result("missions.list").get("items", []).size()
 	st = _parse(desk.bot("ui app uplink accept"))
 	assert_str(st["code"]).is_equal("ok")
 	assert_int(desk.client.result("missions.list").get("items", []).size()).is_equal(before + 1)
