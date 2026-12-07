@@ -49,6 +49,7 @@
 #include "reimagined/data/rijson.h"
 #include "reimagined/data/gamedata.h"
 #include "reimagined/world/worlddata.h"
+#include "reimagined/world/landata.h"
 #include "reimagined/tutorial/training.h"
 
 namespace {
@@ -493,6 +494,7 @@ std::string MakePassword ( const std::string &spec, const PasswordMap &accounts 
 {
     if ( spec.empty () || spec == "random" ) return NameGenerator::GeneratePassword ();
     if ( spec == "complex" )                return NameGenerator::GenerateComplexPassword ();
+    if ( spec == "easy" )                   return NameGenerator::GenerateEasyPassword ();     // phase 2 (LAN systems)
     if ( spec[0] == '@' ) {
         PasswordMap::const_iterator it = accounts.find ( spec.substr ( 1 ) );
         if ( it != accounts.end () ) return it->second;
@@ -630,16 +632,18 @@ struct ScreenBuild
     std::map<std::string, int> ids;
     std::string title;
     const PasswordMap *passwords;
+    int base;                // phase 2 (LAN systems): screen numbers and ids count from this index
+    ScreenBuild () : source ( NULL ), passwords ( NULL ), base ( 0 ) {}
 };
 
 int Page ( const RiJson &s, const char *key, int def, ScreenBuild &b )
 {
     const RiJson *v = s.Get ( key );
     if ( !v ) return def;
-    if ( v->IsNumber () ) return (int) v->number;
+    if ( v->IsNumber () ) { int n = (int) v->number; return n >= 0 ? n + b.base : n; }
     if ( v->IsString () ) {
         std::map<std::string, int>::const_iterator it = b.ids.find ( v->string );
-        if ( it != b.ids.end () ) return it->second;
+        if ( it != b.ids.end () ) return it->second + b.base;
     }
     Warn ( *b.source, v->line, std::string ( "\"" ) + key + "\" names no screen of this server" );
     return def;
@@ -1195,6 +1199,7 @@ void RiWorldDataLoad ()
     g_templates.entries.clear ();
     RiForEachDataFile ( g_templates.folder, CollectFn, &g_templates );
 
+    RiLanDataLoad ();      // phase 2: data/lantemplates/ (landata.cpp)
     printf ( "DATA : world data: %d companies, %d servers, %d LANs, %d server templates\n",
              (int) g_companies.entries.size (), (int) g_servers.entries.size (), (int) g_lans.entries.size (),
              (int) g_templates.entries.size () );
@@ -1557,12 +1562,11 @@ int TplClamp ( int v, const RiJson &r )
     return v;
 }
 
-Computer *BuildTemplate ( const std::string &kind, const char *owner )
+// lanDifficulty: for a template of type "lan" (phase 2, data/lantemplates/), the difficulty of the random
+// cluster LanGenerator::GenerateLANCluster builds right after the computer is created.
+Computer *BuildTemplateJson ( const RiJson &j, const std::string &src, const std::string &kind, const char *owner, int lanDifficulty )
 {
-    const Entry *e = FindEntry ( g_templates, kind );
-    if ( !e || !e->json.GetBool ( "enabled", true ) || !owner || !*owner ) return NULL;
-    const RiJson &j = e->json;
-    const std::string &src = e->source;
+    if ( !owner || !*owner ) return NULL;
 
     TplTokens t;
     t.owner = owner;
@@ -1587,7 +1591,8 @@ Computer *BuildTemplate ( const std::string &kind, const char *owner )
     if ( j.GetBool ( "create_owner_company", false ) ) game->GetWorld ()->CreateCompany ( (char *) owner );
 
     int type = Lookup ( kComputerTypes, j.Get ( "type" ), COMPUTER_TYPE_UNKNOWN, src, "computer type" );
-    Computer *comp = type == COMPUTER_TYPE_PUBLICBANKSERVER ? new BankComputer () : new Computer ();
+    Computer *comp = type == COMPUTER_TYPE_PUBLICBANKSERVER ? new BankComputer () :
+                     type == COMPUTER_TYPE_LAN ? new LanComputer () : new Computer ();
     comp->SetTYPE ( type );
     comp->SetName ( Ch ( name ) );
     comp->SetCompanyName ( (char *) owner );
@@ -1631,14 +1636,40 @@ Computer *BuildTemplate ( const std::string &kind, const char *owner )
     TplExpandAll ( x, utf8 );
 
     PasswordMap passwords;
-    AddScreens ( comp, x, passwords, src );
+    // A LAN's screens come from its systems (LanGenerator::GenerateLANCluster), in the order the C++ makes them.
+    if ( type == COMPUTER_TYPE_LAN ) LanGenerator::GenerateLANCluster ( (LanComputer *) comp, lanDifficulty );
+    else AddScreens ( comp, x, passwords, src );
     TplRandomFiles ( comp, x );
     AddLogs ( comp, x );
     AddAccounts ( comp, x.Get ( "accounts" ), passwords, src );
     return comp;
 }
 
+Computer *BuildTemplate ( const std::string &kind, const char *owner )
+{
+    const Entry *e = FindEntry ( g_templates, kind );
+    if ( !e || !e->json.GetBool ( "enabled", true ) ) return NULL;
+    return BuildTemplateJson ( e->json, e->source, kind, owner, 0 );
+}
+
 }   // namespace
+
+Computer *RiWorldBuildTemplateJson ( const RiJson &j, const std::string &source, const char *kind, const char *owner, int lanDifficulty )
+{
+    if ( !game || !game->GetWorld () ) return NULL;
+    return BuildTemplateJson ( j, source, kind ? kind : "", owner, lanDifficulty );
+}
+
+ComputerScreen *RiWorldBuildScreenJson ( const RiJson &s, int base, const std::string &title, const std::string &source )
+{
+    ScreenBuild b;
+    PasswordMap none;
+    b.source = &source;
+    b.title = title;
+    b.passwords = &none;
+    b.base = base;
+    return BuildScreen ( s, b );
+}
 
 Computer *RiWorldBuildTemplateFromData ( const char *kind, const char *owner )
 {
