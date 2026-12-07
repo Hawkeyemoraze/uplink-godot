@@ -15,6 +15,8 @@ interface screen by screen, and each Godot screen reads and acts only through th
 | Registry | `reimagined/cmd/cmd.h`, `cmd.cpp` | `RI_REGISTER_COMMAND`, argument checking, the reply envelope, `cmd.list`. No game headers (unit-tested alone) |
 | Events | `reimagined/cmd/events.h`, `events.cpp` | `RiEventEmit`, a bounded ring (2048) read with a cursor. No game headers |
 | Game side | `reimagined/cmd/cmd_game.cpp` | Logged-in check, date stamp, the session watcher, `game.state`, `events.since`, bot bridge, smoke mode `commands` |
+| Agent commands | `reimagined/cmd/cmd_agent.cpp`, `agent_ops.h` | software, mail, missions, shop, heat; `agent_ops` is the one game path shared with the text bot `run`, `shop`, `buy`; smoke mode `cmdagent`, scenario `cmdagent.ps1` |
+| World commands | `reimagined/cmd/cmd_world.cpp` | game speed and save, gateway, economy and stocks, rivals, trace; reads and trades share their path with the text bot `econ`, `stock` (`worldecon_game.h`), `rivals` (`rivalgoals_game.h`), `trace` (`pursuit_game.h`); smoke mode `cmdworld`, scenario `cmdworld.ps1` |
 | C API | `reimagined/coreapi/uplink_core.h` | `uc_command ( json )`, `uc_events ( since, max )` |
 | Godot | `godot/src/uplink_core_node.*`, `godot/project/scripts/core_client.gd` | `UplinkCore.command(name, args)`, `events(since, max)`; `CoreClient.run()`, signal `event` |
 | Tests | `tests/reimagined/test_cmd.cpp`, `tests/coreapi/core_api_test.cpp`, `godot/project/tests/test_commands.gd`, smoke `commands`, `tools/bot/scenarios/commands.ps1` | |
@@ -30,7 +32,7 @@ static bool Cmd_Connect ( const RiJson &args, RiCmdReply &reply )
     reply.result.Set ( "computer", RiJson::Str ( name ) );
     return true;
 }
-RI_REGISTER_COMMAND ( "connection.connect", Cmd_Connect, "ip:string,hops:int?", RI_CMD_NEEDS_GAME | RI_CMD_ACTION,
+RI_REGISTER_COMMAND ( "connection.connect", Cmd_Connect, "ip:string,hops:int?,route:array?", RI_CMD_NEEDS_GAME | RI_CMD_ACTION,
                       "Bounce through known computers and connect to ip" );
 ```
 
@@ -38,6 +40,8 @@ RI_REGISTER_COMMAND ( "connection.connect", Cmd_Connect, "ip:string,hops:int?", 
 - **Arguments** spec: `name:type`, `?` = optional; types `string int number bool object array any`.
   Missing, mistyped and unknown arguments are refused with `bad_args` before the command runs.
 - **Flags** `RI_CMD_NEEDS_GAME` (refused with `no_game` at the menu), `RI_CMD_ACTION` (changes the game).
+  A paused game (HUD pause, `game.speed` 0) is still a session (`RiCmdInSession`): commands answer and no
+  `session.*` event fires; at the menu and after game over there is no session.
 - **Replies** `{"ok":true,"cmd":..,"result":{..}}` or `{"ok":false,"cmd":..,"error":{"code":..,"message":..}}`.
   Layer codes: `bad_request`, `unknown_command`, `bad_args`, `no_game`. A command picks its own
   short snake_case codes; a bot or UI branches on the code, never on the message.
@@ -53,10 +57,37 @@ RI_REGISTER_COMMAND ( "connection.connect", Cmd_Connect, "ip:string,hops:int?", 
 | `links.list` | `filter:string?` | known addresses in link order: `count`, `links` [{index, ip, computer}]; `filter` matches part of the ip or the name (`cmd_connection.cpp`) |
 | `connection.state` | | `connected`, `ip`, `computer` (empty when idle), `gateway`, `route` [ips, gateway first, target last], `hops` (bounces), `trace` {active, progress, percent, traced} |
 | `connection.connect` | `ip:string,hops:int?` | action. Bounces through up to `hops` (default 2, 0..16) known, running computers that pass the world map's bounce check, in link order, then connects and opens the target's first screen (what the map does after dialling). Result as `connection.state`. Codes: `already_connected`, `unknown_ip` (empty or no computer there), `is_gateway`, `not_known` (not in your links), `offline`, `route_refused` (bounce check, message says why), `connect_failed`, `bad_args` (hops out of range) |
+| `connection.connect` | `ip:string,hops:int?,route:array?` | action. `route` is the player's own bounce list (ips in order, each known, running and used once; not with `hops`). Otherwise Bounces through up to `hops` (default 2, 0..16) known, running computers that pass the world map's bounce check, in link order, then connects and opens the target's first screen (what the map does after dialling). Result as `connection.state`. Codes: `already_connected`, `unknown_ip` (empty or no computer there), `is_gateway`, `not_known` (not in your links), `offline`, `route_refused` (bounce check, message says why), `connect_failed`, `bad_args` (hops out of range) |
 | `connection.disconnect` | | action. What the world map's Disconnect button does (disconnect, reset the route, gateway screen). Result {ip, computer, connected}. Code `not_connected` |
 | `remote.screen` | | `connected`, `ip`, `computer`, `screen` (index on the computer), `type` (`SCREEN_*` id, -1 = none), `kind` (`message`, `password`, `menu`, `fileserver`, `log`, ...; `reimagined` for added screens), `visible`, `title`, `subtitle` |
 | `remote.files` | | files of the connected computer: `ip`, `computer`, `memory`, `files`, `offset` (rows scrolled off the file server screen), `rows` [{row, free, memory, size; files also index, title, type program/data, version, encrypted}]. Rows are numbered like the file server buttons and the bot `files` (shared `reimagined/bot/filerows.h`); reads the data bank whatever screen is shown. Code `not_connected` |
 | `remote.logs` | | access logs of the connected computer: `ip`, `computer`, `count`, `logs` [{index, type, date, from_ip, from_name, suspicious, text}]. Code `not_connected` |
+| `software.list` | | gateway memory: `items` [{index, title, version, size, type (`program`/`data`), software_type, encrypted, compressed}], `memory`, `used` |
+| `software.run` | `title:string,version:number?` | action: starts the program through the task manager (highest owned version unless given) -> title, version, pid. Codes `not_owned`, `not_program` (a data file), `refused` (task limit, damaged copy) |
+| `messages.list` | | `items` [{index, from, subject, date, attachment?}] |
+| `message.read` | `index:int` | one mail: index, from, to, subject, date, body, attachment?, links. Code `no_message` |
+| `missions.list` | | `items` [{index, employer, contact, pay, description, details, full_details, due?}] |
+| `mission.complete` | `index:int,attach:string?` | action: mails the contact as Send Mail does (from PLAYER, the description in the body, a copy of gateway file `attach`); the contact reads it at once with `Person::Update` -> completed, employer, paid. Codes `no_mission`, `not_owned` (no such gateway file), `no_contact`, `not_accepted` (the employer's reason arrives as mail) |
+| `shop.list` | | Uplink software for sale: `items` [{title, software_type, owned, versions [{version, cost, size}]}] (cost after the starting-city bonus) |
+| `shop.buy` | `title:string,version:number?` | action: the Purchase button's path (HUD upgrades, bypassers, LAN tools too; first version unless given) -> title, version, cost, balance. Codes `not_for_sale` (title or version), `no_money`, `no_memory`, `needs_upgrade` (bypasser / LAN tool without its HUD upgrade) |
+| `agent.heat` | `top:int?` | `total` and `top` [{key, heat}] hottest first (default 20) |
+| `game.speed` | `speed:int?` | action. Reads, or sets like the HUD speed buttons (and the ZephyrOS menu-bar control): 0 paused, 1 normal, 2 fast, 3 megafast (4 only in cheat builds). Result `speed`, `name`, `previous`, `max`, `speeds` [names]. Code `bad_speed` (out of range; the speed is unchanged) |
+| `game.save` | | action. Saves the agent now through `App::SaveGame` (the live profile, as autosave and log out do; a paused game is saved as running and stays paused). Result handle, path, bytes. Codes `not_saveable` (not registered yet), `save_failed` (no file written) |
+| `gateway.state` | | `id`, `model` {name, description, max_cpus, max_memory, max_upgrades, max_security, bandwidth}, `pending_model` (bought, fitted at next log in), `nuked`, `proximity`, `cpu` {speed, count, rating, cores, threads, line}, `gpu` {cracking}, `ram` {gb, sticks, mts, program_bonus}, `memory` {size, slots, files, used, storage_factor, auto_arrange}, `modem` {type, speed, bandwidth}, `power` {draw, cpu_watts, gpu_watts, supply, cooling, throttle, debt, last_bill, upkeep}, `hud_upgrades` [map_shows_trace, connection_analysis, irc_client, lan_view], `task_manager_tier`, `hardware` [{name, type cpu/modem/cooling/memory/security/power/taskmgr/defense/gpu/ram/storage/other, value}], `security` {devices, count, firewall_tier, intrusion_monitor, backup_array, threat quiet/rumours/interest/hostile, under_attack} (`HARDWARE.md`, `DEFENSE.md`) |
+| `econ.summary` | | `seeded`, `companies`, `trading`; once the market runs: `index`, `day_change_pct`, `mood`, `regime`, `panic`, `treasury`, `flush`/`tight`/`crunch` company counts (`WORLDECON.md`) |
+| `econ.companies` | `filter:string?,limit:int?` | `count`, `companies` [{name, sector, price, day_change_pct, trading, status, stress, runway, cash, budget, hiring, pay, rating, standing, owned}] in market order; `filter` matches part of the name (default limit 200) |
+| `econ.company` | `name:string` | one company as above plus `high`, `low`, `day_open`, `prev_close`, `daily` (last 30 closes), `hourly` (last 24). Code `unknown_company` (exact name) |
+| `econ.news` | `limit:int?` | `count`, `news` [{index, date, headline, details, type, subject}] newest first (default 20; `type` 1701+ are market stories, `subject` the company or IP) |
+| `stock.portfolio` | | `holdings` [{company, shares, price, value, paid}], `value` (all holdings at market), `balance` |
+| `stock.quote` | `company:string,qty:int?` | the company as in `econ.companies` plus, for `qty` (default 1): `fill` (price per share after the order's own impact), `fee`, `cost`, and `max_affordable`. Codes `unknown_company`, `bad_qty` |
+| `stock.buy` | `company:string,qty:int` | action. The trading screen's path (`RiTradeShares`: the fill moves the price, broker fee) -> company, qty, owned, cost, balance. Codes `unknown_company`, `bad_qty` (< 1), `no_money`, `not_trading` (suspended / defunct), `banned` (regulator), `refused` (other, message says why) |
+| `stock.sell` | `company:string,qty:int` | action. As `stock.buy`; sells at most what is owned (qty in the result is negative, cost negative = proceeds). Codes as `stock.buy` plus `no_shares` (none owned) |
+| `rivals.list` | | `rivals` [{index, handle, name, state (exposed/allied/hostile/watching/active), status (the screen's word), goal, target, progress, needed, money, score, grudge, notoriety, contracts, raids}], `completed`, `abandoned`, `frames`, `scrubbed`, `traces`, `hunts`, `day` (`RIVALGOALS.md`) |
+| `trace.state` | | the trace pursuit (`PURSUIT.md`): `connected`, `active`, `hops`, `progress`, `remaining_seconds` (-1 = no countdown), `feds_tier`, `cpu`, `factor`, `response`, `lockout_in`, `route` [{ip, compromised, traced}] gateway first, `saved` {progress, hops, penalty_pending} |
+| `remote.login` | `user:string?,password:string` | action: on the user ID or password screen shown, fills its boxes and runs its own Proceed (check, access log, admin trace, A4 remembered login) -> screen, type, title, subtitle, security_level, security_name. Codes `not_connected`, `wrong_screen`, `not_ready` (screen not built yet), `refused` |
+| `remote.options` | | the menu shown: options [{option, caption, security, allowed}], security_level. Code `wrong_screen` |
+| `remote.menu` | `option:int` | action: picks a menu option as clicking it does (refused when your security level is above the option's, the rule that dims it) -> the new screen. Codes `wrong_screen`, `no_option`, `denied`, `no_screen` |
+| `remote.back` | | action: the Close / Continue / OK of the screen shown (message with a button, file server and other generic screens, logs, links, BBS, disconnected). Codes `wrong_screen`, `no_screen` |
 
 ## Events
 
@@ -73,6 +104,7 @@ already sees its effects.
 | `session.started` | handle | an agent is logged in (new game, load, a handle change during registration) |
 | `session.ended` | handle | log out, or a new game / load replaces the session |
 | `agent.balance` | balance, change | the balance changed; once with change 0 at session start |
+| `agent.transaction` | amount, description, balance | one per change to the player's account (`Person::ChangeBalance`), exact even when several land between reads |
 | `agent.rating` | rating, change | the Uplink rating changed |
 | `message.received` | index, from, subject | a new mail (not mail the save already held) |
 | `message.removed` | count | mail was deleted |
@@ -82,6 +114,10 @@ already sees its effects.
 | `screen.changed` | screen, title, subtitle, computer | the remote screen changed |
 | `trace.started`, `trace.progress`, `trace.ended` | hops, progress | an active trace started, moved a hop, stopped |
 | `world.day` | | the game date passed midnight |
+| `game.speed` | speed, name, previous | the game speed changed (`game.speed`, the HUD, ZephyrOS, a script); a command's change is reported at once |
+| `game.saved` | handle | the live profile was written (`game.save`, autosave, log out) |
+| `stock.trade` | company, qty (signed), price (fill per share), fee, owned, balance | a share trade went through, from any screen, standing order or command (`RiTradeShares`) |
+| `world.news` | headline, type, subject, news_date | a news story was posted (any source; stories a loaded save already held are not reported) |
 
 The session watcher (`cmd_game.cpp`) diffs these facts every frame and before every read, so
 no original file had to change. A feature with its own news emits directly: `RiEventEmit ( "rivals.hunt", data )`;
@@ -101,6 +137,9 @@ status that is driven by `session.*` and `agent.balance` events.
 
 Scenario: `tools\bot\scenarios\commands.ps1`. Smoke mode: `commands` (`SMOKE_TESTS.md`).
 Connection and remote commands: scenario `tools\bot\scenarios\cmdconnection.ps1`, smoke mode `cmdconnection`.
+Remote screens (login, menus, back): smoke mode `cmdremote`, scenario `cmdremote.ps1`. Files and logs change only through tools that run over game time (File_Copier, File_Deleter, Log_Deleter); their commands come next.
+
+World commands (speed, save, gateway, economy, stocks, rivals, trace): scenario `tools\bot\scenarios\cmdworld.ps1`, smoke mode `cmdworld`.
 
 ## Plan
 

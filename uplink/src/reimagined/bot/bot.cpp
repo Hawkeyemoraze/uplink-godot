@@ -27,6 +27,7 @@
 #include "interface/interface.h"
 #include "interface/taskmanager/taskmanager.h"
 #include "reimagined/heat/heat.h"
+#include "reimagined/cmd/agent_ops.h"
 
 #include "reimagined/bot/bot.h"
 #include "reimagined/bot/filerows.h"
@@ -272,20 +273,19 @@ std::string CmdHeat ( const std::string & )
 }
 
 // Starts a program from the gateway memory, as the software menu does. Click its target next.
-std::string CmdRun ( const std::string &title )
+// run <title> [version]; the same path as the software.run command (cmd/agent_ops.h).
+std::string CmdRun ( const std::string &args )
 {
-	Player *player = ThePlayer ();
-	if ( !player ) return NOT_RUNNING;
-	Data *best = NULL;
-	DataBank *bank = &player->gateway.databank;
-	for ( int i = 0; i < bank->GetSize (); ++i ) {
-		Data *data = bank->GetDataFile ( i );
-		if ( data && data->TYPE == DATATYPE_PROGRAM && title == data->title && ( !best || data->version > best->version ) )
-			best = data;
+	if ( !ThePlayer () ) return NOT_RUNNING;
+	size_t sp = args.find ( ' ' );
+	std::string title = args.substr ( 0, sp );
+	float version = sp == std::string::npos ? 0.0f : (float) atof ( args.c_str () + sp + 1 ), ran = 0;
+	switch ( RiAgentRunSoftware ( title, version, ran ) ) {
+		case RI_RUN_OK:          return "ok\n";
+		case RI_RUN_NOT_PROGRAM: return "error: '" + title + "' is data, not a program\n";
+		case RI_RUN_REFUSED:     return "error: the task manager did not start '" + title + "'\n";
+		default:                 return "error: you do not own '" + title + "' (see software)\n";
 	}
-	if ( !best ) return "error: you do not own '" + title + "' (see software)\n";
-	game->GetInterface ()->GetTaskManager ()->RunSoftware ( best->title, best->version );
-	return "ok\n";
 }
 
 std::string Run ( const std::string &line )
