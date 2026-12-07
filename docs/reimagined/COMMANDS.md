@@ -83,6 +83,10 @@ RI_REGISTER_COMMAND ( "connection.connect", Cmd_Connect, "ip:string,hops:int?", 
 | `stock.sell` | `company:string,qty:int` | action. As `stock.buy`; sells at most what is owned (qty in the result is negative, cost negative = proceeds). Codes as `stock.buy` plus `no_shares` (none owned) |
 | `rivals.list` | | `rivals` [{index, handle, name, state (exposed/allied/hostile/watching/active), status (the screen's word), goal, target, progress, needed, money, score, grudge, notoriety, contracts, raids}], `completed`, `abandoned`, `frames`, `scrubbed`, `traces`, `hunts`, `day` (`RIVALGOALS.md`) |
 | `trace.state` | | the trace pursuit (`PURSUIT.md`): `connected`, `active`, `hops`, `progress`, `remaining_seconds` (-1 = no countdown), `feds_tier`, `cpu`, `factor`, `response`, `lockout_in`, `route` [{ip, compromised, traced}] gateway first, `saved` {progress, hops, penalty_pending} |
+| `remote.login` | `user:string?,password:string` | action: on the user ID or password screen shown, fills its boxes and runs its own Proceed (check, access log, admin trace, A4 remembered login) -> screen, type, title, subtitle, security_level, security_name. Codes `not_connected`, `wrong_screen`, `not_ready` (screen not built yet), `refused` |
+| `remote.options` | | the menu shown: options [{option, caption, security, allowed}], security_level. Code `wrong_screen` |
+| `remote.menu` | `option:int` | action: picks a menu option as clicking it does (refused when your security level is above the option's, the rule that dims it) -> the new screen. Codes `wrong_screen`, `no_option`, `denied`, `no_screen` |
+| `remote.back` | | action: the Close / Continue / OK of the screen shown (message with a button, file server and other generic screens, logs, links, BBS, disconnected). Codes `wrong_screen`, `no_screen` |
 
 ## Events
 
@@ -132,6 +136,8 @@ status that is driven by `session.*` and `agent.balance` events.
 
 Scenario: `tools\bot\scenarios\commands.ps1`. Smoke mode: `commands` (`SMOKE_TESTS.md`).
 Connection and remote commands: scenario `tools\bot\scenarios\cmdconnection.ps1`, smoke mode `cmdconnection`.
+Remote screens (login, menus, back): smoke mode `cmdremote`, scenario `cmdremote.ps1`. Files and logs change only through tools that run over game time (File_Copier, File_Deleter, Log_Deleter); their commands come next.
+
 World commands (speed, save, gateway, economy, stocks, rivals, trace): scenario `tools\bot\scenarios\cmdworld.ps1`, smoke mode `cmdworld`.
 
 ## Plan
