@@ -189,13 +189,35 @@ static std::string Summary ()
     return out;
 }
 
+bool RiWorldEconCompanyInfo ( int index, RiEconCompanyInfo &out )
+{
+    out = RiEconCompanyInfo ();
+    RiMarket &m = RiMarketGet ();
+    const RiMktCompany *c = index >= 0 && index < m.NumCompanies () ? m.GetCompany ( index ) : NULL;
+    if ( !c ) return false;
+    RiWorldEcon &e = RiWorldEconGet ();
+    out.name = c->name; out.sector = RiMarket::SectorName ( c->sector ); out.life = RiMarket::LifestyleName ( c->life ); out.stress = StressName ( e.Stress ( *c ) );
+    out.price = c->price; out.dayChangePct = c->DayChangePct (); out.runway = c->runway; out.cash = e.Cash ( *c ); out.budget = e.ContractBudget ( c->name.c_str () );
+    out.hiring = e.HiringFactor ( *c ); out.pay = e.PayFactor ( *c ); out.standing = c->standing; out.rating = c->rating;
+    out.trading = c->IsTrading ();
+    out.owned = RiTradeSharesOwned ( c->name.c_str () );
+    return true;
+}
+
+static int CompanyIndex ( const RiMktCompany &c )
+{
+    RiMarket &m = RiMarketGet ();
+    for ( int i = 0; i < m.NumCompanies (); ++i ) if ( m.GetCompany ( i ) == &c ) return i;
+    return -1;
+}
+
 static std::string CompanyLine ( const RiMktCompany &c )
 {
-    RiWorldEcon &e = RiWorldEconGet ();
+    RiEconCompanyInfo i;
+    RiWorldEconCompanyInfo ( CompanyIndex ( c ), i );
     return F ( "%s|sector=%s|price=%.2f|day=%+.2f%%|life=%s|runway=%.1f|cash=%.0f|budget=%.0f|hiring=%.2f|pay=%.2f|stress=%s|rating=%d|standing=%.0f",
-               c.name.c_str (), RiMarket::SectorName ( c.sector ), c.price, c.DayChangePct (), RiMarket::LifestyleName ( c.life ), c.runway,
-               e.Cash ( c ), e.ContractBudget ( c.name.c_str () ), e.HiringFactor ( c ), e.PayFactor ( c ), StressName ( e.Stress ( c ) ),
-               c.rating, c.standing );
+               i.name.c_str (), i.sector.c_str (), i.price, i.dayChangePct, i.life.c_str (), i.runway,
+               i.cash, i.budget, i.hiring, i.pay, i.stress.c_str (), i.rating, i.standing );
 }
 
 static std::string List ( int n )
@@ -206,16 +228,30 @@ static std::string List ( int n )
     return out;
 }
 
+bool RiWorldEconNews ( int max, std::vector<RiEconNewsItem> &out )
+{
+    out.clear ();
+    CompanyUplink *cu = game && game->GetWorld () ? (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" ) : NULL;
+    if ( !cu ) return false;
+    int total = cu->news.Size ();
+    for ( int i = 0; i < total && (int) out.size () < max; ++i ) {                // CreateNews puts the newest first
+        News *ne = cu->news.GetData ( i );
+        if ( !ne ) continue;
+        RiEconNewsItem it;
+        it.index = i; it.type = ne->NEWSTYPE; it.date = ne->date.GetShortString (); it.headline = ne->headline;
+        it.details = ne->GetDetails () ? ne->GetDetails () : ""; it.company = ne->data1;
+        out.push_back ( it );
+    }
+    return true;
+}
+
 static std::string NewsList ( int n )
 {
-    CompanyUplink *cu = game && game->GetWorld () ? (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" ) : NULL;
-    if ( !cu ) return "error: no Uplink company";
+    std::vector<RiEconNewsItem> items;
+    if ( !RiWorldEconNews ( n, items ) ) return "error: no Uplink company";
     std::string out;
-    int total = cu->news.Size (), shown = 0;
-    for ( int i = 0; i < total && shown < n; ++i, ++shown ) {                    // CreateNews puts the newest first
-        News *ne = cu->news.GetData ( i );
-        if ( ne ) out += F ( "%d|%s|%s|type=%d|%s\n", i, ne->date.GetShortString (), ne->headline.c_str (), ne->NEWSTYPE, ne->data1.c_str () );		// ReImagined: RiString
-    }
+    for ( size_t i = 0; i < items.size (); ++i )
+        out += F ( "%d|%s|%s|type=%d|%s\n", items [i].index, items [i].date.c_str (), items [i].headline.c_str (), items [i].type, items [i].company.c_str () );
     return out;
 }
 
@@ -295,22 +331,56 @@ static std::string BotEcon ( const std::string &args )
     return "econ summary|list [n]|company <name>|news [n]|contracts [n]|step <hours>|pay <company> <amount> <flow>|spend <amount> <flow> [company]|events";
 }
 
+void RiWorldEconPortfolio ( std::vector<RiStockHolding> &out )
+{
+    out.clear ();
+    if ( !GameUp () ) return;
+    Player *player = game->GetWorld ()->GetPlayer ();
+    RiMarket &m = RiMarketGet ();
+    for ( int i = 0; i < m.NumCompanies (); ++i ) {
+        const RiMktCompany *c = m.GetCompany ( i );
+        int owned = player->NumSharesOwned ( (char *) c->name.c_str () );
+        if ( owned <= 0 ) continue;
+        RiStockHolding h;
+        h.company = c->name; h.shares = owned; h.price = c->price; h.paid = player->SharesPricePaid ( (char *) c->name.c_str () );
+        out.push_back ( h );
+    }
+}
+
+int RiWorldEconTrade ( const char *company, int qty, RiStockTradeInfo &info )
+{
+    info = RiStockTradeInfo ();
+    if ( !GameUp () ) return RI_STOCK_NO_GAME;
+    Player *player = game->GetWorld ()->GetPlayer ();
+    info.balanceBefore = info.balance = player->GetBalance ();
+    const RiMktCompany *c = company ? RiMarketGet ().Find ( company ) : NULL;
+    if ( !c ) return RI_STOCK_UNKNOWN_COMPANY;
+    std::string name = c->name;                     // RiTradeShares can move the price; no pointer kept across it
+    int before = RiTradeSharesOwned ( name.c_str () );
+    info.owned = before;
+    if ( qty == 0 ) return RI_STOCK_BAD_QTY;
+    if ( qty < 0 && before <= 0 ) return RI_STOCK_NO_SHARES;
+    info.trade = RiTradeShares ( name.c_str (), qty );
+    info.balance = player->GetBalance ();
+    info.owned = RiTradeSharesOwned ( name.c_str () );
+    info.qty = info.owned - before;
+    return info.trade == RI_TRADE_OK ? RI_STOCK_OK : RI_STOCK_REFUSED;
+}
+
 static std::string BotStock ( const std::string &args )
 {
     if ( !GameUp () ) return "error: no game running";
-    Player *player = game->GetWorld ()->GetPlayer ();
     RiWorldEconTick ();
     std::vector<std::string> w = Words ( args );
     if ( w.empty () ) return "stock quote <company>|buy <company> <qty>|sell <company> <qty>|portfolio|max <company>";
     const std::string &sub = w [0];
     RiMarket &m = RiMarketGet ();
     if ( sub == "portfolio" ) {
+        std::vector<RiStockHolding> h;
+        RiWorldEconPortfolio ( h );
         std::string out;
-        for ( int i = 0; i < m.NumCompanies (); ++i ) {
-            const RiMktCompany *c = m.GetCompany ( i );
-            int owned = player->NumSharesOwned ( (char *) c->name.c_str () );
-            if ( owned > 0 ) out += F ( "%s|shares=%d|price=%.2f|value=%.0f|paid=%d\n", c->name.c_str (), owned, c->price, owned * c->price, player->SharesPricePaid ( (char *) c->name.c_str () ) );
-        }
+        for ( size_t i = 0; i < h.size (); ++i )
+            out += F ( "%s|shares=%d|price=%.2f|value=%.0f|paid=%d\n", h [i].company.c_str (), h [i].shares, h [i].price, h [i].shares * h [i].price, h [i].paid );
         return out.empty () ? "no shares\n" : out;
     }
     if ( w.size () < 2 ) return "error: company missing";
@@ -325,9 +395,10 @@ static std::string BotStock ( const std::string &args )
         int qty = atoi ( w.back ().c_str () );
         std::string name = Join ( w, 1, w.size () - 1 );
         if ( qty <= 0 || !m.Find ( name.c_str () ) ) return "error: stock buy|sell <company> <qty>";
-        int before = player->GetBalance ();
-        int r = RiTradeShares ( name.c_str (), sub == "buy" ? qty : -qty );
-        return F ( "result=%s balance=%d change=%d owned=%d\n", RiTradeResultText ( r ), player->GetBalance (), player->GetBalance () - before, RiTradeSharesOwned ( name.c_str () ) );
+        RiStockTradeInfo t;
+        int r = RiWorldEconTrade ( name.c_str (), sub == "buy" ? qty : -qty, t );
+        int trade = r == RI_STOCK_NO_SHARES ? RI_TRADE_BAD_ORDER : t.trade;              // as RiTradeShares answers a sale of nothing
+        return F ( "result=%s balance=%d change=%d owned=%d\n", RiTradeResultText ( trade ), t.balance, t.balance - t.balanceBefore, t.owned );
     }
     return "error: unknown stock command";
 }

@@ -209,7 +209,7 @@ world gets. Values merge key by key, so a mod can change just one.
 | `name` | Key, and the company name in the game (max 63 characters). A name that already exists is skipped. |
 | `type` | `commercial` (default), `industrial`, `financial`, `academic`, `government`, `unknown`. |
 | `size`, `growth`, `alignment` | As for random companies. Left out: random like a random company. |
-| `servers` | Left out: the vanilla set (public access server, internal services machine, central mainframe, LAN, access terminals, contact address). Given: only these templates: `publicaccess`, `internal`, `mainframe`, `bank`, `terminal`, `lan` (with optional `difficulty` 0 to 4), each a string or `{ "template": ..., "count": N }`. Add fixed servers with `data/servers/`. |
+| `servers` | Left out: the vanilla set (public access server, internal services machine, central mainframe, LAN, access terminals, contact address). Given: only these templates: `publicaccess`, `internal`, `mainframe`, `bank`, `terminal`, `lan` (with optional `difficulty` 0 to 4), or the id of any other server template (`fileserver`, or a mod's own, see *Server templates*), each a string or `{ "template": ..., "count": N }`. Add fixed servers with `data/servers/`. |
 | `mission_target` | `false` keeps random missions away from the company, like Government and Uplink. |
 | `industry` | Id from `data/industries/*.json` (below). Optional. Drives the company's contracts, news and market sector. |
 
@@ -485,8 +485,9 @@ size from the options when the world is made), and `script_testgame` replaces `s
 a file's `version` (default 1.0) and `software_type` (number, default 0) are as vanilla's `Data::SetDetails`.
 
 Still in C++ on purpose: the player's gateway (`GenerateLocalMachine`), the Uplink company object with
-its software and hardware sales (already from `data/software` and `data/hardware`), the Uplink bank and
-the per-company template servers (`GeneratePublicAccessServer` and friends, used for every company). A group with no company (the Government databases) is reported by
+its software and hardware sales (already from `data/software` and `data/hardware`) and the Uplink bank.
+The per-company template servers (`GeneratePublicAccessServer` and friends) are data too, see
+*Server templates* below. A group with no company (the Government databases) is reported by
 its first server id.
 
 **Checking a move.** `tools/ci/vanilla-parity.sh` (CI, Linux job) makes three worlds with the groups
@@ -496,6 +497,86 @@ change from seed to seed (passwords, positions, random LANs) are skipped. `world
 which groups the last world built from data; the script also fails if a group silently fell back
 to code. Bot commands: `world describe <computer>`, `world describe-company <name>`,
 `world describe-fixed`, `world vanilla` (`BOT.md`).
+
+### Server templates (phase 2): `data/servertemplates/*.json`
+
+The random servers the world makes for every company and person: one entry per template `id`,
+built wherever the game calls the matching `WorldGenerator` function (every random company, the
+plot, missions, scripts, data companies' `servers` lists).
+
+| `id` | C++ function | Who gets one |
+|---|---|---|
+| `publicaccess` | `GeneratePublicAccessServer` | every company |
+| `terminal` | `GenerateComputer` (access terminal) | companies, one per 20 size |
+| `internal` | `GenerateInternalServicesMachine` | every company |
+| `mainframe` | `GenerateCentralMainframe` | every company |
+| `bank` | `GeneratePublicBankServer` | banks |
+| `fileserver` | `GenerateEmptyFileServer` | employers of steal-file missions (reused if it exists) |
+| `personal` | `GeneratePersonalComputer` | people (makes a company named after the person) |
+| `voicephone` | `GenerateVoicePhoneSystem` | people |
+
+`uplink/content/data/servertemplates/vanilla.json` is written from `worldgenerator.cpp` by
+`tools/dev/extract-server-templates.py` (texts copied by script, never retyped; `--check` in CI).
+A mod patches an entry field by field (`{ "id": "internal", "screens": [...] }`), removes it
+(`"remove": true`) or disables it (`"enabled": false`); a missing or disabled template falls back to
+its C++ function. A mod may add templates with new ids and list them in a data company's `servers`.
+`RI_TEMPLATES_FROM_CODE=1` uses the C++ functions for the eight vanilla ids.
+
+```json
+{ "format": 1, "templates": [
+    { "id": "internal",
+      "name": "{company} Internal Services Machine",
+      "title": "{company}",
+      "type": "internal",
+      "trace_speed": { "normal": 15, "variance": 0.1 },
+      "security_by_size": [ { "type": "monitor", "size_above": 1, "size_minus": 1, "divide": 3, "min": 1, "max": 5 } ],
+      "trace_action_by_size": [ { "size_below": 5, "action": [ "disconnect", "warningmail" ] }, { "action": [ "disconnect", "legal" ] } ],
+      "untargetable_companies": [ "Government" ],
+      "screens": [ { "type": "userid", "subtitle": "Log in", "difficulty": 45, "next": 1 }, ... ],
+      "databank_size": { "normal": 100, "range": 40 },
+      "random_files": { "count": { "normal": 10, "range": 5 }, "size": { "normal": 6, "range": 6 }, "encrypted": 5, "compressed": 5 },
+      "random_logs": [ 0, 9 ],
+      "accounts": [ { "name": "admin", "password": "random", "security": 1 } ] } ] }
+```
+
+| Field | Meaning |
+|---|---|
+| `name` | The computer's name. **Other code finds these servers by this name** (`<company> Public Access Server`, ...): change it only in a template of your own. Cut at 127 characters. |
+| `title` | Default main title of every screen. |
+| `type` | As for servers; `bank` makes a bank computer (accounts, transfers). |
+| `reuse_existing` | Return the computer if one with this name exists (the file server). |
+| `location` | Left out: a random address and map position. `"phone"`: a phone number, like the voice phone system. |
+| `listed`, `externally_open`, `targetable` | Left out: `true` (the engine default). |
+| `create_owner_company` | Make a company named after the owner (the personal computer). |
+| `trace_speed` | A number, `[min, max]`, or `{ "normal": mean, "range": r }` / `{ "normal": mean, "variance": v }` (range = mean x v). Left out: 0. |
+| `trace_action` | As for servers. Left out: none. |
+| `trace_action_by_size` | The first rule whose `size_below` is above the company size (a rule without it always matches) sets `action`. |
+| `security` | Fixed systems, as for servers. |
+| `security_by_size` | Per rule: added if the company size is above `size_above` (left out: always), level `(size - size_minus) / divide` clamped to `min`..`max`. |
+| `untargetable_companies` | Owners whose copy random events and missions never pick. |
+| `screens` | As for servers. A message screen with `next` but no `button` gets an "OK" button. |
+| `databank_size` | A number or a `normal` value. |
+| `random_files` | `count` and `size` (number or `normal`), `encrypted` / `compressed`: the levels are 0 to this minus 1 for files that are encrypted or compressed (half of them). Titles are random company file names. |
+| `random_logs` | Number (or `[min, max]`) of old "Accessed File" logs from random addresses. |
+| `accounts` | As for servers; made last, so screens cannot use `@account` passwords. |
+
+Tokens in every text (no token draws a random number): `{company}`, `{person}` and `{owner}` (the
+name the template was called with), `{computer}` (the new computer's name), `{ip}` (its address),
+`{lb}` / `{rb}` (braces). Game constants appear as plain numbers (`data/data.h`: `TRACESPEED_*`,
+`HACKDIFFICULTY_*`, `MINCOMPANYSIZE_*`, `MAXCOMPANYSIZE_*`).
+
+The builder draws random numbers in this fixed order, which is the order of the C++ functions:
+name, location, trace speed, screens (difficulties, passwords), databank size, files (per file: type,
+size, encrypted, compressed, title, levels), logs, accounts. So a world is the same whether its
+servers come from data or from C++.
+
+**Checking a move.** `tools/ci/template-parity.sh` (CI, Linux job) runs the bot command
+`world template-parity seeds=3` in two worlds: for every template, 18 company sizes (both sides of
+every threshold) and each seed it builds the computer with the C++ function and from data from the
+same random state, describes it (`world describe` lines plus every log, the computers, locations and
+companies created, and the next random number), undoes it, and compares; a third C++ run checks the
+undo. `world templates` shows how many servers of each template the last world built from data.
+`world describe-all` describes every company and computer (comparing whole worlds by hand).
 
 ## Missions (D2-c)
 

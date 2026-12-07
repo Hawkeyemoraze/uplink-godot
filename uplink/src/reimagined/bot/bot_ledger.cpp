@@ -15,6 +15,7 @@
 #include "world/player.h"
 #include "reimagined/heat/heat.h"
 #include "reimagined/bot/bot.h"
+#include "reimagined/cmd/events.h"
 
 namespace {
 
@@ -70,6 +71,11 @@ void RiBotLedgerNote ( int amount, const char *description )
 {
     if ( !g_started && game && game->GetWorld () && game->GetWorld ()->GetPlayer () ) { g_started = true; g_startBalance = game->GetWorld ()->GetPlayer ()->GetBalance () - amount; }
     if ( amount == 0 ) return;
+    // the command layer's exact money event, one per ChangeBalance (agent.balance is the net change per read)
+    if ( game && game->GetWorld () && game->GetWorld ()->GetPlayer () )
+        RiEventEmit ( "agent.transaction", RiJson::Object ().Set ( "amount", RiJson::Num ( amount ) )
+                                                         .Set ( "description", RiJson::Str ( description ? description : "" ) )
+                                                         .Set ( "balance", RiJson::Num ( game->GetWorld ()->GetPlayer ()->GetBalance () ) ) );
     Tally &t = amount < 0 ? g_spent [description ? description : "?"] : g_earned [description ? description : "?"];
     t.total += amount < 0 ? -amount : amount;
     ++t.count;
