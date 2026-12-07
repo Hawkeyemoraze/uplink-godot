@@ -223,7 +223,7 @@ char *InstallHardwareEvent::GetShortString ()
 
 	size_t shortstringsize = strlen(hwsale->title) + 32;
 	char *shortstring = new char [shortstringsize];
-	UplinkSnprintf ( shortstring, shortstringsize, "HW Install of %s, version %d", hwsale->title, version );
+	UplinkSnprintf ( shortstring, shortstringsize, "HW Install of %s, version %d", hwsale->title.c_str (), version );		// ReImagined: RiString
 	return shortstring;
 
 }

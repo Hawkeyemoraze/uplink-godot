@@ -60,7 +60,7 @@ static bool OnBBS ( Mission *m )
 static Mission *FindBBS ( const std::string &desc )
 {
     CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( (char *) "Uplink" );
-    for ( int i = 0; i < cu->missions.Size (); ++i ) if ( desc == cu->missions.GetData ( i )->description ) return cu->missions.GetData ( i );
+    for ( int i = 0; i < cu->missions.Size (); ++i ) if ( desc == cu->missions.GetData ( i )->description.str () ) return cu->missions.GetData ( i );
     return NULL;
 }
 

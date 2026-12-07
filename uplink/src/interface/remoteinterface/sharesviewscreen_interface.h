@@ -15,6 +15,7 @@
 #define _included_sharesviewscreeninterface_h
 
 #include "world/company/company.h"
+#include "reimagined/text/ristring.h"		// ReImagined: UTF-8 text fields
 #include "world/computer/computerscreen/genericscreen.h"
 
 #include "interface/remoteinterface/remoteinterfacescreen.h"
@@ -25,7 +26,7 @@ class SharesViewScreenInterface : public RemoteInterfaceScreen
 
 protected:
 
-	char companyname [SIZE_COMPANY_NAME];
+	RiString companyname; 		// ReImagined: was char [SIZE_COMPANY_NAME]
 	int sharehistory [12];
 	int lastmonthset;
 
@@ -47,7 +48,7 @@ public:
 
     bool EscapeKeyPressed ();
 
-	void SetCompanyName ( char *newcompanyname );
+	void SetCompanyName ( const char *newcompanyname );		// ReImagined: const
 
 	void Create ();
 	void Create ( ComputerScreen *newcs );

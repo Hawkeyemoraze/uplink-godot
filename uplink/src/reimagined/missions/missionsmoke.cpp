@@ -146,8 +146,8 @@ bool RiMissionSmokeRun ( std::string &log, std::string &error )
     bool trail = false;
     for ( int i = 0; i < hacked->logbank.logs.Size (); ++i )
         if ( hacked->logbank.logs.ValidIndex ( i ) && strcmp ( hacked->logbank.logs.GetData ( i )->fromname, inv->completionA ) == 0 ) trail = true;
-    if ( !trail ) FAIL ( "no log by %s on %s", inv->completionA, hacked->name );
-    std::string hacker = inv->completionA;
+    if ( !trail ) FAIL ( "no log by %s on %s", inv->completionA.c_str (), hacked->name.c_str () );		// ReImagined: RiString
+    std::string hacker = inv->completionA.str ();
     if ( !TakeFromBBS ( inv ) ) FAIL ( "investigation contract was not on the BBS" );
     RiMissionsUpdate ();
     if ( !inv->GetDueDate () ) FAIL ( "investigation contract got no deadline on acceptance" );
@@ -159,7 +159,7 @@ bool RiMissionSmokeRun ( std::string &log, std::string &error )
     timed = GenerateAny ( "stealfile", employer );
     if ( !timed ) FAIL ( "no steal-file contract" );
     RiMissionMakeTimed ( timed, "stealfile", 2, 1.5 );
-    if ( !StartsWith ( timed->description, UT ( "missions.b6.timed.prefix", "URGENT: " ) ) ) FAIL ( "timed description is '%s'", timed->description );
+    if ( !StartsWith ( timed->description, UT ( "missions.b6.timed.prefix", "URGENT: " ) ) ) FAIL ( "timed description is '%s'", timed->description.c_str () );		// ReImagined: RiString
     if ( !TakeFromBBS ( timed ) ) FAIL ( "timed contract was not on the BBS" );
     RiMissionsUpdate ();
     if ( !timed->GetDueDate () ) FAIL ( "timed contract got no deadline" );
@@ -176,7 +176,7 @@ bool RiMissionSmokeRun ( std::string &log, std::string &error )
     Mission *s1 = NULL;
     for ( int i = 0; i < 10 && !s1; ++i ) s1 = RiMissionStartChain ( *def, employer, 1.0 );
     if ( !s1 ) FAIL ( "could not start a takedown chain" );
-    if ( !StartsWith ( s1->description, PartPrefix ( 1, 2 ) ) ) FAIL ( "chain description is '%s'", s1->description );
+    if ( !StartsWith ( s1->description, PartPrefix ( 1, 2 ) ) ) FAIL ( "chain description is '%s'", s1->description.c_str () );		// ReImagined: RiString
     if ( !TakeFromBBS ( s1 ) ) FAIL ( "chain stage 1 was not on the BBS" );
     int chains = RiMissionChainCount ();
     {
@@ -223,8 +223,8 @@ bool RiMissionSmokeRun ( std::string &log, std::string &error )
             char *n = r ? r->GetField ( (char *) RECORDBANK_NAME ) : NULL;
             if ( n && strcmp ( n, dm->completionB ) == 0 ) rec = r;
         }
-        if ( !rec ) FAIL ( "%s: host %s not found on %s", zonekinds [z], dm->completionB, dm->completionA );
-        rec->ChangeField ( (char *) "Address", z == 0 ? dm->completionC : (char *) "0.0.0.0" );
+        if ( !rec ) FAIL ( "%s: host %s not found on %s", zonekinds [z], dm->completionB.c_str (), dm->completionA.c_str () );		// ReImagined: RiString
+        rec->ChangeField ( (char *) "Address", z == 0 ? dm->completionC.c_str () : "0.0.0.0" );
         if ( !Complete ( dm, "" ) ) FAIL ( "%s did not complete after the record was changed", zonekinds [z] );
     }
     log += "DNS contracts OK. ";

@@ -209,7 +209,7 @@ void App::UnRegisterPhoneDialler ( PhoneDialler *phoneDiallerScreen )
 
 }
 
-void CopyGame ( char *username, char *filename )
+void CopyGame ( const char *username, char *filename )		// ReImagined: const
 {
 
 	char filenametmp [256];
@@ -376,7 +376,7 @@ void App::LoadGame ( char *username )
 
 }
 
-void App::SaveGame ( char *username )
+void App::SaveGame ( const char *username )		// ReImagined: const
 {
 
 	if ( strcmp ( username, "NEWAGENT" ) == 0 ) return;
@@ -436,7 +436,7 @@ void App::SaveGame ( char *username )
 
 }
 
-void App::RetireGame ( char *username )
+void App::RetireGame ( const char *username )		// ReImagined: const
 {
 
 	char filenamereal [256];

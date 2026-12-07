@@ -144,7 +144,9 @@ func _build_desktop() -> void:
 	desktop.wm.window_focused.connect(clear_mail)
 	desktop.app_opened.connect(clear_mail)
 	# menu bar status (agent and balance), kept up to date by core events
-	var bell: Node = desktop.menu_row.get_node("btn_notifications")
+	var bell: Node = desktop.menu_row.get_node_or_null("btn_settings")
+	if bell == null:
+		bell = desktop.menu_row.get_node("btn_notifications")
 	status_agent = Label.new()
 	status_agent.name = "status_agent"
 	status_agent.add_theme_color_override("font_color", Tokens.TEXT)
@@ -287,7 +289,7 @@ func bot(line: String) -> String:
 	return core.execute(line)
 
 
-const SHELL_COMMANDS := ["wm", "dock", "notify", "apps", "assets", "theme", "open", "app"]
+const SHELL_COMMANDS := ["wm", "dock", "notify", "apps", "assets", "theme", "open", "app", "settings", "scene3d", "keys", "key", "ctl"]
 
 
 func _bot_ui(args: String) -> String:
@@ -486,7 +488,7 @@ func _run_bot_smoke() -> void:
 	var list := bot("ui list")
 	var all_apps := true
 	for app in desktop.apps.apps():
-		all_apps = all_apps and list.contains("dock_%s|" % app["id"])
+		all_apps = all_apps and (not bool(app["dock"]) or list.contains("dock_%s|" % app["id"]))
 	_check(all_apps, "dock has every app in apps.json")
 	_check(model_mesh_count >= 2, "3D model loaded", "%d meshes" % model_mesh_count)
 	bot("ui click dock_hardware")
@@ -519,6 +521,11 @@ func _run_bot_smoke() -> void:
 	_check(bot("ui theme check").contains("violations=0"), "shell and apps use only theme tokens", bot("ui theme check"))
 	bot("ui wm close mail")
 	bot("ui wm close missions")
+	_check(bot("ui settings list").contains("ui_scale=") and bot("ui settings set ui_scale 9").begins_with("error:"),
+			"settings list and validation", bot("ui settings list"))
+	_check(bot("ui open settings").begins_with("settings|1|1|") and desktop.wm.window("settings").find_child("set_theme", true, false) != null,
+			"settings window opens with its form")
+	bot("ui wm close settings")
 	_check(bot("ui wm focus classic").begins_with("classic|"), "classic window focused again")
 
 	if opts.has("shot") and DisplayServer.get_name() != "headless":

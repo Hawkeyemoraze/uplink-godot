@@ -301,7 +301,7 @@ int Stage ( int stage, std::string &shot, std::string &error )
         for ( int i = 0; rung.parts [i]; ++i ) {
             const RiHwPart *p = RiHw ().FindPart ( rung.parts [i] );
             if ( !p ) { error = std::string ( "no such part: " ) + rung.parts [i]; return -1; }
-            if ( !RiHw ().Fits ( *p, RiHw ().PlatformFor ( G ().curgatewaydef->name ), NULL ) ) { error = std::string ( rung.label ) + ": part does not fit: " + rung.parts [i]; return -1; }
+            if ( !RiHw ().Fits ( *p, RiHw ().PlatformFor ( G ().curgatewaydef->name.str () ), NULL ) ) { error = std::string ( rung.label ) + ": part does not fit: " + rung.parts [i]; return -1; }
             parts.push_back ( rung.parts [i] );
         }
         bool fitted = RiHw ().PowerFit ( parts, true, NULL, NULL );       // a rig is built with the supply and cooler it needs

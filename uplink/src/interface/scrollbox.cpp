@@ -30,7 +30,7 @@ ScrollBox::ScrollBox()
 {
 
 	interfaceCreated = false;
-    UplinkStrncpy ( name, "NewScrollBox", sizeof ( name ) );
+    name = "NewScrollBox";		// ReImagined: RiString
     x = y = w = h = 0;
     numItems = windowSize = currentIndex = 0;
     callback = NULL;
@@ -41,11 +41,10 @@ ScrollBox::~ScrollBox()
 {
 }
 
-void ScrollBox::SetName ( char *newname )
+void ScrollBox::SetName ( const char *newname )		// ReImagined: const
 {
     
-    UplinkTextFits ( newname, SIZE_SCROLLBOX_NAME );		// ReImagined: warn instead of assert
-    UplinkStrncpy ( name, newname, sizeof ( name ) );
+    name = newname;		// ReImagined: RiString, no length limit
 
 }
 
@@ -84,7 +83,7 @@ void ScrollBox::SetCurrentIndex ( int newCurrentIndex )
     UpdateInterface ();
 }
 
-void ScrollBox::SetCallback ( void (*newcallback) (char *, int) )
+void ScrollBox::SetCallback ( void (*newcallback) (const char *, int) )		// ReImagined: const
 {
     callback = newcallback;
 }
@@ -96,8 +95,8 @@ static void RiScrollBoxFollowButtons ( ScrollBox *box )
 {
     if ( !box ) return;
     char upName [256], downName [256];
-    UplinkSnprintf ( upName, sizeof ( upName ), "scrollup %s", box->name );
-    UplinkSnprintf ( downName, sizeof ( downName ), "scrolldown %s", box->name );
+    UplinkSnprintf ( upName, sizeof ( upName ), "scrollup %s", box->name.c_str () );		// ReImagined: c_str
+    UplinkSnprintf ( downName, sizeof ( downName ), "scrolldown %s", box->name.c_str () );		// ReImagined: c_str
     Button *up = EclGetButton ( upName ), *down = EclGetButton ( downName );
     if ( !up || !down || down->y + down->height - up->y < 30 ) return;
     box->x = up->x;
@@ -335,9 +334,9 @@ void ScrollBox::CreateInterface ()
     char scrollBarName[256];
     char scrollDownName[256];
 
-    UplinkSnprintf ( scrollUpName, sizeof ( scrollUpName ), "scrollup %s", name );
-    UplinkSnprintf ( scrollDownName, sizeof ( scrollDownName ), "scrolldown %s", name );
-    UplinkSnprintf ( scrollBarName, sizeof ( scrollBarName ), "scrollbar %s", name );
+    UplinkSnprintf ( scrollUpName, sizeof ( scrollUpName ), "scrollup %s", name.c_str () );		// ReImagined: c_str
+    UplinkSnprintf ( scrollDownName, sizeof ( scrollDownName ), "scrolldown %s", name.c_str () );		// ReImagined: c_str
+    UplinkSnprintf ( scrollBarName, sizeof ( scrollBarName ), "scrollbar %s", name.c_str () );		// ReImagined: c_str
 
     EclRegisterButton ( x, y, 15, 15, "^", scrollUpName );
     EclRegisterButton ( x, y + 15, 15, h - 30, " ", scrollBarName );
@@ -362,9 +361,9 @@ void ScrollBox::RemoveInterface ()
     char scrollBarName[256];
     char scrollDownName[256];
 
-    UplinkSnprintf ( scrollUpName, sizeof ( scrollUpName ), "scrollup %s", name );
-    UplinkSnprintf ( scrollDownName, sizeof ( scrollDownName ), "scrolldown %s", name );
-    UplinkSnprintf ( scrollBarName, sizeof ( scrollBarName ), "scrollbar %s", name );
+    UplinkSnprintf ( scrollUpName, sizeof ( scrollUpName ), "scrollup %s", name.c_str () );		// ReImagined: c_str
+    UplinkSnprintf ( scrollDownName, sizeof ( scrollDownName ), "scrolldown %s", name.c_str () );		// ReImagined: c_str
+    UplinkSnprintf ( scrollBarName, sizeof ( scrollBarName ), "scrollbar %s", name.c_str () );		// ReImagined: c_str
 
     EclRemoveButton ( scrollUpName );
     EclRemoveButton ( scrollBarName );
@@ -381,7 +380,7 @@ void ScrollBox::UpdateInterface ()
 
 	if (interfaceCreated) {
 	    char scrollBarName [256];
-		UplinkSnprintf ( scrollBarName, sizeof ( scrollBarName ), "scrollbar %s", name );
+		UplinkSnprintf ( scrollBarName, sizeof ( scrollBarName ), "scrollbar %s", name.c_str () );		// ReImagined: c_str
 		EclDirtyButton ( scrollBarName );
 	}
 
@@ -395,7 +394,7 @@ bool ScrollBox::IsInterfaceVisible ()
 void ScrollBox::CreateScrollBox ( char *name, 
                        int x, int y, int w, int h,
                        int numItems, int windowSize, int currentIndex,
-                       void (*callback)(char *, int) )
+                       void (*callback)(const char *, int) )		// ReImagined: const
 {
 
     ScrollBox *sb = new ScrollBox ();

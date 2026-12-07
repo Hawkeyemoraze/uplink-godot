@@ -29,7 +29,19 @@ int main ( int argc, char **argv )
 	Steps ( 30 );
 	Check ( !uc_finished (), "running after 30 frames" );
 
-	std::string reply = uc_execute ( "newagent coretest" );
+	// at the login menu, before any game exists, the command layer must answer (not assert)
+	std::string menu = uc_command ( "{\"cmd\":\"game.state\"}" );
+	Check ( menu.find ( "\"running\":false" ) != std::string::npos, "game.state at the menu", menu );
+	menu = uc_events ( 0, 0 );
+	Check ( menu.find ( "\"events\":" ) != std::string::npos, "uc_events at the menu", menu );
+	menu = uc_command ( "{\"cmd\":\"links.list\"}" );
+	Check ( menu.find ( "\"no_game\"" ) != std::string::npos, "in-game command at the menu is no_game", menu );
+
+	// At the menu (no world yet) probes that need a game report a skip; none may crash or report CHANGED.
+	std::string reply = uc_execute ( "text roundtrip" );
+	Check ( reply.find ( "probes=" ) != std::string::npos && reply.find ( "CHANGED" ) == std::string::npos, "text probes at the menu", reply );
+
+	reply = uc_execute ( "newagent coretest" );
 	Check ( reply.find ( "error" ) == std::string::npos, "newagent", reply );
 	Steps ( 60 );
 
@@ -45,6 +57,10 @@ int main ( int argc, char **argv )
 	// ... and the next launch must show the login screen, not the intro again.
 	reply = uc_execute ( "option game_firsttime" );
 	Check ( reply.find ( "game_firsttime=0" ) != std::string::npos, "first-run intro is done once an agent exists", reply );
+
+	// UTF-8 strings phase (docs/reimagined/TEXT.md): every converted text field keeps long UTF-8 through save/load.
+	reply = uc_execute ( "text roundtrip" );
+	Check ( reply.find ( "skipped=0" ) != std::string::npos && reply.find ( "CHANGED" ) == std::string::npos, "text fields keep long UTF-8", reply );
 
 	reply = uc_execute ( "nosuchcommand" );
 	Check ( reply.find ( "unknown command" ) != std::string::npos, "unknown command is reported", reply );

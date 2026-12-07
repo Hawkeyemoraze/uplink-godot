@@ -86,9 +86,9 @@ PlotGenerator::PlotGenerator ()
 	act = 0;
 	scene = 0;
 
-	UplinkStrncpy ( act1scene3agent, " ", sizeof ( act1scene3agent ) );
-	UplinkStrncpy ( act1scene4agent, " ", sizeof ( act1scene4agent ) );
-	UplinkStrncpy ( act2scene1agent, " ", sizeof ( act2scene1agent ) );
+	act1scene3agent = " ";		// ReImagined: RiString
+	act1scene4agent = " ";		// ReImagined: RiString
+	act2scene1agent = " ";		// ReImagined: RiString
 
     playervisitsplotsites = false;
     playercancelsmail = false;
@@ -103,9 +103,9 @@ PlotGenerator::PlotGenerator ()
 
 	specialmissionscompleted = 0;
 
-    UplinkStrncpy ( saveitforthejury_guytobeframed, "None", sizeof ( saveitforthejury_guytobeframed ) );
-    UplinkStrncpy ( saveitforthejury_targetbankip, "None", sizeof ( saveitforthejury_targetbankip ) );
-    UplinkStrncpy ( tracer_lastknownip, "None ", sizeof ( tracer_lastknownip ));
+    saveitforthejury_guytobeframed = "None";		// ReImagined: RiString
+    saveitforthejury_targetbankip = "None";		// ReImagined: RiString
+    tracer_lastknownip = "None ";		// ReImagined: RiString
 
 	numuses_revelation = 0;
     revelation_releaseuncontrolled = false;
@@ -851,7 +851,7 @@ bool PlotGenerator::PlayerContactsARUNMOR ( Message *msg )
 
 }
 
-void PlotGenerator::RunRevelation ( char *ip, float version, bool playerresponsible )
+void PlotGenerator::RunRevelation ( const char *ip, float version, bool playerresponsible )		// ReImagined: const
 {
 
 #ifndef DEMOGAME
@@ -909,7 +909,7 @@ void PlotGenerator::RunRevelation ( char *ip, float version, bool playerresponsi
 
 }
 
-void PlotGenerator::RunFaith ( char *ip, float version, bool playerresponsible )
+void PlotGenerator::RunFaith ( const char *ip, float version, bool playerresponsible )		// ReImagined: const
 {
 
 #ifndef DEMOGAME
@@ -951,7 +951,7 @@ void PlotGenerator::RunFaith ( char *ip, float version, bool playerresponsible )
 
 }
 
-void PlotGenerator::RunRevelation ( char *ip, float version, bool playerresponsible, int success )
+void PlotGenerator::RunRevelation ( const char *ip, float version, bool playerresponsible, int success )		// ReImagined: const
 {
 
 #ifndef DEMOGAME
@@ -1041,10 +1041,10 @@ void PlotGenerator::RunRevelation ( char *ip, float version, bool playerresponsi
 
 }
 
-void PlotGenerator::RunRevelationTracer ( char *ip )
+void PlotGenerator::RunRevelationTracer ( const char *ip )		// ReImagined: const
 {
 
-    UplinkStrncpy ( tracer_lastknownip, ip, sizeof ( tracer_lastknownip ) );
+    tracer_lastknownip = ip;		// ReImagined: RiString
 
 }
 
@@ -1184,8 +1184,8 @@ void PlotGenerator::Run_Act1Scene2 ()
 
 	delete allpeople;
 
-	UplinkStrncpy ( act1scene3agent, sorted.GetData (1)->name, sizeof ( act1scene3agent ) );
-	UplinkStrncpy ( act1scene4agent, sorted.GetData (0)->name, sizeof ( act1scene4agent ) );
+	act1scene3agent = sorted.GetData (1)->name;		// ReImagined: RiString
+	act1scene4agent = sorted.GetData (0)->name;		// ReImagined: RiString
 
 	//
 	// Set up a log in on scene4 guys computer
@@ -1518,7 +1518,7 @@ void PlotGenerator::Run_Act1Scene7 ()
 				<< '\x0';
 
 		char from [32];
-		UplinkSnprintf ( from, sizeof ( from ), "Agent %s", agent->handle );
+		UplinkSnprintf ( from, sizeof ( from ), "Agent %s", agent->handle.c_str () );
 
 		// Include an access code, but it shouldn't work (they've disabled it by now, of course)
 
@@ -1640,7 +1640,7 @@ void PlotGenerator::Run_Act2Scene1 ()
 	Computer *hiscomp = game->GetWorld ()->GetComputer ( hiscomputername );
     if ( UplinkIncompatibleSaveGameAssert (hiscomp, __FILE__, __LINE__) )
 		return;
-	char *ip = hiscomp->ip;
+	const char *ip = hiscomp->ip;		// ReImagined: const
 	game->GetWorld ()->computers.RemoveData ( hiscomputername );
 
 	Computer *comp = new Computer ();
@@ -3325,10 +3325,10 @@ Mission *PlotGenerator::GenerateMission_ARCInfiltration ()
 	// Generate the fields of the mission
     //
 
-	char description [SIZE_MISSION_DESCRIPTION];
+	std::string description;		// ReImagined: was char [SIZE_MISSION_DESCRIPTION], never cut
 	std::ostrstream fulldetails;
 
-	UplinkStrncpy ( description, SpecialMissionDescription (SPECIALMISSION_ARCINFILTRATION), sizeof ( description ) );
+	description = SpecialMissionDescription (SPECIALMISSION_ARCINFILTRATION);		// ReImagined: std::string
 
 	fulldetails << UT ( "plot.as_you_may_be_aware_arc", "As you may be aware, ARC are storing most of their Research on their Local Area Network system. "
                    "However, what is not commonly known is that the critical data (ie the research files themselves) "
@@ -3374,7 +3374,7 @@ Mission *PlotGenerator::GenerateMission_ARCInfiltration ()
     mission->SetMinRating    ( 10 );
     mission->SetAcceptRating ( 99 );
     mission->SetPayment      ( PAYMENT_SPECIALMISSION_ARCINFILTRATION, (int) ( PAYMENT_SPECIALMISSION_ARCINFILTRATION * 1.1 ) );
-	mission->SetDescription  ( description );
+	mission->SetDescription  ( description.c_str () );		// ReImagined: std::string
     mission->SetDetails      ( details.str () );
 	mission->SetFullDetails  ( fulldetails.str () );
     mission->SetWhySoMuchMoney ( UT ( "plot.this_mission_will_be_extremely_difficult", "This mission will be extremely difficult" ) );
@@ -3594,10 +3594,10 @@ Mission *PlotGenerator::GenerateMission_Darwin ()
 	// Generate the fields of the mission
     //
 
-	char description [SIZE_MISSION_DESCRIPTION];
+	std::string description;		// ReImagined: was char [SIZE_MISSION_DESCRIPTION], never cut
 	std::ostrstream fulldetails;
 
-	UplinkStrncpy ( description, SpecialMissionDescription (SPECIALMISSION_DARWIN), sizeof ( description ) );
+	description = SpecialMissionDescription (SPECIALMISSION_DARWIN);		// ReImagined: std::string
 
 	fulldetails << UT ( "plot.the_results_of_our_recent_test", "The results of our recent test have been extremely encouraging.  Revelation is easily "
                    "destructive enough to take out most of the Internet when it is finally released.  Unfortunately, "
@@ -3633,7 +3633,7 @@ Mission *PlotGenerator::GenerateMission_Darwin ()
 	mission->SetContact      ( "internal@ARC.net" );
 	mission->SetDifficulty   ( 10 );
     mission->SetPayment      ( PAYMENT_SPECIALMISSION_DARWIN );
-	mission->SetDescription  ( description );
+	mission->SetDescription  ( description.c_str () );		// ReImagined: std::string
 	mission->SetFullDetails  ( fulldetails.str () );
 	mission->GiveLink ( target->ip );
 	mission->GiveLink ( ourcomp->ip );
@@ -3654,7 +3654,7 @@ Mission *PlotGenerator::GenerateMission_SaveItForTheJury ()
     Person *poorsod = WorldGenerator::GetRandomPerson ();
     UplinkAssert (poorsod);
 
-    UplinkStrncpy ( saveitforthejury_guytobeframed, poorsod->name, sizeof ( saveitforthejury_guytobeframed ) );
+    saveitforthejury_guytobeframed = poorsod->name;		// ReImagined: RiString
 
     //char *personalcomputername = strdup( NameGenerator::GeneratePersonalComputerName(poorsod->name) );
 	char personalcomputername[MAX_COMPUTERNAME];
@@ -3672,12 +3672,12 @@ Mission *PlotGenerator::GenerateMission_SaveItForTheJury ()
     BankComputer *bank = (BankComputer *) WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_PUBLICBANKSERVER );
 	UplinkAssert (bank);
 
-    UplinkStrncpy ( saveitforthejury_targetbankip, bank->ip, sizeof ( saveitforthejury_targetbankip ) );
+    saveitforthejury_targetbankip = bank->ip;		// ReImagined: RiString
 
-	char description [SIZE_MISSION_DESCRIPTION];
+	std::string description;		// ReImagined: was char [SIZE_MISSION_DESCRIPTION], never cut
 	std::ostrstream fulldetails;
 
-    UplinkStrncpy ( description, SpecialMissionDescription (SPECIALMISSION_SAVEITFORTHEJURY), sizeof ( description ) );
+    description = SpecialMissionDescription (SPECIALMISSION_SAVEITFORTHEJURY);		// ReImagined: std::string
 
     fulldetails << UT ( "plot.we_have_decided_that_it_is", "We have decided that it is time to get personal.  The chief technical director of "
                    "Arunmor Corporation, Mr " ) << poorsod->name << UT ( "plot.has_recently_excelled_in_his_line", ", has recently excelled in his line of work.\n"
@@ -3709,7 +3709,7 @@ Mission *PlotGenerator::GenerateMission_SaveItForTheJury ()
 	m->SetContact      ( "internal@ARC.net" );
 	m->SetPayment      ( PAYMENT_SPECIALMISSION_SAVEITFORTHEJURY );
 	m->SetDifficulty   ( 10 );
-	m->SetDescription  ( description );
+	m->SetDescription  ( description.c_str () );		// ReImagined: std::string
 	m->SetFullDetails  ( fulldetails.str () );
 
 	m->GiveLink ( bank->ip );
@@ -4274,7 +4274,7 @@ bool PlotGenerator::IsMissionComplete_SaveItForTheJury ()
 
 				if ( fromcomp ) {
 
-					char *traced_ip = fromcomp->logbank.TraceLog ( comp->ip, fromcomp->ip, &(al->date), 10 );
+					const char *traced_ip = fromcomp->logbank.TraceLog ( comp->ip, fromcomp->ip, &(al->date), 10 );		// ReImagined: const_cast until LogBank::TraceLog takes const char * (it only reads them and may return logbank_ip, so no copy)
 
 					if ( traced_ip ) {
 
@@ -4490,7 +4490,7 @@ bool PlotGenerator::IsMissionComplete_ShinyHammer ()
 
 }
 
-void PlotGenerator::NewsRevelationUsed ( char *ip, int success )
+void PlotGenerator::NewsRevelationUsed ( const char *ip, int success )		// ReImagined: const
 {
 
 	// Look up the system attacked
@@ -4603,7 +4603,7 @@ void PlotGenerator::Revelation_ReleaseUncontrolled ()
 #endif              // FULLGAME
 
 
-void PlotGenerator::Infected ( char *ip )
+void PlotGenerator::Infected ( const char *ip )		// ReImagined: const
 {
 
 #ifndef DEMOGAME
@@ -4626,7 +4626,7 @@ void PlotGenerator::Infected ( char *ip )
 
 }
 
-void PlotGenerator::Disinfected ( char *ip )
+void PlotGenerator::Disinfected ( const char *ip )		// ReImagined: const
 {
 
 #ifndef DEMOGAME
@@ -4826,28 +4826,10 @@ bool PlotGenerator::Load  ( FILE *file )
 	if ( !FileReadData ( &act, sizeof(act), 1, file ) ) return false;
 	if ( !FileReadData ( &scene, sizeof(scene), 1, file ) ) return false;
 
-	if ( strcmp( game->GetLoadedSavefileVer(), "SAV59" ) >= 0 ) {
-		if ( !LoadDynamicStringStatic ( act1scene3agent, sizeof(act1scene3agent), file ) ) return false;
-		if ( !LoadDynamicStringStatic ( act1scene4agent, sizeof(act1scene4agent), file ) ) return false;
-		if ( !LoadDynamicStringStatic ( act2scene1agent, sizeof(act2scene1agent), file ) ) return false;
-	}
-	else {
-		if ( !FileReadData ( act1scene3agent, sizeof(act1scene3agent), 1, file ) ) {
-			act1scene3agent [ sizeof(act1scene3agent) - 1 ] = '\0';
-			return false;
-		}
-		act1scene3agent [ sizeof(act1scene3agent) - 1 ] = '\0';
-		if ( !FileReadData ( act1scene4agent, sizeof(act1scene4agent), 1, file ) ) {
-			act1scene4agent [ sizeof(act1scene4agent) - 1 ] = '\0';
-			return false;
-		}
-		act1scene4agent [ sizeof(act1scene4agent) - 1 ] = '\0';
-		if ( !FileReadData ( act2scene1agent, sizeof(act2scene1agent), 1, file ) ) {
-			act2scene1agent [ sizeof(act2scene1agent) - 1 ] = '\0';
-			return false;
-		}
-		act2scene1agent [ sizeof(act2scene1agent) - 1 ] = '\0';
-	}
+	// ReImagined: RiString; saves older than SAV59 (fixed-size fields) are no longer read.
+	if ( !LoadDynamicStringPtr ( act1scene3agent, file ) ) return false;
+	if ( !LoadDynamicStringPtr ( act1scene4agent, file ) ) return false;
+	if ( !LoadDynamicStringPtr ( act2scene1agent, file ) ) return false;
 
     if ( !FileReadData ( &playervisitsplotsites, sizeof(playervisitsplotsites), 1, file ) ) return false;
 	if ( !FileReadData ( &playercancelsmail, sizeof(playercancelsmail), 1, file ) ) return false;
@@ -4862,28 +4844,10 @@ bool PlotGenerator::Load  ( FILE *file )
 
     if ( !FileReadData ( &specialmissionscompleted, sizeof(specialmissionscompleted), 1, file ) ) return false;
 
-	if ( strcmp( game->GetLoadedSavefileVer(), "SAV59" ) >= 0 ) {
-		if ( !LoadDynamicStringStatic ( saveitforthejury_guytobeframed, sizeof(saveitforthejury_guytobeframed), file ) ) return false;
-		if ( !LoadDynamicStringStatic ( saveitforthejury_targetbankip, sizeof(saveitforthejury_targetbankip), file ) ) return false;
-		if ( !LoadDynamicStringStatic ( tracer_lastknownip, sizeof(tracer_lastknownip), file ) ) return false;
-	}
-	else {
-		if ( !FileReadData ( saveitforthejury_guytobeframed, sizeof(saveitforthejury_guytobeframed), 1, file ) ) {
-			saveitforthejury_guytobeframed [ sizeof(saveitforthejury_guytobeframed) - 1 ] = '\0';
-			return false;
-		}
-		saveitforthejury_guytobeframed [ sizeof(saveitforthejury_guytobeframed) - 1 ] = '\0';
-		if ( !FileReadData ( saveitforthejury_targetbankip, sizeof(saveitforthejury_targetbankip), 1, file ) ) {
-			saveitforthejury_targetbankip [ sizeof(saveitforthejury_targetbankip) - 1 ] = '\0';
-			return false;
-		}
-		saveitforthejury_targetbankip [ sizeof(saveitforthejury_targetbankip) - 1 ] = '\0';
-		if ( !FileReadData ( tracer_lastknownip, sizeof(tracer_lastknownip), 1, file ) ) {
-			tracer_lastknownip [ sizeof(tracer_lastknownip) - 1 ] = '\0';
-			return false;
-		}
-		tracer_lastknownip [ sizeof(tracer_lastknownip) - 1 ] = '\0';
-	}
+	// ReImagined: RiString; saves older than SAV59 (fixed-size fields) are no longer read.
+	if ( !LoadDynamicStringPtr ( saveitforthejury_guytobeframed, file ) ) return false;
+	if ( !LoadDynamicStringPtr ( saveitforthejury_targetbankip, file ) ) return false;
+	if ( !LoadDynamicStringPtr ( tracer_lastknownip, file ) ) return false;
 
 	if ( !FileReadData ( &numuses_revelation, sizeof(numuses_revelation), 1, file ) ) return false;
     if ( !FileReadData ( &revelation_releaseuncontrolled, sizeof(revelation_releaseuncontrolled), 1, file ) ) return false;
@@ -4909,9 +4873,9 @@ void PlotGenerator::Save  ( FILE *file )
 	fwrite ( &act, sizeof(act), 1, file );
 	fwrite ( &scene, sizeof(scene), 1, file );
 
-	SaveDynamicString ( act1scene3agent, sizeof(act1scene3agent), file );
-	SaveDynamicString ( act1scene4agent, sizeof(act1scene4agent), file );
-	SaveDynamicString ( act2scene1agent, sizeof(act2scene1agent), file );
+	SaveDynamicString ( act1scene3agent, file );		// ReImagined: RiString, no length limit
+	SaveDynamicString ( act1scene4agent, file );		// ReImagined: RiString, no length limit
+	SaveDynamicString ( act2scene1agent, file );		// ReImagined: RiString, no length limit
 
     fwrite ( &playervisitsplotsites, sizeof(playervisitsplotsites), 1, file );
     fwrite ( &playercancelsmail, sizeof(playercancelsmail), 1, file );
@@ -4926,9 +4890,9 @@ void PlotGenerator::Save  ( FILE *file )
 
     fwrite ( &specialmissionscompleted, sizeof(specialmissionscompleted), 1, file );
 
-	SaveDynamicString ( saveitforthejury_guytobeframed, sizeof(saveitforthejury_guytobeframed), file );
-	SaveDynamicString ( saveitforthejury_targetbankip, sizeof(saveitforthejury_targetbankip), file );
-	SaveDynamicString ( tracer_lastknownip, sizeof(tracer_lastknownip), file );
+	SaveDynamicString ( saveitforthejury_guytobeframed, file );		// ReImagined: RiString, no length limit
+	SaveDynamicString ( saveitforthejury_targetbankip, file );		// ReImagined: RiString, no length limit
+	SaveDynamicString ( tracer_lastknownip, file );		// ReImagined: RiString, no length limit
 
 	fwrite ( &numuses_revelation, sizeof(numuses_revelation), 1, file );
     fwrite ( &revelation_releaseuncontrolled, sizeof(revelation_releaseuncontrolled), 1, file );
@@ -4949,9 +4913,9 @@ void PlotGenerator::Print ()
 
 	printf ( "Plot Generator\n" );
 	printf ( "Act=%d, Scene=%d\n", act, scene );
-	printf ( "Act1Scene3Agent = %s\n", act1scene3agent );
-	printf ( "Act1Scene4Agent = %s\n", act1scene4agent );
-	printf ( "Act2Scene1Agent = %s\n", act2scene1agent );
+	printf ( "Act1Scene3Agent = %s\n", act1scene3agent.c_str () );
+	printf ( "Act1Scene4Agent = %s\n", act1scene4agent.c_str () );
+	printf ( "Act2Scene1Agent = %s\n", act2scene1agent.c_str () );
 
 	printf ( "PlayerVisitsPlotSites = %d\n", playervisitsplotsites );
     printf ( "PlayerCancelsMail = %d\n", playercancelsmail );
@@ -4969,9 +4933,9 @@ void PlotGenerator::Print ()
 
 	printf ( "specialmissionscompleted : %d\n", specialmissionscompleted );
 
-    printf ( "saveitforthejury_targetbankip : %s\n", saveitforthejury_targetbankip );
-    printf ( "saveitforthejury_guytobeframed : %s\n", saveitforthejury_guytobeframed );
-    printf ( "tracer_lastknownip : %s\n", tracer_lastknownip );
+    printf ( "saveitforthejury_targetbankip : %s\n", saveitforthejury_targetbankip.c_str () );
+    printf ( "saveitforthejury_guytobeframed : %s\n", saveitforthejury_guytobeframed.c_str () );
+    printf ( "tracer_lastknownip : %s\n", tracer_lastknownip.c_str () );
 
     printf ( "revelation_releaseuncontrolled : %d\n", revelation_releaseuncontrolled );
     printf ( "revelation_releasefailed : %d\n", revelation_releasefailed );

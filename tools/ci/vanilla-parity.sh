@@ -66,7 +66,7 @@ for k in vkeys:
             diffs.append((k, "built from " + ",".join(sorted(got)) + " in the " + name + " worlds", "expected " + want))
 keys -= set(vkeys)
 for k in sorted(keys):
-    if k in rcode and k not in rdata and k in data[0] and ".file[" not in k and not k.endswith(".logs"):
+    if k in rcode and k not in rdata and k in data[0] and ".file[" not in k and ".log[" not in k and not k.endswith(".logs"):
         warns.append(k)
     if k in rdata or k in rcode:
         continue

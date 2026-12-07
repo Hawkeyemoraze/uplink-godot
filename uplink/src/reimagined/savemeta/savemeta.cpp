@@ -118,7 +118,7 @@ int Smoke_Stage ( int, std::string &, std::string &error )
     FAILIF ( list.find ( "json|CORE.meta|v1" ) == std::string::npos, "list: %s", list.c_str () );
     FAILIF ( list.find ( "ext|CORE.json|v1" ) == std::string::npos, "CORE.json is not an extension block: %s", list.c_str () );
     std::string meta = RiBotExecute ( "savejson dump CORE.meta" );
-    std::string handle = game->GetWorld ()->GetPlayer ()->handle;
+    std::string handle = game->GetWorld ()->GetPlayer ()->handle.str ();
     FAILIF ( meta.find ( "\"handle\": \"" + handle + "\"" ) == std::string::npos, "meta does not name %s: %s", handle.c_str (), meta.c_str () );
     std::string rt = RiBotExecute ( "savejson roundtrip" );
     FAILIF ( rt.find ( "roundtrip=same" ) == std::string::npos || rt.find ( "failed=0" ) == std::string::npos, "%s", rt.c_str () );
@@ -134,7 +134,7 @@ bool Smoke_AfterLoad ( std::string &error )
     char b [300];
     if ( s.loaded < 1 || s.failed != 0 ) { snprintf ( b, sizeof ( b ), "after load: %s", RiBotExecute ( "savejson stats" ).c_str () ); error = b; return false; }
     if ( s_meta.created != s_createdBefore ) { snprintf ( b, sizeof ( b ), "created_utc changed over save/load: %lld -> %lld", s_createdBefore, s_meta.created ); error = b; return false; }
-    if ( s_meta.handle != game->GetWorld ()->GetPlayer ()->handle ) { error = "handle changed over save/load: " + s_meta.handle; return false; }
+    if ( s_meta.handle != game->GetWorld ()->GetPlayer ()->handle.str () ) { error = "handle changed over save/load: " + s_meta.handle; return false; }
     RiSmokeLog ( "savejson: after load %s", RiBotExecute ( "savejson stats" ).c_str () );
     return true;
 }

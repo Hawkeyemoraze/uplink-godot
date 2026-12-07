@@ -23,6 +23,7 @@
 #include "world/company/mission.h"
 
 #include "reimagined/cmd/agent_ops.h"
+#include "reimagined/cmd/cmd.h"
 #include "reimagined/location/locbonus.h"
 #include "reimagined/opening/opening.h"
 
@@ -33,7 +34,7 @@ namespace {
 // NULL unless an agent is logged in; never asserts (also called halfway through a load).
 Player *ThePlayer ()
 {
-    if ( !game || !game->IsRunning () || !game->GetWorld () ) return NULL;
+    if ( !RiCmdInSession () ) return NULL;                 // running or paused in the game
     BTree <Person *> *node = game->GetWorld ()->people.LookupTree ( "PLAYER" );
     return node && node->data ? (Player *) node->data : NULL;
 }
@@ -113,7 +114,7 @@ RiRunResult RiAgentRunSoftware ( const std::string &title, float version, float 
     if ( best < 0 ) return dataOnly ? RI_RUN_NOT_PROGRAM : RI_RUN_NOT_OWNED;
     Data *d = bank->GetDataFile ( best );
     ran = d->version;
-    CStr name ( d->title );
+    CStr name ( d->title.str () );
     std::vector<int> before;
     for ( int i = 0; i < SvbNumTasks (); ++i ) if ( SvbGetTaskWrapperAtIndex ( i ) ) before.push_back ( SvbGetTaskWrapperAtIndex ( i )->pid );
     game->GetInterface ()->GetTaskManager ()->RunSoftware ( name.get (), ran );
@@ -218,7 +219,7 @@ RiReplyResult RiMissionReply ( int index, const std::string &attach, int &paid, 
 
     // As SendMailInterface::SendClick builds it.
     Message *msg = new Message ();
-    CStr to ( m->contact ), subject ( std::string ( "Re: " ) + m->description ), body ( m->description );
+    CStr to ( m->contact.str () ), subject ( std::string ( "Re: " ) + m->description.str () ), body ( m->description.str () );
     char from [] = "PLAYER";
     msg->SetTo ( to.get () );
     msg->SetFrom ( from );

@@ -2838,7 +2838,7 @@ Company *WorldGenerator::GenerateCompany_Bank ()
 
 	Company *company = GenerateCompany ( companyname, size, COMPANYTYPE_FINANCIAL, growth, alignment );
 
-	GeneratePublicBankServer ( company->name );
+	GeneratePublicBankServer ( companyname );		// ReImagined: the same text as company->name (now an RiString)
 
 	return company;
 
@@ -2846,6 +2846,7 @@ Company *WorldGenerator::GenerateCompany_Bank ()
 
 Computer *WorldGenerator::GenerateComputer ( char *companyname )
 {
+	if ( Computer *c = RiWorldBuildTemplate ( "terminal", companyname ) ) return c;	// ReImagined (phase 2): template from data/servertemplates/
 
     //char *computername = strdup( NameGenerator::GenerateAccessTerminalName( companyname ) );
 	char computername[MAX_COMPUTERNAME];
@@ -2895,6 +2896,7 @@ Computer  *WorldGenerator::GenerateComputer ( char *companyName, int TYPE )
 
 Computer *WorldGenerator::GeneratePublicAccessServer ( char *companyname )
 {
+	if ( Computer *c = RiWorldBuildTemplate ( "publicaccess", companyname ) ) return c;	// ReImagined (phase 2): template from data/servertemplates/
 
     //char *computername = strdup( NameGenerator::GeneratePublicAccessServerName( companyname ) );
 	char computername[MAX_COMPUTERNAME];
@@ -2939,6 +2941,7 @@ Computer *WorldGenerator::GeneratePublicAccessServer ( char *companyname )
 
 Computer *WorldGenerator::GenerateInternalServicesMachine ( char *companyname )
 {
+	if ( Computer *c = RiWorldBuildTemplate ( "internal", companyname ) ) return c;	// ReImagined (phase 2): template from data/servertemplates/
 
     //char *computername = strdup( NameGenerator::GenerateInternalServicesServerName( companyname ) );
 	char computername[MAX_COMPUTERNAME];
@@ -3129,6 +3132,7 @@ Computer *WorldGenerator::GenerateInternalServicesMachine ( char *companyname )
 
 Computer *WorldGenerator::GenerateCentralMainframe ( char *companyname )
 {
+	if ( Computer *c = RiWorldBuildTemplate ( "mainframe", companyname ) ) return c;	// ReImagined (phase 2): template from data/servertemplates/
 
     //char *computername = strdup( NameGenerator::GenerateCentralMainframeName(companyname) );
 	char computername[MAX_COMPUTERNAME];
@@ -3287,6 +3291,7 @@ Computer *WorldGenerator::GenerateCentralMainframe ( char *companyname )
 
 Computer *WorldGenerator::GeneratePublicBankServer ( char *companyname )
 {
+	if ( Computer *c = RiWorldBuildTemplate ( "bank", companyname ) ) return c;	// ReImagined (phase 2): template from data/servertemplates/
 
     //char *computername = strdup( NameGenerator::GenerateInternationalBankName( companyname ) );
 	char computername[MAX_COMPUTERNAME];
@@ -3549,6 +3554,7 @@ Computer *WorldGenerator::GeneratePublicBankServer ( char *companyname )
 
 Computer *WorldGenerator::GenerateEmptyFileServer ( char *companyname )
 {
+	if ( Computer *c = RiWorldBuildTemplate ( "fileserver", companyname ) ) return c;	// ReImagined (phase 2): template from data/servertemplates/
 
     //char *computername = strdup( NameGenerator::GenerateFileServerName( companyname ) );
 	char computername[MAX_COMPUTERNAME];
@@ -3618,6 +3624,7 @@ Computer  *WorldGenerator::GenerateLAN ( char *companyname )
 
 Computer *WorldGenerator::GeneratePersonalComputer ( char *personname )
 {
+	if ( Computer *c = RiWorldBuildTemplate ( "personal", personname ) ) return c;	// ReImagined (phase 2): template from data/servertemplates/
 
     //char *computername = strdup( NameGenerator::GeneratePersonalComputerName( personname ) );
 	char computername[MAX_COMPUTERNAME];
@@ -3657,6 +3664,7 @@ Computer *WorldGenerator::GeneratePersonalComputer ( char *personname )
 
 Computer *WorldGenerator::GenerateVoicePhoneSystem ( char *personname )
 {
+	if ( Computer *c = RiWorldBuildTemplate ( "voicephone", personname ) ) return c;	// ReImagined (phase 2): template from data/servertemplates/
 
     //char *computername = strdup( NameGenerator::GenerateVoicePhoneSystemName( personname ) );
 	char computername[MAX_COMPUTERNAME];
@@ -3730,9 +3738,9 @@ Person *WorldGenerator::GeneratePerson ()
 	person->SetAge ( age );
 	person->SetPhotoIndex ( photo );
     person->SetVoiceIndex ( voice );
-	person->SetLocalHost ( comp->ip );
-	person->SetRemoteHost ( comp->ip );
-	person->SetPhoneNumber ( phone->ip );
+	person->SetLocalHost ( comp->ip );		// ReImagined: RiString
+	person->SetRemoteHost ( comp->ip );		// ReImagined: RiString
+	person->SetPhoneNumber ( phone->ip );		// ReImagined: RiString
 
 	game->GetWorld ()->CreatePerson ( person );
 
@@ -3777,9 +3785,9 @@ Agent *WorldGenerator::GenerateAgent ()
 	person->SetAge ( age );
 	person->SetPhotoIndex ( photo );
     person->SetVoiceIndex ( voice );
-	person->SetLocalHost ( comp->ip );
-	person->SetRemoteHost ( comp->ip );
-    person->SetPhoneNumber ( phone->ip );
+	person->SetLocalHost ( comp->ip );		// ReImagined: RiString
+	person->SetRemoteHost ( comp->ip );		// ReImagined: RiString
+    person->SetPhoneNumber ( phone->ip );		// ReImagined: RiString
 	person->rating.SetUplinkRating ( (int) NumberGenerator::RandomNormalNumber ( AGENT_UPLINKRATINGAVERAGE, AGENT_UPLINKRATINGVARIANCE ) );
 
 
@@ -3964,7 +3972,8 @@ Computer *WorldGenerator::GetRandomComputer ( int TYPE )
 
         Company *company = GetRandomCompany();
         UplinkAssert (company);
-        return GenerateComputer ( company->name, TYPE );
+        std::string companyname = company->name.str ();		// ReImagined: writable copy of the RiString name (the generator still takes char *; it only reads it)
+        return GenerateComputer ( &companyname [0], TYPE );
 
     }
     else {

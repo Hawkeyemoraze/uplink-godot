@@ -86,7 +86,7 @@ void DNSLookup::Tick ( int n )
 
         VLocation *vl = address ? game->GetWorld ()->GetVLocation ( address ) : NULL;
         if ( vl ) {
-            EclRegisterCaptionChange ( name_display, vl->computer );
+            EclRegisterCaptionChange ( name_display, const_cast<char *> ( vl->computer.c_str () ) );		// ReImagined: const_cast: the library only reads it
             game->GetWorld ()->GetPlayer ()->GiveLink ( address );
         }
         else

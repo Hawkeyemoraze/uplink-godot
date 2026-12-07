@@ -42,7 +42,7 @@ The engine keeps text in `char[N]` and asserted, or deliberately crashed in `Upl
 | #195, #132 | labels and captions clipped by their button width | #91, #66/#68 |
 | #138 | `SetThemeName` copied onto itself (overlapping `strncpy`) | #130 |
 
-**Guards.** Upstream already replaced the crash with a cut (#197) and widened or replaced the worst buffers (#194, #196, #200). Lint `unsafe-copy`, `raw-strncpy`, `length-assert` and `fixed-text-field` stop new code from adding more.
+**Guards.** Upstream already replaced the crash with a cut (#197) and widened or replaced the worst buffers (#194, #196, #200). Lint `unsafe-copy`, `raw-strncpy`, `length-assert` and `fixed-text-field` stop new code from adding more. The UTF-8 strings phase (`TEXT.md`) replaces the remaining `char [N]` fields with `RiString`, one group per PR; each converted field has a text probe (`text roundtrip`, smoke mode `text`) and `text cuts` lists every place that still cuts text.
 
 ## 3. World-dependent crashes and flaky checks
 

@@ -6,6 +6,9 @@
 //   world describe-fixed               every company the vanilla generator makes by hand
 //                                      (Player, Government, Uplink, ...) with all their computers
 //   world vanilla                      which of those the last world built from data, which from code
+//   world describe-all                 every company and computer (server templates, phase 2)
+//   world templates                    the random-server templates and what the last world built from them
+//   world template-parity [seeds=N] [kind ...]   templateparity.cpp
 //
 // tools/ci/vanilla-parity.sh compares "describe-fixed" for a world whose vanilla servers come from
 // data against one where they come from the C++ generators (RI_VANILLA_FROM_CODE=1).
@@ -221,7 +224,14 @@ std::string RiWorldDescribeComputer ( Computer *comp )
     }
     Line ( out, k + ".databank_size", comp->databank.GetSize () );
     int logs = 0;
-    for ( int i = 0; i < comp->logbank.logs.Size (); ++i ) if ( comp->logbank.logs.ValidIndex ( i ) ) ++logs;
+    for ( int i = 0; i < comp->logbank.logs.Size (); ++i ) {
+        if ( !comp->logbank.logs.ValidIndex ( i ) ) continue;
+        // Server templates (phase 2): each log in full, so a random log from another address shows.
+        AccessLog *al = comp->logbank.logs.GetData ( i );
+        if ( al ) Line ( out, Idx ( k + ".log", logs ), std::string ( Esc ( al->fromip ) ) + " | " + Esc ( al->fromname ) + " | " +
+                         Esc ( al->data1 ) + " | " + Esc ( al->date.GetLongString () ) + " | type " + std::to_string ( al->TYPE ) );
+        ++logs;
+    }
     Line ( out, k + ".logs", logs );
     return out;
 }
@@ -241,7 +251,7 @@ std::string RiWorldDescribeCompany ( const char *name )
     std::vector<std::string> names, contacts;
     DArray<Computer *> *comps = game->GetWorld ()->computers.ConvertToDArray ();
     for ( int i = 0; i < comps->Size (); ++i )
-        if ( comps->ValidIndex ( i ) && strcmp ( comps->GetData ( i )->companyname, c->name ) == 0 ) names.push_back ( comps->GetData ( i )->name );
+        if ( comps->ValidIndex ( i ) && strcmp ( comps->GetData ( i )->companyname, c->name ) == 0 ) names.push_back ( comps->GetData ( i )->name.str () );
     delete comps;
     std::sort ( names.begin (), names.end () );
     for ( size_t i = 0; i < names.size (); ++i ) {
@@ -271,6 +281,26 @@ std::string RiWorldDescribeFixed ()
     return out;
 }
 
+// Server templates (phase 2): every company and every computer of the world, for comparing whole worlds.
+std::string RiWorldDescribeAll ()
+{
+    std::string out;
+    DArray<Company *> *cs = game->GetWorld ()->companies.ConvertToDArray ();
+    for ( int i = 0; i < cs->Size (); ++i ) {
+        if ( !cs->ValidIndex ( i ) || !cs->GetData ( i ) ) continue;
+        Company *c = cs->GetData ( i );
+        std::string k = std::string ( "company[" ) + c->name + "]";
+        Line ( out, k, std::to_string ( c->TYPE ) + " size " + std::to_string ( c->size ) + " growth " + std::to_string ( c->growth ) +
+                       " alignment " + std::to_string ( c->alignment ) + " boss " + Esc ( c->boss ) + " admin " + Esc ( c->administrator ) );
+    }
+    delete cs;
+    DArray<Computer *> *comps = game->GetWorld ()->computers.ConvertToDArray ();
+    for ( int i = 0; i < comps->Size (); ++i )
+        if ( comps->ValidIndex ( i ) && comps->GetData ( i ) ) out += RiWorldDescribeComputer ( comps->GetData ( i ) );
+    delete comps;
+    return out;
+}
+
 namespace {
 
 std::string BotWorld ( const std::string &args )
@@ -285,7 +315,10 @@ std::string BotWorld ( const std::string &args )
     if ( cmd == "describe-company" && !rest.empty () ) return RiWorldDescribeCompany ( rest.c_str () );
     if ( cmd == "describe-fixed" ) return RiWorldDescribeFixed ();
     if ( cmd == "vanilla" ) return RiWorldVanillaReport ();
-    return "error: world describe <computer>|describe-company <name>|describe-fixed|vanilla\n";
+    if ( cmd == "describe-all" ) return RiWorldDescribeAll ();
+    if ( cmd == "templates" ) return RiWorldTemplateReport ();
+    if ( cmd == "template-parity" ) return RiWorldTemplateParity ( rest );
+    return "error: world describe <computer>|describe-company <name>|describe-fixed|describe-all|vanilla|templates|template-parity [seeds=N] [kind ...]\n";
 }
 
 struct WorldDescribeReg { WorldDescribeReg () { RiBotRegisterCommand ( "world", BotWorld ); } } s_reg;

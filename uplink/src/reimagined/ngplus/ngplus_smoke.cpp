@@ -106,7 +106,7 @@ int Stage ( int, std::string &shot, std::string &error )
     // An ending at level 1: recorded in the profile (level 2 unlocked), play-on mail, game continues.
     RiStoryEndingReached ( "sinkhole" );
     RiNgProfile p;
-    if ( !RiNgProfileRead ( ProfilePath (), p ) || !p.endings.count ( "sinkhole" ) || p.endings.size () != 3 || p.maxLevel != 1 || p.lastHandle != player->handle ) { error = "the ending was not written to ngplus.txt"; return -1; }
+    if ( !RiNgProfileRead ( ProfilePath (), p ) || !p.endings.count ( "sinkhole" ) || p.endings.size () != 3 || p.maxLevel != 1 || p.lastHandle != player->handle.str () ) { error = "the ending was not written to ngplus.txt"; return -1; }
     RiNgLevels levels;
     if ( RiNgHighestLevel ( p, levels ) != 2 || RiNgPerkSlots ( p ) != 3 ) { error = "the next agent is not offered level 2 and three perks"; return -1; }
     bool mail = false;

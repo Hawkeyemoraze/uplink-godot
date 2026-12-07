@@ -97,7 +97,7 @@ bool ShowRemote ( int, const char *page, std::string &error )
         int k = cs->GetOBJECTID () == OID_GENERICSCREEN ? 1000 + ((GenericScreen *) cs)->SCREEN_TYPE : cs->GetOBJECTID ();
         if ( k == kind ) index = i;
     }
-    if ( index < 0 ) { error = std::string ( "no screen of that kind on " ) + comp->name; return false; }
+    if ( index < 0 ) { error = std::string ( "no screen of that kind on " ) + comp->name.str (); return false; }
     Connection *c = game->GetWorld ()->GetPlayer ()->GetConnection ();
     if ( !c->GetTarget () || strcmp ( c->GetTarget (), comp->ip ) != 0 ) {
         c->Disconnect (); c->Reset (); c->AddVLocation ( comp->ip ); c->Connect ();

@@ -135,11 +135,11 @@ static void NoteMails ()
         if ( !m || g_seen.count ( m ) ) continue;
         g_seen.insert ( m );
         ++Month ().mails;
-        ++Month ().bySender [m->from];
+        ++Month ().bySender [m->from.str ()];
         if ( getenv ( "RI_PLAYTEST_DUMP" ) ) {
             std::string body = m->GetBody () ? m->GetBody () : "";
             for ( size_t k = 0; k < body.size (); ++k ) if ( body [k] == '\n' ) body [k] = '|';
-            RiSmokeLog ( "mail day %d (%s) from %s: %s :: %.300s", g_day, m->date.GetShortString (), m->from, m->GetSubject (), body.c_str () );
+            RiSmokeLog ( "mail day %d (%s) from %s: %s :: %.300s", g_day, m->date.GetShortString (), m->from.c_str (), m->GetSubject (), body.c_str () );
         }
     }
 }
@@ -246,7 +246,7 @@ static void DoShares ()
     if ( qty <= 0 ) return;
     int before = P ()->GetBalance ();
     if ( RiTradeShares ( c->companyname, qty ) != RI_TRADE_OK ) return;
-    PtShareLot lot = { c->companyname, qty, before - P ()->GetBalance (), g_day + 14 };
+    PtShareLot lot = { c->companyname.str (), qty, before - P ()->GetBalance (), g_day + 14 };
     g_lots.push_back ( lot );
 }
 

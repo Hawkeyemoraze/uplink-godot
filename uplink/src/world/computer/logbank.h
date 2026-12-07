@@ -13,6 +13,7 @@
 // ============================================================================
 
 #include "app/uplinkobject.h"
+#include "reimagined/text/ristring.h"		// ReImagined: UTF-8 text fields
 
 #include "world/date.h"
 #include "world/person.h"
@@ -39,7 +40,7 @@ public:
 
 	bool LogModified ( int index );							// Is the log in internallogs different to that in logs?
 
-	char *TraceLog ( char *to_ip, char *logbank_ip, Date *date, int uplinkrating );		
+	const char *TraceLog ( const char *to_ip, const char *logbank_ip, Date *date, int uplinkrating );		// ReImagined: const		
 															// ie source->logbank_ip->to_ip; lookup source and return (recursive)
 
     void Empty ();
@@ -95,8 +96,8 @@ public:
 	int TYPE;
 
 	Date date;											// Time of access
-	char fromip [SIZE_VLOCATION_IP];					// The IP the access came from
-	char fromname [SIZE_PERSON_NAME];					// The person who created the log
+	RiString fromip;					// ReImagined: was char [SIZE_VLOCATION_IP]; The IP the access came from
+	RiString fromname;					// ReImagined: was char [SIZE_PERSON_NAME]; The person who created the log
 
 	int SUSPICIOUS;										// Was this a suspicious action?
 
@@ -109,19 +110,19 @@ public:
 	AccessLog();
 	virtual ~AccessLog();
 
-	void SetProperties ( Date *newdate, char *newfromip, char *newfromname,
+	void SetProperties ( Date *newdate, const char *newfromip, const char *newfromname,		// ReImagined: const
 						 int newSUSPICIOUS = LOG_NOTSUSPICIOUS,
 						 int newTYPE = LOG_TYPE_TEXT );
 	
 	void SetProperties ( AccessLog *copyme );
 
 	void SetTYPE ( int newTYPE );
-	void SetFromIP ( char *newfromip );
+	void SetFromIP ( const char *newfromip );		// ReImagined: const
 	void SetSuspicious ( int newSUSPICIOUS );
 
 	void SetData1 ( char *newdata );
 	void SetData2 ( char *newdata );
-	void SetData3 ( char *newdata );
+	void SetData3 ( const char *newdata );		// ReImagined: const
 
 	char *GetDescription ();							// Must remember to delete result
 

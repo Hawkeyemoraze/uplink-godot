@@ -327,7 +327,7 @@ char *NameGenerator::GenerateComplexPassword ()
 
 }
 
-char *NameGenerator::GenerateDataName ( char *companyname, int DATATYPE )
+char *NameGenerator::GenerateDataName ( const char *companyname, int DATATYPE )		// ReImagined: const
 {
 
 	UplinkAssert (companyname);
@@ -410,7 +410,7 @@ char *NameGenerator::GenerateLANName( char *companyname )
     return tempname;
 }
 
-char *NameGenerator::GeneratePersonalComputerName( char *personname )
+char *NameGenerator::GeneratePersonalComputerName( const char *personname )		// ReImagined: const
 {
     UplinkSnprintf( tempname, sizeof ( tempname ), "%s's Personal Computer", personname );
     return tempname;

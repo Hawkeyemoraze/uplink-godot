@@ -41,7 +41,7 @@ namespace {
 
 Player *ThePlayer ()
 {
-    if ( !game || !game->IsRunning () || !game->GetWorld () ) return NULL;
+    if ( !RiCmdInSession () ) return NULL;                 // running or paused in the game
     return game->GetWorld ()->GetPlayer ();
 }
 
@@ -165,7 +165,7 @@ std::vector<std::string> Relays ( Player *p, const std::string &target, int hops
         for ( size_t k = 0; k < r.size (); ++k ) if ( r [k] == ip ) dup = true;
         if ( dup ) continue;
         std::vector<std::string> one;
-        one.push_back ( p->localhost ); one.push_back ( ip ); one.push_back ( target );
+        one.push_back ( p->localhost.str () ); one.push_back ( ip ); one.push_back ( target );
         std::string err;
         if ( !RiBounceCheckRoute ( one, err ) ) continue;
         r.push_back ( ip );
@@ -187,7 +187,26 @@ bool Cmd_Connect ( const RiJson &args, RiCmdReply &reply )
     if ( !p->HasLink ( (char *) ip.c_str () ) ) return reply.Fail ( "not_known", ip + " is not in your links" );
     if ( !comp->isrunning ) return reply.Fail ( "offline", std::string ( comp->name ) + " is not running" );
 
-    std::vector<std::string> relays = Relays ( p, ip, hops );
+    std::vector<std::string> relays;
+    const RiJson *route = args.Get ( "route" );
+    if ( route && route->IsArray () ) {
+        // the player's own bounce list, as picked on the world map: every hop known, running, not repeated
+        if ( args.Has ( "hops" ) ) return reply.Fail ( "bad_args", "give route or hops, not both" );
+        if ( route->items.size () > 16 ) return reply.Fail ( "bad_args", "at most 16 bounces" );
+        for ( size_t i = 0; i < route->items.size (); ++i ) {
+            const RiJson &hop = route->items [i];
+            if ( !hop.IsString () ) return reply.Fail ( "bad_args", "route holds ip strings" );
+            if ( hop.string == ip || hop.string == p->localhost ) return reply.Fail ( "route_refused", hop.string + " cannot be a bounce" );
+            Computer *hc = ComputerAt ( hop.string );
+            if ( !hc ) return reply.Fail ( "unknown_ip", "no computer at " + hop.string );
+            if ( !p->HasLink ( (char *) hop.string.c_str () ) ) return reply.Fail ( "not_known", hop.string + " is not in your links" );
+            if ( !hc->isrunning ) return reply.Fail ( "offline", std::string ( hc->name ) + " is not running" );
+            for ( size_t k = 0; k < relays.size (); ++k )
+                if ( relays [k] == hop.string ) return reply.Fail ( "route_refused", hop.string + " is in the route twice" );
+            relays.push_back ( hop.string );
+        }
+    }
+    else relays = Relays ( p, ip, hops );
     Connection *c = p->GetConnection ();
     c->Reset ();
     for ( size_t i = 0; i < relays.size (); ++i ) c->AddVLocation ( (char *) relays [i].c_str () );
@@ -204,8 +223,8 @@ bool Cmd_Connect ( const RiJson &args, RiCmdReply &reply )
     StateInto ( p, reply.result );
     return true;
 }
-RI_REGISTER_COMMAND ( "connection.connect", Cmd_Connect, "ip:string,hops:int?", RI_CMD_NEEDS_GAME | RI_CMD_ACTION,
-                      "Bounce through up to 'hops' (default 2) known computers and connect to ip; result as connection.state" );
+RI_REGISTER_COMMAND ( "connection.connect", Cmd_Connect, "ip:string,hops:int?,route:array?", RI_CMD_NEEDS_GAME | RI_CMD_ACTION,
+                      "Connect to ip through 'route' (bounce ips, in order) or up to 'hops' (default 2) known computers; result as connection.state" );
 
 // ---- connection.disconnect ----
 
@@ -213,7 +232,7 @@ bool Cmd_Disconnect ( const RiJson &, RiCmdReply &reply )
 {
     Player *p = ThePlayer ();
     if ( !p->IsConnected () ) return reply.Fail ( "not_connected", "no connection to close" );
-    std::string ip = p->remotehost;
+    std::string ip = p->remotehost.str ();
     Computer *comp = Connected ( p );
     std::string name = comp ? Str ( comp->name ) : std::string ();
     // what the world map's Disconnect button does (WorldMapInterface::ConnectClick)
@@ -380,7 +399,7 @@ int Smoke_Stage ( int stage, std::string &, std::string &error )
         FAILIF ( Code ( Run ( "connection.connect" ) ) != "bad_args", "connect without ip not refused" );
         FAILIF ( Code ( Run ( "connection.connect", "{\"ip\":7}" ) ) != "bad_args", "connect with a number ip not refused" );
         FAILIF ( Code ( Run ( "connection.connect", "{\"ip\":\"999.999.999.999.9\"}" ) ) != "unknown_ip", "unknown ip not refused" );
-        snprintf ( buf, sizeof ( buf ), "{\"ip\":\"%s\"}", p->localhost );
+        snprintf ( buf, sizeof ( buf ), "{\"ip\":\"%s\"}", p->localhost.c_str () );
         FAILIF ( Code ( Run ( "connection.connect", buf ) ) != "is_gateway", "gateway as target not refused" );
         snprintf ( buf, sizeof ( buf ), "{\"ip\":\"%s\",\"hops\":-1}", IP_INTERNIC );
         FAILIF ( Code ( Run ( "connection.connect", buf ) ) != "bad_args", "negative hops not refused" );
@@ -479,7 +498,7 @@ int Smoke_Stage ( int stage, std::string &, std::string &error )
         // the text bot reaches the same commands
         std::string viaCmd = RiBotExecute ( "cmd connection.state" );
         FAILIF ( viaCmd.find ( "\"ok\":true" ) == std::string::npos || viaCmd.find ( s_target ) == std::string::npos, "bot cmd connection.state: %s", viaCmd.c_str () );
-        RiSmokeLog ( "cmdconnection: connected to %s via %d hop(s), screen %d (%s), %d file rows, %d logs", target->name,
+        RiSmokeLog ( "cmdconnection: connected to %s via %d hop(s), screen %d (%s), %d file rows, %d logs", target->name.c_str (),
                      sr->GetInt ( "hops", 0 ), scr->GetInt ( "screen", -1 ), scr->GetString ( "kind", "" ).c_str (), botRows, valid );
         return 300;
     }
@@ -500,7 +519,22 @@ int Smoke_Stage ( int stage, std::string &, std::string &error )
     if ( stage == 2 ) {
         std::string seen;
         FAILIF ( !HasChange ( s_cursor, s_target, false, seen ), "no connection.changed (disconnected): %s", seen.c_str () );
-        RiSmokeLog ( "cmdconnection: connect, state, screen, files, logs, disconnect and error codes OK" );
+        // a hand-picked route, as the world map builds it
+        snprintf ( buf, sizeof ( buf ), "{\"ip\":\"%s\",\"route\":[\"%s\"],\"hops\":1}", s_target.c_str (), IP_UPLINKPUBLICACCESSSERVER );
+        FAILIF ( Code ( Run ( "connection.connect", buf ) ) != "bad_args", "route with hops not refused" );
+        snprintf ( buf, sizeof ( buf ), "{\"ip\":\"%s\",\"route\":[\"%s\",\"%s\"]}", s_target.c_str (), IP_UPLINKPUBLICACCESSSERVER, IP_UPLINKPUBLICACCESSSERVER );
+        FAILIF ( Code ( Run ( "connection.connect", buf ) ) != "route_refused", "a repeated bounce not refused" );
+        snprintf ( buf, sizeof ( buf ), "{\"ip\":\"%s\",\"route\":[7]}", s_target.c_str () );
+        FAILIF ( Code ( Run ( "connection.connect", buf ) ) != "bad_args", "a number in the route not refused" );
+        snprintf ( buf, sizeof ( buf ), "{\"ip\":\"%s\",\"route\":[\"%s\"]}", s_target.c_str (), IP_UPLINKPUBLICACCESSSERVER );
+        RiJson r = Run ( "connection.connect", buf );
+        FAILIF ( !r.GetBool ( "ok", false ), "connect through a route: %s", RiJsonWrite ( r ).c_str () );
+        const RiJson *route = r.Get ( "result" )->Get ( "route" );
+        bool through = false;
+        for ( size_t i = 0; route && i < route->items.size (); ++i ) if ( route->items [i].string == IP_UPLINKPUBLICACCESSSERVER ) through = true;
+        FAILIF ( !through || r.Get ( "result" )->GetInt ( "hops", 0 ) != 1, "route not used: %s", RiJsonWrite ( r ).c_str () );
+        Run ( "connection.disconnect" );
+        RiSmokeLog ( "cmdconnection: connect, route, state, screen, files, logs, disconnect and error codes OK" );
         return 0;
     }
     return 0;

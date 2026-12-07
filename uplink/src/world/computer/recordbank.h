@@ -60,7 +60,7 @@ public:
 	LList <Record *> *GetRecords  ( char *query );
 	Record *GetRandomRecord		  ( char *query );
     
-    Record *GetRecordFromName           ( char *name );
+    Record *GetRecordFromName           ( const char *name );		// ReImagined: const
     Record *GetRecordFromNamePassword   ( char *name, char *password );
     Record *GetRecordFromAccountNumber  ( char *accNo );
 
@@ -78,7 +78,7 @@ public:
 	int GetOBJECTID ();
 
 private:
-	char *MakeSafeField( char * fieldval );
+	char *MakeSafeField( const char * fieldval );		// ReImagined: const
 
 };
 
@@ -104,13 +104,13 @@ public:
 	Record();
 	virtual ~Record();
 
-	void AddField    ( char *name, char *value );
+	void AddField    ( char *name, const char *value );		// ReImagined: const
 	void AddField    ( char *name, int value );
 	
-	void ChangeField ( char *name, char *newvalue );
+	void ChangeField ( char *name, const char *newvalue );		// ReImagined: const
 	void ChangeField ( char *name, int newvalue );
 
-	char *GetField   ( char *name );	 
+	char *GetField   ( const char *name );		// ReImagined: const
 	void DeleteField ( char *name );
 
 	// Common functions

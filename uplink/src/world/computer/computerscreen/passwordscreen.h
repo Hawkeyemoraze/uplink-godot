@@ -13,6 +13,7 @@
 // ============================================================================
 
 #include "world/computer/computerscreen/computerscreen.h"
+#include "reimagined/text/ristring.h"		// ReImagined: UTF-8 text fields
 
 #define SIZE_PASSWORDSCREEN_PASSWORD  64
 
@@ -26,7 +27,7 @@ public:
 
 	int nextpage;
 	int difficulty;									// 1 = easy, >1 = getting harder
-	char password [SIZE_PASSWORDSCREEN_PASSWORD];
+	RiString password; 	// ReImagined: was char [SIZE_PASSWORDSCREEN_PASSWORD]
 
 public:
 
@@ -35,7 +36,7 @@ public:
 
 	
 	void SetNextPage ( int newnextpage );
-	void SetPassword ( char *newpassword );
+	void SetPassword ( const char *newpassword );		// ReImagined: const
 	void SetDifficulty ( int newdifficulty );
 
 

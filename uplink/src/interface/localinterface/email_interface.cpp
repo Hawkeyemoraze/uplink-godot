@@ -65,8 +65,7 @@ void EmailInterface::EmailReply ( Button *button )
 		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
 
 
-	char contact [SIZE_PERSON_NAME];
-	UplinkStrncpy ( contact, em->message->from, sizeof ( contact ) );
+	std::string contact = em->message->from.str ();		// ReImagined: RiString from, any length
 
 	std::ostrstream body;
 	body << "RE your email\n"
@@ -79,7 +78,7 @@ void EmailInterface::EmailReply ( Button *button )
 	game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_SENDMAIL );
 	game->GetInterface ()->GetLocalInterface ()->Update ();
 
-	EclRegisterCaptionChange ( "sendmail_to", contact, 1 );						// Should occur instantly
+	EclRegisterCaptionChange ( "sendmail_to", const_cast<char *> ( contact.c_str () ), 1 );	// ReImagined: only reads (copies) it;						// Should occur instantly
 	EclRegisterCaptionChange ( "sendmail_subject", UT("localint.email.re_your_email", "RE your email") );		// ReImagined (D1-bulk)
 	EclRegisterCaptionChange ( "sendmail_body box", body.str (), 1000 );
 

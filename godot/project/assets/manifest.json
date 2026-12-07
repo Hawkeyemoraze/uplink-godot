@@ -1,6 +1,7 @@
 {
 	"models": {
 		"rack": "res://models/rack.gltf",
+		"server_room": "res://models/server_room.gltf",
 		"terminal": "res://models/terminal.gltf"
 	},
 	"icons": {
@@ -19,6 +20,7 @@
 	},
 	"scenes": {
 		"desktop": "res://main.tscn",
+		"server_room": "res://models/server_room.gltf",
 		"mail": "res://scripts/apps/mail_app.tscn",
 		"missions": "res://scripts/apps/missions_app.tscn"
 	}

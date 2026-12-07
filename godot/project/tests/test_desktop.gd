@@ -83,6 +83,25 @@ func test_shell_commands_are_routed() -> void:
 	assert_str(desk.bot("ui model state")).contains("meshes=")
 	assert_str(desk.bot("ui theme check")).contains("violations=0")
 	assert_str(desk.bot("ui open no_such_app")).starts_with("error:")
+	assert_str(desk.bot("ui keys")).contains("close|ctrl+w|")
+	assert_str(desk.bot("ui ctl describe")).contains("window classic ")
+	assert_str(desk.bot("ui ctl find dock_classic")).contains("dock_classic")
+
+
+func test_classic_game_view_still_gets_plain_keys() -> void:
+	desk.bot("ui wm focus classic")
+	await Engine.get_main_loop().process_frame
+	assert_bool(desk.game_view.has_focus()).is_true()   # the focused window's content takes the keys
+	var keys := [0]
+	var count := func(ev: InputEvent) -> void:
+		if ev is InputEventKey and ev.pressed:
+			keys[0] += 1
+	desk.game_view.gui_input.connect(count)
+	assert_str(desk.bot("ui key q")).is_equal("key=q\naction=-\n")
+	assert_str(desk.bot("ui key shift+w")).is_equal("key=shift+w\naction=-\n")
+	desk.game_view.gui_input.disconnect(count)
+	assert_int(keys[0]).is_equal(2)
+	assert_str(desk.desktop.wm.focused()).is_equal("classic")
 
 
 func test_model_view_loads_gltf_meshes() -> void:
@@ -102,3 +121,20 @@ func test_click_mapping_hits_frame_centre() -> void:
 	var g: Vector2i = desk._to_game(view / 2.0)
 	assert_int(g.x).is_between(int(tex.x / 2) - 2, int(tex.x / 2) + 2)
 	assert_int(g.y).is_between(int(tex.y / 2) - 2, int(tex.y / 2) + 2)
+
+
+# UTF-8 strings phase (docs/reimagined/TEXT.md): text from the core reaches Godot as UTF-8, not Latin-1.
+# The probe text is 640 bytes, 419 characters: decoded byte by byte it would be 640 long.
+func test_core_text_arrives_as_utf8() -> void:
+	var sample: String = desk.bot("text sample").strip_edges()
+	assert_str(sample).contains("名前")
+	assert_str(sample).contains("Привет")
+	assert_str(sample).ends_with("END")
+	assert_int(sample.length()).is_equal(419)
+	assert_int(sample.to_utf8_buffer().size()).is_equal(640)
+
+
+func test_core_text_fields_keep_long_utf8() -> void:
+	var rt: String = desk.bot("text roundtrip")
+	assert_str(rt).contains("ok=")
+	assert_str(rt).not_contains("CHANGED")

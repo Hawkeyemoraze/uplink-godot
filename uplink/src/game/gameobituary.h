@@ -13,6 +13,7 @@
 #define _included_gameobituary_h
 
 #include "app/uplinkobject.h"
+#include "reimagined/text/ristring.h"		// ReImagined: UTF-8 text fields
 #include "world/person.h"
 
 
@@ -25,7 +26,7 @@ protected:
 
 public:
 
-	char name [SIZE_PERSON_NAME];
+	RiString name;					// ReImagined: was char [SIZE_PERSON_NAME]
 	int money;
 	int uplinkrating;
 	int neuromancerrating;

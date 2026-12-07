@@ -152,7 +152,7 @@ std::string RiRivalGoalsFrameServer ( int trace, bool *linked )
     Computer *c = CompanyServer ( b.traces [trace].company );
     if ( !c ) return "";
     if ( linked ) *linked = game->GetWorld ()->GetPlayer ()->HasLink ( c->ip );
-    return c->ip;
+    return c->ip.str ();
 }
 
 std::string RiRivalGoalsLocateFrame ( int trace, std::string *why )
@@ -317,6 +317,31 @@ static std::string Join ( const std::vector<std::string> &w, size_t from )
     return out;
 }
 
+bool RiRivalGoalsRows ( std::vector<RiRivalRow> &rows, RiRivalSummary &sum )
+{
+    rows.clear ();
+    sum = RiRivalSummary ();
+    if ( !Ready () ) return false;
+    RiRivalsEnsureData ();
+    RiRivalWorld &w = RiRivals ();
+    RiGoalBook &b = RiGoals ();
+    b.Resize ( w.defs.size () );
+    for ( size_t i = 0; i < w.defs.size () && i < w.states.size () && i < b.goals.size (); ++i ) {
+        const RiRivalState &s = w.states [i];
+        const RiGoal &g = b.goals [i];
+        RiRivalRow r;
+        r.handle = w.defs [i].handle; r.name = w.defs [i].name; r.status = RiRivalsStatus ( (int) i );
+        r.goal = RiGoalKindName ( g.kind ); r.target = g.target; r.progress = g.progress; r.needed = g.needed;
+        r.money = s.money; r.score = s.score; r.grudge = s.grudge; r.notoriety = s.notoriety; r.contracts = s.contracts; r.raids = s.shocks;
+        r.exposed = s.exposed; r.allied = s.allied;
+        r.state = s.exposed ? "exposed" : s.allied ? "allied" : s.grudge >= 70 ? "hostile" : s.grudge >= 25 ? "watching" : "active";   // RiRivalsStatus, untranslated
+        rows.push_back ( r );
+    }
+    sum.completed = b.completed; sum.abandoned = b.abandoned; sum.frames = b.framesPlanted; sum.scrubbed = b.framesScrubbed;
+    sum.traces = (int) b.traces.size (); sum.hunts = (int) b.hunts.size (); sum.day = Today ();
+    return true;
+}
+
 std::string RiRivalGoalsBot ( const std::string &args )
 {
     if ( !Ready () ) return "error: no game running";
@@ -329,15 +354,17 @@ std::string RiRivalGoalsBot ( const std::string &args )
     long long today = Today ();
 
     if ( sub == "list" ) {
+        std::vector<RiRivalRow> rows;
+        RiRivalSummary sum;
+        RiRivalGoalsRows ( rows, sum );
         std::string out;
-        for ( size_t i = 0; i < w.defs.size () && i < w.states.size (); ++i ) {
-            const RiRivalState &s = w.states [i];
-            const RiGoal &g = b.goals [i];
+        for ( size_t i = 0; i < rows.size (); ++i ) {
+            const RiRivalRow &r = rows [i];
             out += F ( "%s|%s|status=%s|goal=%s|target=%s|progress=%d/%d|money=%lld|score=%lld|grudge=%d|notoriety=%d|contracts=%d|raids=%d\n",
-                       w.defs [i].handle.c_str (), w.defs [i].name.c_str (), RiRivalsStatus ( (int) i ), RiGoalKindName ( g.kind ), g.target.c_str (),
-                       g.progress, g.needed, s.money, s.score, s.grudge, s.notoriety, s.contracts, s.shocks );
+                       r.handle.c_str (), r.name.c_str (), r.status.c_str (), r.goal.c_str (), r.target.c_str (),
+                       r.progress, r.needed, r.money, r.score, r.grudge, r.notoriety, r.contracts, r.raids );
         }
-        out += F ( "completed=%lld abandoned=%lld frames=%lld scrubbed=%lld traces=%d hunts=%d day=%lld\n", b.completed, b.abandoned, b.framesPlanted, b.framesScrubbed, (int) b.traces.size (), (int) b.hunts.size (), today );
+        out += F ( "completed=%lld abandoned=%lld frames=%lld scrubbed=%lld traces=%d hunts=%d day=%lld\n", sum.completed, sum.abandoned, sum.frames, sum.scrubbed, sum.traces, sum.hunts, sum.day );
         return out;
     }
     if ( sub == "traces" ) {

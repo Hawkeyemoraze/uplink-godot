@@ -204,14 +204,14 @@ Computer *World::CreateComputer ( char *name, char *companyname, char *ip )
 
 }
 
-Person *World::CreatePerson ( char *name, char *localhost )
+Person *World::CreatePerson ( char *name, const char *localhost )		// ReImagined: const
 {
 
 	Person *person = new Person ();
 	people.PutData ( name, person );
 
 	person->SetName ( name );
-	person->SetLocalHost ( localhost );	
+	person->SetLocalHost ( localhost );		// ReImagined: RiString
 	person->SetRemoteHost ( localhost );
 
 	return person;
@@ -284,7 +284,7 @@ void World::CreateGatewayDef ( GatewayDef *newdef )
 
 }
 
-VLocation *World::GetVLocation  ( char *ip )
+VLocation *World::GetVLocation  ( const char *ip )		// ReImagined: const
 {
 
 	BTree <VLocation *> *vl = locations.LookupTree ( ip );
@@ -294,7 +294,7 @@ VLocation *World::GetVLocation  ( char *ip )
 
 }
 
-Company *World::GetCompany ( char *name )
+Company *World::GetCompany ( const char *name )		// ReImagined: const
 {
 
 	BTree <Company *> *company = companies.LookupTree ( name );
@@ -304,7 +304,7 @@ Company *World::GetCompany ( char *name )
 
 }
 
-Computer *World::GetComputer ( char *name )
+Computer *World::GetComputer ( const char *name )		// ReImagined: const
 {
 
 	BTree <Computer *> *computer = computers.LookupTree ( name );
@@ -314,7 +314,7 @@ Computer *World::GetComputer ( char *name )
 
 }
 
-Person *World::GetPerson ( char *name )
+Person *World::GetPerson ( const char *name )		// ReImagined: const
 {
 
 	if ( people.LookupTree("PLAYER") && strcmp ( name, GetPlayer ()->handle ) == 0 ) {

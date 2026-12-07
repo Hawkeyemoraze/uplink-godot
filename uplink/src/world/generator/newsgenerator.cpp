@@ -547,7 +547,7 @@ void NewsGenerator::ComputerDestroyed ( Computer *comp, bool filesdeleted )
 
 }
 
-void NewsGenerator::AllFilesStolen ( Computer *comp, char *filetype, int totalfilesize )
+void NewsGenerator::AllFilesStolen ( Computer *comp, const char *filetype, int totalfilesize )		// ReImagined: const
 {
 
 	UplinkAssert (comp);
@@ -933,7 +933,7 @@ void NewsGenerator::Arrested ( Person *person, Computer *comp, char *reason )
 	News *news = new News ();
 	news->SetHeadline ( headline.str () );
 	news->SetDetails ( details.str () );
-	news->SetData ( NEWS_TYPE_ARREST, person->name, comp ? comp->ip : NULL );
+	news->SetData ( NEWS_TYPE_ARREST, person->name, comp ? comp->ip.c_str () : NULL );		// ReImagined: RiString
 
 	headline.rdbuf()->freeze( 0 );
 	part1.rdbuf()->freeze( 0 );
