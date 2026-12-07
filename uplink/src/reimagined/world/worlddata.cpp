@@ -711,6 +711,9 @@ ComputerScreen *BuildScreen ( const RiJson &s, ScreenBuild &b )
         if ( list && list->IsArray () ) {
             for ( size_t i = 0; i < list->items.size (); ++i ) {
                 const RiJson &o = list->items[i];
+#ifndef TESTGAME
+                if ( o.GetBool ( "testgame", false ) ) continue;      // phase 2: options vanilla only had in TESTGAME builds
+#endif
                 std::string caption = Str ( o, "caption", "?" ), tip = Str ( o, "tooltip" );
                 ms->AddOption ( Ch ( caption ), Ch ( tip ), Page ( o, "next", 0, b ), Num ( o, "security", 10 ) );
             }

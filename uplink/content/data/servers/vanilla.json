@@ -242,6 +242,347 @@
                     "next": "menu"
                 }
             ]
+        },
+        {
+            "id": "vanilla-criminal",
+            "vanilla": true,
+            "name": "Global Criminal Database",
+            "company": "Government",
+            "ip": "785.234.87.124",
+            "trace_speed": 10,
+            "trace_action": ["disconnect", "legal"],
+            "security": [{"type": "proxy", "level": 1}, {"type": "monitor", "level": 1}],
+            "accounts": [
+                {"name": "admin", "password": "complex", "security": 1},
+                {"name": "readwrite", "password": "complex", "security": 2},
+                {"name": "readonly", "password": "random", "security": 4}
+            ],
+            "screens": [
+                {
+                    "id": "welcome",
+                    "type": "message",
+                    "subtitle": "Unauthorised Access will be punished",
+                    "text": [
+                        "This is a Government owned computer system - all attempts at",
+                        "illegal access will be severely punished to the full extent of the law.",
+                        "",
+                        "An Elliptic-Curve encryption cypher will be required for full system access.",
+                        "",
+                        "Valid User Accounts",
+                        "====================",
+                        "",
+                        "admin     - Complete system wide access",
+                        "readwrite  - Read/Write access to all records",
+                        "readonly   - Read only access to all records",
+                        ""
+                    ],
+                    "button": "Log in",
+                    "next": "gate"
+                },
+                {
+                    "id": "gate",
+                    "type": "highsecurity",
+                    "subtitle": "Authorisation required",
+                    "systems": [
+                        {"name": "UserID / password verification", "page": "login"},
+                        {"name": "Elliptic-Curve Encryption Cypher", "page": "cypher"}
+                    ],
+                    "next": "menu"
+                },
+                {
+                    "id": "login",
+                    "type": "userid",
+                    "subtitle": "Log in",
+                    "difficulty": 180,
+                    "vary": false,
+                    "next": "gate"
+                },
+                {
+                    "id": "cypher",
+                    "type": "cypher",
+                    "subtitle": "Enter elliptic-curve encryption cypher",
+                    "difficulty": 180,
+                    "vary": false,
+                    "next": "gate"
+                },
+                {
+                    "id": "menu",
+                    "type": "menu",
+                    "subtitle": "Main Menu",
+                    "options": [
+                        {"caption": "Search Records", "tooltip": "", "next": "search"},
+                        {
+                            "caption": "Edit Records",
+                            "tooltip": "",
+                            "next": "logs",
+                            "security": 1,
+                            "testgame": true
+                        },
+                        {"caption": "View Logs", "tooltip": "", "next": "logs", "security": 1},
+                        {"caption": "Security", "tooltip": "", "next": "security", "security": 1}
+                    ]
+                },
+                {"id": "records", "type": "records", "subtitle": "Criminal Records", "next": "menu"},
+                {"id": "logs", "type": "logs", "subtitle": "Access logs", "next": "menu"},
+                {
+                    "id": "search",
+                    "type": "dialog",
+                    "subtitle": "Search for Criminal Record",
+                    "widgets": [
+                        {
+                            "name": "name",
+                            "type": "textbox",
+                            "x": 150,
+                            "y": 200,
+                            "width": 200,
+                            "height": 15,
+                            "caption": "Enter name here",
+                            "tooltip": "Type the name of the person to search for here", "data1": 0, "data2": 0
+                        },
+                        {
+                            "name": "OK",
+                            "type": "scriptbutton",
+                            "x": 150,
+                            "y": 240,
+                            "width": 80,
+                            "height": 15,
+                            "caption": "OK",
+                            "tooltip": "Click here when done",
+                            "script": 15
+                        },
+                        {
+                            "name": "Cancel",
+                            "type": "nextpage",
+                            "x": 270,
+                            "y": 240,
+                            "width": 80,
+                            "height": 15,
+                            "caption": "Cancel",
+                            "tooltip": "Click here to return to the menu",
+                            "next": "menu"
+                        },
+                        {"name": "border1", "type": "basic", "x": 120, "y": 170, "width": 260, "height": 4, "data1": 0, "data2": 0},
+                        {"name": "border2", "type": "basic", "x": 120, "y": 266, "width": 260, "height": 4, "data1": 0, "data2": 0},
+                        {"name": "border3", "type": "basic", "x": 120, "y": 170, "width": 4, "height": 100, "data1": 0, "data2": 0},
+                        {"name": "border4", "type": "basic", "x": 380, "y": 170, "width": 4, "height": 100, "data1": 0, "data2": 0}
+                    ],
+                    "return_key": "OK",
+                    "escape_key": "Cancel"
+                },
+                {"id": "view", "type": "criminal", "subtitle": "View Criminal Records", "next": "menu"},
+                {"id": "security", "type": "security", "subtitle": "Security settings", "next": "menu"}
+            ]
+        },
+        {
+            "id": "vanilla-socialsecurity",
+            "vanilla": true,
+            "name": "International Social Security Database",
+            "company": "Government",
+            "title": "Social Security Database",
+            "ip": "653.76.235.432",
+            "trace_speed": 15,
+            "trace_action": ["disconnect", "fine"],
+            "security": [{"type": "proxy", "level": 1}, {"type": "monitor", "level": 1}],
+            "accounts": [
+                {"name": "admin", "password": "random", "security": 1, "fields": {"Social Security": "-1"}},
+                {
+                    "name": "readwrite",
+                    "password": "random",
+                    "security": 2,
+                    "fields": {"Social Security": "-1"}
+                },
+                {"name": "readonly", "password": "random", "security": 4, "fields": {"Social Security": "-1"}}
+            ],
+            "screens": [
+                {
+                    "id": "welcome",
+                    "type": "message",
+                    "subtitle": "Unauthorised Access will be punished",
+                    "text": [
+                        "This is a Government owned computer system - all attempts at",
+                        "illegal access will be severely punished to the full extent of the law.",
+                        "",
+                        "Valid User Accounts",
+                        "====================",
+                        "",
+                        "admin    - Complete system wide access",
+                        "readwrite  - Read/Write access to all records",
+                        "readonly  - Read only access to all records",
+                        ""
+                    ],
+                    "button": "Log in",
+                    "next": "login"
+                },
+                {
+                    "id": "login",
+                    "type": "userid",
+                    "subtitle": "Log in",
+                    "difficulty": 120,
+                    "vary": false,
+                    "next": "menu"
+                },
+                {
+                    "id": "menu",
+                    "type": "menu",
+                    "subtitle": "Main Menu",
+                    "options": [
+                        {"caption": "Search Records", "tooltip": "", "next": "search", "security": 3},
+                        {"caption": "View Records", "tooltip": "", "next": "records", "testgame": true},
+                        {"caption": "View Logs", "tooltip": "", "next": "logs", "security": 1}
+                    ]
+                },
+                {"id": "records", "type": "records", "subtitle": "Records", "next": "menu"},
+                {"id": "logs", "type": "logs", "subtitle": "Access logs", "next": "menu"},
+                {
+                    "id": "search",
+                    "type": "dialog",
+                    "subtitle": "Search for social security record",
+                    "widgets": [
+                        {
+                            "name": "name",
+                            "type": "textbox",
+                            "x": 150,
+                            "y": 200,
+                            "width": 200,
+                            "height": 15,
+                            "caption": "Enter name here",
+                            "tooltip": "Type the name of the person to search for here", "data1": 0, "data2": 0
+                        },
+                        {
+                            "name": "OK",
+                            "type": "scriptbutton",
+                            "x": 150,
+                            "y": 240,
+                            "width": 80,
+                            "height": 15,
+                            "caption": "OK",
+                            "tooltip": "Click here when done",
+                            "script": 17
+                        },
+                        {
+                            "name": "Cancel",
+                            "type": "nextpage",
+                            "x": 270,
+                            "y": 240,
+                            "width": 80,
+                            "height": 15,
+                            "caption": "Cancel",
+                            "tooltip": "Click here to return to the menu",
+                            "next": "menu"
+                        },
+                        {"name": "border1", "type": "basic", "x": 120, "y": 170, "width": 260, "height": 4, "data1": 0, "data2": 0},
+                        {"name": "border2", "type": "basic", "x": 120, "y": 266, "width": 260, "height": 4, "data1": 0, "data2": 0},
+                        {"name": "border3", "type": "basic", "x": 120, "y": 170, "width": 4, "height": 100, "data1": 0, "data2": 0},
+                        {"name": "border4", "type": "basic", "x": 380, "y": 170, "width": 4, "height": 100, "data1": 0, "data2": 0}
+                    ],
+                    "return_key": "OK",
+                    "escape_key": "Cancel"
+                },
+                {"id": "view", "type": "socialsecurity", "subtitle": "View record", "next": "menu"}
+            ]
+        },
+        {
+            "id": "vanilla-academic",
+            "vanilla": true,
+            "name": "International Academic Database",
+            "company": "Government",
+            "title": "International Academic Database",
+            "ip": "443.65.765.2",
+            "trace_speed": 35,
+            "trace_action": ["disconnect", "warningmail"],
+            "security": [{"type": "monitor", "level": 1}],
+            "accounts": [
+                {"name": "admin", "password": "random", "security": 1},
+                {"name": "readwrite", "password": "random", "security": 2},
+                {"name": "readonly", "password": "random", "security": 4}
+            ],
+            "screens": [
+                {
+                    "id": "welcome",
+                    "type": "message",
+                    "subtitle": "Unauthorised Access will be punished",
+                    "text": [
+                        "This is a Government owned computer system - all attempts at",
+                        "illegal access will be severely punished to the full extent of the law.",
+                        "",
+                        "Valid User Accounts",
+                        "====================",
+                        "",
+                        "admin    - Complete system wide access",
+                        "readwrite  - Read/Write access to all records",
+                        "readonly  - Read only access to all records",
+                        ""
+                    ],
+                    "button": "Log in",
+                    "next": "login"
+                },
+                {
+                    "id": "login",
+                    "type": "userid",
+                    "subtitle": "Log in",
+                    "difficulty": 90,
+                    "vary": false,
+                    "next": "menu"
+                },
+                {
+                    "id": "menu",
+                    "type": "menu",
+                    "subtitle": "Main Menu",
+                    "options": [
+                        {"caption": "Search Records", "tooltip": "", "next": "search", "security": 3},
+                        {"caption": "View Records", "tooltip": "", "next": "records", "testgame": true},
+                        {"caption": "View Logs", "tooltip": "", "next": "logs", "security": 1}
+                    ]
+                },
+                {"id": "records", "type": "records", "subtitle": "Academic Records", "next": "menu"},
+                {"id": "logs", "type": "logs", "subtitle": "Access logs", "next": "menu"},
+                {
+                    "id": "search",
+                    "type": "dialog",
+                    "subtitle": "Search for Academic record",
+                    "widgets": [
+                        {
+                            "name": "name",
+                            "type": "textbox",
+                            "x": 150,
+                            "y": 200,
+                            "width": 200,
+                            "height": 15,
+                            "caption": "Enter name here",
+                            "tooltip": "Type the name of the person to search for here", "data1": 0, "data2": 0
+                        },
+                        {
+                            "name": "OK",
+                            "type": "scriptbutton",
+                            "x": 150,
+                            "y": 240,
+                            "width": 80,
+                            "height": 15,
+                            "caption": "OK",
+                            "tooltip": "Click here when done",
+                            "script": 16
+                        },
+                        {
+                            "name": "Cancel",
+                            "type": "nextpage",
+                            "x": 270,
+                            "y": 240,
+                            "width": 80,
+                            "height": 15,
+                            "caption": "Cancel",
+                            "tooltip": "Click here to return to the menu",
+                            "next": "menu"
+                        },
+                        {"name": "border1", "type": "basic", "x": 120, "y": 170, "width": 260, "height": 4, "data1": 0, "data2": 0},
+                        {"name": "border2", "type": "basic", "x": 120, "y": 266, "width": 260, "height": 4, "data1": 0, "data2": 0},
+                        {"name": "border3", "type": "basic", "x": 120, "y": 170, "width": 4, "height": 100, "data1": 0, "data2": 0},
+                        {"name": "border4", "type": "basic", "x": 380, "y": 170, "width": 4, "height": 100, "data1": 0, "data2": 0}
+                    ],
+                    "return_key": "OK",
+                    "escape_key": "Cancel"
+                },
+                {"id": "view", "type": "academic", "subtitle": "View record", "next": "menu"}
+            ]
         }
     ]
 }

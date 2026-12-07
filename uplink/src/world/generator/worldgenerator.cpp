@@ -441,6 +441,9 @@ static const char *const kRiVanillaProtovision [] = { "vanilla-protovision", NUL
 static const char *const kRiVanillaOCP [] = { "vanilla-ocp", NULL };
 static const char *const kRiVanillaSJGames [] = { "vanilla-sjgames", NULL };
 static const char *const kRiVanillaIntroversion [] = { "vanilla-introversion", NULL };
+static const char *const kRiVanillaCriminal [] = { "vanilla-criminal", NULL };
+static const char *const kRiVanillaSocialSecurity [] = { "vanilla-socialsecurity", NULL };
+static const char *const kRiVanillaAcademic [] = { "vanilla-academic", NULL };
 
 void WorldGenerator::GenerateSpecifics ()
 {
@@ -457,11 +460,11 @@ void WorldGenerator::GenerateSpecifics ()
 	GenerateLocalMachine ();
 
 	GenerateCompanyGovernment ();
-	GenerateGlobalCriminalDatabase ();
-	GenerateInternationalSocialSecurityDatabase ();
+	if ( !RiWorldBuildVanilla ( NULL, kRiVanillaCriminal ) ) GenerateGlobalCriminalDatabase ();				// ReImagined (phase 2)
+	if ( !RiWorldBuildVanilla ( NULL, kRiVanillaSocialSecurity ) ) GenerateInternationalSocialSecurityDatabase ();	// ReImagined (phase 2)
 //	GenerateCentralMedicalDatabase ();
 	GenerateGlobalIntelligenceAgency ();
-	GenerateInternationalAcademicDatabase ();
+	if ( !RiWorldBuildVanilla ( NULL, kRiVanillaAcademic ) ) GenerateInternationalAcademicDatabase ();		// ReImagined (phase 2)
 	GenerateInterNIC ();
 	GenerateStockMarket ();
 	if ( !RiWorldBuildVanilla ( "Protovision", kRiVanillaProtovision ) ) GenerateProtoVision ();			// ReImagined (phase 2): from data/servers/vanilla.json

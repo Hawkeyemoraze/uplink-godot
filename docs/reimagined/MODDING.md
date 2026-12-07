@@ -471,10 +471,13 @@ If a mod removes or disables any entry of a group, that whole group falls back t
 | OCP | `vanilla-ocp` | phase 2 step 1 |
 | Steve Jackson Games | `vanilla-sjgames` | phase 2 step 1 |
 | Introversion Software | `vanilla-introversion` | phase 2 step 1 |
+| (Government) | `vanilla-criminal`, `vanilla-socialsecurity`, `vanilla-academic` | phase 2 step 2 |
 
 Fields added for this: on a company, `boss` and `"contact": false` (no `internal@<name>.net` on its
 public access server); on a server, `"contact": true` (put that address on this server); screen
-types `protovision` and `nuclearwar`.
+types `protovision` and `nuclearwar`; a menu option with `"testgame": true` only exists in TESTGAME
+builds (the vanilla debug options). A group with no company (the Government databases) is reported by
+its first server id.
 
 **Checking a move.** `tools/ci/vanilla-parity.sh` (CI, Linux job) makes three worlds with the groups
 from data and three with `RI_VANILLA_FROM_CODE=1` (the C++ functions), describes every hand-made
