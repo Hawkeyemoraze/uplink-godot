@@ -34,7 +34,7 @@ class ContactScreenInterface : public RemoteInterfaceScreen
 protected:
 	
 	int TYPE;										// What type of conference is this?
-	LList <char *> users;							// 0 is system, 1 is player, 2+ are NPC's
+	LList <const char *> users;							// 0 is system, 1 is player, 2+ are NPC's   ReImagined: const
 
 	LList <char *> messagequeue;					// Messages NOT YET POSTED
 	bool waiting;									// True if waiting for message to "scroll" on
@@ -69,7 +69,7 @@ public:
 	void SetTYPE ( int newTYPE );
 	void SetMission  ( Mission *newmission );
 
-	void AddUser ( char *name );
+	void AddUser ( const char *name );		// ReImagined: const
 	void AddQuestion ( char *question, int index = -1 );
 
 	bool ReturnKeyPressed ();

@@ -14,6 +14,7 @@
 // ============================================================================
 
 #include "app/uplinkobject.h"
+#include "reimagined/text/ristring.h"		// ReImagined: UTF-8 text fields
 
 #define SALETYPE_NONE      0
 #define SALETYPE_SOFTWARE  1
@@ -31,7 +32,7 @@ class Sale : public UplinkObject
 
 public:
 
-	char title [SIZE_SALE_TITLE];
+	RiString title; 		// ReImagined: was char [SIZE_SALE_TITLE]
 	int saleTYPE;
 	int swhwTYPE;
 
@@ -42,7 +43,7 @@ public:
 	Sale ();
 	virtual ~Sale ();
 
-	void SetTitle ( char *newtitle );
+	void SetTitle ( const char *newtitle );		// ReImagined: const
 	void SetSaleTYPE ( int newTYPE );
 	void SetSwhwTYPE ( int newSwhwTYPE );
 

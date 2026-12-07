@@ -93,7 +93,7 @@ void MessageScreenInterface::Create ( ComputerScreen *newcs )
 
 			int width = (int) ( 20 + strlen (GetComputerScreen ()->buttonmessage) * 10 );
 			char name [128 + SIZE_VLOCATION_IP + 1];
-			UplinkSnprintf ( name, sizeof ( name ), "messagescreen_click %d %s", GetComputerScreen ()->nextpage, GetComputerScreen ()->GetComputer ()->ip );
+			UplinkSnprintf ( name, sizeof ( name ), "messagescreen_click %d %s", GetComputerScreen ()->nextpage, GetComputerScreen ()->GetComputer ()->ip.c_str () );		// ReImagined: .c_str () through "..."
 			EclRegisterButton ( 320 - width/2, 370, width, 20, GetComputerScreen ()->buttonmessage, GetComputerScreen ()->buttonmessage, name );
 			EclRegisterButtonCallback ( name, Click );
 
@@ -102,7 +102,7 @@ void MessageScreenInterface::Create ( ComputerScreen *newcs )
 		if ( GetComputerScreen ()->mailthistome ) {
 
 			char name [128 + SIZE_VLOCATION_IP + 1];
-			UplinkSnprintf ( name, sizeof ( name ), "messagescreen_click %d %s", GetComputerScreen ()->nextpage, GetComputerScreen ()->GetComputer ()->ip );
+			UplinkSnprintf ( name, sizeof ( name ), "messagescreen_click %d %s", GetComputerScreen ()->nextpage, GetComputerScreen ()->GetComputer ()->ip.c_str () );		// ReImagined: .c_str () through "..."
 			Button *b = EclGetButton ( name );
 			UplinkAssert (b);
 
@@ -126,7 +126,7 @@ void MessageScreenInterface::Remove ()
 		EclRemoveButton ( "messagescreen_subtitle" );
 
 		char name [128 + SIZE_VLOCATION_IP + 1];
-		UplinkSnprintf ( name, sizeof ( name ), "messagescreen_click %d %s", GetComputerScreen ()->nextpage, GetComputerScreen ()->GetComputer ()->ip );
+		UplinkSnprintf ( name, sizeof ( name ), "messagescreen_click %d %s", GetComputerScreen ()->nextpage, GetComputerScreen ()->GetComputer ()->ip.c_str () );		// ReImagined: .c_str () through "..."
 		EclRemoveButton ( name );
 
 		EclRemoveButton ( "messagescreen_mailme" );

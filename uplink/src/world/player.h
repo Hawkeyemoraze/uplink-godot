@@ -39,16 +39,16 @@ public:
 	Player ();
 	~Player ();
 
-	bool IsPlayerAccount   ( char *bankip, char *accno );							// True if this account is owned by the player
+	bool IsPlayerAccount   ( const char *bankip, char *accno );							// True if this account is owned by the player		// ReImagined: const
 	
 	void GiveAllLinks ();
 	void GiveMessage ( Message *message );
 
-	int NumSharesOwned	( char *companyname );
-	int SharesPricePaid ( char *companyname );
-	void TradeShares	( char *companyname, int howmany );
+	int NumSharesOwned	( const char *companyname );		// ReImagined: const
+	int SharesPricePaid ( const char *companyname );		// ReImagined: const
+	void TradeShares	( const char *companyname, int howmany );		// ReImagined: const
 
-    static int TimeToTrace ( char *tracerIP, char *routerIP );                     // How long for the people at tracerIP to trace through routerIP
+    static int TimeToTrace ( const char *tracerIP, const char *routerIP );                     // How long for the people at tracerIP to trace through routerIP   ReImagined: const
     int TimeRemaining ();                                                          // How long remaining in this trace?
 
 	// Common functions

@@ -18,6 +18,7 @@
 // ============================================================================
 
 #include "app/uplinkobject.h"
+#include "reimagined/text/ristring.h"		// ReImagined: UTF-8 text fields
 
 #include "world/rating.h"
 #include "world/connection.h"
@@ -42,15 +43,15 @@ class Person : public UplinkObject
 
 public:
 
-	char name	   [SIZE_PERSON_NAME];
+	RiString name;					// ReImagined: was char [SIZE_PERSON_NAME]
 	int age;
 
 	int photoindex;							// Which picture to use
     int voiceindex;                         // Which voice samples to use
 
-	char localhost  [SIZE_VLOCATION_IP];
-	char remotehost [SIZE_VLOCATION_IP];
-	char phonenumber [SIZE_VLOCATION_IP];
+	RiString localhost;					// ReImagined: was char [SIZE_VLOCATION_IP]
+	RiString remotehost;					// ReImagined: was char [SIZE_VLOCATION_IP]
+	RiString phonenumber;					// ReImagined: was char [SIZE_VLOCATION_IP]
 
 	LList <Message *> messages;
 	LList <char *> accounts;				// List of [IP ACCNO]
@@ -70,13 +71,13 @@ public:
 	Person ();
 	virtual ~Person ();
 
-	void SetName	    ( char *newname );
+	void SetName	    ( const char *newname );		// ReImagined: const
 	void SetAge	        ( int newage );
 	void SetPhotoIndex  ( int newindex );
     void SetVoiceIndex  ( int newindex );
-	void SetLocalHost   ( char *newip );
-	void SetRemoteHost  ( char *newip );
-	void SetPhoneNumber ( char *newphone );	
+	void SetLocalHost   ( const char *newip );		// ReImagined: const
+	void SetRemoteHost  ( const char *newip );		// ReImagined: const
+	void SetPhoneNumber ( const char *newphone );		// ReImagined: const
 	void SetStatus	    ( int newSTATUS );
 	int  GetStatus	    ( );
 
@@ -87,7 +88,7 @@ public:
 	VLocation *GetLocalHost ();	
 	VLocation *GetRemoteHost ();						
 
-	virtual int  CreateNewAccount ( char *bankip, char *accname, char *password, 
+	virtual int  CreateNewAccount ( const char *bankip, char *accname, char *password,		// ReImagined: const bankip
 									int balance, int loan );						// Returns account number	
 
 	int  GetBalance ();																// Overall bank balance

@@ -1,0 +1,65 @@
+{
+  "plot": {
+    "comment": "Revelation plot, act 6 (moved from PlotGenerator::Run_Act6Scene*; texts copied by tools/dev/plot-cstr.py). Ops: docs/reimagined/PLOTDATA.md",
+    "scenes": [
+      {
+        "act": 6,
+        "scene": 1,
+        "comment": "First press release from the Andromeda leader; scene 2 in 7 days",
+        "do": [
+          {
+            "news": {
+              "headline": "First press release from Andromeda Leader",
+              "details": "The Leader of the Andromeda group today issued a statement through his lawyer, regarding his recent arrest for criminal damage to the Web. In it he outlines why he tried to destroy the Internet that we all rely on.\n\n'Firstly, I make no apologies for what I have done. My only regret is that I did not succeed' says the man, who has not yet been identified by Federal Agents.\n'The Internet used to be a place of amazing opportunity and promise - the last remnant of free speech and true anonymity.  Now it is little more than an extension of the evil of Western Capitalism.'\n\n'Think of this.  Do you have any idea how much money Arunmor will make from recent events?  This is why I tried to destroy the Internet.  It only serves to line the pockets of those who would try to control us.'\n\n'While the Web exists, you will never be safe. Your entire life is on file, waiting for somebody to tamper with it.  Your lives are being destroyed by the Computers you desperately try to defend.'\n\nIt is believed this man will spend several years in jail for this crime."
+            }
+          },
+          {
+            "schedule": {
+              "act": 6,
+              "scene": 2,
+              "days": 7,
+              "hours_random": 12
+            }
+          }
+        ]
+      },
+      {
+        "act": 6,
+        "scene": 2,
+        "comment": "Leader of Andromeda jailed; scene 3 in 4 days",
+        "do": [
+          {
+            "news": {
+              "headline": "Leader of Andromeda jailed",
+              "details": "The Federal courts today found the CEO of ARC and the leader of Andromeda Guilty of criminal destruction of data. \nThe judge called the Leader of Andromeda 'an evil and vindictive man, who truly believes the world would be a better place in a state of Anarchy.'\n\nHe went on to say that he had little sympathy for both the defendants.\n\nAs punishment for their crimes, both members will serve eight years imprisonment and will be banned from the use of computers for life.\n\n"
+            }
+          },
+          {
+            "schedule": {
+              "act": 6,
+              "scene": 3,
+              "days": 4,
+              "hours_random": 12
+            }
+          }
+        ]
+      },
+      {
+        "act": 6,
+        "scene": 3,
+        "comment": "Revelation retrospective; the end of the plot (Arunmor ending)",
+        "do": [
+          {
+            "news": {
+              "headline": "Revelation : A retrospective",
+              "details": "It would appear that the recent panic over Revelation was (as usual) totally unnecessary.  The Internet has suffered a number of high profile scares since its foundation, and it has always survived.  This incident was no different, and only serves to highlight the ease with which the public can be scared into thinking their lives are in danger.\n\nA special help line was recently set up by Federal Agents for worried members of the public, and they have so far received an average of ten-thousand calls a day from people who are terrified their life records are now wide open due to this recent security scare.  'They just keep calling' said a Federal Spokesman today.  'These people honestly believe that somebody could just open up their records and change them as if they were in the public library.  Its total hysteria.'\n\nSince the collapse of the Andromeda Group, ARC has been exposed as little more than a front for their activities, and has shut down all operations. It is a wonder that nobody noticed ARC never released any products.\n\nArunmor Corporation yesterday launched their new Active-Virus-Guard software, titled 'Faith'.  This is an extension of the tool used to defeat Revelation, and the makers claim it actively seeks out viruses and eradicates them.  Sales have apparently been 'very promising'.\n\nAt the time of writing, shares in Arunmor Corporation had risen to a new high."
+            }
+          },
+          {
+            "story_ending_reached": "arunmor"
+          }
+        ]
+      }
+    ]
+  }
+}

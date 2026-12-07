@@ -292,7 +292,7 @@ bool WriteBytes ( const std::string &p, const Bytes &b )
 
 bool CheckTmp ( std::string &error )
 {
-    std::string handle = game->GetWorld ()->GetPlayer ()->handle;
+    std::string handle = game->GetWorld ()->GetPlayer ()->handle.str ();
     std::string usr = std::string ( app->userpath ) + handle + ".usr";
     std::string tmp = std::string ( app->userpath ) + handle + ".tmp";
 
@@ -331,7 +331,7 @@ int Stage ( int stage, std::string & /*shot*/, std::string &error )
 bool AfterLoad ( std::string &error )
 {
     Player *player = game->GetWorld ()->GetPlayer ();
-    std::string handle = player->handle;
+    std::string handle = player->handle.str ();
     int balance = player->GetBalance ();
     std::string tmp = std::string ( app->userpath ) + handle + ".tmp";
     Bytes garbage ( 3000, 0 );
@@ -345,7 +345,7 @@ bool AfterLoad ( std::string &error )
     app->SetNextLoadGame ( (char *) handle.c_str () );
     ScriptLibrary::RunScript ( 91 );
     if ( !game->IsRunning () ) { error = "the game did not load with a garbage .tmp present"; return false; }
-    if ( handle != game->GetWorld ()->GetPlayer ()->handle || balance != game->GetWorld ()->GetPlayer ()->GetBalance () ) {
+    if ( handle != game->GetWorld ()->GetPlayer ()->handle.str () || balance != game->GetWorld ()->GetPlayer ()->GetBalance () ) {
         error = "loading with a garbage .tmp present gave a different agent or balance";
         return false;
     }

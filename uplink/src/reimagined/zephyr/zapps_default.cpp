@@ -119,7 +119,7 @@ void MissionsMenu ( std::vector<ZMenuEntry> &rows )
     LList <Mission *> &missions = P ()->missions;
     for ( int i = 0; i < missions.Size (); ++i ) {
         Mission *m = missions.GetData ( i );
-        if ( m ) rows.push_back ( ZMenuItem ( m->description, ReadMission, i ) );
+        if ( m ) rows.push_back ( ZMenuItem ( m->description.str (), ReadMission, i ) );
     }
     if ( rows.empty () )
         rows.push_back ( ZMenuItem ( UT ( "reimagined.zephyr.missions.empty", "No missions yet" ), NULL ) );

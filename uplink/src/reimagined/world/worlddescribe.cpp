@@ -251,7 +251,7 @@ std::string RiWorldDescribeCompany ( const char *name )
     std::vector<std::string> names, contacts;
     DArray<Computer *> *comps = game->GetWorld ()->computers.ConvertToDArray ();
     for ( int i = 0; i < comps->Size (); ++i )
-        if ( comps->ValidIndex ( i ) && strcmp ( comps->GetData ( i )->companyname, c->name ) == 0 ) names.push_back ( comps->GetData ( i )->name );
+        if ( comps->ValidIndex ( i ) && strcmp ( comps->GetData ( i )->companyname, c->name ) == 0 ) names.push_back ( comps->GetData ( i )->name.str () );
     delete comps;
     std::sort ( names.begin (), names.end () );
     for ( size_t i = 0; i < names.size (); ++i ) {

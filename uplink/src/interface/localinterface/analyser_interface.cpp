@@ -329,7 +329,7 @@ void AnalyserInterface::Update ()
 
 		}
 		
-		EclRegisterCaptionChange ( "analyser_remotehost_title", comp->name );
+		EclRegisterCaptionChange ( "analyser_remotehost_title", const_cast<char *> ( comp->name.c_str () ) );		// ReImagined: const_cast: the library only reads it
 
 		// Create the new security system buttons
 

@@ -75,8 +75,8 @@ std::string List ()
         Mission *m = p->missions.GetData ( i );
         std::string why;
         bool ok = Playable ( m, &why );
-        if ( m ) out += F ( "%d|%s|pay=%d|%s|target=%s|file=%s|%s\n", i, m->employer, m->payment, m->TYPE == MISSION_STEALFILE ? "steal" : m->TYPE == MISSION_DESTROYFILE ? "destroy" : "other",
-                            m->completionA, m->completionB, ok ? "playable" : why.c_str () );
+        if ( m ) out += F ( "%d|%s|pay=%d|%s|target=%s|file=%s|%s\n", i, m->employer.c_str (), m->payment, m->TYPE == MISSION_STEALFILE ? "steal" : m->TYPE == MISSION_DESTROYFILE ? "destroy" : "other",		// ReImagined: RiString
+                            m->completionA.c_str (), m->completionB.c_str (), ok ? "playable" : why.c_str () );		// ReImagined: RiString
     }
     return out.empty () ? "none\n" : out;
 }
@@ -98,7 +98,7 @@ std::string Take ()
             cu->missions.RemoveData ( best );
             p->GiveMission ( m );
             ++g_stats.taken;
-            return F ( "taken=1 index=%d pay=%d employer=%s\n", p->missions.Size () - 1, m->payment, m->employer );
+            return F ( "taken=1 index=%d pay=%d employer=%s\n", p->missions.Size () - 1, m->payment, m->employer.c_str () );		// ReImagined: RiString
         }
         for ( int k = 0; k < 40; ++k ) MissionGenerator::GenerateMission ();   // none on the board: post some more
     }
@@ -135,7 +135,7 @@ std::string Do ( int index, int hops )
     Mission *m = p->missions.GetData ( index );
     std::string why;
     if ( !Playable ( m, &why ) ) return "error: " + why + "\n";
-    std::string ip = m->completionA, title = m->completionB, employer = m->employer;
+    std::string ip = m->completionA.str (), title = m->completionB.str (), employer = m->employer.str ();
     int type = m->TYPE, pay = m->payment;
     Computer *comp = game->GetWorld ()->GetVLocation ( (char *) ip.c_str () )->GetComputer ();
 
@@ -161,10 +161,10 @@ std::string Do ( int index, int hops )
     // the access log our connection leaves, then the action's own suspicious log
     AccessLog *open = new AccessLog ();
     Date now; now.SetDate ( &game->GetWorld ()->date );
-    open->SetProperties ( &now, (char *) from.c_str (), (char *) p->handle, LOG_NOTSUSPICIOUS, LOG_TYPE_CONNECTIONOPENED );
+    open->SetProperties ( &now, from.c_str (), p->handle, LOG_NOTSUSPICIOUS, LOG_TYPE_CONNECTIONOPENED );
     comp->logbank.AddLog ( open );
     AccessLog *act = new AccessLog ();
-    act->SetProperties ( &now, (char *) from.c_str (), (char *) p->handle, LOG_SUSPICIOUS, LOG_TYPE_TEXT );
+    act->SetProperties ( &now, from.c_str (), p->handle, LOG_SUSPICIOUS, LOG_TYPE_TEXT );
     act->SetData1 ( (char *) ( type == MISSION_STEALFILE ? "File copied" : "File deleted" ) );
     comp->logbank.AddLog ( act );
 
@@ -196,7 +196,7 @@ std::string Do ( int index, int hops )
     msg->SetTo ( m->contact );
     msg->SetFrom ( (char *) "PLAYER" );
     msg->SetSubject ( (char *) "done" );
-    msg->SetBody ( (char *) m->description );
+    msg->SetBody ( m->description );
     if ( carry ) msg->AttachData ( carry );
     bool ok = MissionGenerator::IsMissionComplete ( m, p, msg );
     delete msg;
@@ -205,9 +205,9 @@ std::string Do ( int index, int hops )
     delete m;
     int paid = p->GetBalance () - before;
     ++g_stats.done; g_stats.earned += paid;
-    g_stats.companies.insert ( comp->companyname );
+    g_stats.companies.insert ( comp->companyname.str () );
     RiBotLedgerHacked ( comp->companyname ); RiBotLedgerJob ( employer.c_str (), comp->companyname, paid > 0 ? paid : pay, "job" ); RiBotLedgerSampleHeat ();
-    return F ( "job=done employer=%s company=%s type=%s relays=%d paid=%d balance=%d cleared_logs=%d\n", employer.c_str (), comp->companyname,
+    return F ( "job=done employer=%s company=%s type=%s relays=%d paid=%d balance=%d cleared_logs=%d\n", employer.c_str (), comp->companyname.c_str (),
                type == MISSION_STEALFILE ? "steal" : "destroy", (int) relays.size (), paid > 0 ? paid : pay, p->GetBalance (), cleared );
 }
 

@@ -20,9 +20,9 @@
 ComputerScreen::ComputerScreen()
 {
 
-	UplinkStrncpy ( maintitle, " ", sizeof ( maintitle ) );
-	UplinkStrncpy ( subtitle, " ", sizeof ( subtitle ) );
-	UplinkStrncpy ( computer, " ", sizeof ( computer ) );
+	maintitle = " ";		// ReImagined: RiString
+	subtitle = " ";		// ReImagined: RiString
+	computer = " ";		// ReImagined: RiString
 
 }
 
@@ -31,27 +31,24 @@ ComputerScreen::~ComputerScreen()
 
 }
 
-void ComputerScreen::SetMainTitle ( char *newmaintitle )
+void ComputerScreen::SetMainTitle ( const char *newmaintitle )		// ReImagined: const
 {
 
-	UplinkTextFits ( newmaintitle, SIZE_COMPUTERSCREEN_MAINTITLE );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( maintitle, newmaintitle, sizeof ( maintitle ) );
+	maintitle = newmaintitle;		// ReImagined: RiString
 
 }
 
-void ComputerScreen::SetSubTitle ( char *newsubtitle )
+void ComputerScreen::SetSubTitle ( const char *newsubtitle )		// ReImagined: const
 {
 
-	UplinkTextFits ( newsubtitle, SIZE_COMPUTERSCREEN_SUBTITLE );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( subtitle, newsubtitle, sizeof ( subtitle ) );
+	subtitle = newsubtitle;		// ReImagined: RiString
 
 }
 
-void ComputerScreen::SetComputer ( char *newcomputer )
+void ComputerScreen::SetComputer ( const char *newcomputer )		// ReImagined: const
 {
 
-	UplinkTextFits ( newcomputer, SIZE_COMPUTER_NAME );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( computer, newcomputer, sizeof ( computer ) );
+	computer = newcomputer;		// ReImagined: RiString
 
 }
 
@@ -67,9 +64,9 @@ bool ComputerScreen::Load  ( FILE *file )
 
 	LoadID ( file );
 
-	if ( !LoadDynamicStringStatic ( maintitle, SIZE_COMPUTERSCREEN_MAINTITLE, file ) ) return false;
-	if ( !LoadDynamicStringStatic ( subtitle, SIZE_COMPUTERSCREEN_SUBTITLE, file ) ) return false;
-	if ( !LoadDynamicStringStatic ( computer, SIZE_COMPUTER_NAME, file ) ) return false;
+	if ( !LoadDynamicStringPtr ( maintitle, file ) ) return false;		// ReImagined: RiString, no length limit
+	if ( !LoadDynamicStringPtr ( subtitle, file ) ) return false;		// ReImagined: RiString, no length limit
+	if ( !LoadDynamicStringPtr ( computer, file ) ) return false;		// ReImagined: RiString, no length limit
 
 	LoadID_END ( file );
 
@@ -82,9 +79,9 @@ void ComputerScreen::Save  ( FILE *file )
 
 	SaveID ( file );
 
-	SaveDynamicString ( maintitle, SIZE_COMPUTERSCREEN_MAINTITLE, file );
-	SaveDynamicString ( subtitle, SIZE_COMPUTERSCREEN_SUBTITLE, file );
-	SaveDynamicString ( computer, SIZE_COMPUTER_NAME, file );
+	SaveDynamicString ( maintitle, file );		// ReImagined: RiString, no length limit
+	SaveDynamicString ( subtitle, file );		// ReImagined: RiString, no length limit
+	SaveDynamicString ( computer, file );		// ReImagined: RiString, no length limit
 
 	SaveID_END ( file );
 
@@ -93,10 +90,10 @@ void ComputerScreen::Save  ( FILE *file )
 void ComputerScreen::Print ()
 {
 
-	printf ( "MainTitle : %s\n", maintitle );
-	printf ( "SubTitle  : %s\n", subtitle );
+	printf ( "MainTitle : %s\n", maintitle.c_str () );		// ReImagined: .c_str () through "..."
+	printf ( "SubTitle  : %s\n", subtitle.c_str () );		// ReImagined: .c_str () through "..."
 
-	printf ( "Computer  : %s\n", computer );
+	printf ( "Computer  : %s\n", computer.c_str () );		// ReImagined: .c_str () through "..."
 
 }
 

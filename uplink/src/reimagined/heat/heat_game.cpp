@@ -59,10 +59,9 @@ static void Announce ( const char *headline, const std::string &body )
     if ( !game || !game->GetWorld () ) return;
     CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( (char *) "Uplink" );
     if ( !cu ) return;
-    std::string h = headline;
-    if ( h.size () >= SIZE_NEWS_HEADLINE ) h.resize ( SIZE_NEWS_HEADLINE - 1 );
+    std::string h = headline;                               // News::headline is an RiString: never cut
     News *news = new News ();
-    news->SetHeadline ( (char *) h.c_str () );
+    news->SetHeadline ( h.c_str () );
     news->SetDetails ( (char *) body.c_str () );
     cu->CreateNews ( news );
 }

@@ -186,7 +186,7 @@ bool HasSoftware ( const std::string &name )
     DataBank &bank = game->GetWorld ()->GetPlayer ()->gateway.databank;
     for ( int i = 0; i < bank.GetDataSize (); ++i ) {
         Data *d = bank.GetDataFile ( i );
-        if ( d && d->TYPE == DATATYPE_PROGRAM && name == d->title ) return true;
+        if ( d && d->TYPE == DATATYPE_PROGRAM && name == d->title.str () ) return true;
     }
     return false;
 }

@@ -56,7 +56,7 @@ std::string Buy ( const std::string &args )
     int ver = sp == std::string::npos ? 1 : atoi ( args.c_str () + sp + 1 );
     for ( int i = 0; cu->GetSWSale ( i ); ++i ) {
         Sale *s = cu->GetSWSale ( i );
-        if ( title != s->title ) continue;
+        if ( title != s->title.str () ) continue;
         SaleVersion *sv = s->GetVersion ( ver );
         if ( !sv ) return "error: no such version (see shop; version is the 1-based list position)\n";
         if ( s->swhwTYPE == SOFTWARETYPE_HUDUPGRADE || s->swhwTYPE == SOFTWARETYPE_BYPASSER || s->swhwTYPE == SOFTWARETYPE_LANTOOL )

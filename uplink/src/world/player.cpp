@@ -77,7 +77,7 @@ void Player::GiveMessage ( Message *message )
 
 }
 
-bool Player::IsPlayerAccount ( char *bankip, char *accno )
+bool Player::IsPlayerAccount ( const char *bankip, char *accno )		// ReImagined: const
 {
 
 	char searchstring [64];
@@ -92,7 +92,7 @@ bool Player::IsPlayerAccount ( char *bankip, char *accno )
 
 }
 
-int Player::NumSharesOwned	( char *companyname )
+int Player::NumSharesOwned	( const char *companyname )		// ReImagined: const
 {
 
 	char *stringdata = shares.GetData ( companyname );
@@ -111,7 +111,7 @@ int Player::NumSharesOwned	( char *companyname )
 
 }
 
-int Player::SharesPricePaid ( char *companyname )
+int Player::SharesPricePaid ( const char *companyname )		// ReImagined: const
 {
 
 	char *stringdata = shares.GetData ( companyname );
@@ -130,7 +130,7 @@ int Player::SharesPricePaid ( char *companyname )
 
 }
 
-void Player::TradeShares ( char *companyname, int howmany )
+void Player::TradeShares ( const char *companyname, int howmany )		// ReImagined: const
 {
 
 	// Look up all neccisary data on company
@@ -281,7 +281,7 @@ int Player::TimeRemaining ()
 
 }
 
-int Player::TimeToTrace ( char *tracerIP, char *routerIP )
+int Player::TimeToTrace ( const char *tracerIP, const char *routerIP )		// ReImagined: const
 {
 
     VLocation *tracer = game->GetWorld ()->GetVLocation (tracerIP);
@@ -396,7 +396,7 @@ void Player::Update ()
 			// Trace completed - act on action
 
 			Computer *comp = GetRemoteHost ()->GetComputer ();
-			char *username = game->GetInterface ()->GetRemoteInterface ()->security_name;
+			const char *username = game->GetInterface ()->GetRemoteInterface ()->security_name;		// ReImagined: const
 
 			ConsequenceGenerator::CaughtHacking ( this, comp );
 

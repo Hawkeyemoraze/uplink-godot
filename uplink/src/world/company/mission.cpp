@@ -29,15 +29,15 @@ Mission::Mission ()
 	whoisthetarget = NULL;
 	
 	TYPE = MISSION_NONE;
-	UplinkStrncpy ( description, "", sizeof ( description ) );
-	UplinkStrncpy ( employer, "", sizeof ( employer ) );
-	UplinkStrncpy ( contact, "", sizeof ( contact ) );
+	description = "";		// ReImagined: RiString, any length
+	employer = "";		// ReImagined: RiString, any length
+	contact = "";		// ReImagined: RiString, any length
 
-	UplinkStrncpy ( completionA, "", sizeof ( completionA ) );
-	UplinkStrncpy ( completionB, "", sizeof ( completionB ) );
-	UplinkStrncpy ( completionC, "", sizeof ( completionC ) );
-	UplinkStrncpy ( completionD, "", sizeof ( completionD ) );
-	UplinkStrncpy ( completionE, "", sizeof ( completionE ) );
+	completionA = "";		// ReImagined: RiString, any length
+	completionB = "";		// ReImagined: RiString, any length
+	completionC = "";		// ReImagined: RiString, any length
+	completionD = "";		// ReImagined: RiString, any length
+	completionE = "";		// ReImagined: RiString, any length
 
 	payment = 0;
 	maxpayment = 0;
@@ -73,34 +73,29 @@ void Mission::SetTYPE ( int newTYPE )
 
 }
 
-void Mission::SetCompletion ( char *newA, char *newB, char *newC, char *newD, char *newE )
+void Mission::SetCompletion ( const char *newA, const char *newB, const char *newC, const char *newD, const char *newE )		// ReImagined: const
 {
 
 	// No need to set them if NULL is passed in - they will not be examined after all
 
 	if ( newA ) {
-		UplinkTextFits ( newA, SIZE_MISSION_COMPLETION );		// ReImagined: warn instead of assert
-		UplinkStrncpy ( completionA, newA, sizeof ( completionA ) );
+		completionA = newA;		// ReImagined: RiString, any length
 	}
 
 	if ( newB ) {
-		UplinkTextFits ( newB, SIZE_MISSION_COMPLETION );		// ReImagined: warn instead of assert
-		UplinkStrncpy ( completionB, newB, sizeof ( completionB ) );
+		completionB = newB;		// ReImagined: RiString, any length
 	}
 
 	if ( newC ) {
-		UplinkTextFits ( newC, SIZE_MISSION_COMPLETION );		// ReImagined: warn instead of assert
-		UplinkStrncpy ( completionC, newC, sizeof ( completionC ) );
+		completionC = newC;		// ReImagined: RiString, any length
 	}
 
 	if ( newD ) {
-		UplinkTextFits ( newD, SIZE_MISSION_COMPLETION );		// ReImagined: warn instead of assert
-		UplinkStrncpy ( completionD, newD, sizeof ( completionD ) );
+		completionD = newD;		// ReImagined: RiString, any length
 	}
 
 	if ( newE ) {
-		UplinkTextFits ( newE, SIZE_MISSION_COMPLETION );		// ReImagined: warn instead of assert
-		UplinkStrncpy ( completionE, newE, sizeof ( completionE ) );
+		completionE = newE;		// ReImagined: RiString, any length
 	}
 
 }
@@ -120,11 +115,10 @@ void Mission::SetNpcPriority ( bool newpriority )
 
 }
 
-void Mission::SetDescription ( char *newdescription )
+void Mission::SetDescription ( const char *newdescription )		// ReImagined: const
 {
 
-	UplinkTextFits ( newdescription, SIZE_MISSION_DESCRIPTION );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( description, newdescription, sizeof ( description ) );
+	description = newdescription;		// ReImagined: RiString, any length
 
 }
 
@@ -193,23 +187,21 @@ void Mission::SetWhoIsTheTarget ( char *answer )
 
 }
 
-void Mission::SetEmployer ( char *newemployer )
+void Mission::SetEmployer ( const char *newemployer )		// ReImagined: const
 {
 
-	UplinkTextFits ( newemployer, 64 );		// ReImagined: warn instead of assert
 	UplinkAssert ( game->GetWorld ()->GetCompany (newemployer) );
 
-	UplinkStrncpy ( employer, newemployer, sizeof ( employer ) );
+	employer = newemployer;		// ReImagined: RiString, any length
 
 }
 
-void Mission::SetContact ( char *newcontact )
+void Mission::SetContact ( const char *newcontact )		// ReImagined: const
 {
 
-	UplinkTextFits ( newcontact, SIZE_PERSON_NAME );		// ReImagined: warn instead of assert
 	UplinkAssert ( game->GetWorld ()->GetPerson ( newcontact ) );
 
-	UplinkStrncpy ( contact, newcontact, sizeof ( contact ) );
+	contact = newcontact;		// ReImagined: RiString, any length
 
 }
 
@@ -247,7 +239,7 @@ void Mission::SetAcceptRating ( int newrating )
 
 }
 
-void Mission::GiveLink ( char *ip )
+void Mission::GiveLink ( const char *ip )		// ReImagined: const
 {
 
 	UplinkTextFits ( ip, SIZE_VLOCATION_IP );		// ReImagined: warn instead of assert
@@ -258,7 +250,7 @@ void Mission::GiveLink ( char *ip )
 
 }
 
-void Mission::GiveCode ( char *ip, char *code )
+void Mission::GiveCode ( const char *ip, const char *code )		// ReImagined: const
 {
 
 	UplinkTextFits ( ip, SIZE_VLOCATION_IP );		// ReImagined: warn instead of assert
@@ -335,17 +327,17 @@ bool Mission::Load  ( FILE *file )
 
 	if ( !FileReadData ( &TYPE, sizeof(TYPE), 1, file ) ) return false;
 	
-	if ( !LoadDynamicStringStatic ( completionA, SIZE_MISSION_COMPLETION, file ) ) return false;
-	if ( !LoadDynamicStringStatic ( completionB, SIZE_MISSION_COMPLETION, file ) ) return false;
-	if ( !LoadDynamicStringStatic ( completionC, SIZE_MISSION_COMPLETION, file ) ) return false;
-	if ( !LoadDynamicStringStatic ( completionD, SIZE_MISSION_COMPLETION, file ) ) return false;
-	if ( !LoadDynamicStringStatic ( completionE, SIZE_MISSION_COMPLETION, file ) ) return false;
+	if ( !LoadDynamicStringPtr ( completionA, file ) ) return false;		// ReImagined: RiString
+	if ( !LoadDynamicStringPtr ( completionB, file ) ) return false;		// ReImagined: RiString
+	if ( !LoadDynamicStringPtr ( completionC, file ) ) return false;		// ReImagined: RiString
+	if ( !LoadDynamicStringPtr ( completionD, file ) ) return false;		// ReImagined: RiString
+	if ( !LoadDynamicStringPtr ( completionE, file ) ) return false;		// ReImagined: RiString
 
 	if ( !createdate.Load ( file ) ) return false;
 
-	if ( !LoadDynamicStringStatic ( employer, SIZE_MISSION_EMPLOYER, file ) ) return false;
-	if ( !LoadDynamicStringStatic ( contact, SIZE_PERSON_NAME, file ) ) return false;
-	if ( !LoadDynamicStringStatic ( description, SIZE_MISSION_DESCRIPTION, file ) ) return false;
+	if ( !LoadDynamicStringPtr ( employer, file ) ) return false;		// ReImagined: RiString
+	if ( !LoadDynamicStringPtr ( contact, file ) ) return false;		// ReImagined: RiString
+	if ( !LoadDynamicStringPtr ( description, file ) ) return false;		// ReImagined: RiString
 
 	if ( !FileReadData ( &payment, sizeof(payment), 1, file ) ) return false;
 	if ( !FileReadData ( &difficulty, sizeof(difficulty), 1, file ) ) return false;
@@ -390,17 +382,17 @@ void Mission::Save  ( FILE *file )
 
 	fwrite ( &TYPE, sizeof(TYPE), 1, file );
 	
-	SaveDynamicString ( completionA, SIZE_MISSION_COMPLETION, file );
-	SaveDynamicString ( completionB, SIZE_MISSION_COMPLETION, file );
-	SaveDynamicString ( completionC, SIZE_MISSION_COMPLETION, file );
-	SaveDynamicString ( completionD, SIZE_MISSION_COMPLETION, file );
-	SaveDynamicString ( completionE, SIZE_MISSION_COMPLETION, file );
+	SaveDynamicString ( completionA, file );		// ReImagined: RiString, no length limit
+	SaveDynamicString ( completionB, file );		// ReImagined: RiString, no length limit
+	SaveDynamicString ( completionC, file );		// ReImagined: RiString, no length limit
+	SaveDynamicString ( completionD, file );		// ReImagined: RiString, no length limit
+	SaveDynamicString ( completionE, file );		// ReImagined: RiString, no length limit
 
 	createdate.Save ( file );
 
-	SaveDynamicString ( employer, SIZE_MISSION_EMPLOYER, file );
-	SaveDynamicString ( contact, SIZE_PERSON_NAME, file );
-	SaveDynamicString ( description, SIZE_MISSION_DESCRIPTION, file );
+	SaveDynamicString ( employer, file );		// ReImagined: RiString, no length limit
+	SaveDynamicString ( contact, file );		// ReImagined: RiString, no length limit
+	SaveDynamicString ( description, file );		// ReImagined: RiString, no length limit
 
 	fwrite ( &payment, sizeof(payment), 1, file );
 	fwrite ( &difficulty, sizeof(difficulty), 1, file );
@@ -433,15 +425,15 @@ void Mission::Print ()
 
 	printf ( "Mission : TYPE=%d\n", TYPE );
 	printf ( "Employer=%s, Payment=%d, Difficulty=%d, MinRating=%d, AcceptRating=%d, Description=%s\n",
-			 employer, payment, difficulty, minuplinkrating, acceptrating, description );
+			 employer.c_str (), payment, difficulty, minuplinkrating, acceptrating, description.c_str () );		// ReImagined: RiString
 	printf ( "NPC priority = %d\n", npcpriority );
 	createdate.Print ();
-	printf ( "\tCompletionA = %s\n", completionA );
-	printf ( "\tCompletionB = %s\n", completionB );
-	printf ( "\tCompletionC = %s\n", completionC );
-	printf ( "\tCompletionD = %s\n", completionD );
-	printf ( "\tCompletionE = %s\n", completionE );
-	printf ( "\tContact = %s\n", contact );
+	printf ( "\tCompletionA = %s\n", completionA.c_str () );		// ReImagined: RiString
+	printf ( "\tCompletionB = %s\n", completionB.c_str () );		// ReImagined: RiString
+	printf ( "\tCompletionC = %s\n", completionC.c_str () );		// ReImagined: RiString
+	printf ( "\tCompletionD = %s\n", completionD.c_str () );		// ReImagined: RiString
+	printf ( "\tCompletionE = %s\n", completionE.c_str () );		// ReImagined: RiString
+	printf ( "\tContact = %s\n", contact.c_str () );		// ReImagined: RiString
 	printf ( "\tDetails=%s\n", details );
 	printf ( "\tFullDetails=%s\n", fulldetails );
 	printf ( "\tWhySoMuchMoney=%s\n", whysomuchmoney );

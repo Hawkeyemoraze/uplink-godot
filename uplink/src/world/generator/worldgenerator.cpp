@@ -2838,7 +2838,7 @@ Company *WorldGenerator::GenerateCompany_Bank ()
 
 	Company *company = GenerateCompany ( companyname, size, COMPANYTYPE_FINANCIAL, growth, alignment );
 
-	GeneratePublicBankServer ( company->name );
+	GeneratePublicBankServer ( companyname );		// ReImagined: the same text as company->name (now an RiString)
 
 	return company;
 
@@ -3738,9 +3738,9 @@ Person *WorldGenerator::GeneratePerson ()
 	person->SetAge ( age );
 	person->SetPhotoIndex ( photo );
     person->SetVoiceIndex ( voice );
-	person->SetLocalHost ( comp->ip );
-	person->SetRemoteHost ( comp->ip );
-	person->SetPhoneNumber ( phone->ip );
+	person->SetLocalHost ( comp->ip );		// ReImagined: RiString
+	person->SetRemoteHost ( comp->ip );		// ReImagined: RiString
+	person->SetPhoneNumber ( phone->ip );		// ReImagined: RiString
 
 	game->GetWorld ()->CreatePerson ( person );
 
@@ -3785,9 +3785,9 @@ Agent *WorldGenerator::GenerateAgent ()
 	person->SetAge ( age );
 	person->SetPhotoIndex ( photo );
     person->SetVoiceIndex ( voice );
-	person->SetLocalHost ( comp->ip );
-	person->SetRemoteHost ( comp->ip );
-    person->SetPhoneNumber ( phone->ip );
+	person->SetLocalHost ( comp->ip );		// ReImagined: RiString
+	person->SetRemoteHost ( comp->ip );		// ReImagined: RiString
+    person->SetPhoneNumber ( phone->ip );		// ReImagined: RiString
 	person->rating.SetUplinkRating ( (int) NumberGenerator::RandomNormalNumber ( AGENT_UPLINKRATINGAVERAGE, AGENT_UPLINKRATINGVARIANCE ) );
 
 
@@ -3972,7 +3972,8 @@ Computer *WorldGenerator::GetRandomComputer ( int TYPE )
 
         Company *company = GetRandomCompany();
         UplinkAssert (company);
-        return GenerateComputer ( company->name, TYPE );
+        std::string companyname = company->name.str ();		// ReImagined: writable copy of the RiString name (the generator still takes char *; it only reads it)
+        return GenerateComputer ( &companyname [0], TYPE );
 
     }
     else {

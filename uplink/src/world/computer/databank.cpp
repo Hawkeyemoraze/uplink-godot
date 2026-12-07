@@ -188,7 +188,7 @@ Data *DataBank::GetData ( int memoryindex )
 
 }
 
-Data *DataBank::GetData ( char *title )
+Data *DataBank::GetData ( const char *title )		// ReImagined: const
 {
 
 	for ( int i = 0; i < data.Size (); ++i )
@@ -470,7 +470,7 @@ void DataBank::Update ()
 Data::Data ()
 {
 
-	UplinkStrncpy ( title, "Empty", sizeof ( title ) );
+	title = "Empty";		// ReImagined: RiString
 	TYPE = DATATYPE_NONE;
 	size = 0;
 	encrypted = 0;
@@ -499,11 +499,10 @@ Data::~Data ()
 {
 }
 
-void Data::SetTitle ( char *newtitle )
+void Data::SetTitle ( const char *newtitle )		// ReImagined: const
 {
 	
-	UplinkTextFits ( newtitle, SIZE_DATA_TITLE );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( title, newtitle, sizeof ( title ) );
+	title = newtitle;		// ReImagined: RiString
 
 }
 
@@ -525,7 +524,7 @@ bool Data::Load ( FILE *file )
 
 	LoadID ( file );
 
-	if ( !LoadDynamicStringStatic ( title, SIZE_DATA_TITLE, file ) ) return false;
+	if ( !LoadDynamicStringPtr ( title, file ) ) return false;		// ReImagined: RiString, no length limit
 
 	if ( !FileReadData ( &TYPE, sizeof(TYPE), 1, file ) ) return false;
 	if ( !FileReadData ( &size, sizeof(size), 1, file ) ) return false;
@@ -545,7 +544,7 @@ void Data::Save ( FILE *file )
 
 	SaveID ( file );
 
-	SaveDynamicString ( title, SIZE_DATA_TITLE, file );
+	SaveDynamicString ( title, file );		// ReImagined: RiString, no length limit
 
 	fwrite ( &TYPE, sizeof(TYPE), 1, file );
 	fwrite ( &size, sizeof(size), 1, file );
@@ -561,7 +560,7 @@ void Data::Save ( FILE *file )
 void Data::Print ()
 {
 	
-	printf ( "Data: %s\n", title );
+	printf ( "Data: %s\n", title.c_str () );		// ReImagined: .c_str () through "..."
 	printf ( "type = %d, size = %d, encrypted = %d, compressed = %d\nversion = %f, softwareTYPE = %d\n", 
 				TYPE, size, encrypted, compressed, version, softwareTYPE );
 

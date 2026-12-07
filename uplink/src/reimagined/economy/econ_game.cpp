@@ -176,7 +176,7 @@ Mission *RiEconFindPlayerMission ( const std::string &desc, const std::string &e
     LList <Mission *> &l = game->GetWorld ()->GetPlayer ()->missions;
     for ( int i = 0; i < l.Size (); ++i ) {
         Mission *m = l.GetData ( i );
-        if ( m && desc == m->description && employer == m->employer ) return m;
+        if ( m && desc == m->description.str () && employer == m->employer.str () ) return m;
     }
     return NULL;
 }

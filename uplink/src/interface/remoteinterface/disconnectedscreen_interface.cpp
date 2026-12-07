@@ -120,7 +120,7 @@ void DisconnectedScreenInterface::Create ( ComputerScreen *newcs )
 
 		int width = 100;
 		char name [128 + SIZE_VLOCATION_IP + 1];
-		UplinkSnprintf ( name, sizeof ( name ), "disconnectedscreen_click %d %s", GetComputerScreen ()->nextpage, GetComputerScreen ()->GetComputer ()->ip );
+		UplinkSnprintf ( name, sizeof ( name ), "disconnectedscreen_click %d %s", GetComputerScreen ()->nextpage, GetComputerScreen ()->GetComputer ()->ip.c_str () );		// ReImagined: .c_str () through "..."
 		EclRegisterButton ( 320 - width/2, 380, width, 20, UT("remote.disconnectedscreen.ok", "OK"), UT("remote.disconnectedscreen.click_to_close_this_screen_tip", "Click to close this screen"), name );		// ReImagined (D1-bulk)
 		EclRegisterButtonCallback ( name, Click );
 
@@ -140,7 +140,7 @@ void DisconnectedScreenInterface::Remove ()
 		EclRemoveButton ( "disconnectedscreen_subtitle" );
 
 		char name [128 + SIZE_VLOCATION_IP + 1];
-		UplinkSnprintf ( name, sizeof ( name ), "disconnectedscreen_click %d %s", GetComputerScreen ()->nextpage, GetComputerScreen ()->GetComputer ()->ip );
+		UplinkSnprintf ( name, sizeof ( name ), "disconnectedscreen_click %d %s", GetComputerScreen ()->nextpage, GetComputerScreen ()->GetComputer ()->ip.c_str () );		// ReImagined: .c_str () through "..."
 		EclRemoveButton ( name );
 
 	}

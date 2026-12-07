@@ -49,7 +49,7 @@ RiMissionWorldView RiMissionViewOfName ( const char *name )
 
 RiMissionWorldView RiMissionViewOf ( Company *employer )
 {
-    return RiMissionViewOfName ( employer ? employer->name : NULL );
+    return RiMissionViewOfName ( employer ? employer->name.c_str () : NULL );
 }
 
 std::string RiMissionViewText ( const RiMissionWorldView &v )

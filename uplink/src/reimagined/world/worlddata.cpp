@@ -297,8 +297,8 @@ std::string Slug ( const std::string &in )
 std::string RiWorldHostName ( Computer *comp )
 {
     if ( !comp ) return "";
-    std::string company = comp->companyname;
-    if ( company == "Government" ) return Slug ( comp->name ) + ".gov";
+    std::string company = comp->companyname.str ();
+    if ( company == "Government" ) return Slug ( comp->name.str () ) + ".gov";
     const char *role = NULL;
     switch ( comp->TYPE ) {
         case COMPUTER_TYPE_PUBLICACCESSSERVER:      role = "www";       break;
@@ -309,7 +309,7 @@ std::string RiWorldHostName ( Computer *comp )
     }
     std::string domain = Slug ( company ) + ".net";
     if ( role ) return std::string ( role ) + "." + domain;
-    std::string name = Slug ( comp->name ), cslug = Slug ( company );
+    std::string name = Slug ( comp->name.str () ), cslug = Slug ( company );
     if ( name.compare ( 0, cslug.size (), cslug ) == 0 && name.size () > cslug.size () + 1 ) name = name.substr ( cslug.size () + 1 );
     return name + "." + domain;
 }
@@ -1360,7 +1360,7 @@ void RiWorldAfterGenerateAll ()
             Computer *c = name.empty () ? NULL : game->GetWorld ()->GetComputer ( Ch ( name ) );
             if ( !c ) { fprintf ( f, "%s\t%s\tmissing\n", k == 0 ? "server" : "lan", e.key.c_str () ); continue; }
             fprintf ( f, "%s\t%s\t%s\t%s\t%s\tscreens=%d\trecords=%d\tfiles=%d\tlogs=%d\n", k == 0 ? "server" : "lan",
-                      e.key.c_str (), c->name, c->ip, c->companyname, c->screens.Size (), c->recordbank.records.Size (),
+                      e.key.c_str (), c->name.c_str (), c->ip.c_str (), c->companyname.c_str (), c->screens.Size (), c->recordbank.records.Size (),
                       c->databank.NumDataFiles (), c->logbank.logs.Size () );
         }
     }

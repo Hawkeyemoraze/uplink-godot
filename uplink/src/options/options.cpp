@@ -33,7 +33,7 @@ static ColourOption getColourDefault ( 0.0, 0.0, 0.0 );
 
 Options::Options()
 {
-    UplinkStrncpy ( themeName, "graphics", sizeof ( themeName ) );
+    themeName = "graphics";		// ReImagined: RiString
 }
 
 Options::~Options()
@@ -94,7 +94,7 @@ bool Options::IsOptionEqualTo ( char *name, int value )
 
 }
 
-void Options::SetOptionValue ( char *name, int newvalue )
+void Options::SetOptionValue ( const char *name, int newvalue )		// ReImagined: const
 {
 
 	BTree <Option *> *btree = options.LookupTree ( name );
@@ -296,10 +296,9 @@ void Options::CreateDefaultOptions ()
 
 }
 
-void Options::SetThemeName ( char *newThemeName )
+void Options::SetThemeName ( const char *newThemeName )		// ReImagined: const
 {
-    if ( newThemeName != themeName )                        // ReImagined: callers pass GetThemeName() (self-copy, overlapping strncpy)
-        UplinkStrncpy ( themeName, newThemeName, sizeof ( themeName ) );
+    themeName = newThemeName;                               // ReImagined: RiString (copes with GetThemeName() passed back in)
     RiThemeFontsReset ();                                   // ReImagined (GW-2)
     RiThemeStyleReset ();                                   // ReImagined (GW-3)
 
@@ -315,14 +314,18 @@ void Options::SetThemeName ( char *newThemeName )
         // Header
 
         char unused [64];
+        std::string headerline;									// ReImagined: theme header lines of any length
 	    thefile >> unused >> ws;
-        thefile.getline ( themeTitle, 128 );
+        std::getline ( thefile, headerline );					// ReImagined
+        themeTitle = headerline;								// ReImagined
 
         thefile >> unused >> ws;
-        thefile.getline ( themeAuthor, 128 );
+        std::getline ( thefile, headerline );					// ReImagined
+        themeAuthor = headerline;								// ReImagined
 
         thefile >> unused >> ws;
-        thefile.getline ( themeDescription, 1024 );
+        std::getline ( thefile, headerline );					// ReImagined
+        themeDescription = headerline;							// ReImagined
 
         // Colours
 
@@ -361,17 +364,17 @@ void Options::SetThemeName ( char *newThemeName )
 
 }
 
-char *Options::GetThemeName ()
+const char *Options::GetThemeName ()		// ReImagined: const
 {
     return themeName;
 }
 
-char *Options::GetThemeTitle ()
+const char *Options::GetThemeTitle ()		// ReImagined: const
 {
     return themeTitle;
 }
 
-char *Options::GetThemeDescription ()
+const char *Options::GetThemeDescription ()		// ReImagined: const
 {
     return themeDescription;
 }
@@ -399,10 +402,10 @@ bool Options::HasColour ( char *colourName )
     return colourName && colours.GetData ( colourName ) != NULL;
 }
 
-char *Options::ThemeFilename ( char *filename )
+char *Options::ThemeFilename ( const char *filename )		// ReImagined: const
 {
 
-	size_t resultsize = 256;
+	size_t resultsize = 256 + themeName.size ();		// ReImagined: room for any theme name (was 256)
     char *result = new char [resultsize];
 
     if ( strcmp ( themeName, "graphics" ) == 0 ) {
@@ -412,10 +415,9 @@ char *Options::ThemeFilename ( char *filename )
     }
     else {
 
-        char fullFilename[256];
-        UplinkSnprintf ( fullFilename, sizeof ( fullFilename ), "%s%s/%s", app->path, themeName, filename );
-		if ( DoesFileExist ( fullFilename ) ) {
-            UplinkSnprintf ( result, resultsize, "%s/%s", themeName, filename );
+        std::string fullFilename = std::string ( app->path ) + themeName + "/" + filename;		// ReImagined: std::string, was char [256]
+		if ( DoesFileExist ( fullFilename.c_str () ) ) {												// ReImagined
+            UplinkSnprintf ( result, resultsize, "%s/%s", themeName.c_str (), filename );			// ReImagined: c_str
 
 		} else {
             UplinkSnprintf ( result, resultsize, "graphics/%s", filename );
@@ -431,7 +433,7 @@ void Options::RequestShutdownChange ( char *optionName, int newValue )
 {
 
     OptionChange *oc = new OptionChange ();
-    UplinkStrncpy ( oc->name, optionName, sizeof ( oc->name ) );
+    oc->name = optionName;		// ReImagined: RiString
     oc->value = newValue;
 
     shutdownChanges.PutData( oc );
@@ -509,16 +511,15 @@ bool Options::Load ( FILE *file )
 		// 't' in the optionsfile at this point signals
 		// theme name comes next
 
-		char newThemeName[sizeof(themeName)];
 		size_t newThemeLen;
 
 		if ( fgetc(optionsfile) == 't' )
 			if ( fread(&newThemeLen, sizeof(newThemeLen), 1, optionsfile) == 1 )
-				if ( 0 <= newThemeLen && newThemeLen + 1 < sizeof(themeName) )
-					if ( fread(newThemeName, newThemeLen, 1, optionsfile) == 1 ) {
-						  newThemeName[newThemeLen] = '\0';
-						  UplinkStrncpy(themeName, newThemeName, sizeof ( themeName ));
-					}
+				if ( newThemeLen < MAX_LENGTH_DYMANIC_STRING ) {		// ReImagined: any length theme name (was < 128)
+					std::string newThemeName ( newThemeLen, '\0' );		// ReImagined
+					if ( newThemeLen == 0 || fread(&newThemeName[0], newThemeLen, 1, optionsfile) == 1 )		// ReImagined
+						themeName = newThemeName.c_str ();					// ReImagined
+				}
 
 		if ( encrypted )
 			RsFileClose ( filename, optionsfile );
@@ -571,9 +572,9 @@ void Options::Save ( FILE *file )
 		SaveID_END ( optionsfile );
 
 		fputc('t', optionsfile);
-		size_t themeLen = strlen(themeName);
+		size_t themeLen = themeName.size ();		// ReImagined: RiString
 		fwrite(&themeLen, sizeof(themeLen), 1, optionsfile);
-		fwrite(themeName, themeLen, 1, optionsfile);
+		fwrite(themeName.c_str (), themeLen, 1, optionsfile);		// ReImagined
 
 		RiFlushToDisk ( optionsfile );		// ReImagined
 		fclose ( optionsfile );
@@ -624,7 +625,7 @@ Options *options;
 Option::Option()
 {
 
-	UplinkStrncpy ( name, "", sizeof ( name ) );
+	name.clear ();		// ReImagined: RiString
 	tooltip.clear ();
 	yesorno = false;
 	visible = true;
@@ -637,11 +638,10 @@ Option::~Option()
 
 }
 
-void Option::SetName ( char *newname )
+void Option::SetName ( const char *newname )		// ReImagined: const
 {
 
-	UplinkTextFits ( newname, SIZE_OPTION_NAME );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( name, newname, sizeof ( name ) );
+	name = newname;		// ReImagined: RiString, no length limit (was a warn + cut at SIZE_OPTION_NAME)
 
 }
 
@@ -678,11 +678,19 @@ bool Option::Load ( FILE *file )
 
 	LoadID ( file );
 
-	if ( !FileReadData ( name, sizeof(name), 1, file ) ) {
-		name [ 0 ] = '\0';
+	// ReImagined: a name that fits is a fixed SIZE_OPTION_NAME slot as before (options files stay readable);
+	// a longer one is a slot starting with OPTION_NAME_LONG followed by a dynamic string (see Option::Save)
+	char nameslot [SIZE_OPTION_NAME];
+	if ( !FileReadData ( nameslot, sizeof(nameslot), 1, file ) ) {
+		name.clear ();
 		return false;
 	}
-	name [ sizeof(name) - 1 ] = '\0';
+	nameslot [ sizeof(nameslot) - 1 ] = '\0';
+	if ( nameslot [0] == OPTION_NAME_LONG ) {
+		if ( !LoadDynamicStringPtr ( name, file ) ) return false;
+	}
+	else
+		name = nameslot;
 
 	// ReImagined: on-disk format unchanged (fixed SIZE_OPTION_TOOLTIP slot)
 	char tooltipslot [SIZE_OPTION_TOOLTIP];
@@ -708,7 +716,18 @@ void Option::Save ( FILE *file )
 
 	SaveID ( file );
 
-	fwrite ( name, sizeof(name), 1, file );
+	// ReImagined: a name that fits keeps the old fixed slot (same bytes as before); a longer one writes a
+	// marker slot and then the whole name as a dynamic string, so no option name is ever cut
+	char nameslot [SIZE_OPTION_NAME];
+	memset ( nameslot, 0, sizeof(nameslot) );
+	bool longname = name.size () >= sizeof(nameslot) || ( !name.empty () && name.c_str () [0] == OPTION_NAME_LONG );
+	if ( longname )
+		nameslot [0] = OPTION_NAME_LONG;
+	else
+		memcpy ( nameslot, name.c_str (), name.size () );
+	fwrite ( nameslot, sizeof(nameslot), 1, file );
+	if ( longname )
+		SaveDynamicString ( name, file );
 	char tooltipslot [SIZE_OPTION_TOOLTIP];		// ReImagined: fixed slot on disk, longer text truncated (it is re-set from code at startup)
 	memset ( tooltipslot, 0, sizeof(tooltipslot) );
 	strncpy ( tooltipslot, tooltip.c_str (), sizeof(tooltipslot) - 1 );
@@ -724,7 +743,7 @@ void Option::Save ( FILE *file )
 void Option::Print ()
 {
 
-	printf ( "Option : name=%s, value=%d\n", name, value );
+	printf ( "Option : name=%s, value=%d\n", name.c_str (), value );		// ReImagined: c_str
 	printf ( "\tYesOrNo=%d, Visible=%d\n", yesorno, visible );
 
 }
