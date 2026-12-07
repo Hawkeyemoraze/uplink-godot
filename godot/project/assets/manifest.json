@@ -1,0 +1,10 @@
+{
+	"models": {
+		"rack": "res://models/rack.gltf",
+		"terminal": "res://models/terminal.gltf"
+	},
+	"icons": {},
+	"scenes": {
+		"desktop": "res://main.tscn"
+	}
+}
