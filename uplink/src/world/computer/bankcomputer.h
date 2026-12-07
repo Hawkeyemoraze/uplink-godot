@@ -24,6 +24,8 @@ public:
 	~BankComputer ();
 
 	int GenerateUniqueAccountNumber ();
+	int  RiPreviousAccNo () const { return previousaccno; }				// ReImagined (phase 2, people parity): undo an account
+	void RiSetPreviousAccNo ( int n ) { previousaccno = n; }
 
 	int CreateBankAccount ( BankAccount *newaccount );						//  These return the account 
 	int CreateBankAccount ( char *name, char *password, int security,		//	number assigned

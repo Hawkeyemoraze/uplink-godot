@@ -21,6 +21,7 @@
 #include "world/generator/numbergenerator.h"
 
 #include "reimagined/world/worlddata.h"         // ReImagined (D2-b)
+#include "reimagined/world/peopledata.h"        // ReImagined (phase 2, people)
 
 #include "mmgr.h"
 
@@ -31,6 +32,8 @@ void RecordGenerator::Initialise ()
 
 void RecordGenerator::GenerateRecords ( char *personname )
 {
+
+	if ( RiPeopleGenerateRecords ( personname ) ) return;		// ReImagined (phase 2, people): tables and texts from data/people/
 
 	Person *person = game->GetWorld ()->GetPerson ( personname );
 	UplinkAssert (person);
@@ -49,6 +52,8 @@ void RecordGenerator::GenerateRecords ( char *personname )
 
 void RecordGenerator::GenerateRecords_Player ( char *playername )
 {
+
+	if ( RiPeopleGeneratePlayerRecords ( playername ) ) return;		// ReImagined (phase 2, people): texts from data/people/
 
 	// Social Security Record
 

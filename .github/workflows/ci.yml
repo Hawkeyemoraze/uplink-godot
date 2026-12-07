@@ -130,6 +130,10 @@ jobs:
       - name: Random LANs from data match the C++ generator (tools/ci/lan-parity.sh)
         run: tools/ci/lan-parity.sh build/linux/bin build/lan-parity
 
+      # Phase 2: people and agents (names, ages, records) from data come out the same as from the C++.
+      - name: People and agents from data match the C++ generators (tools/ci/people-parity.sh)
+        run: tools/ci/people-parity.sh build/linux/bin build/people-parity
+
       - name: Smoke tests (boot to menu, save/load round trip)
         run: tools/ci/smoke-linux.sh build/linux/bin build/smoke
 
