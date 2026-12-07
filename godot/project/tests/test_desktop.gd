@@ -46,25 +46,43 @@ func test_core_running_and_showing_frames() -> void:
 
 func test_dock_lists_every_app() -> void:
 	var listing: String = desk.bot("ui list")
-	for app in ["dock_classic", "dock_3d", "game_window", "model_window"]:
+	for app in ["dock_classic", "dock_hardware", "dock_mail", "classic", "hardware"]:
 		assert_str(listing).contains(app + "|")
 
 
-func test_dock_3d_toggles_model_window() -> void:
-	var was: String = _state()["model_window"]
-	assert_str(desk.bot("ui click dock_3d")).is_equal("ok\n")
-	assert_str(_state()["model_window"]).is_not_equal(was)
-	assert_str(_state()["last_click"]).is_equal("dock_3d")
-	desk.bot("ui click dock_3d")
-	assert_str(_state()["model_window"]).is_equal(was)
+func test_dock_hardware_raises_then_minimises_then_restores() -> void:
+	desk.bot("ui wm focus classic")
+	desk.bot("ui click dock_hardware")
+	assert_str(_state()["focused"]).is_equal("hardware")
+	assert_str(_state()["last_click"]).is_equal("dock_hardware")
+	desk.bot("ui click dock_hardware")
+	assert_str(_state()["model_window"]).is_equal("0")
+	desk.bot("ui click dock_hardware")
+	assert_str(_state()["model_window"]).is_equal("1")
+	assert_str(_state()["focused"]).is_equal("hardware")
 
 
-func test_dock_classic_toggles_game_window() -> void:
-	var was: String = _state()["game_window"]
+func test_closed_game_window_reopens_from_dock() -> void:
+	assert_str(desk.bot("ui wm close classic")).is_equal("closed=classic\n")
+	assert_str(_state()["game_window"]).is_equal("0")
 	desk.bot("ui click dock_classic")
-	assert_str(_state()["game_window"]).is_not_equal(was)
-	desk.bot("ui click dock_classic")
-	assert_str(_state()["game_window"]).is_equal(was)
+	assert_str(_state()["game_window"]).is_equal("1")
+	assert_object(desk.game_view).is_not_null()
+	# frames reach the new view
+	for i in 30:
+		await Engine.get_main_loop().process_frame
+	assert_object(desk.game_view.texture).is_not_null()
+
+
+func test_shell_commands_are_routed() -> void:
+	assert_str(desk.bot("ui wm state")).contains("count=")
+	assert_str(desk.bot("ui dock state")).contains("count=")
+	assert_str(desk.bot("ui notify state")).contains("visible=")
+	assert_str(desk.bot("ui apps list")).contains("mail|")
+	assert_str(desk.bot("ui assets resolve models rack")).contains("rack.gltf")
+	assert_str(desk.bot("ui model state")).contains("meshes=")
+	assert_str(desk.bot("ui theme check")).contains("violations=0")
+	assert_str(desk.bot("ui open no_such_app")).starts_with("error:")
 
 
 func test_model_view_loads_gltf_meshes() -> void:
