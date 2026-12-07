@@ -409,6 +409,12 @@ func _run_bot_smoke() -> void:
 	_check(bot("ui dock state").contains("running=") and bot("ui dock list").contains("mail|1|1|"),
 			"dock marks the open app running and focused", bot("ui dock list"))
 	_check(bot("ui wm close mail") == "closed=mail\n", "window closes")
+	# the Monitor app (apps/monitor): the agent's state from game.state
+	var mon := bot("ui open monitor")
+	var mon_state := bot("ui app monitor state")
+	_check(mon.begins_with("monitor|") and mon_state.contains("agent=godotbot\n") and not mon_state.contains("date=\n"),
+			"Monitor app shows the agent", mon_state)
+	bot("ui wm close monitor")
 	var nid := bot("ui notify send success Shell ready|smoke check")
 	_check(nid.begins_with("id=") and bot("ui notify list").contains("|success|"), "notification shows", nid)
 	bot("ui notify advance 60")

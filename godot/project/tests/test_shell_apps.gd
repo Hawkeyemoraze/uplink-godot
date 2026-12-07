@@ -85,7 +85,7 @@ func test_bot_formats() -> void:
 	reg.load()
 	var lines := reg.bot("list").split("\n", false)
 	assert_int(lines.size()).is_equal(DOCK_ORDER.size())
-	assert_str(lines[0]).is_equal("monitor|Monitor||1")
+	assert_str(lines[0]).is_equal("monitor|Monitor|res://apps/monitor/monitor.tscn|1")
 	assert_str(lines[9]).is_equal("classic|Classic gateway||1")
 	var show := reg.bot("show hardware")
 	assert_str(show).contains("id=hardware\n")
