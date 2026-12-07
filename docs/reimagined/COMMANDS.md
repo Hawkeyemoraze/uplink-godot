@@ -148,15 +148,20 @@ status that is driven by `session.*` and `agent.balance` events.
 
 Scenario: `tools\bot\scenarios\commands.ps1`. Smoke mode: `commands` (`SMOKE_TESTS.md`).
 Connection and remote commands: scenario `tools\bot\scenarios\cmdconnection.ps1`, smoke mode `cmdconnection`.
-Remote screens (login, menus, back): smoke mode `cmdremote`, scenario `cmdremote.ps1`. Files and logs change only through tools that run over game time (File_Copier, File_Deleter, Log_Deleter); their commands come next.
+Remote screens (login, menus, back): smoke mode `cmdremote`, scenario `cmdremote.ps1`. Files and logs change only through tools that run over game time (File_Copier, File_Deleter, Log_Deleter); their commands are `tools.*` / `tool.*` (smoke mode `cmdtools`, scenario `cmdtools.ps1`).
 
 World commands (speed, save, gateway, economy, stocks, rivals, trace): scenario `tools\bot\scenarios\cmdworld.ps1`, smoke mode `cmdworld`.
+
+Text bot commands that read the game are formatters over these commands (plan step 3), so the text, the
+Godot apps and the API cannot drift apart: `state` and `where` print `game.state`, `links` prints `links.list`,
+`files` / `logs` print `remote.files` / `remote.logs`, `heat` prints `agent.heat`. Their output is unchanged, except that a
+paused game now counts as running (as for every command). `tests/coreapi` checks text and command agree.
 
 ## Plan
 
 1. (this) the layer, `game.state`, events, C API, Godot client, bot bridge.
 2. Game commands per area, each with events and tests: connection and route, remote screens and
    files and logs, software and tools, mail and missions, shop and gateway, economy and rivals.
-3. Bot text commands become formatters over the same commands, so there is one implementation.
+3. Bot text commands become formatters over the same commands, so there is one implementation (in progress: see Bot).
 4. Godot apps (Mail, Missions, Network, ...) built on `CoreClient` only; the Eclipse screen for
    each app goes when its Godot app has bot coverage.
