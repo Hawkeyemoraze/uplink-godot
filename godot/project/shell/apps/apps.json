@@ -1,5 +1,5 @@
 [
-	{"id": "monitor", "title": "Monitor", "icon": "monitor", "scene": "", "size": [520, 380], "dock": true},
+	{"id": "monitor", "title": "Monitor", "icon": "monitor", "scene": "res://apps/monitor/monitor.tscn", "size": [520, 380], "dock": true},
 	{"id": "network", "title": "Network", "icon": "network", "scene": "res://apps/map/map.tscn", "size": [760, 520], "dock": true},
 	{"id": "connection", "title": "Connection", "icon": "connection", "scene": "", "size": [560, 420], "dock": true},
 	{"id": "tools", "title": "Tools", "icon": "tools", "scene": "", "size": [560, 440], "dock": true},
