@@ -1,0 +1,247 @@
+// Phase 2: the original game's hand-made servers, as data. "vanilla": true builds each one where
+// WorldGenerator::GenerateSpecifics used to call its C++ function (docs/reimagined/MODDING.md).
+{
+    "format": 1,
+    "servers": [
+        {
+            "id": "vanilla-protovision",
+            "vanilla": true,
+            "name": "Protovision Game Server",
+            "company": "Protovision",
+            "title": "Protovision",
+            "ip": "284.345.42.283",
+            "trace_speed": 30,
+            "trace_action": ["disconnect", "legal"],
+            "screens": [
+                {
+                    "id": "login",
+                    "type": "password",
+                    "subtitle": "Game Server",
+                    "password": "joshua",
+                    "difficulty": -1,
+                    "next": "menu"
+                },
+                {
+                    "id": "menu",
+                    "type": "menu",
+                    "subtitle": "Main Menu",
+                    "options": [
+                        {"caption": "WarGames", "tooltip": " ", "next": "wargames", "security": 1},
+                        {"caption": "Hints", "tooltip": " ", "next": "hints", "security": 1}
+                    ]
+                },
+                {"id": "wargames", "type": "protovision", "subtitle": "WarGames", "next": "menu"},
+                {
+                    "id": "hints",
+                    "type": "message",
+                    "subtitle": "Hints",
+                    "text": ["Getting warmmmmm ;)", "What was the IP of Introversion Software again?"],
+                    "button": "OK",
+                    "next": "menu"
+                },
+                {
+                    "id": "nuclearwar",
+                    "type": "nuclearwar",
+                    "subtitle": "Global Thermonuclear War",
+                    "next": "menu"
+                }
+            ]
+        },
+        {
+            "id": "vanilla-ocp",
+            "vanilla": true,
+            "name": "OCP remote monitoring system",
+            "company": "OCP",
+            "title": "OCP",
+            "ip": "265.125.767.1",
+            "trace_speed": 0,
+            "trace_action": "none",
+            "contact": true,
+            "screens": [
+                {
+                    "id": "welcome",
+                    "type": "message",
+                    "subtitle": "Remote Monitoring System",
+                    "text": [
+                        "",
+                        "",
+                        "",
+                        "",
+                        "",
+                        "",
+                        "",
+                        "Serve the public trust",
+                        "Protect the innocent",
+                        "Uphold the law",
+                        "(Classified)"
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "vanilla-sjgames",
+            "vanilla": true,
+            "name": "Steve Jackson Games Server",
+            "company": "Steve Jackson Games",
+            "title": "Steve Jackson Games",
+            "ip": "849.23.459.24",
+            "trace_speed": 0,
+            "trace_action": "none",
+            "contact": true,
+            "screens": [
+                {
+                    "id": "welcome",
+                    "type": "message",
+                    "subtitle": "Public Access Server",
+                    "text": [
+                        "ATTENTION",
+                        "",
+                        "This computer system has been seized",
+                        "by the United States Secret Service",
+                        "in the interests of National Security.",
+                        "",
+                        "",
+                        "Your IP has been logged."
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "vanilla-introversion",
+            "vanilla": true,
+            "name": "Introversion Software",
+            "company": "Introversion Software",
+            "title": "Introversion Software",
+            "ip": "128.128.128.128",
+            "listed": false,
+            "trace_speed": 0,
+            "trace_action": "none",
+            "contact": true,
+            "screens": [
+                {
+                    "id": "welcome",
+                    "type": "message",
+                    "subtitle": "Internal Services",
+                    "text": [
+                        "Welcome, employee",
+                        "All design documents relating to the forthcoming Introversion title",
+                        "codenamed 'Uplink2: TERMINAL' are to be copied to this site",
+                        "for easy access by all employees.",
+                        "",
+                        "All data on this site is strictly confidential."
+                    ],
+                    "button": "OK",
+                    "next": "login"
+                },
+                {
+                    "id": "login",
+                    "type": "password",
+                    "subtitle": "Enter password",
+                    "password": "complex",
+                    "difficulty": 30,
+                    "vary": false,
+                    "next": "menu"
+                },
+                {
+                    "id": "menu",
+                    "type": "menu",
+                    "subtitle": "Project Uplink2 : TERMINAL",
+                    "options": [
+                        {"caption": "Introduction", "tooltip": "Introduction", "next": "intro"},
+                        {"caption": "Uplink", "tooltip": "Uplink", "next": "uplink"},
+                        {"caption": "Mission: Impossible", "tooltip": "Mission: Impossible", "next": "mi"},
+                        {"caption": "Johnny Mnemonic", "tooltip": "Johnny Mnemonic", "next": "jm"},
+                        {"caption": "The Holy Grail", "tooltip": "The Holy Grail", "next": "grail"},
+                        {"caption": "Other", "tooltip": "Other", "next": "other"}
+                    ]
+                },
+                {
+                    "id": "intro",
+                    "type": "message",
+                    "subtitle": "Introduction",
+                    "text": [
+                        "The aim of this site is to serve as a repository for all ideas and documents relating to the design of the next Uplink product, to be released by Introversion Software.",
+                        "",
+                        "Currently nothing is finalised, other than the sequel to Uplink must be a hacking tool of a similar nature to Uplink itself.",
+                        "",
+                        "If any employees have any good ideas, please email them to the company designer.  Please use his real-world address, as his Uplink email address is under almost constant surveillance from federal agents and hackers, and any good ideas will no doubt be stolen.",
+                        "",
+                        "Contact Chris at chris@introversion.co.uk"
+                    ],
+                    "button": "OK",
+                    "next": "menu"
+                },
+                {
+                    "id": "uplink",
+                    "type": "message",
+                    "subtitle": "Uplink",
+                    "text": [
+                        "At some point I would like one of our members to perform a postmortem on Uplink itself, and come up with a list of possible improvements.",
+                        "",
+                        "<todo>"
+                    ],
+                    "button": "OK",
+                    "next": "menu"
+                },
+                {
+                    "id": "mi",
+                    "type": "message",
+                    "subtitle": "Mission: Impossible",
+                    "text": [
+                        "One possible direction for Uplink to go is shown in the film Mission:Impossible, starring Tom Cruise when he was a much younger actor and long before his terrible accident.",
+                        "",
+                        "This film came out in the late 20th century, but the basic idea was that a squad of real people would enter the target site (eg a bank, corporation HQ etc) and they would be assisted by a tech guy on the outside.  The tech guy would be running Uplink2, and he would be able to see the agents moving around the target site.  He would have voice control over his squad.  He would need to open doors, block elevator shafts, override building security, distract guards etc.",
+                        "",
+                        "Success would attract agents with better skills who could rob more advanced buildings and sites. Failure would lead to the arrest of the Agents under the guys command."
+                    ],
+                    "button": "OK",
+                    "next": "menu"
+                },
+                {
+                    "id": "jm",
+                    "type": "message",
+                    "subtitle": "Johnny Mnemonic",
+                    "text": [
+                        "Around 15 years ago a film was released in what was then called Hollywood, called Johnny Mnemonic. The film was almost universally hated, however it did contain some fantastic visulisations of the Internet of 2010.  It is frequently hilarious to see how inaccurate those predictions were.",
+                        "",
+                        "Nevertheless, Uplink2 would look fantastic with a similar look. The Internet would be rendered in 3D, with major corporate computer systems appearing as huge 3D sky-scrapers.  Every tool and action would be extremely visual.",
+                        "",
+                        "It is thought that this feel would give Uplink2 a broader appeal, but would alienate the hard-core Uplink player who values its (semi) realism. In addition, it would require a team of artists to produce the 3d models."
+                    ],
+                    "button": "OK",
+                    "next": "menu"
+                },
+                {
+                    "id": "other",
+                    "type": "message",
+                    "subtitle": "Other ideas",
+                    "text": [
+                        "Assasination mission. The target is flying on a chartered flight. Agent has to hack into airport system and find out which flight the target is on. Then hack into air-traffic control and cause the plane to crash.",
+                        "",
+                        "Power grids. A terrorist group is planning to attack a bank, and will cut you in for 10 percent if you can cut the power to the bank vault at just the right moment.",
+                        "",
+                        "Remote control security drone.  The agent takes control of a security drone, viewing the world through a black-and-white CCTV camera in the room. ",
+                        "",
+                        "The agent takes control of a government owned satellite weapon, and uses it to destroy a target."
+                    ],
+                    "button": "OK ",
+                    "next": "menu"
+                },
+                {
+                    "id": "grail",
+                    "type": "message",
+                    "subtitle": "The Holy Grail",
+                    "text": [
+                        "The founder of Introversion Software believes the definitive version of Uplink could only be achieved as an online massively-muliplayer universe.  When a player launches Uplink2, it would connect to a global network of Uplink2 clients.  Each agent would be able to attack other Agent computer systems and steal things from them.  A number of 'core' systems would be run by Introversion Software, including most of the Government systems.  Agents would need to work in teams to properly hack the well guarded systems.",
+                        "",
+                        "Agents would also need to defend their own systems from hackers.  In effect, it would be similar in design to Napster - everyone can see everyone else on the Uplink Network.",
+                        "",
+                        "It is not clear what the legal situation would be - could anyone actually be prosecuted under this system?"
+                    ],
+                    "button": "Dream on",
+                    "next": "menu"
+                }
+            ]
+        }
+    ]
+}

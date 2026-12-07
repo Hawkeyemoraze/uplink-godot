@@ -1,0 +1,45 @@
+// Phase 2: the original game's hand-made companies, as data (see servers/vanilla.json).
+{
+    "format": 1,
+    "companies": [
+        {
+            "name": "Protovision",
+            "vanilla": true,
+            "type": "commercial",
+            "size": 20,
+            "growth": 10,
+            "alignment": 0,
+            "boss": "Dr. Falken"
+        },
+        {
+            "name": "OCP",
+            "vanilla": true,
+            "type": "commercial",
+            "size": 20,
+            "growth": 10,
+            "alignment": -30,
+            "servers": [],
+            "contact": false
+        },
+        {
+            "name": "Steve Jackson Games",
+            "vanilla": true,
+            "type": "commercial",
+            "size": 3,
+            "growth": 1,
+            "alignment": 0,
+            "servers": [],
+            "contact": false
+        },
+        {
+            "name": "Introversion Software",
+            "vanilla": true,
+            "type": "commercial",
+            "size": 10,
+            "growth": 50,
+            "alignment": 0,
+            "servers": [],
+            "contact": false
+        }
+    ]
+}

@@ -436,6 +436,12 @@ void WorldGenerator::GenerateLocalMachine ()
 
 }
 
+// ReImagined (phase 2): data/servers ids that stand in for the hand-written generators below.
+static const char *const kRiVanillaProtovision [] = { "vanilla-protovision", NULL };
+static const char *const kRiVanillaOCP [] = { "vanilla-ocp", NULL };
+static const char *const kRiVanillaSJGames [] = { "vanilla-sjgames", NULL };
+static const char *const kRiVanillaIntroversion [] = { "vanilla-introversion", NULL };
+
 void WorldGenerator::GenerateSpecifics ()
 {
 
@@ -458,12 +464,12 @@ void WorldGenerator::GenerateSpecifics ()
 	GenerateInternationalAcademicDatabase ();
 	GenerateInterNIC ();
 	GenerateStockMarket ();
-	GenerateProtoVision ();
+	if ( !RiWorldBuildVanilla ( "Protovision", kRiVanillaProtovision ) ) GenerateProtoVision ();			// ReImagined (phase 2): from data/servers/vanilla.json
 
 #ifndef DEMOGAME
-    GenerateOCP ();
-    GenerateSJGames ();
-    GenerateIntroversion ();
+    if ( !RiWorldBuildVanilla ( "OCP", kRiVanillaOCP ) ) GenerateOCP ();						// ReImagined (phase 2)
+    if ( !RiWorldBuildVanilla ( "Steve Jackson Games", kRiVanillaSJGames ) ) GenerateSJGames ();		// ReImagined (phase 2)
+    if ( !RiWorldBuildVanilla ( "Introversion Software", kRiVanillaIntroversion ) ) GenerateIntroversion ();	// ReImagined (phase 2)
 #endif
 
 	GenerateCompanyUplink ();
