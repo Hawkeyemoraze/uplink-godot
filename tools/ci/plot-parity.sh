@@ -3,7 +3,8 @@
 # thing whether they run from data (data/plot/*.json, the plot interpreter) or from the C++ in
 # plotgenerator.cpp (RI_PLOT_FROM_CODE=1).
 #   tools/ci/plot-parity.sh [build/linux/bin] [build/plotparity]
-# For each loyalty (arc, arunmor, none, and arc+ for the late act 5 branches) makes six worlds (data and code, seeds 1 to 3) and runs
+# For each run (loyalty arc, arunmor, none; arc+ for the late act 5 branches; and flag runs for the
+# act 1-3 branches: cancelled mail, visited sites, Maiden Flight, RevelationCore on the gateway) makes six worlds (data and code, seeds 1 to 3) and runs
 # every scene in each with core_plot_dump ("plot run-all"), which records what each scene changed.
 # RI_FROZEN_CLOCK=1 keeps real time out of world generation, so the same seed gives the same world:
 # every line is compared seed by seed, random ones included (PLOT_PARITY_STRICT=0 only warns about
@@ -28,15 +29,16 @@ dump() {   # dump <name> <loyalty> <seed> <from code 0|1>
         echo "FAIL plot dump $1 (exit $rc)"; tail -n 30 "$dir/debug.log" "$dir/console.log" 2>/dev/null; return 1
     fi
     # Plot data problems (a bad field, an unknown action) are worth seeing even when the runs match.
-    grep -h '^PLOT' "$dir/debug.log" 2>/dev/null | grep -iE 'skip|unknown|must|not exist|ignored|error' \
+    grep -hE '^(PLOT|DATA :)' "$dir/debug.log" 2>/dev/null | grep -iE 'skip|unknown|must|not exist|ignored|error' \
         | sed "s/^/  [$1] /" || true
 }
 
 fail=0
-for loyalty in arc arunmor none arc+; do
+# A "_" in a run name stands for a space: "none_revelationfile" runs "plot run-all none revelationfile".
+for loyalty in arc arunmor none arc+ arc_cancelsmail_visitsites_maidenflight none_revelationfile arunmor_maidenflight; do
     for seed in 1 2 3; do
-        dump "$loyalty-data$seed" $loyalty $seed 0 || fail=1
-        dump "$loyalty-code$seed" $loyalty $seed 1 || fail=1
+        dump "$loyalty-data$seed" "${loyalty//_/ }" $seed 0 || fail=1
+        dump "$loyalty-code$seed" "${loyalty//_/ }" $seed 1 || fail=1
     done
 done
 [ $fail -ne 0 ] && { echo "PLOT PARITY FAILED"; exit 1; }
@@ -61,7 +63,7 @@ def varying(runs):
 
 diffs, warns, lines = [], [], []
 listed_all, from_data = set(), set()
-for loyalty in ("arc", "arunmor", "none", "arc+"):
+for loyalty in "arc arunmor none arc+ arc_cancelsmail_visitsites_maidenflight none_revelationfile arunmor_maidenflight".split():
     data = [load("%s-data%d" % (loyalty, i)) for i in (1, 2, 3)]
     code = [load("%s-code%d" % (loyalty, i)) for i in (1, 2, 3)]
     for name, runs in (("data", data), ("code", code)):
