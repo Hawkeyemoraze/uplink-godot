@@ -3,6 +3,15 @@
     "format": 1,
     "companies": [
         {
+            "name": "Government",
+            "vanilla": true,
+            "exact_rand": true,
+            "type": "industrial",
+            "size": 5,
+            "growth": 10,
+            "alignment": -20
+        },
+        {
             "name": "Protovision",
             "vanilla": true,
             "type": "commercial",
