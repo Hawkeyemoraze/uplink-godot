@@ -50,7 +50,8 @@ RiJson SoftwareJson ( const RiSoftwareItem &it )
     j.Set ( "index", RiJson::Num ( it.index ) ).Set ( "title", RiJson::Str ( it.title ) ).Set ( "version", RiJson::Num ( it.version ) )
      .Set ( "size", RiJson::Num ( it.size ) ).Set ( "type", RiJson::Str ( it.program ? "program" : "data" ) )
      .Set ( "software_type", RiJson::Str ( RiSoftwareTypeName ( it.softwareType ) ) )
-     .Set ( "encrypted", RiJson::Num ( it.encrypted ) ).Set ( "compressed", RiJson::Num ( it.compressed ) );
+     .Set ( "encrypted", RiJson::Num ( it.encrypted ) ).Set ( "compressed", RiJson::Num ( it.compressed ) )
+     .Set ( "slot", RiJson::Num ( it.slot ) );
     return j;
 }
 
@@ -67,7 +68,7 @@ bool Cmd_SoftwareList ( const RiJson &, RiCmdReply &reply )
     return true;
 }
 RI_REGISTER_COMMAND ( "software.list", Cmd_SoftwareList, "", RI_CMD_NEEDS_GAME,
-                      "Programs and data in gateway memory: index, title, version, size, type; memory and used slots" );
+                      "Programs and data in gateway memory: index, title, version, size, type, slot; memory and used slots" );
 
 bool Cmd_SoftwareRun ( const RiJson &args, RiCmdReply &reply )
 {
@@ -189,12 +190,13 @@ bool Cmd_ShopList ( const RiJson &, RiCmdReply &reply )
                                              .Set ( "size", RiJson::Num ( items [i].versions [v].size ) ) );
         list.Push ( RiJson::Object ().Set ( "title", RiJson::Str ( items [i].title ) )
                                      .Set ( "software_type", RiJson::Str ( RiSoftwareTypeName ( items [i].softwareType ) ) )
+                                     .Set ( "type_id", RiJson::Num ( items [i].softwareType ) )
                                      .Set ( "owned", RiJson::Bool ( items [i].owned ) ).Set ( "versions", versions ) );
     }
     reply.result.Set ( "items", list );
     return true;
 }
-RI_REGISTER_COMMAND ( "shop.list", Cmd_ShopList, "", RI_CMD_NEEDS_GAME, "Uplink software for sale: title, software_type, owned, versions {version, cost, size}" );
+RI_REGISTER_COMMAND ( "shop.list", Cmd_ShopList, "", RI_CMD_NEEDS_GAME, "Uplink software for sale: title, software_type, type_id, owned, versions {version, cost, size}" );
 
 bool Cmd_ShopBuy ( const RiJson &args, RiCmdReply &reply )
 {

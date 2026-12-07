@@ -28,7 +28,7 @@
 #include "interface/taskmanager/taskmanager.h"
 #include "reimagined/heat/heat.h"
 #include "reimagined/cmd/agent_ops.h"
-#include "reimagined/cmd/cmd.h"
+#include "reimagined/bot/botcmd.h"
 
 #include "reimagined/bot/bot.h"
 #include "reimagined/bot/filerows.h"
@@ -124,42 +124,8 @@ std::string CmdShot ( const std::string & )
 	return "ok: saved to the screenshots folder in the user folder\n";
 }
 
-// ReImagined (command layer step 3, COMMANDS.md): text commands that read the game are formatters over the
-// shared game commands, so the bot text, the Godot apps and the command API share one implementation.
-// Ask runs a command; Refused turns a failed reply into the bot's error line.
-RiJson Ask ( const char *name, const RiJson &args = RiJson::Object () )
-{
-	return RiCmdRun ( name, args );
-}
-
-bool Refused ( const RiJson &reply, std::string &text )
-{
-	if ( reply.GetBool ( "ok", false ) ) return false;
-	const RiJson *e = reply.Get ( "error" );
-	std::string code = e ? e->GetString ( "code", "" ) : "";
-	text = code == "no_game" ? std::string ( "error: no game running\n" ) : "error: " + ( e ? e->GetString ( "message", "" ) : code ) + "\n";
-	return true;
-}
-
-const RiJson &Result ( const RiJson &reply )
-{
-	static const RiJson none = RiJson::Object ();
-	const RiJson *r = reply.Get ( "result" );
-	return r ? *r : none;
-}
-
-double Number ( const RiJson &j, const char *key )
-{
-	const RiJson *v = j.Get ( key );
-	return v && v->type == RiJson::NUMBER ? v->number : 0;
-}
-
-const std::vector<RiJson> &Items ( const RiJson &j, const char *key )
-{
-	static const std::vector<RiJson> none;
-	const RiJson *v = j.Get ( key );
-	return v && v->type == RiJson::ARRAY ? v->items : none;
-}
+// ReImagined (command layer step 3): the words that read the game format a shared game command (botcmd.h).
+using namespace RiBotCmd;
 
 std::string CmdState ( const std::string & )
 {
@@ -190,19 +156,6 @@ std::string Format ( const char *fmt, ... )
 	vsnprintf ( buf, sizeof ( buf ), fmt, args );
 	va_end ( args );
 	return buf;
-}
-
-std::string ListData ( DataBank *bank )
-{
-	std::string out = Format ( "size=%d\n", bank->GetSize () );
-	for ( int i = 0; i < bank->GetSize (); ++i ) {
-		Data *data = bank->GetDataFile ( i );
-		if ( data )
-			out += Format ( "%d|%s|%s|v%.1f|size=%d|enc=%d|memory=%d\n", i, data->title.c_str (),
-			                data->TYPE == DATATYPE_PROGRAM ? "program" : "data", data->version, data->size,
-			                data->encrypted, bank->GetMemoryIndex ( i ) );
-	}
-	return out;
 }
 
 Computer *RemoteComputer ()
@@ -246,8 +199,18 @@ std::string CmdFiles ( const std::string & )
 
 std::string CmdSoftware ( const std::string & )
 {
-	Player *player = ThePlayer ();
-	return player ? ListData ( &player->gateway.databank ) : NOT_RUNNING;
+	RiJson reply = Ask ( "software.list" );
+	std::string out;
+	if ( Refused ( reply, out ) ) return out;
+	const RiJson &r = Result ( reply );
+	out = Format ( "size=%d\n", r.GetInt ( "memory", 0 ) );
+	const std::vector<RiJson> &items = Items ( r, "items" );
+	for ( size_t i = 0; i < items.size (); ++i ) {
+		const RiJson &d = items [i];
+		out += Format ( "%d|%s|%s|v%.1f|size=%d|enc=%d|memory=%d\n", d.GetInt ( "index", 0 ), d.GetString ( "title", "" ).c_str (),
+		                d.GetString ( "type", "" ).c_str (), Number ( d, "version" ), d.GetInt ( "size", 0 ), d.GetInt ( "encrypted", 0 ), d.GetInt ( "slot", 0 ) );
+	}
+	return out;
 }
 
 std::string CmdLogs ( const std::string & )
@@ -265,25 +228,30 @@ std::string CmdLogs ( const std::string & )
 
 std::string CmdMissions ( const std::string & )
 {
-	Player *player = ThePlayer ();
-	if ( !player ) return NOT_RUNNING;
+	RiJson reply = Ask ( "missions.list" );
 	std::string out;
-	for ( int i = 0; i < player->missions.Size (); ++i ) {
-		Mission *m = player->missions.GetData ( i );
-		if ( m ) out += Format ( "%d|%s|pay=%d|", i, m->employer.c_str (), m->payment ) + OneLine ( m->description ) + "|" +		// ReImagined: RiString
-		                OneLine ( m->GetFullDetails () ) + "\n";
+	if ( Refused ( reply, out ) ) return out;
+	const std::vector<RiJson> &items = Items ( Result ( reply ), "items" );
+	for ( size_t i = 0; i < items.size (); ++i ) {
+		const RiJson &m = items [i];
+		out += Format ( "%d|%s|pay=%d|", m.GetInt ( "index", 0 ), m.GetString ( "employer", "" ).c_str (), m.GetInt ( "pay", 0 ) ) +
+		       OneLine ( m.GetString ( "description", "" ).c_str () ) + "|" + OneLine ( m.GetString ( "full_details", "" ).c_str () ) + "\n";
 	}
 	return out;
 }
 
 std::string CmdMessages ( const std::string & )
 {
-	Player *player = ThePlayer ();
-	if ( !player ) return NOT_RUNNING;
+	RiJson reply = Ask ( "messages.list" );
 	std::string out;
-	for ( int i = 0; i < player->messages.Size (); ++i ) {
-		Message *m = player->messages.GetData ( i );
-		if ( m ) out += Format ( "%d|%s|", i, m->from.c_str () ) + OneLine ( m->GetSubject () ) + "|" + OneLine ( m->GetBody () ) + "\n";
+	if ( Refused ( reply, out ) ) return out;
+	const std::vector<RiJson> &items = Items ( Result ( reply ), "items" );
+	for ( size_t i = 0; i < items.size (); ++i ) {
+		int index = items [i].GetInt ( "index", 0 );
+		RiJson mail = Ask ( "message.read", RiJson::Object ().Set ( "index", RiJson::Num ( index ) ) );
+		const RiJson &m = Result ( mail );
+		out += Format ( "%d|%s|", index, m.GetString ( "from", "" ).c_str () ) + OneLine ( m.GetString ( "subject", "" ).c_str () ) + "|" +
+		       OneLine ( m.GetString ( "body", "" ).c_str () ) + "\n";
 	}
 	return out;
 }
