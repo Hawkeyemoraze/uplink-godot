@@ -1,0 +1,334 @@
+extends SubViewportContainer
+## ReImagined (Godot shell): glTF model viewer, 3D inside a 2D window (docs/reimagined/GODOT_SHELL.md).
+##
+## Owns a SubViewport (own world, transparent background) with lights, a WorldEnvironment and a
+## Camera3D on an orbit rig around the model. Models load at runtime with GLTFDocument, by asset
+## id (res://assets/manifest.json, kind "models"), res:// path or absolute path.
+##   var v := preload("res://shell/model/model_viewer.gd").new()
+##   v.load_model("rack")            # OK or an Error; never throws
+##   v.orbit(30, -10)                # degrees
+##   v.zoom(1.5)                     # > 1 moves closer
+##   v.set_spin(0.5)                 # rad/s around the vertical axis, 0 stops
+## Left-drag orbits and the wheel zooms, through the same functions the bot uses.
+## Angles (yaw, pitch) are degrees everywhere; spin is radians per second.
+## Bot: load <id|path> | orbit <dyaw_deg> <dpitch_deg> | zoom <f> | spin <rad_per_s> | fit | state
+
+signal model_loaded(path: String)
+signal model_failed(path: String, err: Error)
+
+const Tokens := preload("res://shell/theme/tokens.gd")
+const AssetRegistry := preload("res://assets/asset_registry.gd")
+
+const PITCH_MIN := -80.0
+const PITCH_MAX := 80.0
+const DEFAULT_YAW := 35.0
+const DEFAULT_PITCH := 20.0
+const DEFAULT_DISTANCE := 3.0
+const DISTANCE_MIN := 0.05          # absolute limits; fit_camera narrows them to the model
+const DISTANCE_MAX := 500.0
+const ZOOM_RANGE := 4.0             # after a fit: distance stays within fit / 4 .. fit * 4
+const FIT_MARGIN := 1.15            # bounding sphere fills ~87% of the view
+const FOV := 50.0
+const DRAG_DEG_PER_PX := 0.4
+const WHEEL_ZOOM := 1.1
+const LIGHT_ENERGY := 1.4
+const FILL_ENERGY := 0.5
+const AMBIENT_ENERGY := 0.8
+
+var viewport: SubViewport
+var camera: Camera3D
+var model_root: Node3D
+var registry: RefCounted = null     # asset_registry.gd; loaded from the default manifest on first id lookup
+
+var path := ""
+var yaw := DEFAULT_YAW
+var pitch := DEFAULT_PITCH
+var distance := DEFAULT_DISTANCE
+var spin := 0.0
+var target := Vector3.ZERO
+var distance_min := DISTANCE_MIN
+var distance_max := DISTANCE_MAX
+var _model: Node = null
+
+
+func _init() -> void:
+	name = "model_view"
+	stretch = true
+	size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mouse_filter = Control.MOUSE_FILTER_STOP
+
+	viewport = SubViewport.new()
+	viewport.name = "viewport"
+	viewport.own_world_3d = true
+	viewport.transparent_bg = true
+	add_child(viewport)
+
+	camera = Camera3D.new()
+	camera.name = "camera"
+	camera.fov = FOV
+	viewport.add_child(camera)
+
+	var key := DirectionalLight3D.new()
+	key.name = "key_light"
+	key.rotation_degrees = Vector3(-40, 30, 0)
+	key.light_energy = LIGHT_ENERGY
+	viewport.add_child(key)
+	var fill := DirectionalLight3D.new()
+	fill.name = "fill_light"
+	fill.rotation_degrees = Vector3(-20, -150, 0)
+	fill.light_energy = FILL_ENERGY
+	viewport.add_child(fill)
+
+	var env := Environment.new()
+	env.background_mode = Environment.BG_CLEAR_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Tokens.TEXT
+	env.ambient_light_energy = AMBIENT_ENERGY
+	var world_env := WorldEnvironment.new()
+	world_env.name = "environment"
+	world_env.environment = env
+	viewport.add_child(world_env)
+
+	model_root = Node3D.new()
+	model_root.name = "model_root"
+	viewport.add_child(model_root)
+	_apply_camera()
+
+
+func _process(delta: float) -> void:
+	if spin != 0.0:
+		yaw = wrapf(yaw + rad_to_deg(spin * delta), -180.0, 180.0)
+		_apply_camera()
+
+
+# ---- loading -------------------------------------------------------------------------
+
+## Use another registry (tests, mods). Without one the default manifest is loaded on demand.
+func set_registry(reg: RefCounted) -> void:
+	registry = reg
+
+
+## Path for an asset id or a path ("" if the id is unknown).
+func resolve(path_or_id: String) -> String:
+	if path_or_id.contains("://") or path_or_id.is_absolute_path():
+		return path_or_id
+	if registry == null:
+		registry = AssetRegistry.new()
+		registry.load()
+	return registry.resolve("models", path_or_id)
+
+
+## Loads a .gltf/.glb, replacing (and freeing) the current model, then fits the camera.
+## On failure the old model is gone too, `path` is "" and the error is returned.
+func load_model(path_or_id: String) -> Error:
+	clear()
+	var file := resolve(path_or_id.strip_edges())
+	var err := OK
+	var scene: Node = null
+	if file == "":
+		err = ERR_DOES_NOT_EXIST
+	elif not AssetRegistry.MODEL_EXTENSIONS.has(file.get_extension().to_lower()):
+		err = ERR_FILE_UNRECOGNIZED
+	elif not FileAccess.file_exists(file):
+		err = ERR_FILE_NOT_FOUND
+	elif AssetRegistry.precheck_model(file) != "":
+		err = ERR_PARSE_ERROR
+	else:
+		var doc := GLTFDocument.new()
+		var gstate := GLTFState.new()
+		err = doc.append_from_file(ProjectSettings.globalize_path(file), gstate)
+		if err == OK:
+			scene = doc.generate_scene(gstate)
+			if scene == null:
+				err = ERR_PARSE_ERROR
+	if err != OK:
+		model_failed.emit(path_or_id, err)
+		return err
+	scene.name = "model"
+	model_root.add_child(scene)
+	_model = scene
+	path = file
+	fit_camera()
+	model_loaded.emit(path)
+	return OK
+
+
+## Removes the current model (freed at once).
+func clear() -> void:
+	for child in model_root.get_children():
+		model_root.remove_child(child)
+		child.free()
+	_model = null
+	path = ""
+
+
+## Every MeshInstance3D of the current model.
+func meshes() -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	_collect_meshes(model_root, out)
+	return out
+
+
+func _collect_meshes(n: Node, out: Array[MeshInstance3D]) -> void:
+	if n is MeshInstance3D:
+		out.append(n as MeshInstance3D)
+	for child in n.get_children():
+		_collect_meshes(child, out)
+
+
+## Combined AABB of all meshes in model_root space (works outside the scene tree too).
+func model_aabb() -> AABB:
+	var box := AABB()
+	var first := true
+	for mi in meshes():
+		if mi.mesh == null:
+			continue
+		var xf := Transform3D.IDENTITY
+		var n: Node = mi
+		while n != null and n != model_root:
+			if n is Node3D:
+				xf = (n as Node3D).transform * xf
+			n = n.get_parent()
+		var b: AABB = xf * mi.mesh.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	return box
+
+
+# ---- camera --------------------------------------------------------------------------
+
+## Frames the model: its bounding sphere fits the camera's vertical and horizontal FOV.
+func fit_camera() -> void:
+	var box := model_aabb()
+	var radius := box.size.length() * 0.5
+	if radius <= 0.0:
+		target = Vector3.ZERO
+		distance_min = DISTANCE_MIN
+		distance_max = DISTANCE_MAX
+		distance = DEFAULT_DISTANCE
+		_apply_camera()
+		return
+	target = box.get_center()
+	var half_v := deg_to_rad(camera.fov) * 0.5
+	var aspect := 1.0
+	if size.x > 0.0 and size.y > 0.0:
+		aspect = size.x / size.y
+	var half_h := atan(tan(half_v) * aspect)
+	var half := minf(half_v, half_h)
+	var fit := radius * FIT_MARGIN / sin(half)
+	distance_min = clampf(fit / ZOOM_RANGE, DISTANCE_MIN, DISTANCE_MAX)
+	distance_max = clampf(fit * ZOOM_RANGE, DISTANCE_MIN, DISTANCE_MAX)
+	distance = clampf(fit, distance_min, distance_max)
+	camera.near = maxf(0.01, radius * 0.01)
+	camera.far = maxf(100.0, (fit * ZOOM_RANGE + radius) * 2.0)
+	_apply_camera()
+
+
+## Rotates the camera around the model, in degrees; pitch stays within PITCH_MIN..PITCH_MAX.
+func orbit(dyaw: float, dpitch: float) -> void:
+	yaw = wrapf(yaw + dyaw, -180.0, 180.0)
+	pitch = clampf(pitch + dpitch, PITCH_MIN, PITCH_MAX)
+	_apply_camera()
+
+
+## factor > 1 moves closer, < 1 further; the distance stays within the zoom range.
+func zoom(factor: float) -> void:
+	if factor <= 0.0:
+		return
+	distance = clampf(distance / factor, distance_min, distance_max)
+	_apply_camera()
+
+
+func set_spin(rad_per_s: float) -> void:
+	spin = rad_per_s
+
+
+func _apply_camera() -> void:
+	var p := deg_to_rad(pitch)
+	var y := deg_to_rad(yaw)
+	var offset := Vector3(cos(p) * sin(y), sin(p), cos(p) * cos(y)) * distance
+	var eye := target + offset
+	camera.transform = Transform3D(Basis.looking_at(target - eye, Vector3.UP), eye)
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		var mm := event as InputEventMouseMotion
+		if mm.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			drag(mm.relative)
+			accept_event()
+	elif event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if not mb.pressed:
+			return
+		if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+			zoom(WHEEL_ZOOM)
+			accept_event()
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			zoom(1.0 / WHEEL_ZOOM)
+			accept_event()
+
+
+## A mouse drag of `relative` pixels: right turns the model right, down looks from higher up.
+func drag(relative: Vector2) -> void:
+	orbit(-relative.x * DRAG_DEG_PER_PX, relative.y * DRAG_DEG_PER_PX)
+
+
+# ---- state, bot, snapshot ------------------------------------------------------------
+
+func state() -> Dictionary:
+	return {
+		"path": path, "meshes": meshes().size(), "aabb": model_aabb(), "spin": spin,
+		"yaw": yaw, "pitch": pitch, "distance": distance,
+	}
+
+
+func _state_text() -> String:
+	var s := state()
+	var b: AABB = s["aabb"]
+	return "path=%s\nmeshes=%d\naabb=%.3f,%.3f,%.3f,%.3f,%.3f,%.3f\nspin=%.3f\nyaw=%.2f\npitch=%.2f\ndistance=%.3f\n" % [
+		s["path"], s["meshes"], b.position.x, b.position.y, b.position.z, b.size.x, b.size.y, b.size.z,
+		s["spin"], s["yaw"], s["pitch"], s["distance"]]
+
+
+## Bot: load <id|path> | orbit <dyaw_deg> <dpitch_deg> | zoom <f> | spin <rad_per_s> | fit | state
+## Every command except errors answers with the state lines.
+func bot(args: String) -> String:
+	var words := args.strip_edges().split(" ", false)
+	var cmd := words[0] if words.size() > 0 else "state"
+	match cmd:
+		"state":
+			pass
+		"load":
+			if words.size() < 2:
+				return "error: usage: load <id|path>\n"
+			var what := args.strip_edges().substr(4).strip_edges()
+			var err := load_model(what)
+			if err != OK:
+				return "error: cannot load '%s' (%s)\n" % [what, error_string(err)]
+		"orbit":
+			if words.size() < 3 or not words[1].is_valid_float() or not words[2].is_valid_float():
+				return "error: usage: orbit <dyaw_deg> <dpitch_deg>\n"
+			orbit(words[1].to_float(), words[2].to_float())
+		"zoom":
+			if words.size() < 2 or not words[1].is_valid_float() or words[1].to_float() <= 0.0:
+				return "error: usage: zoom <factor > 0>\n"
+			zoom(words[1].to_float())
+		"spin":
+			if words.size() < 2 or not words[1].is_valid_float():
+				return "error: usage: spin <rad_per_s>\n"
+			set_spin(words[1].to_float())
+		"fit":
+			fit_camera()
+		_:
+			return "error: unknown model command '%s'\n" % cmd
+	return _state_text()
+
+
+## The rendered frame, or null where nothing is rendered (headless).
+func snapshot() -> Image:
+	if DisplayServer.get_name() == "headless":
+		return null
+	var tex := viewport.get_texture()
+	return tex.get_image() if tex != null else null

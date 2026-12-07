@@ -63,6 +63,8 @@ run() {   # run <name> <godot args...>
 }
 
 fail=0
+# Every model, icon and scene in godot/project/assets/manifest.json exists and parses.
+GODOT_BIN="$GODOT_BIN" "$ROOT/tools/ci/check-godot-assets.sh" || fail=1
 # gdUnit4 suites in godot/project/tests (the core runs inside the test process).
 run gdunit --headless --path project -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd \
     --ignoreHeadlessMode -c -a res://tests || fail=1
