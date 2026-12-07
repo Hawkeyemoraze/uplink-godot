@@ -242,11 +242,10 @@ bool StepComputer ( Build &b, const RiJson &a )
     else if ( const RiJson *p = a.Get ( "personal_pc_of" ) ) {
         std::string who = p->IsString () ? p->string : "";
         if ( !b.people.count ( who ) ) { RiPlotWarn ( b.ctx, "line %d: no person \"%s\" picked earlier in this mission", p->line, who.c_str () ); return false; }
-        char personalcomputername [MAX_COMPUTERNAME];
-        strncpy ( personalcomputername, NameGenerator::GeneratePersonalComputerName ( b.people [who]->name ), MAX_COMPUTERNAME );
-        if ( personalcomputername [MAX_COMPUTERNAME - 1] != '\0' ) personalcomputername [MAX_COMPUTERNAME - 1] = '\0';
-        name = personalcomputername;
-        comp = game->GetWorld ()->GetComputer ( personalcomputername );
+        // The C++ copies the name into a MAX_COMPUTERNAME buffer, cutting it there.
+        name = NameGenerator::GeneratePersonalComputerName ( b.people [who]->name );
+        if ( name.size () > MAX_COMPUTERNAME - 1 ) name.resize ( MAX_COMPUTERNAME - 1 );
+        comp = game->GetWorld ()->GetComputer ( (char *) name.c_str () );
     }
     else if ( const RiJson *t = a.Get ( "random_type" ) ) {
         name = "random";
