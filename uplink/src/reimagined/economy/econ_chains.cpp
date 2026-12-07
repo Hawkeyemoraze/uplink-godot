@@ -121,7 +121,7 @@ static bool OnBBS ( const std::string &desc, const std::string &employer )
     if ( cu ) bbs = &( (CompanyUplink *) cu )->missions;
     for ( int i = 0; bbs && i < bbs->Size (); ++i ) {
         Mission *m = bbs->GetData ( i );
-        if ( m && desc == m->description && employer == m->employer ) return true;
+        if ( m && desc == m->description.str () && employer == m->employer.str () ) return true;
     }
     return false;
 }
@@ -150,7 +150,7 @@ static std::string TargetCompany ( const RiEmployerChainDef &d )
     if ( d.target == "shady" ) {
         std::vector<std::string> any;
         Company *c = RiEconPickCompany ( any, g_chains.run.employer.c_str (), true );
-        return c ? c->name : g_chains.run.rival;
+        return c ? c->name.str () : g_chains.run.rival;
     }
     if ( d.target == "rival" ) return g_chains.run.rival;
     return "";
@@ -378,8 +378,8 @@ static void OnMission ( const RiMissionEventInfo &e, void * )
     if ( e.event != RI_MISSION_COMPLETED && e.event != RI_MISSION_FAILED ) return;
     const RiEmployerChainDef *d = Def ();
     if ( !d ) return;
-    bool mine = r.missionDesc == e.mission->description && r.missionEmployer == e.mission->employer;
-    bool rival = !mine && !r.rivalDesc.empty () && r.rivalDesc == e.mission->description && r.rivalEmployer == e.mission->employer;
+    bool mine = r.missionDesc == e.mission->description.str () && r.missionEmployer == e.mission->employer.str ();
+    bool rival = !mine && !r.rivalDesc.empty () && r.rivalDesc == e.mission->description.str () && r.rivalEmployer == e.mission->employer.str ();
     if ( !mine && !rival ) return;
 
     if ( e.event == RI_MISSION_FAILED ) {

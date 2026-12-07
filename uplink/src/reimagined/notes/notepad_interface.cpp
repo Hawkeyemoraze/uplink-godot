@@ -224,9 +224,9 @@ static void IpClick ( Button * )
     Player *player = game->GetWorld ()->GetPlayer ();
     if ( !player->IsConnected () ) { SetStatus ( UT ( "reimagined.a5.not_connected", "Connect to a server first." ) ); return; }
     VLocation *vl = player->GetRemoteHost ();
-    std::string text = vl->ip;
+    std::string text = vl->ip.str ();
     Computer *c = game->GetWorld ()->GetComputer ( vl->computer );
-    if ( c ) text = std::string ( c->name ) + "  " + vl->ip;
+    if ( c ) text = std::string ( c->name ) + "  " + vl->ip.str ();
     AddLine ( text.c_str () );
 }
 

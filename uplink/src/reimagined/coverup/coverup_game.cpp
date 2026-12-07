@@ -96,10 +96,9 @@ static void Announce ( const std::string &headline, const std::string &body )
     if ( !Ready () || RiBeforeGameStart () ) return;
     CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( (char *) "Uplink" );
     if ( !cu ) return;
-    std::string h = headline;
-    if ( h.size () >= SIZE_NEWS_HEADLINE ) h.resize ( SIZE_NEWS_HEADLINE - 1 );
+    std::string h = headline;                               // News::headline is an RiString: never cut
     News *news = new News ();
-    news->SetHeadline ( (char *) h.c_str () );
+    news->SetHeadline ( h.c_str () );
     news->SetDetails ( (char *) body.c_str () );
     cu->CreateNews ( news );
 }
@@ -397,9 +396,9 @@ static void EnsureRosterPeople ()
         person->SetAge ( 24 + NumberGenerator::RandomNumber ( 20 ) );
         person->SetPhotoIndex ( NumberGenerator::RandomNumber ( NUM_STARTING_PHOTOS + 1 ) );
         person->SetVoiceIndex ( NumberGenerator::RandomNumber ( NUM_STARTING_VOICES ) + 1 );
-        person->SetLocalHost ( home->ip );
-        person->SetRemoteHost ( home->ip );
-        person->SetPhoneNumber ( phone->ip );
+        person->SetLocalHost ( home->ip );		// ReImagined: RiString
+        person->SetRemoteHost ( home->ip );		// ReImagined: RiString
+        person->SetPhoneNumber ( phone->ip );		// ReImagined: RiString
         game->GetWorld ()->CreatePerson ( person );
         person->connection.Reset ();
         RecordGenerator::GenerateRecords ( name );
@@ -429,7 +428,7 @@ static int CountForged ( const std::string &ip, int limit, std::map<std::string,
         if ( !c->companyname [0] || strcmp ( c->companyname, "Player" ) == 0 || strcmp ( c->companyname, "Uplink" ) == 0 ) continue;
         if ( !ForgedLogOn ( c, ip ) ) continue;
         ++count;
-        ++perCompany [c->companyname];
+        ++perCompany [c->companyname.str ()];
     }
     delete comps;
     return count;

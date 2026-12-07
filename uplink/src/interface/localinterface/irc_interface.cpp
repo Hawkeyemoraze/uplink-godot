@@ -344,14 +344,14 @@ void IRCInterface::PostClick ( Button *button )
 
 }
 
-void IRCInterface::TextScrollChange ( char *name, int newValue )
+void IRCInterface::TextScrollChange ( const char *name, int newValue )		// ReImagined: const
 {
     
     EclDirtyButton ( "irc_maintext" );
 
 }
 
-void IRCInterface::UserScrollChange ( char *name, int newValue )
+void IRCInterface::UserScrollChange ( const char *name, int newValue )		// ReImagined: const
 {
 
     EclDirtyButton ( "irc_userlist" );
@@ -740,7 +740,7 @@ void IRCInterface::Create ()
 		EclRegisterButton ( 130, 170, 300, 15, "6667", UT("localint.irc.enter_the_port_number_here_tip", "Enter the port number here"), "irc_port" );		// ReImagined (D1-bulk)
 		EclRegisterButton ( 130, 190, 300, 15, UT("localint.irc.uplink", "#Uplink"), UT("localint.irc.enter_the_channel_name_here_tip", "Enter the channel name here"), "irc_channel" );		// ReImagined (D1-bulk)
 		//EclRegisterButton ( 130, 210, 300, 15, "My Nickname", "Enter your nickname here", "irc_nickname" );
-		EclRegisterButton ( 130, 210, 300, 15, game->GetWorld ()->GetPlayer ()->handle, "Enter your nickname here", "irc_nickname" );
+		EclRegisterButton ( 130, 210, 300, 15, const_cast<char *> ( game->GetWorld ()->GetPlayer ()->handle.c_str () ), "Enter your nickname here", "irc_nickname" );		// ReImagined: RiString; EclRegisterButton only reads the caption
         //EclRegisterButton ( 130, 230, 300, 15, "My Real Name", "Enter your real name here", "irc_fullname" );
         EclRegisterButton ( 130, 230, 300, 15, UT("localint.irc.uplink_agent", "Uplink Agent"), "Enter your real name here", "irc_fullname" );		// ReImagined (D1-bulk)
 

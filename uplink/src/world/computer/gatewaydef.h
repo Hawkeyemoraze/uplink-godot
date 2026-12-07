@@ -14,6 +14,7 @@
 #include <fstream>
 
 #include "tosser.h"
+#include "reimagined/text/ristring.h"		// ReImagined: UTF-8 text fields
 
 // ============================================================================
 
@@ -56,10 +57,10 @@ public:
 
 	// id information
 
-	char name           [SIZE_GATEWAY_NAME];
-	char description    [SIZE_GATEWAY_DESCRIPTION];
-    char filename       [SIZE_GATEWAY_FILENAME];
-    char thumbnail      [SIZE_GATEWAY_FILENAME];
+	RiString name;           	// ReImagined: was char [SIZE_GATEWAY_NAME]
+	RiString description;    	// ReImagined: was char [SIZE_GATEWAY_DESCRIPTION]
+    RiString filename;       	// ReImagined: was char [SIZE_GATEWAY_FILENAME]
+    RiString thumbnail;      	// ReImagined: was char [SIZE_GATEWAY_FILENAME]
 	
 	// Game data definitions
 
@@ -96,11 +97,11 @@ public:
 
 	// Basic data set functions
 
-	void SetName ( char *newname );
-	void SetDescription ( char *newdescription );
+	void SetName ( const char *newname );		// ReImagined: const
+	void SetDescription ( const char *newdescription );		// ReImagined: const
     
-    void SetFilename ( char *newfilename );
-    void SetThumbnail ( char *newthumbnail );
+    void SetFilename ( const char *newfilename );		// ReImagined: const
+    void SetThumbnail ( const char *newthumbnail );		// ReImagined: const
 
 	void SetCost ( int newcost );
 	void SetMaxMemory ( int newmaxmemory );

@@ -71,7 +71,7 @@ static void OnMission ( const RiMissionEventInfo &e, void * )
     if ( !comp || !comp->companyname [0] ) return;
 
     RiBbState &st = RiBbStateGet ();
-    if ( st.Find ( comp->companyname, m->completionB ) ) return;
+    if ( st.Find ( comp->companyname.str (), m->completionB.str () ) ) return;
 
     RiBbLot lot;
     lot.company = comp->companyname;
@@ -145,7 +145,7 @@ bool RiBuybackOnSend ( Message *msg )
 
     Data *att = msg->GetData ();
     if ( lot->state == RI_BB_DEAL ) {
-        if ( att && lot->file == att->title ) {
+        if ( att && lot->file == att->title.str () ) {
             int out = RiBbHandOver ( *lot, CorpTier ( lot->company ), FedsTier () );
             lot->dueHour = HourNow () + ( out == RI_BB_OUT_STING ? RandomHours ( *lot, 1, 3 ) : RandomHours ( *lot, t.payHoursMin, t.payHoursMax ) );
             Mail ( DeskName ( *lot ), UT ( "reimagined.buyback.received_subject", "Re: recovered data" ),

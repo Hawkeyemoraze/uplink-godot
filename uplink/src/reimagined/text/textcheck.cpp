@@ -8,6 +8,7 @@
 #include "app/app.h"
 #include "app/globals.h"
 #include "app/serialise.h"
+#include "game/game.h"
 
 #include "reimagined/bot/bot.h"
 #include "reimagined/smoketest/smoketest.h"
@@ -126,6 +127,17 @@ const std::string &RiTextProbeText ()
     return text;
 }
 
+bool RiTextGameReady ()
+{
+    return game && game->IsRunning ();
+}
+
+const std::string &RiTextProbeSkip ()
+{
+    static const std::string skip = "\x01skip: needs a running game";
+    return skip;
+}
+
 bool RiTextRunProbe ( int index, std::string &got )
 {
     got.clear ();
@@ -177,18 +189,20 @@ std::string BotText ( const std::string &args )
     }
     if ( cmd == "roundtrip" ) {
         std::string out;
-        int run = 0, ok = 0;
+        int run = 0, ok = 0, skipped = 0;
         for ( int i = 0; i < RiTextProbeCount (); ++i ) {
             if ( !rest.empty () && rest != RiTextProbeName ( i ) ) continue;
             std::string got;
             bool same = RiTextRunProbe ( i, got );
+            bool skip = got == RiTextProbeSkip ();
             ++run;
             if ( same ) ++ok;
-            snprintf ( buf, sizeof ( buf ), "|%s|got=%d|want=%d\n", same ? "ok" : "CHANGED", (int) got.size (), (int) RiTextProbeText ().size () );
+            if ( skip ) { ++skipped; got.clear (); }
+            snprintf ( buf, sizeof ( buf ), "|%s|got=%d|want=%d\n", same ? "ok" : skip ? "skip" : "CHANGED", (int) got.size (), (int) RiTextProbeText ().size () );
             out += std::string ( "probe|" ) + RiTextProbeName ( i ) + buf;
         }
         if ( run == 0 && !rest.empty () ) return "error: no text probe '" + rest + "'\n";
-        snprintf ( buf, sizeof ( buf ), "probes=%d ok=%d\n", run, ok );
+        snprintf ( buf, sizeof ( buf ), "probes=%d ok=%d skipped=%d\n", run, ok, skipped );
         return out + buf;
     }
     return "error: text cuts [reset]|probes|roundtrip [name]|sample\n";
@@ -202,7 +216,7 @@ bool AllProbesOk ( const char *when, std::string &error )
 {
     std::string rt = RiBotExecute ( "text roundtrip" );
     char want [64];
-    snprintf ( want, sizeof ( want ), "probes=%d ok=%d", RiTextProbeCount (), RiTextProbeCount () );
+    snprintf ( want, sizeof ( want ), "probes=%d ok=%d skipped=0", RiTextProbeCount (), RiTextProbeCount () );
     if ( RiTextProbeCount () < 1 || rt.find ( want ) == std::string::npos ) {
         error = std::string ( when ) + ": " + rt;
         return false;

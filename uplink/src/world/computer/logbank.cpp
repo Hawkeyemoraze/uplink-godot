@@ -75,7 +75,7 @@ bool LogBank::LogModified ( int index )
 
 }
 
-char *LogBank::TraceLog ( char *to_ip, char *logbank_ip, Date *date, int uplinkrating )
+const char *LogBank::TraceLog ( const char *to_ip, const char *logbank_ip, Date *date, int uplinkrating )		// ReImagined: const
 {
 
 	UplinkAssert ( to_ip );
@@ -183,7 +183,7 @@ char *LogBank::TraceLog ( char *to_ip, char *logbank_ip, Date *date, int uplinkr
 
 							if ( (!isbank || (isbank && uplinkrating >= MINREQUIREDRATING_HACKBANKSERVER)) &&
 								 (!isgov  || (isgov  && uplinkrating >= MINREQUIREDRATING_HACKGOVERNMENTCOMPUTER )) )
-								return comp->logbank.TraceLog ( logbank_ip, comp->ip, date, uplinkrating );
+								return comp->logbank.TraceLog ( logbank_ip, comp->ip, date, uplinkrating );		// ReImagined: RiString
 
 						}
 
@@ -393,7 +393,7 @@ AccessLog::AccessLog()
 
 	TYPE = LOG_TYPE_NONE;
 
-	UplinkStrncpy ( fromip, " ", sizeof ( fromip ) );
+	fromip = " ";		// ReImagined: RiString
 
 	SUSPICIOUS = false;
 
@@ -420,7 +420,7 @@ void AccessLog::SetProperties ( Date *newdate, const char *newfromip, const char
 	SetTYPE ( newTYPE );
 	SetFromIP ( newfromip );
 
-	UplinkStrncpy( fromname, newfromname, sizeof ( fromname ) );
+	fromname = newfromname;		// ReImagined: RiString
 
 	SetSuspicious ( newSUSPICIOUS );
 
@@ -448,8 +448,7 @@ void AccessLog::SetTYPE ( int newTYPE )
 void AccessLog::SetFromIP ( const char *newfromip )		// ReImagined: const
 {
 
-	UplinkTextFits ( newfromip, SIZE_VLOCATION_IP );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( fromip, newfromip, sizeof ( fromip ) );
+	fromip = newfromip;		// ReImagined: RiString, any length
 
 }
 
@@ -486,7 +485,7 @@ void AccessLog::SetData2 ( char *newdata )
 
 }
 
-void AccessLog::SetData3 ( char *newdata )
+void AccessLog::SetData3 ( const char *newdata )		// ReImagined: const
 {
 
 	if ( data3 ) delete [] data3;
@@ -605,8 +604,8 @@ bool AccessLog::Load ( FILE *file )
 
 	if ( !date.Load ( file ) ) return false;
 
-	if ( !LoadDynamicStringStatic ( fromip, SIZE_VLOCATION_IP, file ) ) return false;
-	if ( !LoadDynamicStringStatic ( fromname, SIZE_PERSON_NAME, file ) ) return false;
+	if ( !LoadDynamicStringPtr ( fromip, file ) ) return false;		// ReImagined: RiString, no length limit
+	if ( !LoadDynamicStringPtr ( fromname, file ) ) return false;		// ReImagined: RiString, no length limit
 
 	if ( !FileReadData ( &TYPE, sizeof(TYPE), 1, file ) ) return false;
 	if ( !FileReadData ( &SUSPICIOUS, sizeof(SUSPICIOUS), 1, file ) ) return false;
@@ -628,8 +627,8 @@ void AccessLog::Save ( FILE *file )
 
 	date.Save ( file );
 
-	SaveDynamicString ( fromip, SIZE_VLOCATION_IP, file );
-	SaveDynamicString ( fromname, SIZE_PERSON_NAME, file );
+	SaveDynamicString ( fromip, file );		// ReImagined: RiString, no length limit
+	SaveDynamicString ( fromname, file );		// ReImagined: RiString, no length limit
 
 	fwrite ( &TYPE, sizeof(TYPE), 1, file );
 	fwrite ( &SUSPICIOUS, sizeof(SUSPICIOUS), 1, file );
@@ -647,7 +646,7 @@ void AccessLog::Print ()
 
 	printf ( "AccessLog : TYPE=%d\n", TYPE );
 	date.Print ();
-	printf ( "fromIP:%s, fromNAME:%s\n", fromip, fromname );
+	printf ( "fromIP:%s, fromNAME:%s\n", fromip.c_str (), fromname.c_str () );
 
 	if ( SUSPICIOUS == LOG_SUSPICIOUS )			printf ( "This was a suspicious action\n" );
 	else if ( SUSPICIOUS ==

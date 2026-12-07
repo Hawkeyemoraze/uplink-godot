@@ -48,8 +48,8 @@ VoiceAnalyser::VoiceAnalyser ()
 		sample [i] = 0;
 
 	STATUS = VOICEANALYSER_STATUS_NONE;
-	UplinkStrncpy ( personname, " ", sizeof ( personname ) );
-	UplinkStrncpy ( personip, " ", sizeof ( personip ) );
+	personname = " ";		// ReImagined: RiString
+	personip = " ";		// ReImagined: RiString
 	timesync = 0;
 	animsync = 0;
 
@@ -281,8 +281,8 @@ void VoiceAnalyser::SetTarget ( UplinkObject *uo, char *uos, int uoi )
 
                   STATUS = VOICEANALYSER_STATUS_NOTDOWNLOADING;
 
-                  UplinkStrncpy ( personname, comp->companyname, sizeof ( personname ) );
-                  UplinkStrncpy ( personip, comp->ip, sizeof ( personip ) );
+                  personname = comp->companyname;		// ReImagined: RiString
+                  personip = comp->ip;		// ReImagined: RiString
 
                   numticksrequired = (int) ( TICKSREQUIRED_COPY * ((float) data->size / (float) game->GetWorld ()->GetPlayer ()->gateway.GetBandwidth ()) );
                   progress = 0;
@@ -306,7 +306,7 @@ void VoiceAnalyser::SetTarget ( UplinkObject *uo, char *uos, int uoi )
          Data *datacopy = new Data ();
 
          char datatitle[ max ( SIZE_VLOCATION_IP + 1 + SIZE_PERSON_NAME, SIZE_DATA_TITLE ) + 1 ];
-         UplinkSnprintf ( datatitle, sizeof ( datatitle ), "%s %s", personip, personname );
+         UplinkSnprintf ( datatitle, sizeof ( datatitle ), "%s %s", personip.c_str (), personname.c_str () );		// ReImagined: .c_str () through "..."
          datatitle[ SIZE_DATA_TITLE - 1 ] = '\0';
 
          datacopy->SetTitle ( datatitle );
@@ -361,8 +361,8 @@ void VoiceAnalyser::Tick ( int n )
 					if ( vps->STATUS == VOICESTATUS_TALKING ) {
 						EclRegisterCaptionChange ( textbutton, UT("taskmgr.voiceanalyser.recording_voice_pattern", "Recording voice pattern...") );		// ReImagined (D1-bulk)
 						STATUS = VOICEANALYSER_STATUS_RECORDING;
-						UplinkStrncpy ( personname, vps->GetComputerScreen ()->GetComputer ()->companyname, sizeof ( personname ) );
-						UplinkStrncpy ( personip, vps->GetComputerScreen ()->GetComputer ()->ip, sizeof ( personip ) );
+						personname = vps->GetComputerScreen ()->GetComputer ()->companyname;		// ReImagined: RiString
+						personip = vps->GetComputerScreen ()->GetComputer ()->ip;		// ReImagined: RiString
 					}
 
 				}

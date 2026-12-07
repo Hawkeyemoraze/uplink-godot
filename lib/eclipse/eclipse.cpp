@@ -133,7 +133,7 @@ void EclReset ( int width, int height )
 }
 
 void EclRegisterButton ( int x, int y, int width, int height, 
-  			 			 char *caption, char *name )
+  			 			 const char *caption, char *name )		// ReImagined: const caption
 {
 
 	if ( EclGetButton ( name ) ) {
@@ -159,7 +159,7 @@ void EclRegisterButton ( int x, int y, int width, int height,
 }
 
 void EclRegisterButton ( int x, int y, int width, int height,
-						 char *caption, char *tooltip, char *name )
+						 const char *caption, const char *tooltip, char *name )		// ReImagined: const caption, tooltip
 {
 
 	EclRegisterButton ( x, y, width, height, caption, name );
@@ -168,7 +168,7 @@ void EclRegisterButton ( int x, int y, int width, int height,
 }
 
 void EclRegisterImageButton ( int x, int y, int width, int height,
-							  char *caption, char *tooltip, char *name )
+							  const char *caption, const char *tooltip, char *name )		// ReImagined: const caption, tooltip
 {
 
 #ifdef _DEBUG

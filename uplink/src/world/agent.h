@@ -14,6 +14,7 @@
 // ============================================================================
 
 #include <stdio.h>
+#include "reimagined/text/ristring.h"		// ReImagined: UTF-8 text fields
 
 #include "world/person.h"
 #include "world/computer/gateway.h"
@@ -36,27 +37,27 @@ public:
 	BTree <char *> codes;					// All known access codes, indexed on ip
 	LList <Mission *> missions;				// The agents' missions	
 
-	char handle [SIZE_AGENT_HANDLE];
+	RiString handle;					// ReImagined: was char [SIZE_AGENT_HANDLE]
 
 public:
 
 	Agent ();
 	~Agent ();
 
-	void SetHandle ( char *newhandle );
+	void SetHandle ( const char *newhandle );		// ReImagined: const
 
 	void GiveMission ( Mission *mission );
 	void CheckMissionDueDates ();						// Have any missions expired?
 
-	void GiveLink	 ( char *ip );
-	bool HasLink     ( char *ip );
+	void GiveLink	 ( const char *ip );		// ReImagined: const
+	bool HasLink     ( const char *ip );		// ReImagined: const
 	void RemoveLink  ( char *ip );
 
-	void GiveCode    ( char *newip, char *newcode );
+	void GiveCode    ( const char *newip, const char *newcode );		// ReImagined: const
 	void GiveMessage ( Message *message );
-    int HasAccount  ( char *ip );                           // Returns access level or -1
+    int HasAccount  ( const char *ip );                           // Returns access level or -1   ReImagined: const
 
-	int  CreateNewAccount ( char *bankip, char *accname, char *password, 
+	int  CreateNewAccount ( const char *bankip, char *accname, char *password,		// ReImagined: const bankip
 							int balance, int loan );			// Returns account number	
 
 	bool HasMissionLink ( const char *ip );
@@ -68,7 +69,7 @@ public:
 	void AttemptMission_TraceUser ();
 	void AttemptMission_RemoveComputer ();
 
-	void EstablishConnection ( char *ip );				// Complexity based on skill
+	void EstablishConnection ( const char *ip );				// Complexity based on skill // ReImagined: const
 
     static bool ParseAccessCode ( const char *code, char *username, size_t usernamesize, char *password, size_t passwordsize );
 

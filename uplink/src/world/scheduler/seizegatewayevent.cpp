@@ -32,7 +32,7 @@ SeizeGatewayEvent::SeizeGatewayEvent ()
 
 	reason = NULL;
 	gateway_id = 0;
-	memset ( name, 0, sizeof ( name ) );
+	name = "";				// ReImagined: RiString
 
 }
 
@@ -43,11 +43,10 @@ SeizeGatewayEvent::~SeizeGatewayEvent ()
 
 }
 
-void SeizeGatewayEvent::SetName ( char *newname )
+void SeizeGatewayEvent::SetName ( const char *newname )		// ReImagined: const
 {
 
-	UplinkTextFits ( newname, SIZE_PERSON_NAME );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( name, newname, sizeof ( name ) );
+	name = newname;		// ReImagined: RiString, any length
 
 }
 
@@ -139,7 +138,7 @@ char *SeizeGatewayEvent::GetShortString ()
 
 	size_t shortstringsize = strlen(name) + 32;
 	char *shortstring = new char [shortstringsize];
-	UplinkSnprintf ( shortstring, shortstringsize, "Seize Gateway of %s", name );
+	UplinkSnprintf ( shortstring, shortstringsize, "Seize Gateway of %s", name.c_str () );
 	return shortstring;
 
 }
@@ -165,16 +164,8 @@ bool SeizeGatewayEvent::Load  ( FILE *file )
 
 	if ( !UplinkEvent::Load ( file ) ) return false;
 
-	if ( strcmp( game->GetLoadedSavefileVer(), "SAV59" ) >= 0 ) {
-		if ( !LoadDynamicStringStatic ( name, sizeof(name), file ) ) return false;
-	}
-	else {
-		if ( !FileReadData ( name, sizeof(name), 1, file ) ) {
-			name [ sizeof(name) - 1 ] = '\0';
-			return false;
-		}
-		name [ sizeof(name) - 1 ] = '\0';
-	}
+	// ReImagined: RiString; saves older than SAV59 (fixed-size fields) are no longer read.
+	if ( !LoadDynamicStringPtr ( name, file ) ) return false;
 	if ( !LoadDynamicStringPtr ( &reason, file ) ) return false;
 	if ( !FileReadData ( &gateway_id, sizeof(gateway_id), 1, file ) ) return false;
 
@@ -191,7 +182,7 @@ void SeizeGatewayEvent::Save  ( FILE *file )
 
 	UplinkEvent::Save ( file );
 
-	SaveDynamicString ( name, sizeof(name), file );
+	SaveDynamicString ( name, file );		// ReImagined: RiString, no length limit
 	SaveDynamicString ( reason, file );
 	fwrite ( &gateway_id, sizeof(gateway_id), 1, file );
 
@@ -202,7 +193,7 @@ void SeizeGatewayEvent::Save  ( FILE *file )
 void SeizeGatewayEvent::Print ()
 {
 
-	printf ( "Seize Gateway Event for %s, Gateway no. %d:\n", name, gateway_id );
+	printf ( "Seize Gateway Event for %s, Gateway no. %d:\n", name.c_str (), gateway_id );
 	UplinkEvent::Print ();
 	printf ( "%s\n", reason );
 

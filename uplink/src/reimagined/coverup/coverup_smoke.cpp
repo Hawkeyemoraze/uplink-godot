@@ -223,7 +223,7 @@ int Stage ( int stage, std::string &shot, std::string &error )
 
         // ---- cooldown ----
         Agent *b = NULL;
-        for ( int tries = 0; tries < 200 && !b; ++tries ) { Agent *x = SomeAgent (); if ( x && s_target != x->name ) b = x; }
+        for ( int tries = 0; tries < 200 && !b; ++tries ) { Agent *x = SomeAgent (); if ( x && s_target != x->name.str () ) b = x; }
         if ( b ) {
             Convict ( b->name );
             if ( st.stage != RI_FALLGUY_NONE ) FAILS ( "a second fall guy was accepted during the cooldown" );

@@ -17,6 +17,7 @@
 
 #include "world/computer/databank.h"
 #include "world/computer/gatewaydef.h"
+#include "reimagined/text/ristring.h"		// ReImagined: UTF-8 text fields
 
 
 #define HUDUPGRADE_MAPSHOWSTRACE			1
@@ -59,7 +60,7 @@ public:
 	bool nuked;								// Has the player blown it up?
 	int proximity;							// Number of people nearby
 	
-	char modemtype [64];
+	RiString modemtype; 	// ReImagined: was char [64]
 
 	int modemspeed;
 	int memorysize;
@@ -79,7 +80,7 @@ public:
 	
 
 	void SetGateway		  ( GatewayDef *newgd );
-	void SetModemType     ( char *newmodem, int newmodemspeed );
+	void SetModemType     ( const char *newmodem, int newmodemspeed );		// ReImagined: const
 	void SetMemorySize    ( int newsize );
 	void ChangeMemorySize ( int amount );
 
@@ -91,7 +92,7 @@ public:
 	char GetHudUpgrades ();								// Returns the bitfield - be careful!
 	bool HasAnyHUDUpgrade ();
 
-	void GiveCPU ( char *CPUName );						
+	void GiveCPU ( const char *CPUName );		// ReImagined: const
 	int GetNumCPUs ();
 	int GetCPUSpeed ();
 	int GetTaskManagerTier ();							// ReImagined (A7): 0 if none installed
@@ -103,7 +104,7 @@ public:
 	LList <char *> *GetSecurity ();
 
 	void GiveStartingHardware ();
-	void GiveHardware  ( char *newhardware );
+	void GiveHardware  ( const char *newhardware );		// ReImagined: const
 	bool IsHWInstalled ( char *name );
 
 	void GiveStartingSoftware ();
