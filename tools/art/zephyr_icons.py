@@ -13,13 +13,14 @@
 #   python3 tools/art/zephyr_icons.py                 # writes uplink/content/glasswire/zephyr/
 #   python3 tools/art/zephyr_icons.py --sheet x.png   # also writes a preview sheet
 #
-# Godot shell dock icons (docs/reimagined/GODOT_SHELL.md, "Apps and assets"): the same art as
-# 64 x 64 PNGs, one per dock app plus terminal, hardware and logo, tinted with the app accents
-# from godot/project/shell/theme/tokens.gd (ACCENTS, ACCENT_DEFAULT) so each icon matches its
-# dock text colour. Writes only the PNGs (no TIFFs); re-run after changing an accent or a glyph,
-# then `godot --headless --path godot/project --import` and commit the .png and .png.import files:
+# Godot shell dock icons (docs/reimagined/GODOT_SHELL.md, "Apps and assets"): 256 x 256 PNGs, one
+# per dock app plus terminal, hardware, settings and logo, in the "mac" style (rounded-superellipse
+# tile, vivid gradient per app from MAC_COLOURS, soft inner highlight, baked drop shadow, white
+# glyph). `--style glass` draws the old liquid-glass art tinted with the tokens.gd accents instead.
+# Writes only the PNGs (no TIFFs); re-run after changing a colour or a glyph, then
+# `godot --headless --path godot/project --import` and commit the .png and .png.import files:
 #
-#   python3 tools/art/zephyr_icons.py --png-dir godot/project/assets/icons --size 64
+#   python3 tools/art/zephyr_icons.py --png-dir godot/project/assets/icons --size 256
 #
 # Needs Pillow and numpy (pip install pillow numpy).
 
@@ -253,7 +254,24 @@ def glyph_hardware(d, deep):
     rrect(d, (0.62, 0.80, 0.70, 0.85), 0.015, fill=WHITE)
 
 
+def glyph_settings(d, deep):
+    # a gear: a toothed ring around a hub with a cut-out
+    cx, cy = 0.5, 0.5
+    teeth = 8
+    for i in range(teeth):
+        a = 2 * math.pi * i / teeth
+        r0, r1, hw = 0.20, 0.335, 0.055
+        ca, sa = math.cos(a), math.sin(a)
+        px, py = -sa * hw, ca * hw
+        pts = [(cx + ca * r0 + px, cy + sa * r0 + py), (cx + ca * r1 + px * 0.8, cy + sa * r1 + py * 0.8),
+               (cx + ca * r1 - px * 0.8, cy + sa * r1 - py * 0.8), (cx + ca * r0 - px, cy + sa * r0 - py)]
+        d.polygon([(P(x), P(y)) for x, y in pts], fill=WHITE)
+    circle(d, cx, cy, 0.265, fill=WHITE)
+    circle(d, cx, cy, 0.115, fill=deep + (255,))
+
+
 GLYPHS = {
+    "settings": glyph_settings,
     "gateway": glyph_gateway, "terminal": glyph_terminal, "browser": glyph_browser,
     "mail": glyph_mail, "network": glyph_network, "missions": glyph_missions,
     "tools": glyph_tools, "monitor": glyph_monitor, "market": glyph_market,
@@ -429,14 +447,107 @@ def read_accents(path):
     return accents, int(dflt.group(1), 16)
 
 
-def write_godot_pngs(out_dir, size, tokens):
-    accents, dflt = read_accents(tokens)
+# The "mac" style (default for --png-dir): a rounded-superellipse tile on a transparent canvas
+# with a soft drop shadow baked into the margin, a rich vivid top-to-bottom gradient per app, a
+# soft inner highlight and hairline rim, and a clean white glyph with a small shadow. Hand-picked
+# vivid colour pairs per icon (top, bottom), loosely following the tokens.gd accent hues.
+MAC_COLOURS = {
+    "monitor": (0x5AC8FA, 0x0A5FD6), "network": (0x6EE38C, 0x0E9F4E),
+    "connection": (0xFFC24D, 0xFF5E0A), "tools": (0xD08CFF, 0x7428E8),
+    "mail": (0xFF8A80, 0xE01E3C), "missions": (0xFFE45C, 0xFF9500),
+    "browser": (0x4CEBD8, 0x0B8F9A), "gateway": (0x8DB2FF, 0x3550D8),
+    "market": (0xFF86BE, 0xD81B72), "terminal": (0x5A6070, 0x16181E),
+    "hardware": (0x9AA6FF, 0x4B3FD0), "settings": (0xD3D8E0, 0x6B7382),
+    "logo": (0x2EE6A8, 0x7C5CFF),
+}
+MAC_BOX = (0.085, 0.065, 0.915, 0.895)   # tile rectangle in the canvas (x0, y0, x1, y1)
+MAC_N = 5.0                              # superellipse exponent (squircle)
+
+
+def superellipse_arr(box, n=MAC_N, grow=0.0):
+    """0/1 map of a superellipse filling box (supersampled, so it is smooth once scaled down)."""
+    x0, y0, x1, y1 = box
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    hw, hh = (x1 - x0) / 2 + grow, (y1 - y0) / 2 + grow
+    u = np.abs(XX - cx) / hw
+    v = np.abs(YY - cy) / hh
+    return ((u ** n + v ** n) <= 1.0).astype(np.float32)
+
+
+def mac_tile(top, bottom, glyph_fn, deep):
+    x0, y0, x1, y1 = MAC_BOX
+    M = superellipse_arr(MAC_BOX)
+    cv = Canvas()
+    # 1. baked drop shadow: a wide soft ambient one and a tighter contact one, both below the tile
+    amb = np.roll(blur(M, 0.035), int(P(0.03)), axis=0)
+    cv.over((0, 0, 0), amb * 0.30)
+    con = np.roll(blur(M, 0.010), int(P(0.010)), axis=0)
+    cv.over((0, 0, 0), con * 0.28)
+    # 2. body: a rich vertical gradient, slightly diagonal
+    t = np.clip(((YY - y0) / (y1 - y0)) * 0.85 + ((XX - x0) / (x1 - x0)) * 0.15, 0, 1)
+    cv.over(gradient(top, bottom, t ** 1.1), M)
+    # 3. a soft glow from the top and a gentle darkening at the bottom
+    glow = ellipse_arr(0.5, y0 - 0.02, 0.48, 0.30, 0.10)
+    cv.over(lighten(top, 0.55), glow * M * 0.38)
+    shade = np.clip((YY - (y1 - 0.22)) / 0.22, 0, 1) ** 2
+    cv.over(darken(bottom, 0.25), shade * M * 0.30)
+    # 4. the glyph: white artwork scaled into the tile, with a small soft shadow under it
+    art = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    glyph_fn(ImageDraw.Draw(art), deep)
+    tw, th = int(P(x1 - x0)), int(P(y1 - y0))
+    placed = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    placed.alpha_composite(art.resize((tw, th), Image.LANCZOS), (int(P(x0)), int(P(y0))))
+    g = np.asarray(placed, dtype=np.float32) / 255.0
+    ga = g[..., 3]
+    sh = np.roll(blur(ga, 0.012), int(P(0.014)), axis=0)
+    cv.over(darken(bottom, 0.45), sh * M * 0.45)
+    white = (g[..., 0] > 0.92) & (g[..., 1] > 0.92) & (g[..., 2] > 0.92)
+    tv = np.clip((YY - y0) / (y1 - y0), 0, 1)
+    tint = gradient((255, 255, 255), lighten(top, 0.80), tv)       # white with the faintest tint at the bottom
+    grgb = np.where(white[..., None], tint, g[..., :3] * 255.0)
+    cv.over(grgb, ga * M)
+    # 5. the inner highlight: a bright hairline along the top rim fading down the sides, a darker
+    #    one along the bottom, and a faint sheen over the upper half
+    inner = superellipse_arr(MAC_BOX, grow=-0.006)
+    rim = blur(np.clip(M - inner, 0, 1), 0.002) * M
+    top_w = np.clip(1.0 - (YY - y0) / ((y1 - y0) * 0.55), 0, 1) ** 1.5
+    bot_w = np.clip((YY - (y0 + (y1 - y0) * 0.6)) / ((y1 - y0) * 0.4), 0, 1) ** 1.5
+    cv.over((255, 255, 255), rim * top_w * 0.75)
+    cv.over(darken(bottom, 0.5), rim * bot_w * 0.35)
+    sheen = np.clip(1.0 - (YY - y0) / ((y1 - y0) * 0.5), 0, 1) ** 2
+    cv.over((255, 255, 255), sheen * M * 0.10)
+    return cv.image()
+
+
+def mac_icon(icon_id, glyph_fn):
+    top, bottom = (rgb(c) for c in MAC_COLOURS[icon_id])
+    return mac_tile(top, bottom, glyph_fn, darken(mix(top, bottom, 0.6), 0.15))
+
+
+def logo_glyph(d, deep):
+    # a "Z" drawn as one gust: two strokes joined by a diagonal, with a short wind trail
+    thick_line(d, [(0.28, 0.30), (0.70, 0.30), (0.30, 0.70), (0.72, 0.70)], 0.075, WHITE)
+    thick_line(d, [(0.16, 0.50), (0.40, 0.50)], 0.035, (255, 255, 255, 170))
+    thick_line(d, [(0.60, 0.50), (0.84, 0.50)], 0.035, (255, 255, 255, 170))
+
+
+GODOT_MAC_ICONS = ["monitor", "network", "connection", "tools", "mail", "missions", "browser",
+                   "gateway", "market", "terminal", "hardware", "settings"]
+
+
+def write_godot_pngs(out_dir, size, tokens, style="mac"):
     os.makedirs(out_dir, exist_ok=True)
     icons = []
-    for icon_id, key in GODOT_ICONS:
-        accent = accents.get(key, dflt) if key else dflt
-        icons.append((icon_id, app_icon(accent, GLYPHS[icon_id])))
-    icons.append(("logo", logo()))
+    if style == "mac":
+        for icon_id in GODOT_MAC_ICONS:
+            icons.append((icon_id, mac_icon(icon_id, GLYPHS[icon_id])))
+        icons.append(("logo", mac_icon("logo", logo_glyph)))
+    else:
+        accents, dflt = read_accents(tokens)
+        for icon_id, key in GODOT_ICONS:
+            accent = accents.get(key, dflt) if key else dflt
+            icons.append((icon_id, app_icon(accent, GLYPHS[icon_id])))
+        icons.append(("logo", logo()))
     for icon_id, im in icons:
         path = os.path.join(out_dir, icon_id + ".png")
         im.resize((size, size), Image.LANCZOS).save(path, format="PNG", optimize=True)
@@ -449,12 +560,14 @@ def main():
     ap.add_argument("--out", default=os.path.join(os.path.dirname(__file__), "..", "..", "uplink", "content", "glasswire", "zephyr"))
     ap.add_argument("--sheet", help="also write a preview sheet (PNG)")
     ap.add_argument("--png-dir", help="write the Godot shell dock icons as PNGs here instead of the TIFFs")
-    ap.add_argument("--size", type=int, default=64, help="PNG size in pixels (default 64)")
+    ap.add_argument("--size", type=int, default=256, help="PNG size in pixels (default 256)")
+    ap.add_argument("--style", choices=["mac", "glass"], default="mac",
+                    help="PNG icon style: mac (squircle tile, vivid gradient, baked shadow; default) or glass")
     ap.add_argument("--tokens", default=TOKENS, help="tokens.gd to read the app accents from")
     args = ap.parse_args()
 
     if args.png_dir:
-        icons = write_godot_pngs(args.png_dir, args.size, args.tokens)
+        icons = write_godot_pngs(args.png_dir, args.size, args.tokens, args.style)
         if args.sheet:
             write_sheet(icons, args.sheet)
         return
