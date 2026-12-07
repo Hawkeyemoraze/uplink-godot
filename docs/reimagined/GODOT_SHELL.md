@@ -66,12 +66,32 @@ colour override that is not a token value.
 `setup(apps: Array[Dictionary])`, `set_running(id, bool)`, `set_focused(id)`, `set_badge(id, n)`.
 Signal `app_pressed(id)`. Buttons are named `dock_<id>`. Bot: `list | click <id> | badge <id> <n> | state`.
 
-### Notifications (`shell/notify/notification_center.gd`)
+### Notifications (`shell/notify/notification_center.gd`, extends `Control`, full-rect)
 
-`notify(title, body := "", level := "info", opts := {}) -> int` (level: info, success, warning,
-danger; opts: seconds, app). Toasts stack top-right, expire after `TOAST_SECONDS`, click to dismiss,
-history keeps the last 50. Signals `notified(id)`, `dismissed(id)`.
-Bot: `send <level> <title>[|body] | list | history | dismiss <id> | clear | state`.
+```
+notify(title, body := "", level := "info", opts := {}) -> int   # level: info, success, warning, danger (unknown -> info)
+                                    # opts: seconds (default TOAST_SECONDS, 0 = sticky), app (accent border)
+dismiss(id) -> bool                 # close button: removes the toast, emits dismissed
+activate(id) -> bool                # click on the toast: dismisses, marks read, emits activated
+advance(seconds)                    # expiry clock; _process(delta) calls it unless auto_advance = false
+clear()                             # dismisses every toast and empties the history (panel "Clear" button)
+visible_ids() -> PackedInt32Array   # newest first;  remaining(id) -> float
+history() -> Array[Dictionary]      # oldest first, last 50: {id, title, body, level, app, time, read}
+unread_count() -> int
+set_panel_open(bool) / toggle_panel() -> bool / is_panel_open()   # opening marks all read
+state() -> Dictionary               # visible, history, unread, last, panel
+signals: notified(id), dismissed(id), activated(id)
+bot: send <level> <title>[|body] -> id=N | list -> id|level|remaining|title ("-" when sticky)
+     | history -> id|level|read(0/1)|title | dismiss <id> | activate <id> | advance <seconds> -> visible=N
+     | clear -> cleared=N | panel -> panel=0/1 | state -> visible= history= unread= last= panel=
+```
+The overlay ignores the mouse; only toasts and the panel take it. Toasts (`toast_<id>`, close
+button `toast_close_<id>`, level-coloured `toast_stripe`) stack top-right under the menu bar,
+newest on top; at most 4 are visible, older ones leave the screen (emitting `dismissed`) but stay
+in history. Expiry is deterministic (no timers); the fade-in tween is cosmetic. The history side
+panel is `notify_history` (list `notify_history_list`, button `notify_clear`). The bot's `send`
+rejects an unknown level; errors are `error: usage ...`, `error: unknown level`, `error: bad id`,
+`error: no toast N`, `error: bad seconds`.
 
 ### Model viewer (`shell/model/model_viewer.gd`, extends `SubViewportContainer`)
 
