@@ -829,7 +829,7 @@ static bool HasRow ( const std::vector<RiRadarRow> &rows, const char *key, int s
 
 static bool Contains ( const std::string &text, const char *part )
 {
-    return text.find ( part ) != std::string::npos;
+    return UtTestFold ( text ).find ( part ) != std::string::npos;     // also under the qps pseudo-locale
 }
 
 // A populated world: every row state the radar has.

@@ -177,6 +177,13 @@ tools\playtest.bat -Seed 101                 # reproduce a world
 New play sessions are added as smoke modes or demo scripts (see *Extending* and *Demo mode*); put the mode name in a
 suite in `tools/playtest/playtest.ps1` to include it.
 
+## Pseudo-locale runs
+
+`SMOKE_LOCALE=qps tools/ci/smoke-linux.sh ...` runs the modes under the `qps` pseudo-locale (accents,
+`[brackets]`, `~` padding). CI runs `features worldecon rivalgoals missions text` this way. A self-test that
+looks for English words in generated text compares against `UtTestFold (text)` (localization.h), which
+takes the pseudo-locale decoration off again, so the check holds in both runs.
+
 ## Seed sweeps
 
 `UPLINK_SEED=<n>` (smoke harness only) seeds the random number generator just before the

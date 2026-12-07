@@ -96,6 +96,12 @@ const char *UtGetLocale ();                   // e.g. "en", "de"
 const char *UtGetLocaleName ( const char *code );   // display name ("Deutsch"); the code if unknown
 const char *UtGetLocaleFont ();               // font file for the active locale, or NULL for the default
 
+// For self-tests that look for English words in generated text: under the qps
+// pseudo-locale, returns the text with the accents, [brackets] and ~ padding
+// taken off again, so the check still means something. Any other locale: the
+// text unchanged (real translations need checks on what the feature records).
+std::string UtTestFold ( const std::string &text );
+
 // Available locales: English, every locales/*.json found in the user folder,
 // next to the exe and inside the .dat archives, and the pseudo-locale in
 // TESTGAME/_DEBUG builds or when it was selected explicitly.

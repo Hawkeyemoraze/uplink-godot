@@ -17,6 +17,7 @@
 #include "world/player.h"
 #include "world/company/company.h"
 #include "world/company/companyuplink.h"
+#include "reimagined/localization/localization.h"
 #include "world/company/news.h"
 
 #include "reimagined/core/hooks.h"
@@ -151,7 +152,7 @@ static int Stage ( int stage, std::string &, std::string &error )
             bool found = false;
             for ( int i = 0; cu && i < cu->news.Size () && i < 40 && !found; ++i ) {      // newest first
                 News *ne = cu->news.GetData ( i );
-                if ( ne && strstr ( ne->headline, name ) && strstr ( ne->headline, "cash" ) ) found = true;
+                if ( ne && strstr ( ne->headline, name ) && UtTestFold ( ne->headline.str () ).find ( "cash" ) != std::string::npos ) found = true;
             }
             FAILIF ( !found, "no cash-crunch story for %s in the newest 40 (news %d, was %d)", name, NewsCount (), news0 );
         }

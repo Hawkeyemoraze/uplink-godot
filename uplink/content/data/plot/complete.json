@@ -1,0 +1,766 @@
+{
+  "plot": {
+    "comment": "PlotGenerator::IsMissionComplete_* (docs/reimagined/PLOTDATA.md, Mission completion checks). Texts copied with tools/dev/plot-cstr.py.",
+    "scenes": [],
+    "complete": [
+      {
+        "id": "SPECIALMISSION_TRACER",
+        "comment": "PlotGenerator::IsMissionComplete_Tracer",
+        "do": [
+          {
+            "require": {
+              "computer": {
+                "internal_services": "ARC"
+              }
+            }
+          },
+          {
+            "when_complete": {
+              "cond": {
+                "var_is_ip_of": {
+                  "var": "tracer_lastknownip",
+                  "computer": {
+                    "internal_services": "ARC"
+                  }
+                }
+              },
+              "then": [
+                {
+                  "mail": {
+                    "to": "PLAYER",
+                    "from": "internal@Arunmor.net",
+                    "subject": {
+                      "ut": "plot.congratulations",
+                      "en": "Congratulations"
+                    },
+                    "body": {
+                      "ut": "plot.we_just_started_receiving_ping_signals",
+                      "en": "We just started receiving ping signals from our Tracer Software.\nThis means it is set up correctly and working. Time will tell if they managed to spot what you are doing.\n\nWe have made the full mission payment into your account.\n\nWhen the time comes, well send you some Tracer software that you can run on your local system.  This will list all of the computers that have been infected with the Revelation virus."
+                    }
+                  }
+                },
+                {
+                  "add": {
+                    "version_faith": 1.0
+                  }
+                },
+                {
+                  "set": {
+                    "completed_tracer": true
+                  }
+                },
+                {
+                  "revelation_complete_special_mission": "SPECIALMISSION_TRACER"
+                },
+                {
+                  "schedule": {
+                    "act": 4,
+                    "scene": 4,
+                    "hours": 2,
+                    "hours_random": 6
+                  }
+                },
+                {
+                  "mission_complete_result": true
+                }
+              ],
+              "else": [
+                {
+                  "mail": {
+                    "to": "PLAYER",
+                    "from": "internal@Arunmor.net",
+                    "subject": {
+                      "ut": "plot.failure",
+                      "en": "Failure"
+                    },
+                    "body": {
+                      "ut": "plot.we_haven_t_received_any_ping",
+                      "en": "We haven't received any ping signals from our Tracer yet.  You can't have installed it right."
+                    }
+                  }
+                },
+                {
+                  "mission_complete_result": false
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "SPECIALMISSION_TAKEMETOYOURLEADER",
+        "comment": "PlotGenerator::IsMissionComplete_TakeMeToYourLeader",
+        "do": [
+          {
+            "require": {
+              "computer": {
+                "internal_services": "Arunmor"
+              }
+            }
+          },
+          {
+            "when_complete": {
+              "cond": {
+                "revelation_infection": {
+                  "internal_services": "Arunmor"
+                },
+                "at_least": 0.0
+              },
+              "then": [
+                {
+                  "revelation_complete_special_mission": "SPECIALMISSION_TAKEMETOYOURLEADER"
+                },
+                {
+                  "mail": {
+                    "to": "PLAYER",
+                    "from": "internal@Arunmor.net",
+                    "subject": {
+                      "ut": "plot.congratulations",
+                      "en": "Congratulations"
+                    },
+                    "body": {
+                      "ut": "plot.that_looks_like_a_total_success",
+                      "en": "That looks like a total success to us. We'll have to keep quiet for a while, but it looks like the Feds are getting ready to arrest the CEO of Andromeda Research Corporation tommorow.\n\nIt also looks like we are going to be able to question him about Revelation.  This is going to help our cause.\n\nWe believe that the CEO of Andromeda Corporation is not actually the man in charge of the Revelation project - since ARC is actually owned by the Andromeda group, and their leader is currently unknown.  However, he undoubtably has a strong impact on their progress.\n\nIf we are very lucky, this man will help us find the leader of Andromeda.\n\nIt is also likely that our funding will be increased due to this outbreak.  The Government is getting quite desperate at the moment - they think their entire infrastructure may be destroyed, and we are the only people who can offer them a solution."
+                    }
+                  }
+                },
+                {
+                  "add": {
+                    "version_faith": 1.0
+                  }
+                },
+                {
+                  "set": {
+                    "completed_takemetoyourleader": true
+                  }
+                },
+                {
+                  "schedule": {
+                    "act": 4,
+                    "scene": 5,
+                    "hours": 2,
+                    "hours_random": 6
+                  }
+                },
+                {
+                  "mission_complete_result": true
+                }
+              ]
+            }
+          },
+          {
+            "mission_complete_result": false
+          }
+        ]
+      },
+      {
+        "id": "SPECIALMISSION_ARCINFILTRATION",
+        "comment": "PlotGenerator::IsMissionComplete_ARCInfiltration",
+        "do": [
+          {
+            "require": {
+              "computer": {
+                "file_server": "Arunmor"
+              }
+            }
+          },
+          {
+            "count_found_files": {
+              "computer": {
+                "file_server": "Arunmor"
+              },
+              "title_has": "REVELATION",
+              "files": 10,
+              "as": "foundsize"
+            }
+          },
+          {
+            "when_complete": {
+              "cond": {
+                "local": "foundsize",
+                "equals": 0
+              },
+              "then": [
+                {
+                  "mail": {
+                    "to": "PLAYER",
+                    "from": "internal@Arunmor.net",
+                    "subject": {
+                      "ut": "plot.no_files_found",
+                      "en": "No files found"
+                    },
+                    "body": {
+                      "ut": "plot.we_don_t_see_any_useful",
+                      "en": "We don't see any useful files on the File Server we specified.\nHave you copied the files onto the file server?  Have you remembered to decrypt the files so we can read them?"
+                    }
+                  }
+                },
+                {
+                  "mission_complete_result": false
+                }
+              ],
+              "else": [
+                {
+                  "complete_mail": {
+                    "to": "PLAYER",
+                    "from": "internal@Arunmor.net",
+                    "subject": {
+                      "ut": "plot.congratulations",
+                      "en": "Congratulations"
+                    },
+                    "body": [
+                      {
+                        "ut": "plot.we_can_see",
+                        "en": "\n\nWe can see "
+                      },
+                      {
+                        "local": "foundsize"
+                      },
+                      {
+                        "ut": "plot.gigaquads_of_useful_data_which_will",
+                        "en": " Gigaquads of useful data which will help us perfect Faith.\n"
+                      },
+                      {
+                        "ut": "plot.congratulations_on_your_success_agent",
+                        "en": "Congratulations on your success Agent "
+                      },
+                      {
+                        "handle": {
+                          "name": "PLAYER"
+                        }
+                      },
+                      {
+                        "ut": "plot.we_are_still_not_entirely_confident",
+                        "en": ". We are still not entirely confident that we can stop an outbreak of Revelation, but this data will certainly improve our chances.\n\nWe have managed to determine that the reproductive systems in the Revelation virus are based on data and code stolen from Darwin Research Associates a few weeks ago.  The virus mutates, multiplies and evolves, much like a real life form.  We believe the way to defeat it is to attack it with another virus that it cannot evolve against."
+                      }
+                    ]
+                  }
+                },
+                {
+                  "set": {
+                    "completed_arcinfiltration": true
+                  }
+                },
+                {
+                  "add_found_share": {
+                    "var": "version_faith",
+                    "local": "foundsize",
+                    "factor": 3,
+                    "divisor": 90
+                  }
+                },
+                {
+                  "revelation_complete_special_mission": "SPECIALMISSION_ARCINFILTRATION"
+                },
+                {
+                  "schedule": {
+                    "act": 4,
+                    "scene": 6,
+                    "hours": 2,
+                    "hours_random": 6
+                  }
+                },
+                {
+                  "mission_complete_result": true
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "SPECIALMISSION_DARWIN",
+        "comment": "PlotGenerator::IsMissionComplete_Darwin",
+        "do": [
+          {
+            "require": {
+              "computer": {
+                "file_server": "ARC"
+              }
+            }
+          },
+          {
+            "count_found_files": {
+              "computer": {
+                "file_server": "ARC"
+              },
+              "title_has": "DARWIN",
+              "files": 10,
+              "as": "foundsize"
+            }
+          },
+          {
+            "when_complete": {
+              "cond": {
+                "local": "foundsize",
+                "equals": 0
+              },
+              "then": [
+                {
+                  "mail": {
+                    "to": "PLAYER",
+                    "from": "internal@ARC.net",
+                    "subject": {
+                      "ut": "plot.no_files_found",
+                      "en": "No files found"
+                    },
+                    "body": {
+                      "ut": "plot.we_don_t_see_any_useful",
+                      "en": "We don't see any useful files on the File Server we specified.\nHave you copied the files onto the file server?  Have you remembered to decrypt the files so we can read them?"
+                    }
+                  }
+                },
+                {
+                  "mission_complete_result": false
+                }
+              ],
+              "else": [
+                {
+                  "complete_mail": {
+                    "to": "PLAYER",
+                    "from": "internal@ARC.net",
+                    "subject": {
+                      "ut": "plot.congratulations",
+                      "en": "Congratulations"
+                    },
+                    "body": [
+                      {
+                        "ut": "plot.congratulations_on_your_success_agent",
+                        "en": "Congratulations on your success Agent "
+                      },
+                      {
+                        "handle": {
+                          "name": "PLAYER"
+                        }
+                      },
+                      {
+                        "ut": "plot.we_can_see",
+                        "en": "\n\nWe can see "
+                      },
+                      {
+                        "local": "foundsize"
+                      },
+                      {
+                        "ut": "plot.gigaquads_of_useful_data_which_will_2",
+                        "en": " Gigaquads of useful data which will help us perfect Revelation.  At the moment the virus does not spread particularly well - if the security systems of the local machine are still running, the virus has trouble getting out of the system at all.  We are planning on using the research that Darwin has conducted to make the virus mutate and evolve, in order to combat any defense systems it comes up against."
+                      }
+                    ]
+                  }
+                },
+                {
+                  "set": {
+                    "completed_darwin": true
+                  }
+                },
+                {
+                  "add_found_share": {
+                    "var": "version_revelation",
+                    "local": "foundsize",
+                    "factor": 2,
+                    "divisor": 90
+                  }
+                },
+                {
+                  "revelation_complete_special_mission": "SPECIALMISSION_DARWIN"
+                },
+                {
+                  "schedule": {
+                    "act": 4,
+                    "scene": 10,
+                    "hours": 2,
+                    "hours_random": 6
+                  }
+                },
+                {
+                  "mission_complete_result": true
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "SPECIALMISSION_MAIDENFLIGHT",
+        "comment": "PlotGenerator::IsMissionComplete_MaidenFlight",
+        "do": [
+          {
+            "require": {
+              "computer": {
+                "internal_services": "Arunmor"
+              }
+            }
+          },
+          {
+            "when_complete": {
+              "cond": {
+                "revelation_infection": {
+                  "internal_services": "Arunmor"
+                },
+                "above": 0.0
+              },
+              "then": [
+                {
+                  "revelation_complete_special_mission": "SPECIALMISSION_MAIDENFLIGHT"
+                },
+                {
+                  "mail": {
+                    "to": "PLAYER",
+                    "from": "internal@ARC.net",
+                    "subject": {
+                      "ut": "plot.congratulations",
+                      "en": "Congratulations"
+                    },
+                    "body": {
+                      "ut": "plot.congratulations_on_your_recent_success_agent",
+                      "en": "Congratulations on your recent success agent - we are very pleased with the way things turned out.  We have made the appropriate payment into your account.\n\nNo doubt this event will manage a lot of media coverage so it is probably best if you keep a low profile for a short while.  We will contact you again soon with some more work."
+                    }
+                  }
+                },
+                {
+                  "set": {
+                    "playerloyalty": -1
+                  }
+                },
+                {
+                  "plot_act_scene": {
+                    "act": 2,
+                    "scene": 4
+                  }
+                },
+                {
+                  "set": {
+                    "version_revelation": 1.0,
+                    "version_faith": 0.1
+                  }
+                },
+                {
+                  "schedule": {
+                    "act": 3,
+                    "scene": 1,
+                    "hours": 2,
+                    "hours_random": 6
+                  }
+                },
+                {
+                  "mission_complete_result": true
+                }
+              ]
+            }
+          },
+          {
+            "mission_complete_result": false
+          }
+        ]
+      },
+      {
+        "id": "SPECIALMISSION_SAVEITFORTHEJURY",
+        "comment": "PlotGenerator::IsMissionComplete_SaveItForTheJury",
+        "do": [
+          {
+            "framed_check": {
+              "as": "success"
+            }
+          },
+          {
+            "when_complete": {
+              "cond": {
+                "local": "success",
+                "equals": 2
+              },
+              "then": [
+                {
+                  "mail": {
+                    "to": "PLAYER",
+                    "from": "internal@ARC.net",
+                    "subject": {
+                      "ut": "plot.congratulations",
+                      "en": "Congratulations"
+                    },
+                    "body": {
+                      "ut": "plot.well_done_agent_we_have_checked",
+                      "en": "Well done Agent - we have checked the systems ourselves and have determined that enough evidence has been planted to convict the man.  Police will soon be receiving an anonymous tip, which should end his work at Arunmor.\n\nWe are planning on using this instance to cast doubt over the actions of Arunmor Corporation. Currently they are receiving a great deal of funding from the Government and are making very fast progress on their Faith countervirus.  This has become something of an arms race. Hopefully the Government will be less willing to fund such an operation when they hear about this financial scandal."
+                    }
+                  }
+                },
+                {
+                  "add": {
+                    "version_faith": -1.0
+                  }
+                },
+                {
+                  "plot_clamp_min": {
+                    "var": "version_faith",
+                    "min": 0.2
+                  }
+                },
+                {
+                  "set": {
+                    "completed_saveitforthejury": true
+                  }
+                },
+                {
+                  "revelation_complete_special_mission": "SPECIALMISSION_SAVEITFORTHEJURY"
+                },
+                {
+                  "schedule": {
+                    "act": 4,
+                    "scene": 11,
+                    "hours": 2,
+                    "hours_random": 6
+                  }
+                },
+                {
+                  "mission_complete_result": true
+                }
+              ],
+              "else": [
+                {
+                  "when_complete": {
+                    "cond": {
+                      "local": "success",
+                      "equals": 1
+                    },
+                    "then": [
+                      {
+                        "mail": {
+                          "to": "PLAYER",
+                          "from": "internal@ARC.net",
+                          "subject": {
+                            "ut": "plot.the_wrong_person_has_been_framed",
+                            "en": "The wrong person has been framed"
+                          },
+                          "body": {
+                            "ut": "plot.we_ve_looked_at_the_systems",
+                            "en": "We've looked at the systems involved, and we can see that you have performed the hack.\nHowever, it doesn't appear that the logs lead back to his home computer.  You must fix this \nbefore somebody traces the wrong person."
+                          }
+                        }
+                      },
+                      {
+                        "mission_complete_result": false
+                      }
+                    ],
+                    "else": [
+                      {
+                        "mail": {
+                          "to": "PLAYER",
+                          "from": "internal@ARC.net",
+                          "subject": {
+                            "ut": "plot.failure_to_complete_mission",
+                            "en": "Failure to complete mission"
+                          },
+                          "body": {
+                            "ut": "plot.you_don_t_appear_to_have",
+                            "en": "You don't appear to have done the hack or framed the man in question."
+                          }
+                        }
+                      },
+                      {
+                        "mission_complete_result": false
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "SPECIALMISSION_SHINYHAMMER",
+        "comment": "PlotGenerator::IsMissionComplete_ShinyHammer",
+        "do": [
+          {
+            "require": {
+              "computer": {
+                "lan": "Arunmor"
+              }
+            }
+          },
+          {
+            "when_complete": {
+              "cond": {
+                "all": [
+                  {
+                    "not": {
+                      "computer_running": {
+                        "lan": "Arunmor"
+                      }
+                    }
+                  },
+                  {
+                    "databank_formatted": {
+                      "lan": "Arunmor"
+                    }
+                  }
+                ]
+              },
+              "then": [
+                {
+                  "add": {
+                    "version_faith": -2.0
+                  }
+                },
+                {
+                  "plot_clamp_min": {
+                    "var": "version_faith",
+                    "min": 0.2
+                  }
+                },
+                {
+                  "mail": {
+                    "to": "PLAYER",
+                    "from": "internal@ARC.net",
+                    "subject": {
+                      "ut": "plot.congratulations_2",
+                      "en": "CONGRATULATIONS"
+                    },
+                    "body": {
+                      "ut": "plot.we_ve_just_heard_the_news",
+                      "en": "We've just heard the news about Arunmor's research - congratulations!\n\nIt looks like you performed the job with your usual style and skill.  Well done.\n\nFaith is certain to take a major blow from this.  We are planning on releasing Revelation very shortly...there are just a few more things to take care of first.\n\nIt is likely that Arunmor had some backups of the countervirus somewhere, so we will have to move quickly to take advantage of their loss.\nWe will contact you soon."
+                    }
+                  }
+                }
+              ],
+              "else": [
+                {
+                  "when_complete": {
+                    "cond": {
+                      "all": [
+                        {
+                          "not": {
+                            "computer_running": {
+                              "lan": "Arunmor"
+                            }
+                          }
+                        },
+                        {
+                          "not": {
+                            "databank_formatted": {
+                              "lan": "Arunmor"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "then": [
+                      {
+                        "add": {
+                          "version_faith": -0.5
+                        }
+                      },
+                      {
+                        "plot_clamp_min": {
+                          "var": "version_faith",
+                          "min": 0.2
+                        }
+                      },
+                      {
+                        "mail": {
+                          "to": "PLAYER",
+                          "from": "internal@ARC.net",
+                          "subject": {
+                            "ut": "plot.congratulations_2",
+                            "en": "CONGRATULATIONS"
+                          },
+                          "body": {
+                            "ut": "plot.well_done_for_attempting_the_arunmor",
+                            "en": "Well done for attempting the Arunmor crash mission.  It appears you shut down the system, which will cause them problems.  But it appears they have recovered the data from back-ups.\n\nYou should have deleted all the files before you shut the system down.\n\nStill, this will hurt Arunmor.  We are planning on releasing Revelation very shortly...there are just a few more things to take care of first.\n\nWe will contact you soon."
+                          }
+                        }
+                      }
+                    ],
+                    "else": [
+                      {
+                        "when_complete": {
+                          "cond": {
+                            "all": [
+                              {
+                                "computer_running": {
+                                  "lan": "Arunmor"
+                                }
+                              },
+                              {
+                                "databank_formatted": {
+                                  "lan": "Arunmor"
+                                }
+                              }
+                            ]
+                          },
+                          "then": [
+                            {
+                              "add": {
+                                "version_faith": -1.0
+                              }
+                            },
+                            {
+                              "plot_clamp_min": {
+                                "var": "version_faith",
+                                "min": 0.2
+                              }
+                            },
+                            {
+                              "mail": {
+                                "to": "PLAYER",
+                                "from": "internal@ARC.net",
+                                "subject": {
+                                  "ut": "plot.congratulations_2",
+                                  "en": "CONGRATULATIONS"
+                                },
+                                "body": {
+                                  "ut": "plot.congratulations_on_deleting_the_data_on",
+                                  "en": "Congratulations on deleting the data on Arunmor's Local Area Network.  It appears you didn't quite manage to shut down the system, but that's ok.  We've dealt them a nasty blow.  We are planning on releasing Revelation very shortly...there are just a few more things to take care of first.\n\nWe will contact you soon."
+                                }
+                              }
+                            }
+                          ],
+                          "else": [
+                            {
+                              "mail": {
+                                "to": "PLAYER",
+                                "from": "internal@ARC.net",
+                                "subject": {
+                                  "ut": "plot.congratulations_2",
+                                  "en": "CONGRATULATIONS"
+                                },
+                                "body": {
+                                  "ut": "plot.you_don_t_appear_to_have_2",
+                                  "en": "You don't appear to have damaged the Arunmor Local Area Network very much.  Try again."
+                                }
+                              }
+                            },
+                            {
+                              "mission_complete_result": false
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "set": {
+              "completed_shinyhammer": true
+            }
+          },
+          {
+            "revelation_complete_special_mission": "SPECIALMISSION_SHINYHAMMER"
+          },
+          {
+            "schedule": {
+              "act": 4,
+              "scene": 12,
+              "hours": 2,
+              "hours_random": 3
+            }
+          },
+          {
+            "mission_complete_result": true
+          }
+        ]
+      }
+    ]
+  }
+}

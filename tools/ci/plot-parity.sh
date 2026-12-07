@@ -4,13 +4,23 @@
 # plotgenerator.cpp (RI_PLOT_FROM_CODE=1).
 #   tools/ci/plot-parity.sh [build/linux/bin] [build/plotparity]
 # For each run (loyalty arc, arunmor, none; arc+ for the late act 5 branches; and flag runs for the
-# act 1-3 branches: cancelled mail, visited sites, Maiden Flight, RevelationCore on the gateway) makes six worlds (data and code, seeds 1 to 3) and runs
+# act 1-3 branches: cancelled mail, visited sites, Maiden Flight, RevelationCore on the gateway; and the
+# "_mail" runs for the replies to the player's mail) makes six worlds (data and code, seeds 1 to 3) and runs
 # every scene in each with core_plot_dump ("plot run-all"), which records what each scene changed.
 # RI_FROZEN_CLOCK=1 keeps real time out of world generation, so the same seed gives the same world:
 # every line is compared seed by seed, random ones included (PLOT_PARITY_STRICT=0 only warns about
 # lines that differ between seeds, for a build where the clock can't be frozen). Any other line that differs between data and
 # code, or exists in only one of them, is a failure. Also: in the data worlds every scene listed by
 # "plot data" must report "data" and every other scene "code"; in the code worlds all report "code".
+# The same for the special missions ("plotmission[SPECIALMISSION_*]" report lines against "plot missions",
+# data/plot/missions.json), and every mission in data must be built from data in at least one world.
+# The "_mail" runs also mail ARC and Arunmor between the scenes (every reply branch of
+# PlayerContactsARC / ARUNMOR); each "plotreply[ARC|ARUNMOR]" line must say "data" when that reply is
+# in data (plotreplydata[...]) and "code" otherwise, and "code" in the code worlds. "arc_mail_complete" also
+# puts the world in the states the IsMissionComplete_* checks look for (both branches of every check).
+# Each "plotcomplete[SPECIALMISSION_*]" line must say "data" when that check is in data/plot/complete.json
+# (plotcompletedata[...]) and "code" otherwise, "code" in the code worlds, and every check in data must
+# run from data in at least one world.
 set -uo pipefail
 BIN_DIR=$(realpath "${1:-build/linux/bin}")
 OUT_DIR=$(realpath -m "${2:-build/plotparity}")
@@ -35,7 +45,7 @@ dump() {   # dump <name> <loyalty> <seed> <from code 0|1>
 
 fail=0
 # A "_" in a run name stands for a space: "none_revelationfile" runs "plot run-all none revelationfile".
-for loyalty in arc arunmor none arc+ arc_cancelsmail_visitsites_maidenflight none_revelationfile arunmor_maidenflight; do
+for loyalty in arc arunmor none arc+ arc_cancelsmail_visitsites_maidenflight none_revelationfile arunmor_maidenflight arc_mail arunmor_mail_backfire none_mail_backfire arc_mail_complete; do
     for seed in 1 2 3; do
         dump "$loyalty-data$seed" "${loyalty//_/ }" $seed 0 || fail=1
         dump "$loyalty-code$seed" "${loyalty//_/ }" $seed 1 || fail=1
@@ -47,6 +57,9 @@ python3 -I - "$OUT_DIR" "${PLOT_PARITY_STRICT:-1}" <<'PY'
 import sys, os, re
 out, strict = sys.argv[1], sys.argv[2] == "1"
 SCENE = re.compile(r"plotscene\[(\d+\.\d+)\]=(\w+)")
+MISSION = re.compile(r"^(?:scene\[[\d.]+\]|harness\[\w+\])\.(?:run\d+\.)?plotmission\[(\w+)\]$")
+REPLY = re.compile(r"\.plotreply\[(\w+)\]$")
+COMPLETE = re.compile(r"\.plotcomplete\[(\w+)\]$")
 
 def load(name):
     d = {}
@@ -63,7 +76,10 @@ def varying(runs):
 
 diffs, warns, lines = [], [], []
 listed_all, from_data = set(), set()
-for loyalty in "arc arunmor none arc+ arc_cancelsmail_visitsites_maidenflight none_revelationfile arunmor_maidenflight".split():
+missions_all, missions_from_data, missions_built = set(), set(), set()
+replies_all, reply_calls = set(), {"data": 0, "code": 0}
+checks_all, checks_from_data, check_calls = set(), set(), {"data": 0, "code": 0}
+for loyalty in "arc arunmor none arc+ arc_cancelsmail_visitsites_maidenflight none_revelationfile arunmor_maidenflight arc_mail arunmor_mail_backfire none_mail_backfire arc_mail_complete".split():
     data = [load("%s-data%d" % (loyalty, i)) for i in (1, 2, 3)]
     code = [load("%s-code%d" % (loyalty, i)) for i in (1, 2, 3)]
     for name, runs in (("data", data), ("code", code)):
@@ -91,8 +107,65 @@ for loyalty in "arc arunmor none arc+ arc_cancelsmail_visitsites_maidenflight no
                 if name == "data" and "data" in hows:
                     from_data.add(scene)
 
+    # Special missions: "plotmissiondata[SPECIALMISSION_*]=1" lines (bot "plot missions") in the data worlds.
+    mlisted = {k[16:-1] for r in data for k in r if k.startswith("plotmissiondata[")}
+    missions_all |= mlisted
+    for name, runs in (("data", data), ("code", code)):
+        for i, r in enumerate(runs):
+            for k, v in r.items():
+                m = MISSION.match(k)
+                if not m:
+                    continue
+                mid = m.group(1)
+                missions_built.add(mid)
+                want = "data" if name == "data" and mid in mlisted else "code"
+                if v != want:
+                    diffs.append((loyalty, k, "%s world %d: built from %s" % (name, i + 1, v),
+                                  "expected " + want + (" (listed by plot missions)" if mid in mlisted else "")))
+                if name == "data" and v == "data":
+                    missions_from_data.add(mid)
+
+    # Which replies come from data: "plotreplydata[ARC]=1" lines (run-all) in the data worlds.
+    rlisted = {k[14:-1] for r in data for k in r if k.startswith("plotreplydata[")}
+    replies_all |= rlisted
+    for name, runs in (("data", data), ("code", code)):
+        for i, r in enumerate(runs):
+            calls = 0
+            for k, v in r.items():
+                m = REPLY.search(k)
+                if not m:
+                    continue
+                calls += 1
+                want = "data" if name == "data" and m.group(1) in rlisted else "code"
+                if name == "data":
+                    reply_calls[v] = reply_calls.get(v, 0) + 1
+                if v != want:
+                    diffs.append((loyalty, k, "%s world %d: ran from %s" % (name, i + 1, v), "expected " + want))
+            if "_mail" in loyalty and not calls:
+                diffs.append((loyalty, "plotreply[...]", "no reply report in %s world %d" % (name, i + 1), ""))
+
+    # Completion checks: "plotcompletedata[SPECIALMISSION_*]=1" lines (run-all) in the data worlds.
+    clisted = {k[17:-1] for r in data for k in r if k.startswith("plotcompletedata[")}
+    checks_all |= clisted
+    for name, runs in (("data", data), ("code", code)):
+        for i, r in enumerate(runs):
+            for k, v in r.items():
+                m = COMPLETE.search(k)
+                if not m:
+                    continue
+                want = "data" if name == "data" and m.group(1) in clisted else "code"
+                if name == "data":
+                    check_calls[v] = check_calls.get(v, 0) + 1
+                    if v == "data":
+                        checks_from_data.add(m.group(1))
+                if v != want:
+                    diffs.append((loyalty, k, "%s world %d: ran from %s" % (name, i + 1, v), "expected " + want))
+
     def compared(k):
-        return not k.startswith("plotdata[") and ".plotscene[" not in k
+        return not k.startswith("plotdata[") and ".plotscene[" not in k and \
+            not k.startswith("plotmissiondata[") and ".plotmission[" not in k and \
+            not k.startswith("plotreplydata[") and not REPLY.search(k) and \
+            not k.startswith("plotcompletedata[") and not COMPLETE.search(k)
     rdata, rcode = varying(data), varying(code)
     keys = {k for k in set().union(*data, *code) if compared(k)}
     nfixed = 0
@@ -121,6 +194,16 @@ with open(os.path.join(out, "diff.txt"), "w", encoding="latin-1") as f:
         f.write(f"[{loyalty}] {k}\n  code: {cv}\n  data: {dv}\n")
 print(f"scenes in data (plot data): {len(listed_all)}" + (" (" + ", ".join(sorted(listed_all, key=lambda s: tuple(map(int, s.split("."))))) + ")" if listed_all else ""))
 print(f"scenes that ran from data: {len(from_data)}")
+print(f"special missions in data (plot missions): {len(missions_all)}" + (" (" + ", ".join(sorted(missions_all)) + ")" if missions_all else ""))
+print(f"special missions built from data: {len(missions_from_data)}; built in any world: {len(missions_built)}")
+for mid in sorted(missions_all - missions_from_data):
+    diffs.append(("all", "plotmission[%s]" % mid, "never built in a data world", "add a run that builds it"))
+print(f"replies in data: {len(replies_all)}" + (" (" + ", ".join(sorted(replies_all)) + ")" if replies_all else ""))
+print(f"reply calls in the data worlds: {reply_calls.get('data', 0)} from data, {reply_calls.get('code', 0)} from code")
+print(f"completion checks in data: {len(checks_all)}" + (" (" + ", ".join(sorted(checks_all)) + ")" if checks_all else ""))
+print(f"completion check calls in the data worlds: {check_calls.get('data', 0)} from data, {check_calls.get('code', 0)} from code")
+for cid in sorted(checks_all - checks_from_data):
+    diffs.append(("all", "plotcomplete[%s]" % cid, "never ran in a data world", "add a mail that runs it"))
 for loyalty, k, v in warns[:10]:
     print(f"warn [{loyalty}] {k}: random in code, the same in every data world: {v[:120]}")
 if lines:

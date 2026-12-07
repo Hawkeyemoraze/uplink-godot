@@ -31,11 +31,13 @@
 #include "world/computer/computerscreen/dialogscreen.h"
 #include "world/computer/computerscreen/messagescreen.h"
 #include "world/generator/plotgenerator.h"
+#include "world/generator/missiongenerator.h"
 #include "world/generator/worldgenerator.h"
 #include "world/generator/numbergenerator.h"
 #include "world/scheduler/runplotsceneevent.h"
 #include "interface/remoteinterface/remoteinterface.h"
 
+#include "reimagined/plot/plotdata.h"
 #include "reimagined/plot/plotops.h"
 #include "reimagined/plot/plotaccess.h"
 
@@ -76,6 +78,14 @@ int RiPlotConst ( const RiJson *v, int def, RiPlotCtx &ctx )
         C ( SPECIALMISSION_ARCINFILTRATION ); C ( SPECIALMISSION_COUNTERATTACK ); C ( SPECIALMISSION_MAIDENFLIGHT );
         C ( SPECIALMISSION_DARWIN ); C ( SPECIALMISSION_SAVEITFORTHEJURY ); C ( SPECIALMISSION_SHINYHAMMER );
         C ( SPECIALMISSION_GRANDTOUR ); C ( SPECIALMISSION_MOLE ); C ( SPECIALMISSION_WARGAMES );
+        C ( MISSION_SPECIAL );
+        C ( PAYMENT_SPECIALMISSION_BACKFIRE ); C ( PAYMENT_SPECIALMISSION_TRACER ); C ( PAYMENT_SPECIALMISSION_TAKEMETOYOURLEADER );
+        C ( PAYMENT_SPECIALMISSION_ARCINFILTRATION ); C ( PAYMENT_SPECIALMISSION_COUNTERATTACK ); C ( PAYMENT_SPECIALMISSION_MAIDENFLIGHT );
+        C ( PAYMENT_SPECIALMISSION_DARWIN ); C ( PAYMENT_SPECIALMISSION_SAVEITFORTHEJURY ); C ( PAYMENT_SPECIALMISSION_SHINYHAMMER );
+        C ( PAYMENT_SPECIALMISSION_GRANDTOUR ); C ( PAYMENT_SPECIALMISSION_MOLE );
+        C ( COMPUTER_TYPE_PUBLICACCESSSERVER ); C ( COMPUTER_TYPE_INTERNALSERVICESMACHINE ); C ( COMPUTER_TYPE_CENTRALMAINFRAME );
+        C ( COMPUTER_TYPE_PUBLICBANKSERVER ); C ( COMPUTER_TYPE_PERSONALCOMPUTER ); C ( COMPUTER_TYPE_VOICEPHONESYSTEM );
+        C ( COMPUTER_TYPE_LAN );
         C ( LOG_TYPE_BOUNCEBEGIN ); C ( LOG_TYPE_BOUNCE ); C ( LOG_TYPE_DELETED ); C ( LOG_TYPE_TRANSFERTO );
 #undef C
     }
@@ -398,12 +408,13 @@ void OpWidgets ( const RiJson &a, RiPlotCtx &ctx )
 // ---- missions and the virus -------------------------------------------------------------
 
 // { "special_mission": { "id": SPECIALMISSION_*, "to": "player" | "bbs" | cond } }
-// PlotGenerator::GenerateMission_* (the mission itself is still built in C++), then
-// Player::GiveMission or CompanyUplink::CreateMission. A cond gives it to the player when true.
+// RiPlotBuildSpecialMission (data/plot/missions.json, or PlotGenerator::GenerateMission_* when the
+// mission is not in data), then Player::GiveMission or CompanyUplink::CreateMission. A cond gives it
+// to the player when true.
 void OpSpecialMission ( const RiJson &a, RiPlotCtx &ctx )
 {
     int id = RiPlotConst ( a.Get ( "id" ), -1, ctx );
-    Mission *m = RiPlotAccess::GenerateMission ( *ctx.plot, id );
+    Mission *m = RiPlotBuildSpecialMission ( *ctx.plot, id );
     if ( !m ) { RiPlotFail ( ctx, "special_mission: no mission made" ); return; }
     const RiJson *to = a.Get ( "to" );
     bool player = false;

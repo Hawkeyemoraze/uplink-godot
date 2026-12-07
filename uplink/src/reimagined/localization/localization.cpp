@@ -310,6 +310,37 @@ std::string UtPseudoLocalise ( const char *english )
 	return out;
 }
 
+std::string UtTestFold ( const std::string &text )
+{
+	if ( !pseudoactive ) return text;
+	static const struct { unsigned int from; char to; } map[] = {
+		{ 0xE1, 'a' }, { 0xE7, 'c' }, { 0xE9, 'e' }, { 0xED, 'i' }, { 0xF1, 'n' },
+		{ 0xF6, 'o' }, { 0xFC, 'u' }, { 0xFD, 'y' },
+		{ 0xC5, 'A' }, { 0xC7, 'C' }, { 0xC9, 'E' }, { 0xCE, 'I' }, { 0xD1, 'N' },
+		{ 0xD6, 'O' }, { 0xDC, 'U' }, { 0xDD, 'Y' },
+	};
+	std::string out;
+	const char *p = text.c_str ();
+	while ( *p ) {
+		if ( *p == '[' || *p == ']' ) { ++p; continue; }
+		if ( p[0] == ' ' && p[1] == '~' ) {               // the padding: " ~~~~"
+			++p;
+			while ( *p == '~' ) ++p;
+			continue;
+		}
+		unsigned int cp;
+		int n = GciUtf8Decode ( p, &cp );
+		if ( n <= 0 ) n = 1;
+		bool mapped = false;
+		for ( size_t i = 0; i < sizeof ( map ) / sizeof ( map[0] ); ++i ) {
+			if ( cp == map[i].from ) { out += map[i].to; mapped = true; break; }
+		}
+		if ( !mapped ) out.append ( p, n );
+		p += n;
+	}
+	return out;
+}
+
 // ---- locales -----------------------------------------------------------------
 
 void UtSetProviders ( UtReadLocaleFn reader, UtListLocalesFn lister, UtPersistFn persist )
