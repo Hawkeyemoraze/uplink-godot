@@ -1,11 +1,12 @@
 // ReImagined: bot commands "shop" and "buy <title> [version]" for the Uplink software sales list (docs/reimagined/BOT.md).
 //   shop                 title|type|v<N>:cost/size ... (cost after the starting-city bonus), owned marked
-//   buy <title> [ver]    pays and installs it the way the Purchase button does (plain programs only)
+//   buy <title> [ver]    pays and installs it the way the Purchase button does (HUD upgrades, bypassers and LAN tools too)
 #include "stdafx.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <string>
+#include <vector>
 #include "eclipse.h"
 #include "app/app.h"
 #include "app/globals.h"
@@ -22,58 +23,46 @@
 #include "world/computer/computer.h"
 #include "world/computer/recordbank.h"
 #include "reimagined/bot/bot.h"
-#include "reimagined/location/locbonus.h"
-#include "reimagined/opening/opening.h"
+#include "reimagined/cmd/agent_ops.h"
 
 namespace {
 
 std::string Fmt ( const char *fmt, int a, int b, int c ) { char buf [128]; snprintf ( buf, sizeof ( buf ), fmt, a, b, c ); return buf; }
 
+// Both go through cmd/agent_ops.h, the same path as the shop.list / shop.buy commands.
 std::string Shop ()
 {
-    CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( (char *) "Uplink" );
-    Player *p = game->GetWorld ()->GetPlayer ();
+    std::vector<RiShopItem> items;
+    RiShopItems ( items );
     std::string out;
-    for ( int i = 0; cu->GetSWSale ( i ); ++i ) {
-        Sale *s = cu->GetSWSale ( i );
-        out += std::string ( s->title ) + "|type=" + Fmt ( "%d", s->swhwTYPE, 0, 0 );
-        for ( int v = 1; s->GetVersion ( v ); ++v ) {
-            SaleVersion *sv = s->GetVersion ( v );
-            out += "|" + Fmt ( "v%d:%dc/%dGq", sv->data, RiLocScaleI ( "shop_software", sv->cost ), sv->size );
-        }
-        Data *owned = p->gateway.databank.GetData ( s->title );
-        out += owned ? "|owned\n" : "\n";
+    for ( size_t i = 0; i < items.size (); ++i ) {
+        out += items [i].title + "|type=" + Fmt ( "%d", items [i].softwareType, 0, 0 );
+        for ( size_t v = 0; v < items [i].versions.size (); ++v )
+            out += "|" + Fmt ( "v%d:%dc/%dGq", items [i].versions [v].version, items [i].versions [v].cost, items [i].versions [v].size );
+        out += items [i].owned ? "|owned\n" : "\n";
     }
     return out;
 }
 
+// buy <title> [n]: n is the 1-based position in the shop's version list (shop.buy takes the version number)
 std::string Buy ( const std::string &args )
 {
-    CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( (char *) "Uplink" );
-    Player *p = game->GetWorld ()->GetPlayer ();
     size_t sp = args.find ( ' ' );
     std::string title = args.substr ( 0, sp );
-    int ver = sp == std::string::npos ? 1 : atoi ( args.c_str () + sp + 1 );
-    for ( int i = 0; cu->GetSWSale ( i ); ++i ) {
-        Sale *s = cu->GetSWSale ( i );
-        if ( title != s->title ) continue;
-        SaleVersion *sv = s->GetVersion ( ver );
-        if ( !sv ) return "error: no such version (see shop; version is the 1-based list position)\n";
-        if ( s->swhwTYPE == SOFTWARETYPE_HUDUPGRADE || s->swhwTYPE == SOFTWARETYPE_BYPASSER || s->swhwTYPE == SOFTWARETYPE_LANTOOL )
-            return "error: use the Purchase button for HUD upgrades, bypassers and LAN tools\n";
-        int cost = RiLocScaleI ( "shop_software", sv->cost );
-        if ( p->GetBalance () < cost ) return "error: not enough credits\n";
-        Data *d = new Data ();
-        d->SetTitle ( s->title );
-        d->SetDetails ( DATATYPE_PROGRAM, sv->size, 0, 0, (float) sv->data, s->swhwTYPE );
-        int at = p->gateway.databank.FindValidPlacement ( d );
-        if ( at == -1 ) { delete d; return "error: not enough gateway memory\n"; }
-        p->gateway.databank.PutData ( d, at );
-        p->ChangeBalance ( -cost, "Uplink Corporation Software sales" );
-        RiOpeningOnSoftwarePurchase ();
-        return Fmt ( "bought=1 cost=%d balance=%d\n", cost, p->GetBalance (), 0 );
-    }
-    return "error: unknown title (see shop)\n";
+    int pos = sp == std::string::npos ? 1 : atoi ( args.c_str () + sp + 1 );
+    std::vector<RiShopItem> items;
+    RiShopItems ( items );
+    int version = -1;
+    for ( size_t i = 0; i < items.size (); ++i )
+        if ( items [i].title == title ) {
+            if ( pos < 1 || pos > (int) items [i].versions.size () ) return "error: no such version (see shop; version is the 1-based list position)\n";
+            version = items [i].versions [pos - 1].version;
+        }
+    if ( version < 0 ) return "error: unknown title (see shop)\n";
+    int cost = 0;
+    std::string why;
+    if ( RiShopBuy ( title, version, cost, why ) != RI_BUY_OK ) return "error: " + why + "\n";
+    return Fmt ( "bought=1 cost=%d balance=%d\n", cost, game->GetWorld ()->GetPlayer ()->GetBalance (), 0 );
 }
 
 // route <ip> [hops]: bounce through that many known computers, connect, and open the target's first screen, as the world map's Connect does

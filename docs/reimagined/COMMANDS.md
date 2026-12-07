@@ -15,6 +15,7 @@ interface screen by screen, and each Godot screen reads and acts only through th
 | Registry | `reimagined/cmd/cmd.h`, `cmd.cpp` | `RI_REGISTER_COMMAND`, argument checking, the reply envelope, `cmd.list`. No game headers (unit-tested alone) |
 | Events | `reimagined/cmd/events.h`, `events.cpp` | `RiEventEmit`, a bounded ring (2048) read with a cursor. No game headers |
 | Game side | `reimagined/cmd/cmd_game.cpp` | Logged-in check, date stamp, the session watcher, `game.state`, `events.since`, bot bridge, smoke mode `commands` |
+| Agent commands | `reimagined/cmd/cmd_agent.cpp`, `agent_ops.h` | software, mail, missions, shop, heat; `agent_ops` is the one game path shared with the text bot `run`, `shop`, `buy`; smoke mode `cmdagent`, scenario `cmdagent.ps1` |
 | C API | `reimagined/coreapi/uplink_core.h` | `uc_command ( json )`, `uc_events ( since, max )` |
 | Godot | `godot/src/uplink_core_node.*`, `godot/project/scripts/core_client.gd` | `UplinkCore.command(name, args)`, `events(since, max)`; `CoreClient.run()`, signal `event` |
 | Tests | `tests/reimagined/test_cmd.cpp`, `tests/coreapi/core_api_test.cpp`, `godot/project/tests/test_commands.gd`, smoke `commands`, `tools/bot/scenarios/commands.ps1` | |
@@ -57,6 +58,15 @@ RI_REGISTER_COMMAND ( "connection.connect", Cmd_Connect, "ip:string,hops:int?", 
 | `remote.screen` | | `connected`, `ip`, `computer`, `screen` (index on the computer), `type` (`SCREEN_*` id, -1 = none), `kind` (`message`, `password`, `menu`, `fileserver`, `log`, ...; `reimagined` for added screens), `visible`, `title`, `subtitle` |
 | `remote.files` | | files of the connected computer: `ip`, `computer`, `memory`, `files`, `offset` (rows scrolled off the file server screen), `rows` [{row, free, memory, size; files also index, title, type program/data, version, encrypted}]. Rows are numbered like the file server buttons and the bot `files` (shared `reimagined/bot/filerows.h`); reads the data bank whatever screen is shown. Code `not_connected` |
 | `remote.logs` | | access logs of the connected computer: `ip`, `computer`, `count`, `logs` [{index, type, date, from_ip, from_name, suspicious, text}]. Code `not_connected` |
+| `software.list` | | gateway memory: `items` [{index, title, version, size, type (`program`/`data`), software_type, encrypted, compressed}], `memory`, `used` |
+| `software.run` | `title:string,version:number?` | action: starts the program through the task manager (highest owned version unless given) -> title, version, pid. Codes `not_owned`, `not_program` (a data file), `refused` (task limit, damaged copy) |
+| `messages.list` | | `items` [{index, from, subject, date, attachment?}] |
+| `message.read` | `index:int` | one mail: index, from, to, subject, date, body, attachment?, links. Code `no_message` |
+| `missions.list` | | `items` [{index, employer, contact, pay, description, details, full_details, due?}] |
+| `mission.complete` | `index:int,attach:string?` | action: mails the contact as Send Mail does (from PLAYER, the description in the body, a copy of gateway file `attach`); the contact reads it at once with `Person::Update` -> completed, employer, paid. Codes `no_mission`, `not_owned` (no such gateway file), `no_contact`, `not_accepted` (the employer's reason arrives as mail) |
+| `shop.list` | | Uplink software for sale: `items` [{title, software_type, owned, versions [{version, cost, size}]}] (cost after the starting-city bonus) |
+| `shop.buy` | `title:string,version:number?` | action: the Purchase button's path (HUD upgrades, bypassers, LAN tools too; first version unless given) -> title, version, cost, balance. Codes `not_for_sale` (title or version), `no_money`, `no_memory`, `needs_upgrade` (bypasser / LAN tool without its HUD upgrade) |
+| `agent.heat` | `top:int?` | `total` and `top` [{key, heat}] hottest first (default 20) |
 
 ## Events
 
