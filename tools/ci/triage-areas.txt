@@ -6,6 +6,7 @@ MISSION TEXT PARITY|uplink/content/data/missiontexts uplink/src/reimagined/missi
 TEMPLATE PARITY|uplink/content/data/servertemplates uplink/src/reimagined/world uplink/src/world/generator/worldgenerator.cpp tools/dev/extract-server-templates.py tools/ci/template-parity.sh|random-server templates from data (phase 2)
 NEWS TEXT PARITY|uplink/content/data/newstexts uplink/src/reimagined/news uplink/src/world/generator/newsgenerator.cpp tools/dev/extract-news-texts.py tools/ci/newstext-parity.sh|news story texts from data (phase 2)
 LAN PARITY|uplink/content/data/lantemplates uplink/src/reimagined/world/landata uplink/src/reimagined/world/lanparity uplink/src/world/generator/langenerator.cpp tools/dev/extract-lan-templates.py tools/ci/lan-parity.sh|random LANs from data (phase 2)
+PEOPLE PARITY|uplink/content/data/people uplink/src/reimagined/world/people uplink/src/world/generator/worldgenerator.cpp uplink/src/world/generator/recordgenerator.cpp uplink/src/world/generator/namegenerator.cpp tools/dev/extract-people.py tools/ci/people-parity.sh|people and agents from data (phase 2)
 coreapi|uplink/src/reimagined/coreapi lib/gucci/gucci_sdl.cpp uplink/src/uplink.cpp|core API (uplink_core library)
 PLOT PARITY|uplink/content/data/plot uplink/src/reimagined/plot uplink/src/world/generator/plotgenerator.cpp tools/ci/plot-parity.sh tests/coreapi/plot_dump.cpp|plot scenes from data (phase 6)
 FAIL gdUnit4|godot/project tools/ci/godot-linux.sh|Godot unit tests (gdUnit4)

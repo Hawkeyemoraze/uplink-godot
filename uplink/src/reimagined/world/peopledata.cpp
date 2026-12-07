@@ -828,6 +828,7 @@ bool RiPeopleGenerateRecords ( const char *personname )
     RiPeopleLoad ();
     Person *person = game->GetWorld ()->GetPerson ( (char *) personname );
     if ( !person ) return false;
+    if ( !Use ( 3 ) && !Use ( 4 ) && !Use ( 5 ) && !Use ( 6 ) ) return false;      // no record data at all: the C++ function
     int age = person->age;
     char *name = (char *) personname;
 
