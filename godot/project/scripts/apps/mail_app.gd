@@ -33,6 +33,7 @@ func _init() -> void:
 
 	tree = Tree.new()
 	tree.name = "mail_list"
+	tree.tooltip_text = "Mail"
 	tree.columns = 3
 	tree.column_titles_visible = true
 	tree.set_column_title(0, "From")

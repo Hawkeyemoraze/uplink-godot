@@ -29,6 +29,7 @@ func _init() -> void:
 
 	tree = Tree.new()
 	tree.name = "missions_list"
+	tree.tooltip_text = "Missions"
 	tree.columns = 3
 	tree.column_titles_visible = true
 	tree.set_column_title(0, "Employer")
