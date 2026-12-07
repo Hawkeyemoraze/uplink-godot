@@ -106,10 +106,56 @@ or `RI_PLOT_FROM_CODE=1` runs the C++. The ops below are in `plotops_replies.cpp
 | `player_rating` `{ uplink, neuromancer }` | `ChangeUplinkScore`, then `ChangeNeuromancerScore` |
 | `mark_special_mission_completed` `SPECIALMISSION_*` | `specialmissionscompleted \|= 1 << id` |
 | `plot_act_scene` `{ act, scene }` | `act = ...; scene = ...;` without running a scene |
-| `is_mission_complete` `SPECIALMISSION_*` | `IsMissionComplete_*` (still C++, with its mails) |
+| `is_mission_complete` `SPECIALMISSION_*` | `IsMissionComplete_*` (from `data/plot/complete.json` when the check is there, see below) |
 
-Still C++: the `IsMissionComplete_*` checks the replies call, and `PlayerCompletesSpecialMission` /
-`PlayerFailsSpecialMission` (no mail or news text, only the `"Anonymous donation"` ledger reason).
+Still C++: `PlayerCompletesSpecialMission` / `PlayerFailsSpecialMission` (no mail or news text, only the
+`"Anonymous donation"` ledger reason).
+
+## Mission completion checks
+
+`PlotGenerator::IsMissionComplete_Tracer`, `_TakeMeToYourLeader`, `_ARCInfiltration`, `_MaidenFlight`,
+`_Darwin`, `_SaveItForTheJury` and `_ShinyHammer` (called by the replies above when the player mails a
+mission's description) are the `"complete"` list in `data/plot/complete.json`:
+
+```json
+{ "plot": { "scenes": [], "complete": [
+  { "id": "SPECIALMISSION_TRACER", "do": [ { "require": { "computer": ... } },
+      { "when_complete": { "cond": ..., "then": [ ..., { "mission_complete_result": true } ],
+                           "else": [ ..., { "mission_complete_result": false } ] } } ] } ] } }
+```
+
+Each C++ function starts with `RiPlotIsMissionComplete ( *this, SPECIALMISSION_* )` (`plotreplies.h`). If
+data has that check its `do` list runs and `mission_complete_result` is the function's return value (a
+list that ends or stops without one returns false, as a failed lookup does in C++). A check not in data,
+a mod's `{ "id": ..., "remove": true }`, or `RI_PLOT_FROM_CODE=1` runs the C++. Each call is recorded as
+`plotcomplete[SPECIALMISSION_*]=data|code` (bot `plot report`). The mails, plot state, `PlayerCompletesSpecialMission`
+(`revelation_complete_special_mission`) and scheduling are the ops above; the checks themselves are ops
+and conditions in `plotops_complete.cpp`, each a copy of the C++ test:
+
+| Op / condition | Mirrors |
+|---|---|
+| `mission_complete_result` `true / false` | `return true / false;` (ends the check) |
+| `when_complete` `{ cond, then, else }` | `if` on a completion condition (below); `all` / `any` / `not` combine them, anything else is a plot condition |
+| cond `{ "var_is_ip_of": { var, computer } }` | `strcmp ( tracer_lastknownip, comp->ip ) == 0` (Tracer) |
+| cond `{ "revelation_infection": computer, "at_least" / "above": n }` | `comp->isinfected_revelation >= / > n` (Take Me To Your Leader, Maiden Flight) |
+| cond `{ "computer_running": computer }`, `{ "databank_formatted": computer }` | `comp->isrunning`, `comp->databank.formatted` (Shiny Hammer) |
+| cond `{ "local": name, "equals": n }` | a C++ local (`foundsize`, `success`) |
+| `count_found_files` `{ computer, title_has, files, as }` | the file loop of ARC Infiltration / Darwin: unencrypted files whose title has the text and reads `"%s %d.dat"` with `0 <= index < files`, each index once; the size total goes in local `as` |
+| `add_found_share` `{ var, local, factor, divisor }` | `int change = (int) ( factor * ((float) found / (float) divisor) ); var += change;` |
+| `plot_clamp_min` `{ var, min }` | `if ( var < min ) var = min;` (floats, `version_faith` / `version_revelation`) |
+| `complete_mail` `{ to, from, subject, body }` | `mail` whose texts may use `{ "local": name }` (printed like `<< foundsize`) |
+| `framed_check` `{ as }` | Save It For The Jury's log trace and arrest news search, with its side effect (the traced log set back to `LOG_NOTSUSPICIOUS`); 2 / 1 / 0 in local `as` |
+
+The parity check requires `data` in the data worlds and `code` in the code worlds for every
+`plotcomplete` line, and fails if a check in data never runs from data. The `arc_mail_complete` run
+(`run-all arc mail complete`, `BOT.md`) puts the world in the state each check looks for, so both branches
+of every check (all three Save It For The Jury outcomes, all four Shiny Hammer ones) run.
+
+Oddities kept as they are: Take Me To Your Leader tests `>= 0.0`, and a computer's
+`isinfected_revelation` is 0.0 when it is clean, so in a real game it always succeeds; Maiden Flight tests
+`> 0.0`. ARC Infiltration and Darwin test `encrypted` twice. In C++ a matching title with no number after
+the first word leaves the file index uninitialised (undefined behaviour); the data version counts no such
+file. Shiny Hammer schedules 4.12 in `RandomNumber ( 3 ) + 2` hours, the others `RandomNumber ( 6 ) + 2`.
 
 A new op is a function plus `RI_PLOT_OP ( "name", Fn );` in its own file under
 `reimagined/plot/` (`plotops.h` has the helpers). Keep logic-heavy parts (sorting, searching)
@@ -122,7 +168,6 @@ CounterAttack, MaidenFlight, Darwin, SaveItForTheJury, ShinyHammer, GrandTour) a
 `data/plot/missions.json`, built by `reimagined/plot/plotmissions.cpp`. `RiPlotBuildSpecialMission ( plot, id )`
 builds from data when the id is there (and `RI_PLOT_FROM_CODE` is not set), else calls the C++ function.
 The `special_mission` op and `PlotGenerator::PlayerContactsARC` (Maiden Flight) go through it.
-`IsMissionComplete_*` stay in C++.
 
 ```json
 { "plot": { "missions": [
@@ -180,5 +225,6 @@ Arunmor, none and `arc+` plus the flag and `_mail` runs, seeds 1 to 3, scenes, m
 changed (news, mail, missions, scheduled scenes, plot state, people, computers' screens, files and
 logs). The `_mail` runs (`arc mail`, `arunmor mail backfire`, `none mail backfire`) also mail ARC and
 Arunmor between the scenes so every reply branch runs, and each `plotreply[ARC|ARUNMOR]` line must
-say `data` (or `code` when that reply is not in data, and always in the code worlds). `RI_FROZEN_CLOCK=1` keeps real time out of world generation, so the same seed gives the
+say `data` (or `code` when that reply is not in data, and always in the code worlds); `arc_mail_complete`
+also reaches both branches of every completion check (`plotcomplete[...]` lines, same rule). `RI_FROZEN_CLOCK=1` keeps real time out of world generation, so the same seed gives the
 same world and every line is compared. Bot commands: `BOT.md` (`plot`).
