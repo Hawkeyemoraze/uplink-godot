@@ -3,7 +3,7 @@
 # thing whether they run from data (data/plot/*.json, the plot interpreter) or from the C++ in
 # plotgenerator.cpp (RI_PLOT_FROM_CODE=1).
 #   tools/ci/plot-parity.sh [build/linux/bin] [build/plotparity]
-# For each loyalty (arc, arunmor, none) makes six worlds (data and code, seeds 1 to 3) and runs
+# For each loyalty (arc, arunmor, none, and arc+ for the late act 5 branches) makes six worlds (data and code, seeds 1 to 3) and runs
 # every scene in each with core_plot_dump ("plot run-all"), which records what each scene changed.
 # RI_FROZEN_CLOCK=1 keeps real time out of world generation, so the same seed gives the same world:
 # every line is compared seed by seed, random ones included (PLOT_PARITY_STRICT=0 only warns about
@@ -33,7 +33,7 @@ dump() {   # dump <name> <loyalty> <seed> <from code 0|1>
 }
 
 fail=0
-for loyalty in arc arunmor none; do
+for loyalty in arc arunmor none arc+; do
     for seed in 1 2 3; do
         dump "$loyalty-data$seed" $loyalty $seed 0 || fail=1
         dump "$loyalty-code$seed" $loyalty $seed 1 || fail=1
@@ -61,7 +61,7 @@ def varying(runs):
 
 diffs, warns, lines = [], [], []
 listed_all, from_data = set(), set()
-for loyalty in ("arc", "arunmor", "none"):
+for loyalty in ("arc", "arunmor", "none", "arc+"):
     data = [load("%s-data%d" % (loyalty, i)) for i in (1, 2, 3)]
     code = [load("%s-code%d" % (loyalty, i)) for i in (1, 2, 3)]
     for name, runs in (("data", data), ("code", code)):

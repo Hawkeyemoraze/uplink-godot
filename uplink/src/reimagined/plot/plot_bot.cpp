@@ -4,7 +4,8 @@
 //   plot describe                  one key=value line per piece of PlotGenerator state
 //   plot report                    RiPlotDataReport (): which scenes ran from data, which from code
 //   plot data                      RiPlotDataSceneList (): one "A.S" line per scene defined in data
-//   plot run-all <arc|arunmor|none> [cancelsmail] [visitsites] [revelationfile] [maidenflight]
+//   plot run-all <arc|arunmor|none>[+] [cancelsmail] [visitsites] [revelationfile] [maidenflight]
+//                                  (+: also the late act 5 branches, see RunAll)
 //                                  sets the player's loyalty, then runs every scene through
 //                                  PlotGenerator::Run_Scene in story order, with no game time and no
 //                                  scheduler in between. After each scene it prints what changed in
@@ -39,6 +40,7 @@
 #include "world/company/mission.h"
 #include "world/company/news.h"
 #include "world/computer/computer.h"
+#include "world/generator/worldgenerator.h"
 #include "world/computer/databank.h"
 #include "world/computer/logbank.h"
 #include "world/computer/computerscreen/computerscreen.h"
@@ -425,11 +427,15 @@ std::string RunAll ( const std::string &args )
     bool visitsSites = args.find ( " visitsites" ) != std::string::npos;
     bool revelationFile = args.find ( " revelationfile" ) != std::string::npos;
     bool maidenFlight = args.find ( " maidenflight" ) != std::string::npos;
+    // "<loyalty>+" also reaches the late act 5 branches: after 5.6 one Revelation launch (so a system
+    // is infected), then 5.5 twice (revelation_releasefailed is set: reset; then the AI's next move).
+    bool extra = !loyaltyName.empty () && loyaltyName [loyaltyName.size () - 1] == '+';
+    std::string base = extra ? loyaltyName.substr ( 0, loyaltyName.size () - 1 ) : loyaltyName;
     int loyalty;
-    if ( loyaltyName == "arc" ) loyalty = -1;
-    else if ( loyaltyName == "arunmor" ) loyalty = 1;
-    else if ( loyaltyName == "none" ) loyalty = 0;
-    else return "error: plot run-all <arc|arunmor|none>\n";
+    if ( base == "arc" ) loyalty = -1;
+    else if ( base == "arunmor" ) loyalty = 1;
+    else if ( base == "none" ) loyalty = 0;
+    else return "error: plot run-all <arc|arunmor|none>[+]\n";
 
     PlotGenerator &pg = game->GetWorld ()->plotgenerator;
     RiPlotAccess::PlayerLoyalty ( pg ) = loyalty;
@@ -459,11 +465,28 @@ std::string RunAll ( const std::string &args )
     std::string out = "loyalty=" + args + "\n";
     Facts before;
     Snapshot ( before );
+    std::vector<std::pair<int, int> > order;
     for ( size_t i = 0; i < sizeof ( kScenes ) / sizeof ( kScenes [0] ); ++i ) {
-        int act = kScenes [i][0], scene = kScenes [i][1];
-        std::string prefix = "scene[" + Int ( act ) + "." + Int ( scene ) + "].";
+        order.push_back ( std::make_pair ( kScenes [i][0], kScenes [i][1] ) );
+        if ( extra && kScenes [i][0] == 5 && kScenes [i][1] == 6 ) {
+            order.push_back ( std::make_pair ( 0, 0 ) );        // harness step: one launch
+            order.push_back ( std::make_pair ( 5, 5 ) );
+            order.push_back ( std::make_pair ( 5, 5 ) );
+        }
+    }
+    std::map<std::string, int> runs;
+    for ( size_t i = 0; i < order.size (); ++i ) {
+        int act = order [i].first, scene = order [i].second;
+        std::string id = Int ( act ) + "." + Int ( scene );
+        int n = runs [id]++;
+        std::string prefix = "scene[" + id + "]." + ( n ? "run" + Int ( n + 1 ) + "." : std::string () );
+        if ( act == 0 ) prefix = "harness[launch].";
         RiPlotDataResetReport ();
-        pg.Run_Scene ( act, scene );
+        if ( act == 0 ) {
+            Computer *comp = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE );
+            if ( comp ) pg.RunRevelation ( comp->ip, RiPlotAccess::VersionRevelation ( pg ), false, 2 );
+        }
+        else pg.Run_Scene ( act, scene );
         std::string report = RiPlotDataReport ();
         size_t pos = 0;
         while ( pos < report.size () ) {
@@ -491,7 +514,7 @@ std::string BotPlot ( const std::string &args )
     if ( !game || !game->IsRunning () || !game->GetWorld () || !game->GetWorld ()->GetPlayer () ) return "error: no game running\n";
     if ( cmd == "describe" ) { Facts f; DescribePlot ( f, "" ); return FactsText ( f ); }
     if ( cmd == "run-all" ) return RunAll ( rest );
-    return "error: plot describe|report|data|run-all <arc|arunmor|none>\n";
+    return "error: plot describe|report|data|run-all <arc|arunmor|none>[+]\n";
 }
 
 struct PlotBotRegistrar { PlotBotRegistrar () { RiBotRegisterCommand ( "plot", BotPlot ); } };

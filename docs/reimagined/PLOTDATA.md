@@ -67,6 +67,18 @@ C++ `UplinkIncompatibleSaveGameAssert` did.
 | `remove_player_special_mission` `{ id: SPECIALMISSION_* }` | `PlotGenerator::PlayerFailsSpecialMission` (scene 3.1) |
 | `add_menu_option` `{ computer, screen, caption, tooltip, next, security, index }` | `MenuScreen::AddOption` on a menu the computer already has (scene 3.2) |
 | `remove_special_mission` `{ id: SPECIALMISSION_*, then, else }` | `PlotGenerator::RemoveSpecialMission`; `then` runs if the mission was on the BBS and is removed, `else` if not |
+| `revelation_fail_special_missions` `[ SPECIALMISSION_*, ... ]` | `PlayerFailsSpecialMission` for each, in order (Act 5) |
+| `revelation_complete_special_mission` `SPECIALMISSION_*` | `PlayerCompletesSpecialMission` |
+| `revelation_mail_with_program` `{ to, from, subject, body, data: { title, type, size, encrypted, compressed, version, softwaretype } }` | `Data` + `Message` ... `AttachData` / `Send`; `version` a number or `{ var }` |
+| `plot_game_speed_normal` `true` | `SetGameSpeed ( GAMESPEED_NORMAL )` and the four `hud_speed` redraws |
+| `revelation_launch_random` `{ count, types: [ COMPUTER_TYPE_* ], version, player_responsible, success }` | `GetRandomComputer ( types )` + `RunRevelation`, `count` times |
+| `faith_on_random_infected` `{ version, player_responsible }` | `RunFaith` on a random `infected` entry, when there is one |
+| `schedule_launch_gap` `{ act, scene, ahead, behind, min }` | `RunPlotSceneEvent` in `(int) ( 3 - ( ahead - behind ) )` minutes (floats), at least `min` |
+| `story_takes_over_outbreak_stop` `true` | `if ( RiStoryTakesOverOutbreak () ) return;` (B3) |
+| `story_outbreak_contained_scene56` `true` | `if ( RiStoryContainsOutbreak () ) { Run_Act5Scene6 (); return; }` (B3; 5.6 from data when it is there) |
+| `story_ending_reached` `"id"` | `RiStoryEndingReached ( id )` (B3) |
+| `plot_win_code` `{ desc, extra }` | `game->WinCode` |
+| `plot_game_over` text | `game->GameOver ( reason )`; last op of its branch |
 
 A new op is a function plus `RI_PLOT_OP ( "name", Fn );` in its own file under
 `reimagined/plot/` (`plotops.h` has the helpers). Keep logic-heavy parts (sorting, searching)
@@ -82,8 +94,8 @@ inside an op, mirroring the C++ exactly, and keep text and sequencing in data.
 
 ## The parity check
 
-`tools/ci/plot-parity.sh` (CI Linux job, triage line `PLOT PARITY`) makes 18 worlds: loyalty ARC,
-Arunmor and none, seeds 1 to 3, scenes from data and from code. `core_plot_dump` runs bot
+`tools/ci/plot-parity.sh` (CI Linux job, triage line `PLOT PARITY`) makes 24 worlds: loyalty ARC,
+Arunmor, none and `arc+`, seeds 1 to 3, scenes from data and from code. `core_plot_dump` runs bot
 `plot run-all <loyalty>` in each, which runs every scene in order and records what each one
 changed (news, mail, missions, scheduled scenes, plot state, people, computers' screens, files and
 logs). `RI_FROZEN_CLOCK=1` keeps real time out of world generation, so the same seed gives the
