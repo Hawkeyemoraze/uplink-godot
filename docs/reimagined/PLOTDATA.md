@@ -1,0 +1,84 @@
+# Revelation plot scenes in data (phase 6)
+
+> **TL;DR** The original plot's scenes (`PlotGenerator::Run_ActXSceneY`) are JSON in
+> `data/plot/*.json`, run by a small interpreter (`reimagined/plot/`). A scene that is not in
+> data runs its C++ as before. `tools/ci/plot-parity.sh` runs every scene both ways and fails on
+> any difference.
+
+This is the original game's story, moved from code to data with identical behaviour. It is not
+the B3 storyline engine (`STORY.md`, acts 100 and up), which is for new storylines.
+
+## How it runs
+
+- `PlotGenerator::Run_Scene ( act, scene )` stores act and scene, then calls
+  `RiPlotRunSceneFromData`. If data has that scene, its `do` list runs and the C++ is skipped.
+  `Initialise` does the same for scene 1.1.
+- `RI_PLOT_FROM_CODE=1` runs the C++ for every scene (used by the parity check).
+- Mods: a file in a mod's `data/plot/` with the same `act` and `scene` replaces the scene;
+  `"remove": true` deletes it, and the C++ runs again.
+
+## Format
+
+```json
+{ "plot": { "scenes": [
+  { "act": 1, "scene": 3, "comment": "...", "do": [
+      { "news": { "headline": "...", "details": [ { "ut": "plot.key", "en": "English" }, { "handle": "act1scene3agent" } ] } },
+      { "schedule": { "act": 1, "scene": 4, "days": 2, "hours_random": 12 } } ] } ] } }
+```
+
+Ops run in order, and each mirrors the C++ it replaced call for call, with the same random
+numbers in the same order. That is what keeps the parity check exact.
+
+**Text** values: `"literal"`; `{ "ut": key, "en": english }` (goes through `UT`, as the C++ did:
+keep the C++ key and use `UT` only where the C++ did); `{ "handle": person }`, `{ "name": person }`,
+`{ "var": plot variable }`, `{ "ip": computer }`; an array joins its parts.
+
+**People** are plot variables (`act1scene3agent`, `act1scene4agent`, `act2scene1agent`,
+`saveitforthejury_guytobeframed`) or `{ "name": "literal" }`. **Computers** are
+`{ "central_mainframe" | "internal_services" | "file_server" | "public_access" | "access_terminal" |
+"lan" | "bank": company }`, `{ "personal_pc" | "voice_phone": person }`, or a literal name.
+A person or computer that is missing stops the scene with the incompatible-save message, as the
+C++ `UplinkIncompatibleSaveGameAssert` did.
+
+**Constants** (`DATATYPE_DATA`, `WIDGET_TEXTBOX`, `PERSON_STATUS_DEAD`, `SCREEN_FILESERVERSCREEN`,
+`NEWS_TYPE_*`, `LOG_*`) are written by their C++ names.
+
+| Op | Mirrors |
+|---|---|
+| `set` `{ var: value, ... }` | assigning PlotGenerator members (same names) |
+| `when` `{ cond, then, else }` | `if`; cond: `{ var, equals / not / min / max }`, `all`, `any`, `not`, `true` |
+| `require` `{ person / computer }` | the lookups and asserts at the top of a scene |
+| `schedule` `{ act, scene, from: now / start, days, days_random, hours, hours_random, minutes, minutes_random }` | `RunPlotSceneEvent` with `AdvanceDay ( rnd + n )`, then hours, then minutes |
+| `news` `{ headline, details, type, data1, data2 }` | `CompanyUplink::CreateNews` |
+| `mail` `{ to, from, from_size, subject, body, links, codes }` | `Message` ... `Send`; `from_size` truncates like a C++ buffer |
+| `pick_top_agents` `[ var, var ]` | the score sort in `Run_Act1Scene2` |
+| `person_status` `{ person, status }` | `Person::SetStatus` |
+| `connect` `{ person, computer }` | `Agent::EstablishConnection` |
+| `log` `{ computer, from_ip: random_location / text, from_name, data1, suspicious, type }` | `AccessLog` on the computer |
+| `file` `{ computer, title, type, size, encrypted, compressed, version, softwaretype, grow_databank }` | `Data` + `databank.PutData` |
+| `screen` `{ computer, index, delete_existing, type: password / menu / generic / dialog / message, ... }` | building a `ComputerScreen` |
+| `widgets` `{ computer, screen, add, remove }` | `DialogScreen::AddWidget` / `RemoveWidget` |
+| `special_mission` `{ id: SPECIALMISSION_*, to: player / bbs / cond }` | `GenerateMission_*` then `GiveMission` / `CreateMission` (mission text is still C++) |
+| `run_revelation` `{ computer, version, player_responsible, success }` | `PlotGenerator::RunRevelation` |
+| `add` `{ var: n }` | `++` / `+=` on a numeric plot variable |
+
+A new op is a function plus `RI_PLOT_OP ( "name", Fn );` in its own file under
+`reimagined/plot/` (`plotops.h` has the helpers). Keep logic-heavy parts (sorting, searching)
+inside an op, mirroring the C++ exactly, and keep text and sequencing in data.
+
+## Moving a scene
+
+1. Copy the texts with `tools/dev/plot-cstr.py uplink/src/world/generator/plotgenerator.cpp <first> <last>`
+   (never retype story text).
+2. Write the scene's ops in `data/plot/actN.json`, in the C++ order.
+3. Build and run `tools/ci/plot-parity.sh build/linux/bin build/plotparity`. It must pass with the
+   scene listed under "scenes that ran from data".
+
+## The parity check
+
+`tools/ci/plot-parity.sh` (CI Linux job, triage line `PLOT PARITY`) makes 18 worlds: loyalty ARC,
+Arunmor and none, seeds 1 to 3, scenes from data and from code. `core_plot_dump` runs bot
+`plot run-all <loyalty>` in each, which runs every scene in order and records what each one
+changed (news, mail, missions, scheduled scenes, plot state, people, computers' screens, files and
+logs). `RI_FROZEN_CLOCK=1` keeps real time out of world generation, so the same seed gives the
+same world and every line is compared. Bot commands: `BOT.md` (`plot`).

@@ -3,6 +3,7 @@
 missiontemplates|uplink/src/reimagined/missions uplink/src/mission|missions (D2-c/B6)
 VANILLA PARITY|uplink/content/data/servers/vanilla.json uplink/content/data/companies/vanilla.json uplink/src/reimagined/world uplink/src/world/generator/worldgenerator.cpp|vanilla servers from data (phase 2)
 coreapi|uplink/src/reimagined/coreapi lib/gucci/gucci_sdl.cpp uplink/src/uplink.cpp|core API (uplink_core library)
+PLOT PARITY|uplink/content/data/plot uplink/src/reimagined/plot uplink/src/world/generator/plotgenerator.cpp tools/ci/plot-parity.sh tests/coreapi/plot_dump.cpp|plot scenes from data (phase 6)
 FAIL gdUnit4|godot/project tools/ci/godot-linux.sh|Godot unit tests (gdUnit4)
 GODOT BOT SMOKE|godot tools/ci/godot-linux.sh uplink/src/reimagined/coreapi|Godot front end
 missions|uplink/src/reimagined/missions uplink/src/mission|missions
