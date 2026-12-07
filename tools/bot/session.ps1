@@ -56,10 +56,10 @@ try {
     # trace live, one decision per second ("play auto"). Then -ShortcutMinutes of the shortcut (no cracking, no trace, "job auto").
     # Exact money, hacks and heat come from the bot "ledger" command, not from samples.
     & $bot -Dir $botDir -Raw "ledger reset" | Out-Null
-    $end = (Get-Date).AddMinutes($Minutes); $bal0 = Field $st "balance"; $steps = 0; $errs = 0; $lastShot = Get-Date
+    $end = (Get-Date).AddMinutes($Minutes); $bal0 = Field $st "balance"; $nSteps = 0; $errs = 0; $lastShot = Get-Date
     while ((Get-Date) -lt $end) {
-        try { $o = (& $bot -Dir $botDir -Raw -TimeoutSec 30 "play auto") -join "`n"; if ($o -match "error") { $errs++ }; $steps++ } catch { $errs++ }
-        if ($p.HasExited) { Step "real play" "FAIL" "game exited after $steps steps (crash?)"; return }
+        try { $o = (& $bot -Dir $botDir -Raw -TimeoutSec 30 "play auto") -join "`n"; if ($o -match "error") { $errs++ }; $nSteps++ } catch { $errs++ }
+        if ($p.HasExited) { Step "real play" "FAIL" "game exited after $nSteps steps (crash?)"; return }
         Start-Sleep -Milliseconds 700
     }
     $ps = (& $bot -Dir $botDir -Raw "play stats") -join "`n"; $pl = (& $bot -Dir $botDir -Raw "play log") -join "`n"
