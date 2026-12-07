@@ -119,5 +119,5 @@ Connection and remote commands: scenario `tools\bot\scenarios\cmdconnection.ps1`
 2. Game commands per area, each with events and tests: connection and route, remote screens and
    files and logs, software and tools, mail and missions, shop and gateway, economy and rivals.
 3. Bot text commands become formatters over the same commands, so there is one implementation.
-4. Godot apps (Mail, Missions, Network, ...) built on `CoreClient` only; the Eclipse screen for
+4. Godot apps (Mail, Missions, Network, ...) built on `CoreClient` only (Mail and Missions: `godot/project/scripts/apps/`, `GODOT.md`); the Eclipse screen for
    each app goes when its Godot app has bot coverage.

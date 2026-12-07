@@ -18,6 +18,8 @@ const ACCENTS := [Color("#4fc3f7"), Color("#81c784"), Color("#ffb74d"), Color("#
 const GLASS_SHADER := preload("res://shaders/glass.gdshader")
 const MODEL_PATH := "res://models/rack.gltf"
 const CoreClient := preload("res://scripts/core_client.gd")
+const MailApp := preload("res://scripts/apps/mail_app.gd")
+const MissionsApp := preload("res://scripts/apps/missions_app.gd")
 
 var core: Node = null
 var core_running := false
@@ -30,6 +32,10 @@ var frame_tex: ImageTexture
 var model_window: Control
 var model_root: Node3D
 var model_mesh_count := 0
+var mail_window: Control       # native apps on CoreClient only (scripts/apps/)
+var mail_app: Control
+var missions_window: Control
+var missions_app: Control
 var dock_box: HBoxContainer
 var clock_label: Label
 var status_agent: Label
@@ -85,6 +91,8 @@ func _start_core() -> void:
 	add_child(client)
 	client.attach(core)
 	client.event.connect(_on_core_event)
+	mail_app.setup(client)
+	missions_app.setup(client)
 	client.resync.connect(func(_dropped: int) -> void: _refresh_status())
 	OS.set_environment("UPLINK_HIDDEN_WINDOW", "1")   # Godot shows the frames itself
 	core_running = core.start(_game_dir(), PackedStringArray(["-graphics_fullscreen"]))
@@ -150,6 +158,7 @@ func _build_desktop() -> void:
 	model_window = _make_window("model_window", "Hardware (3D)", Vector2(910, 52), Vector2(480, 420), ACCENTS[7])
 	model_window.get_meta("content").add_child(_build_model_view())
 
+	_build_apps()
 	_build_dock()
 
 
@@ -255,6 +264,18 @@ func _make_window(node_name: String, title: String, pos: Vector2, size: Vector2,
 	return win
 
 
+## The native apps (Mail, Missions): hidden glass windows, toggled from the dock.
+func _build_apps() -> void:
+	mail_window = _make_window("mail_window", "Mail", Vector2(300, 110), Vector2(760, 560), ACCENTS[4])
+	mail_app = MailApp.new()
+	mail_window.get_meta("content").add_child(mail_app)
+	mail_window.visible = false
+	missions_window = _make_window("missions_window", "Missions", Vector2(360, 150), Vector2(760, 560), ACCENTS[5])
+	missions_app = MissionsApp.new()
+	missions_window.get_meta("content").add_child(missions_app)
+	missions_window.visible = false
+
+
 func _build_model_view() -> Control:
 	var container := SubViewportContainer.new()
 	container.name = "model_view"
@@ -347,6 +368,11 @@ func _on_dock(node_name: String) -> void:
 			game_window.visible = not game_window.visible
 		"dock_3d":
 			model_window.visible = not model_window.visible
+		"dock_mail", "dock_missions":
+			var win := mail_window if node_name == "dock_mail" else missions_window
+			win.visible = not win.visible
+			if win.visible:
+				move_child(win, get_node("dock").get_index() - 1)   # in front of the other windows, under the dock
 		_:
 			pass   # apps are rebuilt one per PR (docs/reimagined/GODOT.md, phase 5)
 
@@ -414,7 +440,7 @@ func _bot_ui(args: String) -> String:
 	match cmd:
 		"list":
 			var out := ""
-			for c in [game_window, model_window]:
+			for c in [game_window, model_window, mail_window, missions_window]:
 				out += "%s|%d|%d,%d,%d,%d\n" % [c.name, int(c.visible), c.position.x, c.position.y, c.size.x, c.size.y]
 			for b in dock_box.get_children():
 				out += "%s|%d|%s\n" % [b.name, int(b.visible), b.text]
@@ -445,13 +471,22 @@ func _bot_ui(args: String) -> String:
 					return "error: args must be a JSON object\n"
 				cmd_args = v
 			return JSON.stringify(client.run(cp[0], cmd_args)) + "\n"
+		"mail", "missions":
+			# what the app shows: ui mail | ui mail open <row> (rows as the list orders them)
+			var app := mail_app if cmd == "mail" else missions_app
+			var sub := parts[1].split(" ", false) if parts.size() > 1 else PackedStringArray()
+			if sub.is_empty():
+				return app.bot_rows()
+			if sub[0] == "open" and sub.size() == 2 and sub[1].is_valid_int():
+				return app.bot_open(int(sub[1]))
+			return "error: ui %s [open <row>]\n" % cmd
 		"status":
 			return "agent=%s\nbalance=%s\n" % [status_agent.text, status_balance.text]
 		"state":
 			var fs := frame_tex.get_size() if frame_tex != null else Vector2.ZERO
-			return "core=%d\ngame_window=%d\nmodel_window=%d\nframe=%dx%d\nmeshes=%d\nlast_click=%s\n" % [
-				int(core_running), int(game_window.visible), int(model_window.visible), fs.x, fs.y,
-				model_mesh_count, last_click]
+			return "core=%d\ngame_window=%d\nmodel_window=%d\nmail_window=%d\nmissions_window=%d\nframe=%dx%d\nmeshes=%d\nlast_click=%s\n" % [
+				int(core_running), int(game_window.visible), int(model_window.visible), int(mail_window.visible),
+				int(missions_window.visible), fs.x, fs.y, model_mesh_count, last_click]
 	return "error: unknown ui command '%s'\n" % cmd
 
 
@@ -505,6 +540,35 @@ func _mirror_difference(frame: Image, screen: Image) -> float:
 	return total / max(n, 1)
 
 
+## Mail and Missions through the dock: the apps show what the commands return, and open rows.
+func _smoke_apps() -> void:
+	bot("ui click dock_mail")
+	_check(bot("ui state").contains("mail_window=1") and bot("ui list").contains("mail_window|1|"), "dock opens Mail")
+	var mails: Array = client.result("messages.list").get("items", [])
+	_check(mail_app.rows.size() == mails.size() and bot("ui mail").begins_with("rows=%d " % mails.size()),
+			"Mail shows every messages.list row", bot("ui mail"))
+	if mails.size() > 0:
+		var want := str(client.result("message.read", {"index": int(mails[0]["index"])}).get("body", ""))
+		_check(want != "" and bot("ui mail open 0").contains(want), "Mail opens a row and shows its body")
+	_check(bot("ui mail open 9999").begins_with("error"), "Mail reports a missing row")
+	bot("ui click dock_mail")
+	_check(bot("ui state").contains("mail_window=0"), "dock closes Mail")
+
+	if client.result("missions.list").get("items", []).is_empty():
+		bot("job take")       # a new agent has no missions yet: take a contract from the board
+		await _frames(2)
+	bot("ui click dock_missions")
+	_check(bot("ui state").contains("missions_window=1"), "dock opens Missions")
+	var missions: Array = client.result("missions.list").get("items", [])
+	_check(missions.size() > 0 and missions_app.rows.size() == missions.size()
+			and bot("ui missions").begins_with("rows=%d " % missions.size()),
+			"Missions shows every missions.list row (after mission.added)", bot("ui missions"))
+	if missions.size() > 0:
+		_check(bot("ui missions open 0").contains(str(missions[0]["description"])), "Missions opens a row and shows its details")
+	bot("ui click dock_missions")
+	_check(bot("ui state").contains("missions_window=0"), "dock closes Missions")
+
+
 func _run_bot_smoke() -> void:
 	_check(core != null, "extension loaded")
 	_check(core_running, "core started", _game_dir())
@@ -531,6 +595,7 @@ func _run_bot_smoke() -> void:
 		_check(bot("ui events session.").contains("\"session.started\""), "Godot received session.started")
 		_check(bot("ui cmd no.such").contains("unknown_command"), "unknown command through the client reported")
 		_check(bot("ui cmd game.state").contains("\"ok\":true"), "ui cmd reaches the core")
+		await _smoke_apps()
 		var st := bot("ui state")
 		_check(frame_tex != null and frame_tex.get_width() >= 640 and frame_tex.get_height() >= 480,
 				"classic frames reach Godot", st.replace("\n", " "))
