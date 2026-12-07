@@ -129,10 +129,10 @@ func test_click_raises_and_focuses() -> void:
 func test_focus_border_is_a_brighter_hairline() -> void:
 	var a: Control = wm.open("a", "A")
 	var sb := (a.get_node("frame") as Panel).get_theme_stylebox("panel") as StyleBoxFlat
-	assert_object(sb.border_color).is_equal(Tokens.WIN_BORDER_FOCUS)
+	assert_object(sb.border_color).is_equal(Tokens.c("border_strong"))
 	assert_int(sb.border_width_top).is_equal(Tokens.BORDER_W)
 	wm.open("b", "B")
-	assert_object(sb.border_color).is_equal(Tokens.WIN_BORDER_IDLE)
+	assert_object(sb.border_color).is_equal(Tokens.border())
 
 
 func test_minimize_passes_focus_and_restore() -> void:

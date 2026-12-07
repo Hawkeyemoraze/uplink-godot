@@ -134,7 +134,6 @@ func _build_desktop() -> void:
 		bell = desktop.menu_row.get_node("btn_notifications")
 	status_agent = Label.new()
 	status_agent.name = "status_agent"
-	status_agent.add_theme_color_override("font_color", Tokens.TEXT)
 	desktop.menu_row.add_child(status_agent)
 	desktop.menu_row.move_child(status_agent, bell.get_index())
 	status_balance = Label.new()

@@ -753,8 +753,8 @@ func _make_ghost(win: ShellWindow) -> Control:
 		return tr
 	var p := Panel.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Tokens.GLASS_TINT
-	sb.border_color = Tokens.WIN_BORDER_FOCUS
+	sb.bg_color = Tokens.glass_tint()
+	sb.border_color = Tokens.c("border_strong")
 	sb.set_border_width_all(Tokens.BORDER_W)
 	sb.set_corner_radius_all(Tokens.WIN_RADIUS)
 	p.add_theme_stylebox_override("panel", sb)

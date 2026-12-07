@@ -101,9 +101,9 @@ func test_unfocused_window_is_quieter() -> void:
 	wm.open("b", "B")
 	assert_bool(a.is_focused).is_false()
 	var title: Label = a.get_node("title_bar/title")
-	assert_object(title.get_theme_color("font_color")).is_equal(Tokens.TEXT_DIM)
+	assert_object(title.get_theme_color("font_color")).is_equal(Tokens.text_dim())
 	wm.focus("a")
-	assert_object(title.get_theme_color("font_color")).is_equal(Tokens.TEXT)
+	assert_object(title.get_theme_color("font_color")).is_equal(Tokens.text())
 	assert_object(a.shown_accent()).is_equal(Tokens.ACCENT_DEFAULT)
 
 
@@ -487,3 +487,14 @@ func test_bot_commands_and_errors() -> void:
 	assert_str(wm.bot("anim bogus")).starts_with("error: usage: ")
 	# Existing replies keep their format.
 	assert_str(wm.bot("state")).is_equal("count=2\nfocused=b\norder=a,b")
+
+
+func test_window_chrome_follows_the_palette() -> void:
+	var a: Control = wm.open("a", "A")
+	var title: Label = a.get_node("title_bar/title")
+	var was := Tokens.theme_name
+	for t in ["light", "dark"]:
+		Tokens.set_theme(t)
+		a.notification(Control.NOTIFICATION_THEME_CHANGED)
+		assert_object(title.get_theme_color("font_color")).is_equal(Tokens.text())
+	Tokens.set_theme(was)

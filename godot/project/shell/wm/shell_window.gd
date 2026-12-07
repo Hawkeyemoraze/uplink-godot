@@ -87,6 +87,8 @@ func _init() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_ENTER_TREE:
 		_layout()
+	elif what == NOTIFICATION_THEME_CHANGED:
+		_apply_style()      # the desktop switched light / dark / high contrast
 
 
 func _build() -> void:
@@ -111,11 +113,11 @@ func _build() -> void:
 	glass.name = "glass"
 	_glass_mat = ShaderMaterial.new()
 	_glass_mat.shader = GLASS_SHADER
-	_glass_mat.set_shader_parameter("tint", Tokens.GLASS_TINT)
+	_glass_mat.set_shader_parameter("tint", Tokens.window_bg())
 	_glass_mat.set_shader_parameter("corner_radius", float(Tokens.WIN_RADIUS))
 	_glass_mat.set_shader_parameter("blur", Tokens.WIN_BLUR)
-	_glass_mat.set_shader_parameter("bar_line", Tokens.BORDER)
-	_glass_mat.set_shader_parameter("highlight", Tokens.BORDER)
+	_glass_mat.set_shader_parameter("bar_line", Tokens.border())
+	_glass_mat.set_shader_parameter("highlight", Tokens.c("highlight"))
 	glass.material = _glass_mat
 	glass.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	glass.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -125,7 +127,7 @@ func _build() -> void:
 	frame.name = "frame"
 	_frame_style = StyleBoxFlat.new()
 	_frame_style.draw_center = false
-	_frame_style.bg_color = Color(Tokens.SURFACE, 0.0)
+	_frame_style.bg_color = Color(Tokens.surface(), 0.0)
 	_frame_style.set_corner_radius_all(Tokens.WIN_RADIUS)
 	_frame_style.set_border_width_all(Tokens.BORDER_W)
 	_frame_style.anti_aliasing = true
@@ -511,7 +513,7 @@ func _refresh_tab_buttons() -> void:
 		var tab_accent: Color = _tab_accents.get(id, accent)
 		for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
 			b.add_theme_stylebox_override(state, _tab_style(tab_accent, on, state))
-		var fc := Tokens.TEXT if on else Tokens.TEXT_DIM
+		var fc := Tokens.text() if on else Tokens.text_dim()
 		for key in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color",
 				"font_focus_color"]:
 			b.add_theme_color_override(key, fc)
@@ -525,17 +527,17 @@ func _tab_style(tab_accent: Color, on: bool, state: String) -> StyleBox:
 	sb.content_margin_right = Tokens.SPACE_M
 	if state == "focus":
 		sb.draw_center = false
-		sb.border_color = Tokens.FOCUS
+		sb.border_color = Tokens.focus()
 		sb.set_border_width_all(Tokens.FOCUS_W)
 		return sb
 	if on:
-		sb.bg_color = Tokens.WIN_TAB_ACTIVE
+		sb.bg_color = Tokens.c("surface_raised")
 		sb.border_color = Color(tab_accent, 0.85)
 		sb.border_width_bottom = Tokens.BORDER_W * 2
 	elif state.begins_with("hover"):
-		sb.bg_color = Tokens.BORDER
+		sb.bg_color = Tokens.border()
 	else:
-		sb.bg_color = Color(Tokens.BORDER, 0.0)
+		sb.bg_color = Color(Tokens.border(), 0.0)
 	return sb
 
 
@@ -581,16 +583,21 @@ func _place(c: Control, pos: Vector2, s: Vector2) -> void:
 func _apply_style() -> void:
 	if _frame_style == null:
 		return
-	_frame_style.border_color = Tokens.WIN_BORDER_FOCUS if is_focused else Tokens.WIN_BORDER_IDLE
+	# Colours follow the active palette (light, dark, high contrast); sizes come from WIN_ tokens.
+	_frame_style.border_color = Tokens.c("border_strong") if is_focused else Tokens.border()
+	_glass_mat.set_shader_parameter("tint", Tokens.window_bg())
+	_glass_mat.set_shader_parameter("bar_line", Tokens.border())
+	_glass_mat.set_shader_parameter("highlight", Tokens.c("highlight"))
 	var k := 1.0 if is_focused else Tokens.WIN_TINT_IDLE
 	_glass_mat.set_shader_parameter("accent", _shown_accent)
 	_glass_mat.set_shader_parameter("tint_start", Tokens.WIN_TINT_START * k)
 	_glass_mat.set_shader_parameter("tint_end", Tokens.WIN_TINT_END * k)
 	_shadow_mat.set_shader_parameter("blur", float(Tokens.WIN_SHADOW if is_focused else Tokens.WIN_SHADOW_IDLE))
 	_shadow_mat.set_shader_parameter("drop", Vector2(0, Tokens.WIN_SHADOW_Y if is_focused else Tokens.WIN_SHADOW_Y_IDLE))
-	_shadow_mat.set_shader_parameter("shadow_color", Tokens.WIN_SHADOW_COLOR if is_focused else Tokens.WIN_SHADOW_IDLE_COLOR)
+	var sh := Tokens.shadow()
+	_shadow_mat.set_shader_parameter("shadow_color", Color(sh, minf(1.0, sh.a * 2.0)) if is_focused else sh)
 	if _title_label != null:
-		_title_label.add_theme_color_override("font_color", Tokens.TEXT if is_focused else Tokens.TEXT_DIM)
+		_title_label.add_theme_color_override("font_color", Tokens.text() if is_focused else Tokens.text_dim())
 	_redraw_lights()
 
 
