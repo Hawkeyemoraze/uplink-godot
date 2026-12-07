@@ -11,6 +11,11 @@ env.Append(LIBPATH=[core_dir], LIBS=["uplink_core"])
 if env["platform"] == "linux":
     env.Append(LIBS=["GL"])
     env.Append(LINKFLAGS=["-Wl,-rpath,'$$ORIGIN'"])
+elif env["platform"] == "windows":
+    # uplink_core.lib (the DLL's import library) sits in the CMake build folder, not bin/:
+    # pass core_lib_dir=../build/windows-x64/RelWithDebInfo. opengl32 for the wgl context guard.
+    env.Append(LIBPATH=[ARGUMENTS.get("core_lib_dir", core_dir)])
+    env.Append(LIBS=["opengl32"])
 
 sources = Glob("src/*.cpp")
 library = env.SharedLibrary(

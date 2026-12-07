@@ -10,6 +10,10 @@
 
 #if defined(__linux__)
 #include <GL/glx.h>
+#elif defined(_WIN32)
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 #endif
 
 using namespace godot;
@@ -25,6 +29,12 @@ struct GlGuard {
 	GLXContext ctx = glXGetCurrentContext();
 	~GlGuard() {
 		if (dpy && ctx) glXMakeContextCurrent(dpy, draw, read, ctx);
+	}
+#elif defined(_WIN32)
+	HDC dc = wglGetCurrentDC();
+	HGLRC ctx = wglGetCurrentContext();
+	~GlGuard() {
+		if (dc && ctx) wglMakeCurrent(dc, ctx);
 	}
 #endif
 };
@@ -98,7 +108,9 @@ void UplinkCore::special_key(int key) {
 	uc_special_key(key);
 }
 
-void UplinkCore::shutdown() {
+void UplinkCore::shutdown() { shutdown_core(); }
+
+void UplinkCore::shutdown_core() {
 	GlGuard guard;
 	uc_shutdown();
 }

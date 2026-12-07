@@ -27,6 +27,8 @@ public:
 	void key(int ascii);
 	void special_key(int key);
 	void shutdown();
+	// Called when the extension unloads (register_types.cpp); keeps Godot's GL context current.
+	static void shutdown_core();
 };
 
 } // namespace godot

@@ -28,12 +28,28 @@ tools/ci/godot-linux.sh                       # needs github.com for Godot, godo
 build/godot/Godot_v4.4.1-stable_linux.x86_64 --path godot/project -- --game-dir=$PWD/build/linux/bin
 ```
 
+Windows 11 (Visual Studio 2022 or 2026 with C++, Python with `python -m pip install --user scons`):
+
+```
+cmake --preset windows-x64 -DUPLINK_BUILD_CORE=ON          # or windows-x64-vs2026
+cmake --build --preset windows-release                     # or vs2026-release
+tools\ci\godot-windows.ps1 -BuildDir build\windows-x64     # extension, gdUnit4, bot smoke headless + windowed
+# by hand: build\godot\Godot_v4.4.1-stable_win64.exe --path godot\project -- --game-dir=<build>\bin\RelWithDebInfo
+```
+
+The script copies `uplink_core.dll` and its DLLs into `godot/project/bin`, gives every run a throwaway
+`UPLINK_USER_DIR` (never your `%APPDATA%` saves) and passes `--log-file`: on Windows the core's
+`debug.log` writes overwrite the lines Godot printed there, so the smoke results are read from Godot's own log.
+Windows-only pitfalls fixed so far: SDL's cached GL context (classic window showed Godot's screen, 3D rack
+black), the D3D11 presenter starting in host mode, and a crash on exit when Godot unloaded SDL2.dll while the
+core's hidden window was still open (the extension now shuts the core down when it unloads).
+
 The core changes into its game folder (it reads `data/` and `locales/` relative to it) and its
 `stdout` goes to `debug.log` in the user folder, so Godot's `print` lines land there too.
 
 ## Known limits of the prototype
 
-- Linux only. Windows needs the core as a DLL (the D3D11 present path) and a Windows extension build.
+- Windows runs locally (below) but has no CI job yet; Linux CI covers the Godot side.
 - The classic game still renders with its own GL context into a hidden SDL window; Godot shows
   its frames as a texture. Each app moves to a native Godot scene in phase 5.
 - Sound still plays through SDL_mixer inside the core.

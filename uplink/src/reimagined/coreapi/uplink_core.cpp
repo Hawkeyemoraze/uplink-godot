@@ -12,6 +12,8 @@
 #define RI_CHDIR chdir
 #endif
 
+#include <SDL.h>
+
 #include "gucci.h"
 
 bool RiCoreInit ( const char *exePath, int argc, char **argv );   // uplink.cpp
@@ -84,5 +86,6 @@ UC_API void uc_shutdown ( void )
 {
 	if ( !s_running ) return;
 	RiCoreShutdown ();
+	SDL_Quit ();   // audio, timer and helper-window threads must be gone before the host unloads SDL2
 	s_running = false;
 }
