@@ -43,6 +43,7 @@ func test_every_docked_app_has_a_button() -> void:
 
 
 func test_unbuilt_app_opens_placeholder() -> void:
+	desk.apps.get_app("browser")["scene"] = ""       # every dock app has a scene now: pretend one is not built
 	assert_str(desk.bot("open", "browser")).starts_with("browser|1|1|")
 	assert_object(desk.wm.window("browser").find_child("placeholder_browser", true, false)).is_not_null()
 
@@ -67,6 +68,7 @@ func test_app_gets_shell_ready_and_bot_route() -> void:
 func test_app_route_errors() -> void:
 	assert_str(desk.bot("app", "")).starts_with("error:")
 	assert_str(desk.bot("app", "tools x")).starts_with("error:")
+	desk.apps.get_app("browser")["scene"] = ""       # a placeholder window has no bot commands
 	desk.open_app("browser")
 	assert_str(desk.bot("app", "browser x")).contains("no bot commands")
 	assert_str(desk.bot("frob", "")).starts_with("error:")
