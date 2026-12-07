@@ -66,6 +66,7 @@ C++ `UplinkIncompatibleSaveGameAssert` did.
 | `replace_pc_with_message_screen` `{ computer, company, main_title, sub_title, text }` | scene 2.1: the computer is replaced by an untargetable PC with the same name and IP and one message screen |
 | `remove_player_special_mission` `{ id: SPECIALMISSION_* }` | `PlotGenerator::PlayerFailsSpecialMission` (scene 3.1) |
 | `add_menu_option` `{ computer, screen, caption, tooltip, next, security, index }` | `MenuScreen::AddOption` on a menu the computer already has (scene 3.2) |
+| `remove_special_mission` `{ id: SPECIALMISSION_*, then, else }` | `PlotGenerator::RemoveSpecialMission`; `then` runs if the mission was on the BBS and is removed, `else` if not |
 
 A new op is a function plus `RI_PLOT_OP ( "name", Fn );` in its own file under
 `reimagined/plot/` (`plotops.h` has the helpers). Keep logic-heavy parts (sorting, searching)

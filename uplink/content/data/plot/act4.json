@@ -1,0 +1,488 @@
+{
+  "plot": {
+    "comment": "Revelation plot, act 4 (moved from PlotGenerator::Run_Act4Scene*; texts copied by tools/dev/plot-cstr.py). Ops: docs/reimagined/PLOTDATA.md",
+    "scenes": [
+      {
+        "act": 4,
+        "scene": 1,
+        "comment": "Arunmor put out SPECIALMISSION_TRACER: the player gets it if loyal to Arunmor, else the BBS and scene 4.13 makes sure somebody does it",
+        "do": [
+          {
+            "special_mission": {
+              "id": "SPECIALMISSION_TRACER",
+              "to": {
+                "var": "playerloyalty",
+                "equals": 1
+              }
+            }
+          },
+          {
+            "when": {
+              "cond": {
+                "var": "playerloyalty",
+                "not": 1
+              },
+              "then": [
+                {
+                  "schedule": {
+                    "act": 4,
+                    "scene": 13,
+                    "days": 7,
+                    "hours_random": 2
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "schedule": {
+              "act": 4,
+              "scene": 7,
+              "days": 4,
+              "hours_random": 5
+            }
+          }
+        ]
+      },
+      {
+        "act": 4,
+        "scene": 2,
+        "comment": "Arunmor put out SPECIALMISSION_TAKEMETOYOURLEADER: the player gets it if loyal to Arunmor, else the BBS and scene 4.14 makes sure somebody does it",
+        "do": [
+          {
+            "special_mission": {
+              "id": "SPECIALMISSION_TAKEMETOYOURLEADER",
+              "to": {
+                "var": "playerloyalty",
+                "equals": 1
+              }
+            }
+          },
+          {
+            "when": {
+              "cond": {
+                "var": "playerloyalty",
+                "not": 1
+              },
+              "then": [
+                {
+                  "schedule": {
+                    "act": 4,
+                    "scene": 14,
+                    "days": 7,
+                    "hours_random": 2
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "schedule": {
+              "act": 4,
+              "scene": 8,
+              "days": 4,
+              "hours_random": 5
+            }
+          }
+        ]
+      },
+      {
+        "act": 4,
+        "scene": 3,
+        "comment": "Arunmor put out SPECIALMISSION_ARCINFILTRATION: the player gets it if loyal to Arunmor, else the BBS and scene 4.15 makes sure somebody does it",
+        "do": [
+          {
+            "special_mission": {
+              "id": "SPECIALMISSION_ARCINFILTRATION",
+              "to": {
+                "var": "playerloyalty",
+                "equals": 1
+              }
+            }
+          },
+          {
+            "when": {
+              "cond": {
+                "var": "playerloyalty",
+                "not": 1
+              },
+              "then": [
+                {
+                  "schedule": {
+                    "act": 4,
+                    "scene": 15,
+                    "days": 7,
+                    "hours_random": 2
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "schedule": {
+              "act": 4,
+              "scene": 9,
+              "days": 4,
+              "hours_random": 5
+            }
+          }
+        ]
+      },
+      {
+        "act": 4,
+        "scene": 4,
+        "comment": "News: ARC Internal Services attacked (Tracer done)",
+        "do": [
+          {
+            "news": {
+              "headline": "ARC Internal Services System attacked",
+              "details": "The Internal Services System run by Andromeda Research Corporation (ARC) has been penetrated by an unknown hacker.  This did not come to light until a few hours ago, when system administrators noticed a discrepancy in the access logs on the system.\n\n'This is the latest example of the kind of abuse our company is having to deal with' said the public relations officer of ARC. 'Ever since these ridiculous allegations about us developing some doomsday weapon, we have had serious problems attracting new business.  Now this.'\n\nIt is not known what the hacker did - he was very careful and covered his tracks. ARC are launching a full investigation into this incident."
+            }
+          }
+        ]
+      },
+      {
+        "act": 4,
+        "scene": 5,
+        "comment": "News: ARC CEO arrested (Take me to your leader done)",
+        "do": [
+          {
+            "news": {
+              "headline": "CEO of Andromeda Research Corporation arrested",
+              "details": "Following an outbreak of the Revelation computer virus on Arunmor Corporations Internal Services System, the CEO of ARC has been arrested by Federal Agents and charged with the crime.  Federal officials say they have been watching his company for some time, and have been waiting for an opportunity to bring him in.\n\nFederal Agents have refused to comment on the results of their questioning at this time."
+            }
+          }
+        ]
+      },
+      {
+        "act": 4,
+        "scene": 6,
+        "comment": "News: ARC Central Mainframe compromised (ARC Infiltration done)",
+        "do": [
+          {
+            "news": {
+              "headline": "ARC Central Mainframe compromised",
+              "details": "Industry experts have expressed suprise at the discovery that the ARC central Mainframe was yesteday hacked wide open, and over 50 Gigaquads of data was stolen.  The system has come under attack many times recently because of ARC's alleged involvement in the construction of some kind of digital weapon, but it was previously believed to be inpenetrable.\n\nThe ARC central mainframe stores most of its critical data on a stand-alone file server, which is physically disconnected from the rest of the Internet.  This ingenious system has stopped all previous attempts at access.\n\n'We now know that somebody inside our company betrayed us' stated ARCs public relations officer in a press release this morning. 'We have found equipment which suggests somebody temporarily connected the file server to the outside world with a remote link, which left the file server open to access for a few minutes.  They must have been working with somebody on the outside to pull this off.'"
+            }
+          }
+        ]
+      },
+      {
+        "act": 4,
+        "scene": 7,
+        "comment": "ARC put out Darwin: the player gets it if loyal to ARC, else another agent does it now; next special mission shortly",
+        "do": [
+          {
+            "when": {
+              "cond": {
+                "var": "playerloyalty",
+                "equals": -1
+              },
+              "then": [
+                {
+                  "special_mission": {
+                    "id": "SPECIALMISSION_DARWIN",
+                    "to": "player"
+                  }
+                }
+              ],
+              "else": [
+                {
+                  "set": {
+                    "completed_darwin": true
+                  }
+                },
+                {
+                  "add": {
+                    "version_revelation": 2.0
+                  }
+                },
+                {
+                  "schedule": {
+                    "act": 4,
+                    "scene": 10,
+                    "hours_random": 6
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "schedule": {
+              "act": 4,
+              "scene": 2,
+              "days": 4,
+              "hours_random": 12
+            }
+          }
+        ]
+      },
+      {
+        "act": 4,
+        "scene": 8,
+        "comment": "ARC put out Save it for the Jury: the player gets it if loyal to ARC, else another agent does it now",
+        "do": [
+          {
+            "when": {
+              "cond": {
+                "var": "playerloyalty",
+                "equals": -1
+              },
+              "then": [
+                {
+                  "special_mission": {
+                    "id": "SPECIALMISSION_SAVEITFORTHEJURY",
+                    "to": "player"
+                  }
+                }
+              ],
+              "else": [
+                {
+                  "set": {
+                    "completed_saveitforthejury": true
+                  }
+                },
+                {
+                  "add": {
+                    "version_faith": -1.0
+                  }
+                },
+                {
+                  "when": {
+                    "cond": {
+                      "not": {
+                        "var": "version_faith",
+                        "min": 0.2
+                      }
+                    },
+                    "then": [
+                      {
+                        "set": {
+                          "version_faith": 0.2
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "schedule": {
+                    "act": 4,
+                    "scene": 11,
+                    "hours_random": 3
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "schedule": {
+              "act": 4,
+              "scene": 3,
+              "days": 4,
+              "hours_random": 12
+            }
+          }
+        ]
+      },
+      {
+        "act": 4,
+        "scene": 9,
+        "comment": "ARC put out Shiny Hammer: the player gets it if loyal to ARC, else another agent does it now; the end game soon",
+        "do": [
+          {
+            "when": {
+              "cond": {
+                "var": "playerloyalty",
+                "equals": -1
+              },
+              "then": [
+                {
+                  "special_mission": {
+                    "id": "SPECIALMISSION_SHINYHAMMER",
+                    "to": "player"
+                  }
+                }
+              ],
+              "else": [
+                {
+                  "set": {
+                    "completed_shinyhammer": true
+                  }
+                },
+                {
+                  "add": {
+                    "version_faith": -1.0
+                  }
+                },
+                {
+                  "when": {
+                    "cond": {
+                      "not": {
+                        "var": "version_faith",
+                        "min": 0.2
+                      }
+                    },
+                    "then": [
+                      {
+                        "set": {
+                          "version_faith": 0.2
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "schedule": {
+                    "act": 4,
+                    "scene": 12,
+                    "hours_random": 3
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "schedule": {
+              "act": 5,
+              "scene": 1,
+              "days": 10,
+              "hours_random": 12
+            }
+          }
+        ]
+      },
+      {
+        "act": 4,
+        "scene": 10,
+        "comment": "News: Darwin research stolen",
+        "do": [
+          {
+            "news": {
+              "headline": "Digital Life research stolen",
+              "details": "Earlier today a hacker penetrated the Local Area Network of Darwin Research Associates and stole Gigaquads of data on their latest project - Darwin Digital Life.  It is not known exactly what the hackers wanted the data for, since its use is described as purely theoretical.\n\n'The idea behind Darwin Digital Life was to create a life form that could live and reproduce on the Internet' said the CEO of Darwin Research Associates recently.  'Obviously we are gutted that somebody has stolen what amounts to years of research into this area.'\n\nA suspect has been named to Federal Agents, but so far no arrests have been made.  Darwin Research Associates earlier today stated that an Uplink Agent was responsible, and that the Agent in question was working for Andromeda Research Corporation (ARC) at the time.\n\nOnce again, ARC was unwilling to comment on the issue, but this latest allegation has fueled speculation as to the ultimate motives of the company."
+            }
+          }
+        ]
+      },
+      {
+        "act": 4,
+        "scene": 11,
+        "comment": "News: Arunmor technical director framed",
+        "do": [
+          {
+            "news": {
+              "headline": "Arunmor Corporation in Financial Fraud",
+              "details": "The lead Technical director of Arunmor Corporation has been arrested by Federal Agents, following allegations that he has been caught attempting bank fraud.  This latest development in the Arunmor Versus ARC story has called into question the true motives behind Arunmor Corporation.\n\nFederal Agents arrested the technical director in a dawn raid, after an anonymous tip led them to discover evidence which immediately incriminated him.\n\nSo far he has protested his innocence, claiming he has been framed.\n\nThis arrest will come as a severe blow to Arunmor Corporation, who relied on this man for most of their technical leadership.  Their so called 'Faith Project' will have been set back.\n\n"
+            }
+          }
+        ]
+      },
+      {
+        "act": 4,
+        "scene": 12,
+        "comment": "News: Arunmor LAN destroyed",
+        "do": [
+          {
+            "news": {
+              "headline": "Arunmor LAN system suffers crippling blow",
+              "details": "Arunmor Corporation today released a press statememt that said their primary computer system had been severely damaged by the acts of a single hacker.\n\nIt appears that most of their research on that system has been destroyed, as well as the computer system itself.  Arunmor are said to be devastated by this critical error of judgement.\n\nArunmor today claimed Andromeda Research Corporation was again responsible for this attack.\n\nIt is not known what effect this will have on project Faith, but it is known that the Arunmor Local Area Network was used to store a great deal of research on that topic.\n\n"
+            }
+          }
+        ]
+      },
+      {
+        "act": 4,
+        "scene": 13,
+        "comment": "Is the Tracer mission still on the BBS? If so another agent does it now",
+        "do": [
+          {
+            "remove_special_mission": {
+              "id": "SPECIALMISSION_TRACER",
+              "then": [
+                {
+                  "schedule": {
+                    "act": 4,
+                    "scene": 4,
+                    "hours_random": 6
+                  }
+                },
+                {
+                  "add": {
+                    "version_faith": 1.0
+                  }
+                },
+                {
+                  "set": {
+                    "completed_tracer": true
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "act": 4,
+        "scene": 14,
+        "comment": "Is the Take me to your leader mission still on the BBS? If so another agent does it now",
+        "do": [
+          {
+            "remove_special_mission": {
+              "id": "SPECIALMISSION_TAKEMETOYOURLEADER",
+              "then": [
+                {
+                  "schedule": {
+                    "act": 4,
+                    "scene": 5,
+                    "hours_random": 6
+                  }
+                },
+                {
+                  "add": {
+                    "version_faith": 1.0
+                  }
+                },
+                {
+                  "set": {
+                    "completed_takemetoyourleader": true
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "act": 4,
+        "scene": 15,
+        "comment": "Is the ARC Infiltration mission still on the BBS? If so another agent does it now",
+        "do": [
+          {
+            "remove_special_mission": {
+              "id": "SPECIALMISSION_ARCINFILTRATION",
+              "then": [
+                {
+                  "schedule": {
+                    "act": 4,
+                    "scene": 6,
+                    "hours_random": 6
+                  }
+                },
+                {
+                  "add": {
+                    "version_faith": 2.0
+                  }
+                },
+                {
+                  "set": {
+                    "completed_arcinfiltration": true
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
