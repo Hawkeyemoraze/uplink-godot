@@ -100,8 +100,8 @@ RI_REGISTER_COMMAND ( "connection.connect", Cmd_Connect, "ip:string,hops:int?,ro
 | `remote.options` | | the menu shown: options [{option, caption, security, allowed}], security_level. Code `wrong_screen` |
 | `remote.menu` | `option:int` | action: picks a menu option as clicking it does (refused when your security level is above the option's, the rule that dims it) -> the new screen. Codes `wrong_screen`, `no_option`, `denied`, `no_screen` |
 | `remote.back` | | action: the Close / Continue / OK of the screen shown (message with a button, file server and other generic screens, logs, links, BBS, disconnected). Codes `wrong_screen`, `no_screen` |
-| `tools.list` | | running programs: `tasks` [{pid, name}]; File_Copier, File_Deleter and Log_Deleter add state (idle/working/waiting_for_target/replacing/finished), progress, needed, percent |
-| `tool.run` | `title:string,version:number?,file:int?,log:int?` | action: starts an owned program (`software.run`) and aims it the way the player does, by clicking the row on the screen shown: `file` = a `remote.files` row on the file server screen, `log` = a `remote.logs` index on the log screen (the screen scrolls there first; the click leaves the screen's own access log). -> the task, version, target. Codes `bad_args` (neither or both of file/log), `not_connected`, `not_ready`, `wrong_screen`, `no_file`, `no_log`, `blocked` (firewall for files, proxy for logs), `not_owned`, `not_program`, `refused` |
+| `tools.list` | | running programs: `tasks` [{pid, name}]; File_Copier, File_Deleter and Log_Deleter add state (idle/working/waiting_for_target/replacing/finished), progress, needed, percent; Password_Breaker adds them as letters found of the length, Dictionary_Hacker as words tried of the dictionary (state failed: not in the dictionary) |
+| `tool.run` | `title:string,version:number?,file:int?,log:int?,login:bool?,user:string?` | action: starts an owned program (`software.run`) and aims it the way the player does, by clicking on the screen shown: `file` = a `remote.files` row on the file server screen, `log` = a `remote.logs` index on the log screen (the screen scrolls there first; the click leaves the screen's own access log), `login:true` = the code box of a user ID or password screen for Password_Breaker or Dictionary_Hacker (`user` types the name first; empty means admin, as in the game). The cracker runs over game time, fills the box and gives the agent the access code; `tool.ended` then carries `cracked`, `user` and `password`. -> the task, version, target (and user). Codes `bad_args` (not exactly one of file/log/login, or `user` on a password-only screen), `not_connected`, `not_ready`, `wrong_screen`, `wrong_tool` (login with another program), `unknown_user` (the computer has no such user: the tool closed itself), `no_file`, `no_log`, `blocked` (firewall for files, proxy for logs), `not_owned`, `not_program`, `refused` |
 | `tool.deliver` | `pid:int,slot:int?` | action: puts a File_Copier download that is `waiting_for_target` into gateway memory (`slot`, or the first place it fits), as clicking a memory slot does. Codes `no_task`, `wrong_tool`, `not_ready`, `bad_slot`, `no_memory` |
 | `tool.close` | `pid:int` | action: closes a running program as its close button does -> pid, closed. Code `no_task` |
 
@@ -136,7 +136,7 @@ already sees its effects.
 | `stock.trade` | company, qty (signed), price (fill per share), fee, owned, balance | a share trade went through, from any screen, standing order or command (`RiTradeShares`) |
 | `world.news` | headline, type, subject, news_date | a news story was posted (any source; stories a loaded save already held are not reported) |
 | `shop.bought` | kind (hardware), title, type, type_name, cost, balance, message | `hardware.buy` bought a part |
-| `tool.ended` | pid | a program started by `tool.run` stopped (closed, or it closed itself) |
+| `tool.ended` | pid; for a login crack also login, ip, cracked, user?, password (only when cracked) | a program started by `tool.run` stopped (closed, or it closed itself). A crack counts when the agent now holds the access code the tool gives on success |
 
 The session watcher (`cmd_game.cpp`) diffs these facts every frame and before every read, so
 no original file had to change. A feature with its own news emits directly: `RiEventEmit ( "rivals.hunt", data )`;
@@ -156,7 +156,7 @@ status that is driven by `session.*` and `agent.balance` events.
 
 Scenario: `tools\bot\scenarios\commands.ps1`. Smoke mode: `commands` (`SMOKE_TESTS.md`).
 Connection and remote commands: scenario `tools\bot\scenarios\cmdconnection.ps1`, smoke mode `cmdconnection`.
-Remote screens (login, menus, back): smoke mode `cmdremote`, scenario `cmdremote.ps1`. Files and logs change only through tools that run over game time (File_Copier, File_Deleter, Log_Deleter); their commands are `tools.*` / `tool.*` (smoke mode `cmdtools`, scenario `cmdtools.ps1`).
+Remote screens (login, menus, back): smoke mode `cmdremote`, scenario `cmdremote.ps1`. Files and logs change only through tools that run over game time (File_Copier, File_Deleter, Log_Deleter); their commands are `tools.*` / `tool.*` (smoke mode `cmdtools`, scenario `cmdtools.ps1`); the password crackers use `tool.run {login:true}` (smoke mode `cmdcrack`, scenario `cmdcrack.ps1`).
 
 World commands (speed, save, gateway, economy, stocks, rivals, trace): scenario `tools\bot\scenarios\cmdworld.ps1`, smoke mode `cmdworld`.
 
