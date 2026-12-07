@@ -61,10 +61,22 @@ ProgressBar, TooltipPanel, plus type variations `TitleBar`, `DockButton`, `Toast
 Bot: `ui theme` lists token names and values; `ui theme check` reports any shell node with a
 colour override that is not a token value.
 
-### Dock (`shell/dock/dock.gd`)
+### Dock (`shell/dock/dock.gd`, extends `PanelContainer`, bottom-centre)
 
-`setup(apps: Array[Dictionary])`, `set_running(id, bool)`, `set_focused(id)`, `set_badge(id, n)`.
-Signal `app_pressed(id)`. Buttons are named `dock_<id>`. Bot: `list | click <id> | badge <id> <n> | state`.
+```
+setup(apps: Array[Dictionary])      # one button per app with dock == true, in order; rebuilds
+set_running(id, bool)               # small accent bar under the button
+set_focused(id)                     # brighter, wider, thicker bar; "" clears
+set_badge(id, n)                    # hidden at 0, "99+" above 99
+ids(), has_app(id), get_button(id), is_running(id), focused(), badge(id)
+state() -> {count, ids, running: PackedStringArray, focused, badges: {id: n}}
+signal app_pressed(id)
+bot: list (id|running|focused|badge|title) | click <id> | badge <id> <n> | state (count=, running=a,b, focused=)
+```
+Nodes: `slot_<id>` > `dock_<id>` (Button in `Tokens.accent(id)`, tooltip = title, holds Label
+`badge_<id>`) + `run_<id>` (ColorRect marker, transparent when not running). The bot's `click`
+emits the Button's `pressed`, the same path as a real click. The dock does not open windows
+itself: `main.gd` connects `app_pressed` to the window manager.
 
 ### Notifications (`shell/notify/notification_center.gd`)
 
@@ -81,6 +93,14 @@ State: `path, meshes, aabb, spin, yaw, pitch, distance`. Bot: `load <id|path> | 
 
 ### Apps and assets
 
-`apps.json`: `[{id, title, icon, scene, size, dock}]`, `scene` may be empty (placeholder window
-until the app's PR). `manifest.json`: `{models: {id: path}, icons: {...}, scenes: {...}}`.
+`apps.json`: `[{id, title, icon, scene, size: [w, h], dock, builtin?}]` in dock order (monitor,
+network, connection, tools, mail, missions, browser, gateway, market, then the two prototype
+windows `classic` "Classic gateway" and `hardware` "Hardware (3D)" with `builtin: true`).
+`scene` may be empty (placeholder window until the app's PR); `icon` is empty until the icons land.
+`app_registry.gd` (RefCounted): `load(path := "res://shell/apps/apps.json") -> Error` (keeps valid
+entries; duplicate ids, missing or mistyped fields go into `errors`), `apps() -> Array[Dictionary]`
+(`size` as `Vector2i`, `builtin` defaulted to false), `get_app(id)` (`{}` if unknown), `has(id)`,
+`placeholder_content(id) -> Control` (centred Label `placeholder_<id>`, "<title> is coming in a
+later update"). Bot: `list` (id|title|scene|dock) | `show <id>` (key=value) | `errors` (one per
+line, then `errors=N`). `manifest.json`: `{models: {id: path}, icons: {...}, scenes: {...}}`.
 `tools/ci/check-godot-assets.sh` checks that every manifest entry exists and every glTF parses.
