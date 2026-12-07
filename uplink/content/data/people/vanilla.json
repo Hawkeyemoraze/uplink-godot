@@ -1,0 +1,213 @@
+{
+  "format": 1,
+  "people": {
+    "_comment": "Written by tools/dev/extract-people.py from worldgenerator.cpp, namegenerator.cpp, recordgenerator.cpp and data.h. Do not edit by hand: patch it from a mod (docs/reimagined/MODDING.md, People and agents).",
+    "names": {
+      "forenames": {
+        "file": "data/fornames.txt"
+      },
+      "surnames": {
+        "file": "data/surnames.txt"
+      },
+      "agent_handles": {
+        "file": "data/agentaliases.txt"
+      },
+      "format": "{forename} {surname}"
+    },
+    "person": {
+      "age": {
+        "normal": 30,
+        "range": 20
+      },
+      "photo": {
+        "count": 21
+      },
+      "voice": {
+        "count": 4,
+        "first": 1
+      }
+    },
+    "agent": {
+      "age": {
+        "normal": 30,
+        "range": 10
+      },
+      "photo": {
+        "count": 21
+      },
+      "voice": {
+        "count": 4,
+        "first": 1
+      },
+      "uplink_rating": {
+        "normal": 7,
+        "range": 7
+      }
+    },
+    "social_security": {
+      "dob": "{day} - {month} - {year}",
+      "dob_day": 28,
+      "dob_month": 12,
+      "dob_year": 2010,
+      "number": {
+        "base": 10000000,
+        "random": 99999999
+      },
+      "marital_status": [
+        "Single",
+        "Married",
+        "Seperated",
+        "Divorced",
+        "Widowed"
+      ],
+      "personal_status": [
+        "Employed",
+        "Un-Employed",
+        "Student",
+        "Self-Employed",
+        "Deceased"
+      ]
+    },
+    "criminal": {
+      "none": "None",
+      "person": {
+        "chance": 20,
+        "count": {
+          "age_divide": 10,
+          "random": 4
+        },
+        "roll": {
+          "normal": 6,
+          "range": 6
+        },
+        "convictions": [
+          "Murder",
+          "Armed Robbery",
+          "Robbery",
+          "Petty theft",
+          "",
+          "",
+          "",
+          "",
+          "Disturbing the peace",
+          "Reckless driving",
+          "Man-slaughter",
+          "G-B-H",
+          "Rape"
+        ]
+      },
+      "agent": {
+        "chance": 40,
+        "count": {
+          "rating": 1,
+          "random": 2
+        },
+        "roll": {
+          "normal": 6,
+          "range": 6
+        },
+        "convictions": [
+          "High tech fraud",
+          "Willful destruction of data",
+          "Theft of sensitive data",
+          "Unlawful access of classified data",
+          "",
+          "",
+          "",
+          "",
+          "Falsifying academic results",
+          "Illegal modification of credit rating",
+          "Illegally transfering funds",
+          "Credit card fraud",
+          "Destruction of financial data"
+        ]
+      }
+    },
+    "academic": {
+      "none": "None",
+      "brains": {
+        "normal": 50,
+        "range": 50
+      },
+      "iq_offset": 50,
+      "college": {
+        "min_age": 16,
+        "per_brains": 10,
+        "subjects": [
+          "Science",
+          "Maths",
+          "Physics",
+          "Biology",
+          "Art",
+          "History ",
+          "Psychology",
+          "Electronics",
+          "Computing",
+          "Media studies",
+          "Sociology"
+        ],
+        "grades": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          "G"
+        ],
+        "line": "{subject}      {grade}\n"
+      },
+      "university": {
+        "min_age": 21,
+        "brains_above": 50,
+        "subjects": [
+          "Computing",
+          "Physics",
+          "Electrical Engineering",
+          "Mechanical Engineering",
+          "Software Engineering",
+          "Systems Engineering",
+          "Management",
+          "Artificial Intelligence",
+          "Philosophy",
+          "Media studies"
+        ],
+        "text": "{subject}, Class {class}"
+      },
+      "other": {
+        "min_age": 19,
+        "brains_above": 50,
+        "qualifications": [
+          "Diploma in Computing",
+          "IEEE Accreditation",
+          "Certified systems engineer",
+          "Btec in IT",
+          "Systems Engineering diploma"
+        ]
+      }
+    },
+    "financial": {
+      "situation": {
+        "normal": 10,
+        "range": 10
+      }
+    },
+    "player": {
+      "social_security": {
+        "D.O.B": "24 - 3 - 1989",
+        "Social Security": "14011401",
+        "Marital Status": "Single",
+        "Personal Status": "Self-Employed"
+      },
+      "criminal": {
+        "Convictions": "None"
+      },
+      "academic": {
+        "IQ": "172",
+        "College": "Maths    -   A\nPhysics    -    A\nElectronics    -   A\nComputing    -    A",
+        "University": "Computer Science, Class 1",
+        "Other": "Registered Uplink Agent"
+      }
+    }
+  }
+}

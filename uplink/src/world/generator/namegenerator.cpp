@@ -16,6 +16,8 @@
 #include "world/generator/namegenerator.h"
 #include "world/generator/numbergenerator.h"
 
+#include "reimagined/world/peopledata.h"		// ReImagined (phase 2, people)
+
 #include "mmgr.h"
 
 
@@ -59,7 +61,7 @@ void NameGenerator::LoadNames ()
 
 	char tempName [ 128 ];
 
-	if ( fornames.Size () == 0 ) {
+	if ( fornames.Size () == 0 && !RiPeopleLoadNames ( "forenames", fornames ) ) {		// ReImagined (phase 2, people): list from data/people/
 
 		FILE *file = RsArchiveFileOpen ( "data/fornames.txt", "rt" );
 		UplinkAssert ( file );
@@ -85,7 +87,7 @@ void NameGenerator::LoadNames ()
 	// Load surnames (required when all surnames have been used)
 	//
 
-	if ( surnames.Size () == 0 ) {
+	if ( surnames.Size () == 0 && !RiPeopleLoadNames ( "surnames", surnames ) ) {		// ReImagined (phase 2, people): list from data/people/
 
 		FILE *file = RsArchiveFileOpen ( "data/surnames.txt", "rt" );
 		UplinkAssert ( file );
@@ -111,7 +113,7 @@ void NameGenerator::LoadNames ()
 	// Load Agent aliases
 	//
 
-	if ( agentaliases.Size () == 0 ) {
+	if ( agentaliases.Size () == 0 && !RiPeopleLoadNames ( "agent_handles", agentaliases ) ) {		// ReImagined (phase 2, people): list from data/people/
 
 		FILE *file = RsArchiveFileOpen ( "data/agentaliases.txt", "rt" );
 		UplinkAssert ( file );

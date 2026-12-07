@@ -61,6 +61,7 @@
 #include "world/computer/computerscreen/disconnectedscreen.h"
 #include "reimagined/world/worlddata.h"         // ReImagined (D2-b)
 #include "reimagined/world/landata.h"			// ReImagined (phase 2): random LANs from data
+#include "reimagined/world/peopledata.h"        // ReImagined (phase 2, people)
 #include "reimagined/missions/hubs.h"           // ReImagined (HUBS)
 
 #include "mmgr.h"
@@ -3713,6 +3714,8 @@ Computer *WorldGenerator::GenerateVoicePhoneSystem ( char *personname )
 Person *WorldGenerator::GeneratePerson ()
 {
 
+	if ( Person *p = RiPeopleGeneratePerson () ) return p;		// ReImagined (phase 2, people): tables and texts from data/people/
+
 	//char *name = strdup( NameGenerator::GeneratePersonName () );
 	char name[MAX_PERSONNAME];
 	strncpy( name, NameGenerator::GeneratePersonName(),
@@ -3760,6 +3763,8 @@ Person *WorldGenerator::GeneratePerson ()
 
 Agent *WorldGenerator::GenerateAgent ()
 {
+
+	if ( Agent *a = RiPeopleGenerateAgent () ) return a;		// ReImagined (phase 2, people): tables and texts from data/people/
 
 	char name [SIZE_PERSON_NAME];
 	char handle [SIZE_AGENT_HANDLE];
