@@ -16,6 +16,7 @@ interface screen by screen, and each Godot screen reads and acts only through th
 | Events | `reimagined/cmd/events.h`, `events.cpp` | `RiEventEmit`, a bounded ring (2048) read with a cursor. No game headers |
 | Game side | `reimagined/cmd/cmd_game.cpp` | Logged-in check, date stamp, the session watcher, `game.state`, `events.since`, bot bridge, smoke mode `commands` |
 | Agent commands | `reimagined/cmd/cmd_agent.cpp`, `agent_ops.h` | software, mail, missions, shop, heat; `agent_ops` is the one game path shared with the text bot `run`, `shop`, `buy`; smoke mode `cmdagent`, scenario `cmdagent.ps1` |
+| Mission board | `reimagined/cmd/cmd_bbs.cpp` | `missions.available`, `mission.accept`, event `bbs.changed`; smoke mode `cmdbbs`, scenario `cmdbbs.ps1` |
 | World commands | `reimagined/cmd/cmd_world.cpp` | game speed and save, gateway, economy and stocks, rivals, trace; reads and trades share their path with the text bot `econ`, `stock` (`worldecon_game.h`), `rivals` (`rivalgoals_game.h`), `trace` (`pursuit_game.h`); smoke mode `cmdworld`, scenario `cmdworld.ps1` |
 | C API | `reimagined/coreapi/uplink_core.h` | `uc_command ( json )`, `uc_events ( since, max )` |
 | Godot | `godot/src/uplink_core_node.*`, `godot/project/scripts/core_client.gd` | `UplinkCore.command(name, args)`, `events(since, max)`; `CoreClient.run()`, signal `event` |
@@ -77,6 +78,8 @@ RI_REGISTER_COMMAND ( "connection.connect", Cmd_Connect, "ip:string,hops:int?,ro
 | `message.read` | `index:int` | one mail: index, from, to, subject, date, body, attachment?, links. Code `no_message` |
 | `missions.list` | | `items` [{index, employer, contact, pay, description, details, full_details, due?}] |
 | `mission.complete` | `index:int,attach:string?` | action: mails the contact as Send Mail does (from PLAYER, the description in the body, a copy of gateway file `attach`); the contact reads it at once with `Person::Update` -> completed, employer, paid. Codes `no_mission`, `not_owned` (no such gateway file), `no_contact`, `not_accepted` (the employer's reason arrives as mail) |
+| `missions.available` | `hub:string?` | contracts on the Uplink BBS (`all`, `legal` or `black_market`; the black market only once unlocked): rating, hubs, black_market, `items` [{index, hub, employer, pay, difficulty, min_rating, accept_rating, accept_rating_name?, readable, description (empty when not readable), can_accept, why?}]. `index` is the board position `mission.accept` takes; `why` is a refusal code below |
+| `mission.accept` | `index:int` | action: the BBS Accept button's rules (`BBSScreenInterface::AcceptClick`); the contract moves to `missions.list` -> accepted, employer, pay, description, mission_index. Codes `no_mission`, `hidden` (rating below min_rating), `contact_employer` (accept_rating -1), `refused` (trace-the-player contracts), `rating_too_low`, `locked` |
 | `shop.list` | | Uplink software for sale: `items` [{title, software_type, owned, versions [{version, cost, size}]}] (cost after the starting-city bonus) |
 | `shop.buy` | `title:string,version:number?` | action: the Purchase button's path (HUD upgrades, bypassers, LAN tools too; first version unless given) -> title, version, cost, balance. Codes `not_for_sale` (title or version), `no_money`, `no_memory`, `needs_upgrade` (bypasser / LAN tool without its HUD upgrade) |
 | `agent.heat` | `top:int?` | `total` and `top` [{key, heat}] hottest first (default 20) |
@@ -123,6 +126,7 @@ already sees its effects.
 | `message.removed` | count | mail was deleted |
 | `mission.added` | index, employer, pay, description | a mission was accepted or given |
 | `mission.removed` | count | a mission ended (done, failed, abandoned) |
+| `bbs.changed` | count, change | contracts were posted on or taken off the Uplink BBS |
 | `connection.changed` | ip, computer, connected, hops | the remote host or the link state changed |
 | `screen.changed` | screen, title, subtitle, computer | the remote screen changed |
 | `trace.started`, `trace.progress`, `trace.ended` | hops, progress | an active trace started, moved a hop, stopped |
