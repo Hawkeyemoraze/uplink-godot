@@ -1,29 +1,14 @@
 [
 	{"id": "monitor", "title": "Monitor", "icon": "monitor", "scene": "res://apps/monitor/monitor.tscn", "size": [520, 380], "dock": true},
 	{"id": "network", "title": "Network", "icon": "network", "scene": "res://apps/map/map.tscn", "size": [760, 520], "dock": true},
-<<<<<<< HEAD
 	{"id": "connection", "title": "Connection", "icon": "connection", "scene": "res://apps/connection/connection.tscn", "size": [560, 420], "dock": true},
-	{"id": "tools", "title": "Tools", "icon": "tools", "scene": "", "size": [560, 440], "dock": true},
-=======
-	{"id": "connection", "title": "Connection", "icon": "connection", "scene": "", "size": [560, 420], "dock": true},
 	{"id": "tools", "title": "Tools", "icon": "tools", "scene": "res://apps/tools/tools.tscn", "size": [560, 440], "dock": true},
->>>>>>> origin/claude/godot-tools-app
 	{"id": "mail", "title": "Mail", "icon": "mail", "scene": "", "size": [680, 480], "dock": true},
 	{"id": "missions", "title": "Missions", "icon": "missions", "scene": "", "size": [640, 480], "dock": true},
-<<<<<<< HEAD
-	{"id": "browser", "title": "Browser", "icon": "browser", "scene": "", "size": [820, 600], "dock": true},
-<<<<<<< HEAD
-	{"id": "gateway", "title": "Gateway", "icon": "gateway", "scene": "res://apps/gateway/gateway.tscn", "size": [600, 460], "dock": true},
-=======
 	{"id": "browser", "title": "Browser", "icon": "browser", "scene": "res://apps/browser/browser.tscn", "size": [820, 600], "dock": true},
-	{"id": "gateway", "title": "Gateway", "icon": "gateway", "scene": "", "size": [600, 460], "dock": true},
->>>>>>> origin/claude/godot-browser-app
-	{"id": "market", "title": "Market", "icon": "market", "scene": "", "size": [680, 500], "dock": true},
-	{"id": "uplink", "title": "Uplink services", "icon": "logo", "scene": "res://apps/uplink/uplink.tscn", "size": [760, 500], "dock": true},
-=======
-	{"id": "gateway", "title": "Gateway", "icon": "gateway", "scene": "", "size": [600, 460], "dock": true},
+	{"id": "gateway", "title": "Gateway", "icon": "gateway", "scene": "res://apps/gateway/gateway.tscn", "size": [600, 460], "dock": true},
 	{"id": "market", "title": "Market", "icon": "market", "scene": "res://apps/market/market.tscn", "size": [680, 500], "dock": true},
->>>>>>> origin/claude/godot-market-app
+	{"id": "uplink", "title": "Uplink services", "icon": "logo", "scene": "res://apps/uplink/uplink.tscn", "size": [760, 500], "dock": true},
 	{"id": "classic", "title": "Classic gateway", "icon": "terminal", "scene": "", "size": [840, 680], "dock": true, "builtin": true},
 	{"id": "hardware", "title": "Hardware (3D)", "icon": "hardware", "scene": "", "size": [480, 420], "dock": true, "builtin": true},
 	{"id": "settings", "title": "Settings", "icon": "tools", "scene": "", "size": [520, 460], "dock": false, "builtin": true}
