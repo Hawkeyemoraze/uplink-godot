@@ -144,3 +144,42 @@ func test_rankings_list_the_top_agents_and_the_player() -> void:
 	assert_str(lines[0]).starts_with("1.  Agent " + str(core["items"][0]["handle"]))
 	assert_str(lines[lines.size() - 1]).starts_with("Your rank: %d of %d" % [int(core["player"]["rank"]), int(core["count"])])
 	assert_str(desk.bot("ui app uplink tab rankings")).contains("tab=rankings")
+
+
+func test_contract_board_lists_and_accepts() -> void:
+	desk.bot("ui open uplink")
+	desk.bot("ui app uplink refresh")
+	var avail: Dictionary = desk.client.result("missions.available")
+	var items: Array = avail.get("items", [])
+	var st := _state()
+	assert_int(int(st["contracts"])).is_equal(items.size())
+	assert_str(st["tab"]).is_equal("contracts")
+	if items.is_empty():
+		assert_str(desk.bot("ui app uplink accept")).starts_with("error: Accept is disabled")
+		return
+	var rows: PackedStringArray = desk.bot("ui app uplink contracts").split("\n", false)
+	assert_int(rows.size()).is_equal(items.size())
+	var pick := -1
+	for i in items.size():
+		if items[i].get("can_accept", true):
+			pick = i
+			break
+	if pick < 0:
+		return
+	var shown: String = desk.bot("ui app uplink contract %d" % pick)
+	assert_str(shown).contains(str(items[pick]["description"]).strip_edges())
+	var before := desk.client.result("missions.list").get("items", []).size()
+	st = _parse(desk.bot("ui app uplink accept"))
+	assert_str(st["code"]).is_equal("ok")
+	assert_int(desk.client.result("missions.list").get("items", []).size()).is_equal(before + 1)
+	assert_int(int(st["contracts"])).is_equal(items.size() - 1)
+	assert_str(desk.bot("ui theme check")).contains("violations=0")
+
+
+func _parse(text: String) -> Dictionary:
+	var out := {}
+	for line in text.split("\n", false):
+		var kv: PackedStringArray = line.split("=", true, 1)
+		if kv.size() == 2:
+			out[kv[0]] = kv[1]
+	return out
