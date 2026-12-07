@@ -18,6 +18,7 @@
 #include "world/generator/langenerator.h"
 #include "world/generator/namegenerator.h"
 #include "world/generator/numbergenerator.h"
+#include "reimagined/world/landata.h"							// ReImagined (phase 2): random LANs from data/lantemplates/
 
 #include "world/computer/computer.h"
 #include "world/computer/lancomputer.h"
@@ -348,6 +349,7 @@ Computer  *LanGenerator::LoadLAN ( char *filename )
 
 Computer  *LanGenerator::GenerateLAN ( char *companyname, int difficulty )
 {
+	if ( Computer *riLan = RiLanBuildLan ( companyname, difficulty ) ) return riLan;	// ReImagined (phase 2): from data/lantemplates/
 
     //
     // Generate the location and computer
@@ -483,6 +485,7 @@ void LanGenerator::SanityCheckLAN ( LanComputer *comp )
 
 void LanGenerator::GenerateLANCluster ( LanComputer *comp, int difficulty )
 {
+	if ( RiLanBuildRoot ( comp, difficulty ) ) return;	// ReImagined (phase 2): from data/lantemplates/
 
     LanCluster *cluster = new LanCluster ();
 
@@ -521,6 +524,7 @@ void LanGenerator::GenerateLANCluster ( LanComputer *comp, int difficulty )
 
 void LanGenerator::GenerateLAN_Level0Cluster ( LanComputer *comp, LanCluster *cluster, LList <int> *usedRadioFrenquencies, int x, int y, int width, int height )
 {
+	if ( RiLanBuildLayout ( "level0", comp, cluster, usedRadioFrenquencies, x, y, width, height ) ) return;	// ReImagined (phase 2): from data/lantemplates/
 
     cluster->centreX = x + width / 2;
     cluster->centreY = y + height / 2;
@@ -684,6 +688,7 @@ void LanGenerator::GenerateLAN_Level0Cluster ( LanComputer *comp, LanCluster *cl
 
 void LanGenerator::GenerateLAN_Level1Cluster ( LanComputer *comp, LanCluster *cluster, LList <int> *usedRadioFrenquencies, int x, int y, int width, int height )
 {
+	if ( RiLanBuildLayout ( "level1", comp, cluster, usedRadioFrenquencies, x, y, width, height ) ) return;	// ReImagined (phase 2): from data/lantemplates/
 
     cluster->centreX = x + width / 2;
     cluster->centreY = y + height / 2;
@@ -904,6 +909,7 @@ void LanGenerator::GenerateLAN_Level1Cluster ( LanComputer *comp, LanCluster *cl
 
 void LanGenerator::GenerateLAN_Level2Cluster ( LanComputer *comp, LanCluster *cluster, LList <int> *usedRadioFrenquencies )
 {
+	if ( RiLanBuildLayout ( "level2", comp, cluster, usedRadioFrenquencies, 0, 0, 0, 0 ) ) return;	// ReImagined (phase 2): from data/lantemplates/
 
     int type = NumberGenerator::RandomNumber(4) + 1;
 
@@ -1017,6 +1023,7 @@ void LanGenerator::GenerateLAN_Level2Cluster ( LanComputer *comp, LanCluster *cl
 
 void LanGenerator::GenerateLAN_Level3Cluster ( LanComputer *comp, LanCluster *cluster, LList <int> *usedRadioFrenquencies )
 {
+	if ( RiLanBuildLayout ( "level3", comp, cluster, usedRadioFrenquencies, 0, 0, 0, 0 ) ) return;	// ReImagined (phase 2): from data/lantemplates/
     // TODO : Fill this in
     GenerateLAN_Level4Cluster ( comp, cluster, usedRadioFrenquencies );
 
@@ -1024,6 +1031,7 @@ void LanGenerator::GenerateLAN_Level3Cluster ( LanComputer *comp, LanCluster *cl
 
 void LanGenerator::GenerateLAN_Level4Cluster ( LanComputer *comp, LanCluster *cluster, LList <int> *usedRadioFrenquencies )
 {
+	if ( RiLanBuildLayout ( "level4", comp, cluster, usedRadioFrenquencies, 0, 0, 0, 0 ) ) return;	// ReImagined (phase 2): from data/lantemplates/
 
     int type = NumberGenerator::RandomNumber( 4 ) + 1;
 
@@ -1311,6 +1319,7 @@ void LanGenerator::GenerateLAN_BoundingBox ( LanComputer *comp, LanCluster *clus
 
 int LanGenerator::GenerateRouter( LanComputer *comp, LanCluster *cluster, int x, int y, int security )
 {
+	{ int riIndex; if ( RiLanBuildSystem ( "router", comp, cluster, x, y, security, NULL, 0, riIndex ) ) return riIndex; }	// ReImagined (phase 2): from data/lantemplates/
 
 	UplinkAssert (comp);
     UplinkAssert (cluster);
@@ -1343,6 +1352,7 @@ int LanGenerator::GenerateRouter( LanComputer *comp, LanCluster *cluster, int x,
 
 int LanGenerator::GenerateHUB ( LanComputer *comp, LanCluster *cluster, int x, int y, int security )
 {
+	{ int riIndex; if ( RiLanBuildSystem ( "hub", comp, cluster, x, y, security, NULL, 0, riIndex ) ) return riIndex; }	// ReImagined (phase 2): from data/lantemplates/
 
 	UplinkAssert (comp);
     UplinkAssert (cluster);
@@ -1375,6 +1385,7 @@ int LanGenerator::GenerateHUB ( LanComputer *comp, LanCluster *cluster, int x, i
 
 int LanGenerator::GenerateTerminal ( LanComputer *comp, LanCluster *cluster, int x, int y, int security )
 {
+	{ int riIndex; if ( RiLanBuildSystem ( "terminal", comp, cluster, x, y, security, NULL, 0, riIndex ) ) return riIndex; }	// ReImagined (phase 2): from data/lantemplates/
 
 	UplinkAssert (comp);
     UplinkAssert (cluster);
@@ -1434,6 +1445,7 @@ int LanGenerator::GenerateTerminal ( LanComputer *comp, LanCluster *cluster, int
 
 int LanGenerator::GenerateLock ( LanComputer *comp, LanCluster *cluster, int x, int y, int security )
 {
+	{ int riIndex; if ( RiLanBuildSystem ( "lock", comp, cluster, x, y, security, NULL, 0, riIndex ) ) return riIndex; }	// ReImagined (phase 2): from data/lantemplates/
 
 	UplinkAssert (comp);
     UplinkAssert (cluster);
@@ -1469,6 +1481,7 @@ int LanGenerator::GenerateLock ( LanComputer *comp, LanCluster *cluster, int x, 
 
 int LanGenerator::GenerateAuthentication ( LanComputer *comp, LanCluster *cluster, int x, int y, int security )
 {
+	{ int riIndex; if ( RiLanBuildSystem ( "authentication", comp, cluster, x, y, security, NULL, 0, riIndex ) ) return riIndex; }	// ReImagined (phase 2): from data/lantemplates/
 
 	UplinkAssert (comp);
     UplinkAssert (cluster);
@@ -1549,6 +1562,7 @@ int LanGenerator::GenerateAuthentication ( LanComputer *comp, LanCluster *cluste
 
 int LanGenerator::GenerateMainServer ( LanComputer *comp, LanCluster *cluster, int x, int y, int security )
 {
+	{ int riIndex; if ( RiLanBuildSystem ( "mainserver", comp, cluster, x, y, security, NULL, 0, riIndex ) ) return riIndex; }	// ReImagined (phase 2): from data/lantemplates/
 
 	UplinkAssert (comp);
     UplinkAssert (cluster);
@@ -1650,6 +1664,7 @@ int LanGenerator::GenerateMainServer ( LanComputer *comp, LanCluster *cluster, i
 
 int LanGenerator::GenerateLogServer ( LanComputer *comp, LanCluster *cluster, int x, int y, int security )
 {
+	{ int riIndex; if ( RiLanBuildSystem ( "logserver", comp, cluster, x, y, security, NULL, 0, riIndex ) ) return riIndex; }	// ReImagined (phase 2): from data/lantemplates/
 
     UplinkAssert ( comp );
     UplinkAssert ( cluster );
@@ -1700,6 +1715,7 @@ int LanGenerator::GenerateLogServer ( LanComputer *comp, LanCluster *cluster, in
 
 int LanGenerator::GenerateIsolationBridge ( LanComputer *comp, LanCluster *cluster, int x, int y, int security )
 {
+	{ int riIndex; if ( RiLanBuildSystem ( "isolationbridge", comp, cluster, x, y, security, NULL, 0, riIndex ) ) return riIndex; }	// ReImagined (phase 2): from data/lantemplates/
 
     UplinkAssert (comp);
     UplinkAssert (cluster);
@@ -1726,6 +1742,7 @@ int LanGenerator::GenerateIsolationBridge ( LanComputer *comp, LanCluster *clust
 
 int LanGenerator::GenerateSessionKeyServer ( LanComputer *comp, LanCluster *cluster, int x, int y, int security )
 {
+	{ int riIndex; if ( RiLanBuildSystem ( "sessionkeyserver", comp, cluster, x, y, security, NULL, 0, riIndex ) ) return riIndex; }	// ReImagined (phase 2): from data/lantemplates/
 
     UplinkAssert (comp);
     UplinkAssert (cluster);
@@ -1743,6 +1760,7 @@ int LanGenerator::GenerateSessionKeyServer ( LanComputer *comp, LanCluster *clus
 
 int LanGenerator::GenerateModem ( LanComputer *comp, LanCluster *cluster, int x, int y, int security, char *phoneNum, size_t phoneNumsize )
 {
+	{ int riIndex; if ( RiLanBuildSystem ( "modem", comp, cluster, x, y, security, phoneNum, phoneNumsize, riIndex ) ) return riIndex; }	// ReImagined (phase 2): from data/lantemplates/
 
     UplinkAssert (comp);
     UplinkAssert (cluster);
@@ -1820,6 +1838,7 @@ int LanGenerator::GenerateModem ( LanComputer *comp, LanCluster *cluster, int x,
 
 int LanGenerator::GenerateRadioTransmitter ( LanComputer *comp, LanCluster *cluster, int x, int y, int security )
 {
+	{ int riIndex; if ( RiLanBuildSystem ( "radiotransmitter", comp, cluster, x, y, security, NULL, 0, riIndex ) ) return riIndex; }	// ReImagined (phase 2): from data/lantemplates/
 
     UplinkAssert (comp);
     UplinkAssert (cluster);
@@ -1837,6 +1856,7 @@ int LanGenerator::GenerateRadioTransmitter ( LanComputer *comp, LanCluster *clus
 
 int LanGenerator::GenerateRadioReceiver ( LanComputer *comp, LanCluster *cluster, int x, int y, int security )
 {
+	{ int riIndex; if ( RiLanBuildSystem ( "radioreceiver", comp, cluster, x, y, security, NULL, 0, riIndex ) ) return riIndex; }	// ReImagined (phase 2): from data/lantemplates/
 
     UplinkAssert (comp);
     UplinkAssert (cluster);
@@ -1859,6 +1879,7 @@ int LanGenerator::GenerateRadioReceiver ( LanComputer *comp, LanCluster *cluster
 
 int LanGenerator::GenerateFaxPrinter ( LanComputer *comp, LanCluster *cluster, int x, int y, int security )
 {
+	{ int riIndex; if ( RiLanBuildSystem ( "faxprinter", comp, cluster, x, y, security, NULL, 0, riIndex ) ) return riIndex; }	// ReImagined (phase 2): from data/lantemplates/
 
 
     UplinkAssert (comp);

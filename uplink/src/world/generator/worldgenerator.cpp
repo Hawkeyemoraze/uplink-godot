@@ -60,6 +60,7 @@
 #include "world/computer/computerscreen/highsecurityscreen.h"
 #include "world/computer/computerscreen/disconnectedscreen.h"
 #include "reimagined/world/worlddata.h"         // ReImagined (D2-b)
+#include "reimagined/world/landata.h"			// ReImagined (phase 2): random LANs from data
 #include "reimagined/missions/hubs.h"           // ReImagined (HUBS)
 
 #include "mmgr.h"
@@ -3612,7 +3613,8 @@ Computer  *WorldGenerator::GenerateLAN ( char *companyname )
 
 		int difficulty;
 
-		if ( company->size > 40 )	difficulty = 4;
+		if ( RiLanDifficultyForSize ( company->size, difficulty ) ) {}		// ReImagined (phase 2): the rule from data/lantemplates/
+		else if ( company->size > 40 )	difficulty = 4;
 		else                    	difficulty = company->size / 10;
 
 		return LanGenerator::GenerateLAN( companyname, difficulty );
