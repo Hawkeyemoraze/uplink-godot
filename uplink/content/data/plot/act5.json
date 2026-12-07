@@ -1,0 +1,403 @@
+{
+  "plot": {
+    "comment": "Revelation plot, act 5 (moved from PlotGenerator::Run_Act5Scene*; texts copied by tools/dev/plot-cstr.py). Ops: docs/reimagined/PLOTDATA.md",
+    "scenes": [
+      {
+        "act": 5,
+        "scene": 1,
+        "comment": "Revelation launch due soon; scene 2 within 6 hours",
+        "do": [
+          {
+            "news": {
+              "headline": "Revelation Launch due soon?",
+              "details": "Industry experts are predicting that a launch of the destructive Revelation virus may be due soon. If true, this could mean damage to a great deal of computer systems.\n\nFederal agents have been waiting for an opportunity to enter Andromeda Research Corporation but have so far not had enough evidence against the company.\n\nRecent events such as the arrest of a high ranked member of the company and the theft of program code from Darwin Research Associates has led industry experts to speculate that now would be the perfect time for a launch of the virus.\n\nArunmor corporation has been working hard and have a prototype of the counter virus Faith, but it is not clear how effective this would be."
+            }
+          },
+          {
+            "schedule": {
+              "act": 5,
+              "scene": 2,
+              "hours_random": 6
+            }
+          }
+        ]
+      },
+      {
+        "act": 5,
+        "scene": 2,
+        "comment": "Pending special missions fail; ARC: Tracker, Revelation, Grand Tour; Arunmor: Counter Attack and the first launches; nobody: others do it",
+        "do": [
+          {
+            "revelation_fail_special_missions": [
+              "SPECIALMISSION_TRACER",
+              "SPECIALMISSION_TAKEMETOYOURLEADER",
+              "SPECIALMISSION_ARCINFILTRATION",
+              "SPECIALMISSION_DARWIN",
+              "SPECIALMISSION_SAVEITFORTHEJURY",
+              "SPECIALMISSION_SHINYHAMMER"
+            ]
+          },
+          {
+            "when": {
+              "cond": {
+                "var": "playerloyalty",
+                "equals": -1
+              },
+              "then": [
+                {
+                  "revelation_mail_with_program": {
+                    "to": "PLAYER",
+                    "from": "internal@ARC.net",
+                    "subject": {
+                      "ut": "plot.revelation_tracker",
+                      "en": "Revelation Tracker"
+                    },
+                    "body": {
+                      "ut": "plot.this_message_includes_our_revelation_tracker",
+                      "en": "This message includes our Revelation Tracker Software. This will tell you how many systems have been infected with the Virus.\nYou will need this for your next mission."
+                    },
+                    "data": {
+                      "title": "Revelation_Tracker",
+                      "type": "DATATYPE_PROGRAM",
+                      "size": 3,
+                      "encrypted": 0,
+                      "compressed": 0,
+                      "version": 1.0,
+                      "softwaretype": "SOFTWARETYPE_OTHER"
+                    }
+                  }
+                },
+                {
+                  "revelation_mail_with_program": {
+                    "to": "PLAYER",
+                    "from": "internal@ARC.net",
+                    "subject": {
+                      "ut": "plot.revelation",
+                      "en": "Revelation"
+                    },
+                    "body": {
+                      "ut": "plot.this_message_includes_a_copy_of",
+                      "en": "This message includes a copy of the Revelation virus.\nYou will need this file for your next mission.\n\nDO NOT ATTEMPT TO RUN IT LOCALLY"
+                    },
+                    "data": {
+                      "title": "Revelation",
+                      "type": "DATATYPE_PROGRAM",
+                      "size": 3,
+                      "encrypted": 0,
+                      "compressed": 0,
+                      "version": {
+                        "var": "version_revelation"
+                      },
+                      "softwaretype": "SOFTWARETYPE_OTHER"
+                    }
+                  }
+                },
+                {
+                  "special_mission": {
+                    "id": "SPECIALMISSION_GRANDTOUR",
+                    "to": "player"
+                  }
+                },
+                {
+                  "plot_game_speed_normal": true
+                },
+                {
+                  "schedule_launch_gap": {
+                    "act": 5,
+                    "scene": 5,
+                    "ahead": "version_faith",
+                    "behind": "version_revelation"
+                  }
+                },
+                {
+                  "schedule": {
+                    "act": 5,
+                    "scene": 6,
+                    "minutes": 15,
+                    "comment": "TIME_ARCBUSTED_WITHPLAYER (15 MINUTES)"
+                  }
+                }
+              ],
+              "else": [
+                {
+                  "when": {
+                    "cond": {
+                      "var": "playerloyalty",
+                      "equals": 1
+                    },
+                    "then": [
+                      {
+                        "special_mission": {
+                          "id": "SPECIALMISSION_COUNTERATTACK",
+                          "to": "player"
+                        }
+                      },
+                      {
+                        "plot_game_speed_normal": true
+                      },
+                      {
+                        "revelation_launch_random": {
+                          "count": 3,
+                          "types": [
+                            "COMPUTER_TYPE_INTERNALSERVICESMACHINE",
+                            "COMPUTER_TYPE_CENTRALMAINFRAME"
+                          ],
+                          "version": {
+                            "var": "version_revelation"
+                          },
+                          "player_responsible": false,
+                          "success": 2
+                        }
+                      },
+                      {
+                        "schedule_launch_gap": {
+                          "act": 5,
+                          "scene": 5,
+                          "ahead": "version_revelation",
+                          "behind": "version_faith"
+                        }
+                      },
+                      {
+                        "schedule": {
+                          "act": 5,
+                          "scene": 6,
+                          "minutes": 10,
+                          "comment": "TIME_ARCBUSTED_WITHOUTPLAYER (10 MINUTES)"
+                        }
+                      }
+                    ],
+                    "else": [
+                      {
+                        "story_takes_over_outbreak_stop": true
+                      },
+                      {
+                        "schedule": {
+                          "act": 5,
+                          "scene": 4,
+                          "hours_random": 2
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "act": 5,
+        "scene": 3,
+        "comment": "Revelation stopped in its path (news); act 6 in 2 days",
+        "do": [
+          {
+            "news": {
+              "headline": "Revelation Virus Release stopped in its path",
+              "details": "Within the last couple of hours the Revelation virus was released onto the Internet by operatives at the controversial Andromeda Research Corporation. Experts within the industry had predicted this was about to happen, but were unprepared for the scale of the attack.\n\nHowever, Arunmor Corporation have been developing a counter virus known as Faith for the past few weeks with the aid of Government assistance, and have managed to stop the Revelation Virus from spreading to too many systems.\n\nFederal Agents busted into Andromeda Research Corporation shortly after the virus outbreak and arrested staff members suspected of involvement.  A number of computer systems were also siezed. This co-incided with a world wide effort to take down this rogue group within Andromeda Research Corporation. A number of Uplink agents were also arrested in connection with the outbreak.\n\nIt is not known what will become of Andromeda, but it is clear that many of the company executives have come to the end of their career at that company.\n\nFederal Agents refused to comment at this time, but did say a statement would be released soon."
+            }
+          },
+          {
+            "schedule": {
+              "act": 6,
+              "scene": 1,
+              "days": 2,
+              "hours_random": 12
+            }
+          }
+        ]
+      },
+      {
+        "act": 5,
+        "scene": 4,
+        "comment": "Revelation outbreak leaves systems crippled (news); act 6 in 2 days",
+        "do": [
+          {
+            "news": {
+              "headline": "Revelation virus outbreak leaves systems crippled",
+              "details": "The Revelation computer virus has been released into the wild and has spread rapidly through major computer systems around the world.  A massive amount of damage has been done, and reports are still coming in from systems that have been literally wiped clean by the virus.\n\nHowever, Arunmor Corporation have been developing a counter virus known as Faith for the past few weeks with the aid of Government assistance, and have managed to stop the Revelation Virus from spreading any further.\n\nFederal Agents busted into Andromeda Research Corporation shortly after the virus outbreak and arrested staff members suspected of involvement.  A number of computer systems were also siezed. This co-incided with a world wide effort to take down this rogue group within Andromeda Research Corporation. A number of Uplink agents were also arrested in connection with the outbreak.\n\nIt is not known what will become of Andromeda, but it is clear that many of the company executives have come to the end of their career at that company.\n\nFederal Agents refused to comment at this time, but did say a statement would be released soon."
+            }
+          },
+          {
+            "schedule": {
+              "act": 6,
+              "scene": 1,
+              "days": 2,
+              "hours_random": 12
+            }
+          }
+        ]
+      },
+      {
+        "act": 5,
+        "scene": 5,
+        "comment": "The AI side: ARC launches Revelation again, or Arunmor runs Faith on an infected system",
+        "do": [
+          {
+            "when": {
+              "cond": {
+                "var": "revelation_releasefailed",
+                "equals": false
+              },
+              "then": [
+                {
+                  "when": {
+                    "cond": {
+                      "var": "playerloyalty",
+                      "equals": 1
+                    },
+                    "then": [
+                      {
+                        "revelation_launch_random": {
+                          "count": 1,
+                          "types": [
+                            "COMPUTER_TYPE_INTERNALSERVICESMACHINE",
+                            "COMPUTER_TYPE_CENTRALMAINFRAME"
+                          ],
+                          "version": {
+                            "var": "version_revelation"
+                          },
+                          "player_responsible": false,
+                          "success": 2
+                        }
+                      },
+                      {
+                        "schedule_launch_gap": {
+                          "act": 5,
+                          "scene": 5,
+                          "ahead": "version_revelation",
+                          "behind": "version_faith",
+                          "min": 1
+                        }
+                      }
+                    ],
+                    "else": [
+                      {
+                        "when": {
+                          "cond": {
+                            "var": "playerloyalty",
+                            "equals": -1
+                          },
+                          "then": [
+                            {
+                              "faith_on_random_infected": {
+                                "version": {
+                                  "var": "version_faith"
+                                },
+                                "player_responsible": false
+                              }
+                            },
+                            {
+                              "schedule_launch_gap": {
+                                "act": 5,
+                                "scene": 5,
+                                "ahead": "version_faith",
+                                "behind": "version_revelation",
+                                "min": 1
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              ],
+              "else": [
+                {
+                  "set": {
+                    "revelation_releasefailed": false
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "act": 5,
+        "scene": 6,
+        "comment": "ARC is busted: game over for an ARC player, a mail for an Arunmor player",
+        "do": [
+          {
+            "set": {
+              "revelation_releasefailed": true,
+              "revelation_arcbusted": true
+            }
+          },
+          {
+            "when": {
+              "cond": {
+                "var": "playerloyalty",
+                "equals": -1
+              },
+              "then": [
+                {
+                  "story_ending_reached": "arc_busted"
+                },
+                {
+                  "plot_game_over": "For working for Andromeda Research Corporation\nduring the Revelation crisis"
+                }
+              ],
+              "else": [
+                {
+                  "when": {
+                    "cond": {
+                      "var": "playerloyalty",
+                      "equals": 1
+                    },
+                    "then": [
+                      {
+                        "mail": {
+                          "to": "PLAYER",
+                          "from": "internal@Arunmor.net",
+                          "subject": {
+                            "ut": "plot.arunmor_has_been_busted",
+                            "en": "Arunmor has been busted"
+                          },
+                          "body": {
+                            "ut": "plot.we_know_you_re_busy_so",
+                            "en": "We know you're busy, so we'll make this brief.\n\nWe've just been informed that Federal Agents have broken into ARCs headquarters and have arrested the staff and seized the equipment there.\n\nThis means that no further outbreaks of Revelation will occur.\n\nIf you can stop the current outbreak from spreading, we will have beaten them. This is our best chance to put an end to the Revelation threat once and for all.\n\nDo your best and hurry.\n\nEND"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "act": 5,
+        "scene": 7,
+        "comment": "Uncontrolled release: the ARC ending (game over)",
+        "do": [
+          {
+            "story_outbreak_contained_scene56": true
+          },
+          {
+            "set": {
+              "revelation_releaseuncontrolled": true
+            }
+          },
+          {
+            "story_ending_reached": "arc_revelation"
+          },
+          {
+            "revelation_complete_special_mission": "SPECIALMISSION_GRANDTOUR"
+          },
+          {
+            "plot_win_code": {
+              "desc": "Completed the storyline with ARC",
+              "extra": "ARC"
+            }
+          },
+          {
+            "plot_game_over": "An outbreak of the Revelation virus forced\nUplink Corporation to cease operations"
+          }
+        ]
+      }
+    ]
+  }
+}
