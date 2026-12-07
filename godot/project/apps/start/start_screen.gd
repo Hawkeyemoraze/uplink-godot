@@ -13,6 +13,7 @@ const FADE := 0.25
 var client: Node = null
 
 var card: PanelContainer
+var tabs: TabContainer
 var agents_list: ItemList
 var continue_button: Button
 var handle_edit: LineEdit
@@ -51,16 +52,8 @@ func _init() -> void:
 	card = PanelContainer.new()
 	card.name = "Card"
 	card.custom_minimum_size = Vector2(560, 0)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Tokens.WINDOW
-	sb.border_color = Tokens.BORDER_STRONG
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(Tokens.RADIUS_WINDOW)
-	sb.shadow_color = Tokens.SHADOW_COLOR
-	sb.shadow_size = 24
-	sb.set_content_margin_all(Tokens.SPACE_XL)
-	card.add_theme_stylebox_override("panel", sb)
 	center.add_child(card)
+	_style_card()
 
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", Tokens.SPACE_M)
@@ -88,7 +81,7 @@ func _init() -> void:
 	head.add_child(titles)
 	box.add_child(head)
 
-	var tabs := TabContainer.new()
+	tabs = TabContainer.new()
 	tabs.name = "Tabs"
 	box.add_child(tabs)
 
@@ -106,6 +99,7 @@ func _init() -> void:
 	continue_button = Button.new()
 	continue_button.name = "ContinueButton"
 	continue_button.text = "Continue"
+	continue_button.theme_type_variation = "AccentButton"
 	continue_button.tooltip_text = "Log in as the selected agent"
 	continue_button.pressed.connect(continue_selected)
 	cont.add_child(continue_button)
@@ -137,6 +131,7 @@ func _init() -> void:
 	start_button = Button.new()
 	start_button.name = "StartButton"
 	start_button.text = "Register and start"
+	start_button.theme_type_variation = "AccentButton"
 	start_button.tooltip_text = "Build a new world and register the agent"
 	start_button.pressed.connect(start_new)
 	nw.add_child(start_button)
@@ -148,6 +143,19 @@ func _init() -> void:
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(status)
 	_set_status("", "")
+
+
+## The card follows the active palette (light or dark, set in Settings); re-applied each time it shows.
+func _style_card() -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Tokens.window_bg()
+	sb.border_color = Tokens.c("border_strong")
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(Tokens.RADIUS_WINDOW)
+	sb.shadow_color = Tokens.shadow()
+	sb.shadow_size = 24
+	sb.set_content_margin_all(Tokens.SPACE_XL)
+	card.add_theme_stylebox_override("panel", sb)
 
 
 func _edit(grid: GridContainer, label: String, tip: String) -> LineEdit:
@@ -195,7 +203,10 @@ func _exit_tree() -> void:
 func _on_event(ev: Dictionary) -> void:
 	match str(ev.get("type", "")):
 		"session.started":
-			_set_shown(false, true)
+			# the classic first run starts a game for the unregistered "NEWAGENT": not a log in
+			refresh()
+			if bool(choices.get("running", false)):
+				_set_shown(false, true)
 		"session.ended":
 			refresh()
 			_set_shown(true, true)
@@ -212,6 +223,8 @@ func refresh() -> void:
 			agents_list.select(agents_list.item_count - 1)
 	if agents_list.get_selected_items().is_empty() and agents_list.item_count > 0:
 		agents_list.select(0)
+	if agents_list.item_count == 0:
+		tabs.current_tab = 1      # nobody to continue: start on New agent
 	_fill(difficulty, choices.get("difficulties", []), "agent")
 	_fill(background, ["none"] + Array(choices.get("backgrounds", [])), "none")
 	_fill(city, ["default"] + Array(choices.get("cities", [])), "default")
@@ -288,6 +301,7 @@ func _set_shown(on: bool, animate: bool) -> void:
 		_tween.kill()
 	mouse_filter = Control.MOUSE_FILTER_STOP if on else Control.MOUSE_FILTER_IGNORE
 	if on:
+		_style_card()
 		visible = true
 	if not animate or not is_inside_tree():
 		modulate.a = 1.0 if on else 0.0

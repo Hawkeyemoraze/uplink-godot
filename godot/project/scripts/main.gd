@@ -109,7 +109,7 @@ func _start_core() -> void:
 	else:
 		push_error("UplinkCore failed to start from " + _game_dir())
 	start_screen = StartScreen.new()
-	add_child(start_screen)
+	desktop.add_child(start_screen)      # inside the desktop, so it takes the shell theme (light, dark, high contrast)
 	start_screen.open(client)
 
 
@@ -213,7 +213,8 @@ func _on_core_event(ev: Dictionary) -> void:
 	var data: Dictionary = ev.get("data", {})
 	match str(ev.get("type", "")):
 		"session.started":
-			status_agent.text = str(data.get("handle", ""))
+			var h := str(data.get("handle", ""))
+			status_agent.text = "" if h == "NEWAGENT" else h   # the classic first run, before registration
 		"session.ended":
 			status_agent.text = ""
 			status_balance.text = ""
