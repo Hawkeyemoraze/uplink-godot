@@ -138,4 +138,12 @@ if (-not $NoWindow) {
         "--shot=$OutDir\windowed\desktop.png")
     if ($rc -ne 0) { $fail = 1 }
 }
+# The classic window must stay hidden in Godot: before the core synced the host's environment, it
+# missed UPLINK_HIDDEN_WINDOW, opened a visible window and started the D3D11 presenter for it.
+foreach ($n in @("headless", "windowed")) {
+    $dl = Join-Path $OutDir "$n\debug.log"
+    if ((Test-Path $dl) -and (Select-String -Quiet -Path $dl -Pattern "Direct3D 11 presenter")) {
+        Write-Host "FAIL $n`: the core opened a visible classic window (Direct3D 11 presenter started in host mode)"; $fail = 1
+    }
+}
 exit $fail

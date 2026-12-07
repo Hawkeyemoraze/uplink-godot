@@ -1,0 +1,1 @@
+﻿C:\Documents\Uplink Project\uplink-godot\build\godot\manual\bot\cmd.tmp

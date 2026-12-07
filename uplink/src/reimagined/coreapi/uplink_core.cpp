@@ -5,6 +5,9 @@
 #include <vector>
 #ifdef _WIN32
 #include <direct.h>
+#include <stdlib.h>
+#include <wchar.h>
+#include <windows.h>
 #define RI_CHDIR _chdir
 #define getcwd _getcwd
 #else
@@ -29,9 +32,29 @@ bool s_running = false;
 std::string s_reply;
 }
 
+#ifdef _WIN32
+// A host sets variables such as UPLINK_HIDDEN_WINDOW just before uc_init (Godot's
+// OS.set_environment). That changes the process environment block, but the C runtime keeps
+// its own copy for getenv, made when it started, so the game never saw them: on Windows the
+// classic window opened visibly next to Godot's. Copy the game's variables into the runtime.
+static void SyncHostEnvironment ()
+{
+	wchar_t *block = GetEnvironmentStringsW ();
+	if ( !block ) return;
+	for ( const wchar_t *p = block; *p; p += wcslen ( p ) + 1 ) {
+		if ( wcsncmp ( p, L"UPLINK_", 7 ) == 0 || wcsncmp ( p, L"RI_", 3 ) == 0 || wcsncmp ( p, L"SDL_", 4 ) == 0 )
+			_wputenv ( p );
+	}
+	FreeEnvironmentStringsW ( block );
+}
+#endif
+
 UC_API int uc_init ( const char *gameDir, int argc, const char **argv )
 {
 	if ( s_running ) return 1;
+#ifdef _WIN32
+	SyncHostEnvironment ();
+#endif
 	std::string dir = gameDir && *gameDir ? gameDir : ".";
 	if ( RI_CHDIR ( dir.c_str () ) != 0 ) return 0;   // the game reads data/ and locales/ relative to its folder
 	char cwd [1024] = "";
