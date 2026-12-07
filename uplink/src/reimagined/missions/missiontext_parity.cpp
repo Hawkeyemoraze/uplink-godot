@@ -36,6 +36,7 @@
 #include "world/generator/numbergenerator.h"
 #include "world/generator/worldgenerator.h"
 
+#include "reimagined/localization/localization.h"
 #include "reimagined/missions/missiontext.h"
 
 #include "mmgr.h"
@@ -432,9 +433,9 @@ std::string RiMissionTextParity ( const std::string &args )
     std::string nev;
     for ( size_t n = 0; n < never.size (); ++n ) nev += ( n ? "," : "" ) + never [n];
     bool pass = differ == 0 && unrepeatable == 0 && compared > 0 && datahits > 0;
-    out += F ( "text-parity kinds=%d seeds=%d compared=%d same=%d differ=%d unrepeatable=%d skipped=%d data_fields=%d never=%s result=%s\n",
+    out += F ( "text-parity kinds=%d seeds=%d compared=%d same=%d differ=%d unrepeatable=%d skipped=%d data_fields=%d never=%s locale=%s result=%s\n",
                (int) kinds.size (), seeds, compared, same, differ, unrepeatable, skipped, datahits, nev.empty () ? "-" : nev.c_str (),
-               pass ? "PASS" : "FAIL" );
+               UtGetLocale () ? UtGetLocale () : "?", pass ? "PASS" : "FAIL" );
     return out;
 }
 

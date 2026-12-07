@@ -54,7 +54,7 @@ private:
     std::vector< std::pair<std::string, std::string> > tokens;
     std::vector< std::pair<std::string, int> > picks;
 
-    struct State { bool translated; bool allbase; State () : translated ( false ), allbase ( true ) {} };
+    struct State { bool translate, translated, allbase; State () : translate ( true ), translated ( false ), allbase ( true ) {} };
     bool PickOf ( const std::string &name, int &index ) const;
     bool Render ( const std::string &name, int depth, std::string &out, std::string &why, State &st ) const;
     bool Expand ( const std::string &text, int depth, std::string &out, std::string &why, State &st ) const;

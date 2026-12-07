@@ -212,7 +212,7 @@ bool RiMissionText::Render ( const std::string &name, int depth, std::string &ou
     if ( tv->list ) { char buf [16]; snprintf ( buf, sizeof ( buf ), ".%d", index ); key += buf; }
     if ( !tv->base ) st.allbase = false;
     if ( UtHasTranslation ( key.c_str () ) ) st.translated = true;
-    const char *text = UT ( key.c_str (), tv->variants [index].c_str () );
+    const char *text = st.translate ? UT ( key.c_str (), tv->variants [index].c_str () ) : tv->variants [index].c_str ();
     return Expand ( text, depth, out, why, st );
 }
 
@@ -247,14 +247,18 @@ bool RiMissionText::Field ( const char *field, std::string &out, std::string &wh
     RiMissionTextLoad ();
     if ( RiMissionTextFromCode () ) { why = "RI_MISSIONTEXT_FROM_CODE"; return false; }
     if ( !Find ( kind, field ) ) { why = "no data"; return false; }
-    State st;
-    if ( !Render ( field, 0, out, why, st ) ) return false;
     const char *loc = UtGetLocale ();
-    if ( loc && strcmp ( loc, UT_ENGLISH ) != 0 && !st.translated && st.allbase ) {
-        why = "kept for the locale";                // the C++ text carries the missions.gen.* translations
-        return false;
+    if ( loc && strcmp ( loc, UT_ENGLISH ) != 0 ) {
+        // First without translating: which pieces are used, are they the base game's, has the locale its own text?
+        State probe;
+        probe.translate = false;
+        if ( Render ( field, 0, out, why, probe ) && !probe.translated && probe.allbase ) {
+            why = "kept for the locale";            // the C++ text carries the missions.gen.* translations (and qps)
+            return false;
+        }
     }
-    return true;
+    State st;
+    return Render ( field, 0, out, why, st );
 }
 
 int RiMissionText::Apply ( Mission *m )
