@@ -714,6 +714,62 @@ command `mission text-parity seeds=10` in two worlds: every kind is generated wi
 text from the same seed and must give the same contract, field by field (`BOT.md`). A third world with
 `RI_MISSIONTEXT_FROM_CODE=1` must take nothing from data.
 
+### News texts (phase 2)
+
+`data/newstexts/*.json` holds the text of the news stories the game writes on the Uplink news server when
+something happens in the world: a government database or a bank is hacked, a computer is destroyed, a company's
+files are stolen or deleted, someone is arrested. Base file: `uplink/content/data/newstexts/vanilla.json`, generated
+from `newsgenerator.cpp` by `tools/dev/extract-news-texts.py` (`--check` fails when the two disagree; `--list
+"<function signature>"` numbers a function's text statements). The code still decides which story is written and
+which variant (by the number of recent hacks, the file type, the person's rating and its own random numbers, with the
+same `rand ()` calls as before). Only the words come from data. Stories of the plot and of later features (market,
+industries, `story` actions) keep their own text.
+
+```json
+{
+    "format": 1,
+    "texts": {
+        "destroyed": {
+            "headline": [ "Hackers take down major computer system", "...", "..." ],
+            "details": "{intro}\n\n{damage}{recovery}\n\n{consequences}\n\n{action}",
+            "intro": [ "{company} have taken a major blow to their operations today ...", "...", "..." ],
+            "recovery": [ "\nThe company stated in their press release that all files had been totally destroyed.", "\n..." ]
+        },
+        "arrested": { "remove": true }
+    }
+}
+```
+
+| Kind | Story | Lists (the entry the code picks) | Tokens |
+|---|---|---|---|
+| `hacked_socialsecurity`, `hacked_academic`, `hacked_criminal`, `hacked_bank` | a government database or a bank was hacked (noticed by its owner) | `headline`, `intro`, `history`, `effects`, `action`: 6 entries, first hack, second, third, then the three random variants of the fourth and later (an empty entry: the code writes nothing there) | `computer`, `company`, `date` (of the hack; part `when`) |
+| `destroyed` | a computer was shut down or destroyed | `headline`, `intro`, `damage`, `consequences`, `action`: 3 random variants; `recovery`: files deleted, data salvaged | `computer`, `company` |
+| `stolen` | all files of a computer copied | `headline`, `data`, `consequences`: by file type (scientific, corporate, customer, software); `intro`: first hack, second, third, more | `computer`, `company`, `filesize` |
+| `deleted` | all files of a computer deleted | as `stolen`; `intro`: first hack, second, more | `computer`, `company` |
+| `arrested` | someone arrested | `headline`: 12 (rating tier x 3 random variants: civilian, amateur, experienced, demi-god); `background`: by tier; `outcome`: civilian (two random variants), amateur, experienced, demi-god | `reason`, `person`, `handle` (not for a civilian) |
+
+* `headline` and `details` are the fields; any other name is a **part**, used in a field or another part as
+  `{name}`. `details` joins the parts the way the code does (with blank lines).
+* A value is a string, or an **array of strings when the code chooses one**. A mod can reword entries but not add
+  any: an array with fewer entries than the code needs falls back to the code's text for that pick; a plain string is
+  used for every choice.
+* `{token}` inserts a value the code computed; `{{` and `}}` are literal braces.
+* Merging as for mission texts: kinds merge by name, fields and parts replace one by one; `null` on a field gives it
+  back to the code's text. A field that names an unknown token, or a kind with no data at all (`"remove": true`, the
+  file missing), keeps the code's text and is reported once as `DATA : newstexts: ...` in `debug.log`.
+* `RI_NEWSTEXT_FROM_CODE=1` ignores the files and uses the code's text everywhere.
+* Text is UTF-8 in the file and converted to Latin-1 like other data text; the vanilla strings are plain ASCII.
+* Translation: each piece goes through `UT ( "news.text.<kind>.<name>", text )` (a list entry adds `.<n>`, 0 first)
+  before the tokens are filled in. Under a locale other than English, a field whose pieces are all unchanged base text
+  and have no such key keeps the code's text, which is translated piece by piece (`world.news.*`, `LOCALIZATION.md`).
+* Stories already on the news server (and in saves) keep their text; a change shows in stories written after it.
+
+**Checking.** `tools/ci/newstext-parity.sh` (CI, Linux job) runs the extractor's `--check`, then the bot command
+`news text-parity seeds=12` in two worlds: every kind, every variant the code picks without a random number, and twelve
+seeds, written with the code's text and with the data text from the same seed, must give the same story, field by
+field (`BOT.md`). It also fails when a list entry of the data was never used by any story (so the check reaches every
+text) or a kind has no data. A third world with `RI_NEWSTEXT_FROM_CODE=1` must take nothing from data.
+
 ## Saves
 
 * The **software shop** is rebuilt from the data every time a save loads, so

@@ -122,6 +122,10 @@ jobs:
       - name: Server templates from data match the C++ generators (tools/ci/template-parity.sh)
         run: tools/ci/template-parity.sh build/linux/bin build/template-parity
 
+      # Phase 2: the news stories (hacked, destroyed, stolen, deleted, arrested) read the same with their text from data as with the C++ text.
+      - name: News texts from data match the C++ text (tools/ci/newstext-parity.sh)
+        run: tools/ci/newstext-parity.sh build/linux/bin build/newstext-parity
+
       - name: Smoke tests (boot to menu, save/load round trip)
         run: tools/ci/smoke-linux.sh build/linux/bin build/smoke
 

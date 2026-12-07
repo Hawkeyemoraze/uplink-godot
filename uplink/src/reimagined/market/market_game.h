@@ -50,6 +50,10 @@ void RiMarketOnArrested          ( Person *person );
 void RiMarketOnCaughtHacking     ( Person *person, Computer *comp );            // publicly tied to the hack
 void RiMarketOnMissionCompleted  ( Mission *mission, Person *person );
 
+// While suspended (a counter: true adds one, false takes one off) the hooks above do nothing. For checks
+// that call a generator several times on purpose and undo it (news text-parity, newstext_parity.cpp).
+void RiMarketSuspendHooks ( bool suspend );
+
 
 // --- News -----------------------------------------------------------------------
 
