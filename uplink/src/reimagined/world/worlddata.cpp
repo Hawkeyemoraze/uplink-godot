@@ -32,6 +32,7 @@
 #include "world/computer/computerscreen/messagescreen.h"
 #include "world/computer/computerscreen/menuscreen.h"
 #include "world/computer/computerscreen/dialogscreen.h"
+#include "world/computer/computerscreen/disconnectedscreen.h"
 #include "world/computer/computerscreen/passwordscreen.h"
 #include "world/computer/computerscreen/useridscreen.h"
 #include "world/computer/computerscreen/logscreen.h"
@@ -652,10 +653,10 @@ int Page ( const RiJson &s, const char *key, int def, ScreenBuild &b )
 
 void Titles ( ComputerScreen *cs, const RiJson &s, ScreenBuild &b )
 {
-    std::string title = Str ( s, "title", b.title.c_str () );
-    std::string sub = Str ( s, "subtitle" );
-    cs->SetMainTitle ( Ch ( title ) );
-    cs->SetSubTitle ( Ch ( sub ) );
+    // Phase 2: null keeps the screen's own default title (vanilla's local machine sets none on some dialogs).
+    const RiJson *t = s.Get ( "title" ), *u = s.Get ( "subtitle" );
+    if ( !t || !t->IsNull () ) { std::string title = Str ( s, "title", b.title.c_str () ); cs->SetMainTitle ( Ch ( title ) ); }
+    if ( !u || !u->IsNull () ) { std::string sub = Str ( s, "subtitle" ); cs->SetSubTitle ( Ch ( sub ) ); }
 }
 
 int Difficulty ( const RiJson &s )
@@ -768,6 +769,15 @@ ComputerScreen *BuildScreen ( const RiJson &s, ScreenBuild &b )
         std::string ret = Str ( s, "return_key" ), esc = Str ( s, "escape_key" );
         if ( !ret.empty () ) ds->SetReturnKeyButton ( Ch ( ret ) );
         if ( !esc.empty () ) ds->SetEscapeKeyButton ( Ch ( esc ) );
+        return ds;
+    }
+    if ( type == "disconnected" ) {
+        // Phase 2: the local machine's "connection terminated" screens.
+        DisconnectedScreen *ds = new DisconnectedScreen ();
+        Titles ( ds, s, b );
+        std::string text = Str ( s, "text" );
+        ds->SetTextMessage ( Ch ( text ) );
+        ds->SetNextPage ( Page ( s, "next", -1, b ) );
         return ds;
     }
     if ( type == "logs" ) {

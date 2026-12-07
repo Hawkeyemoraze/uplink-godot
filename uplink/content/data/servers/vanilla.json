@@ -4,6 +4,39 @@
     "format": 1,
     "servers": [
         {
+            "id": "vanilla-localmachine",
+            "vanilla": true,
+            "name": "Gateway",
+            "company": "Player",
+            "title": "Gateway",
+            "ip": "127.0.0.1",
+            "x": 284,
+            "y": 73,
+            "listed": false,
+            "targetable": false,
+            "trace_speed": 0,
+            "trace_action": "none",
+            "screens": [
+                { "id": "links", "type": "links", "links": "player", "subtitle": "Click on a link to quick-connect to that site" },
+                { "id": "closed-local", "type": "disconnected", "title": "", "text": "Connection terminated by Gateway", "next": "links" },
+                { "id": "closed-remote", "type": "disconnected", "title": "", "text": "Connection terminated by remote host", "next": "links" },
+                { "id": "welcome-back", "type": "dialog", "subtitle": "Log on complete", "widgets": [
+                    { "name": "text2", "type": "caption", "x": 170, "y": 210, "width": 270, "height": 15, "caption": "Welcome back to your Gateway", "tooltip": "", "data1": 0, "data2": 0 },
+                    { "name": "okbutton", "type": "nextpage", "x": 300, "y": 350, "width": 50, "height": 20, "caption": "OK", "tooltip": "Click to continue", "next": "links", "data2": 0 } ] },
+                { "type": "none" },
+                { "id": "welcome", "type": "dialog", "title": null, "subtitle": null },
+                { "id": "started", "type": "dialog", "title": null, "subtitle": null, "widgets": [
+                    { "name": "text2", "type": "caption", "x": 100, "y": 210, "width": 340, "height": 15, "caption": "UPLINK Operating System successfully started on Gateway", "tooltip": "", "data1": 0, "data2": 0 },
+                    { "name": "okbutton", "type": "nextpage", "x": 300, "y": 350, "width": 50, "height": 20, "caption": "OK", "tooltip": "Click to continue", "next": "done", "data2": 0 } ] },
+                { "id": "done", "type": "dialog", "subtitle": "Set up complete", "widgets": [
+                    { "name": "caption", "type": "caption", "x": 50, "y": 120, "width": 400, "height": 280, "caption": "Your Gateway computer has been successfully set up and will accept only your username and password in the future.  When you next start Uplink on your home computer, you will be connected automatically to this Gateway.\n\nIn your email you will find a message from Uplink Corporation, with some useful IP addresses.\nYou will also find the Uplink Test Mission, which will allow you to practice hacking.\n\n(You will be asked about the tutorial separately.)", "tooltip": "", "data1": 0, "data2": 0 },
+                    { "name": "dontruntutorial", "type": "nextpage", "x": 300, "y": 350, "width": 50, "height": 20, "caption": "OK", "tooltip": "Return to the main screen", "next": "links", "data2": 0 } ] },
+                { "id": "notfound", "type": "message", "title": "Error 404", "subtitle": "System not found", "text": "The IP address you specified did not \nhave a valid computer host.\n\nThe system may be temporarily out of action\nand may return shortly.", "button": "OK", "next": "links" },
+                { "id": "notexternal", "type": "message", "title": "Failed to establish connection", "subtitle": "External connections not permitted", "text": "The computer you tried to access will not accept external connections.\nOnly connections from trusted internal systems will be allowed to connect.\n\nIf you wish to establish a connection to this system,\nyou must first route your connection through a trusted system owned by the same company.", "button": "OK", "next": "links" },
+                { "id": "newgateway", "type": "message", "subtitle": "Upgrade complete", "text": "Congratulations agent - your are now using your new gateway and your old one is already being dismantled.\n\nIf you view your hardware profile you should see the new gateway in place.\nIf you experience any problems with this new system, please get in contact with us at\nProblems@UplinkCorporation.net.", "button": "OK", "next": "links" }
+            ]
+        },
+        {
             "id": "vanilla-protovision",
             "vanilla": true,
             "name": "Protovision Game Server",
