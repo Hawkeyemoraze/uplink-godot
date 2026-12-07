@@ -39,19 +39,40 @@ The reusable desktop the Godot front end is built on (`godot/project/shell/`). G
 
 ```
 open(id, title, content: Control = null, opts := {}) -> Control   # opts: pos, size, accent, min_size, resizable, closable
-get_window(id) -> Control           # null if not open
+window(id) -> Control               # null if not open (not get_window: Node.get_window() exists)
 close(id) -> bool
-focus(id) -> bool                   # raises to the top, marks focused
+focus(id) -> bool                   # raises to the top, marks focused (restores a minimised window)
 minimize(id) -> bool / restore(id) -> bool
 move(id, pos: Vector2) / resize(id, size: Vector2)   # clamped to the desktop and min size
 ids() -> PackedStringArray          # bottom to top
-focused() -> String
+focused() -> String                 # "" when no visible window
+cycle() -> String                   # focus the lowest visible unfocused window (alt-tab)
+state() -> Dictionary               # count, focused, order, windows: {id: {title, visible, focused, rect}}
 signals: window_opened(id), window_closed(id), window_focused(id), window_minimized(id), window_restored(id)
-bot: list | open <id> [title] | close <id> | focus <id> | min <id> | restore <id> | move <id> <x> <y> | resize <id> <w> <h> | drag <id> <dx> <dy> | state
+bot: list | open <id> [title...] | close <id> | focus <id> | min <id> | restore <id> | move <id> <x> <y> | resize <id> <w> <h> | drag <id> <dx> <dy> | cycle | state
 ```
-A `shell_window.gd` window: glass backdrop (`res://shaders/glass.gdshader`), accent border,
-title bar (drag to move, minimise and close buttons), resize grip, content container
-(`content()`), focus ring. Real mouse drags and the bot's `drag` take the same code path.
+- Windows are children named `win_<id>`; child order is z-order. The manager has `mouse_filter`
+  IGNORE (the desktop below gets clicks) and focuses a window on any left click inside it (`_input`).
+- `open` on an open id restores and focuses it and returns the same window (title and content
+  unchanged). New windows cascade by `TITLE_BAR_H` from (`SPACE_XL`, `MENU_BAR_H + SPACE_S`), default
+  size `WINDOW_MIN * 3`. `content` may already have a parent: it is reparented into the window.
+  `accent` is a `Color`, an app id or a hex string (default: `Tokens.accent(id)`).
+- Clamping: windows stay wholly inside the manager rect (so the title bar is always reachable);
+  size is at least `min_size` (default `Tokens.WINDOW_MIN`) and at most what fits right/below.
+  Minimise and close pass focus to the top visible window.
+- Bot replies: `list` gives one `id|visible|focused|x,y,w,h|title` line per window (bottom to top,
+  empty when none); `open`, `focus`, `min`, `restore`, `move`, `resize`, `drag` answer that window's
+  line; `close` answers `closed=<id>`; `cycle` answers `focused=<id>`; `state` answers
+  `count=`, `focused=`, `order=a,b,c` lines. Errors: `error: no window '<id>'`, `error: bad number '<s>'`,
+  `error: usage: ...`, `error: no visible window` (cycle), `error: unknown wm command '<word>'`.
+
+A `shell_window.gd` window: glass backdrop (`glass`, `res://shaders/glass.gdshader`), accent border
+(`frame`, `StyleBoxFlat`; focused: `FOCUS` colour, double width), title bar (`title_bar` with
+`title`, `btn_min`, `btn_close`), resize grip (`grip`, bottom-right), content container (`content`,
+`content()`). Signals to the manager: `focus_requested`, `close_requested`, `minimize_requested`,
+`move_requested(pos)`, `resize_requested(size)`. Title-bar and grip drags call `drag_by(delta)` /
+`resize_by(delta)`, the same functions the bot's `drag` uses, so tests can emit `gui_input` events
+and get the same result.
 
 ### Theme (`shell/theme/shell_theme.gd`)
 
