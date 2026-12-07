@@ -1306,14 +1306,19 @@ static const Entry *FindEntry ( const Collection &c, const std::string &key )
     return NULL;
 }
 
+// A group's name in the report: its company, else its first server id.
+static std::string GroupKey ( const char *company, const char *const *serverIds )
+{
+    return company ? company : ( serverIds && serverIds[0] ? serverIds[0] : "?" );
+}
+
 // Which vanilla groups the last world built from data and which from code ("world vanilla").
 static std::vector<std::string> s_vanillaReport;
 static std::string s_probePending;      // RI_VANILLA_PROBE: the group whose rand_after is still to be taken
 
 static bool VanillaResult ( const char *company, const char *const *serverIds, bool fromData )
 {
-    std::string key = company ? company : ( serverIds && serverIds[0] ? serverIds[0] : "?" );
-    std::string line = "vanilla[" + key + "]=";
+    std::string line = "vanilla[" + GroupKey ( company, serverIds ) + "]=";
     // A group that is already in the report means a new world (the story companies come after
     // RiWorldAfterGenerateAll, so the end of GenerateAll cannot start the new report).
     for ( size_t i = 0; i < s_vanillaReport.size (); ++i )
@@ -1332,10 +1337,9 @@ std::string RiWorldVanillaReport ()
 // Phase 2 (story companies): RI_VANILLA_PROBE=1 (tools/ci/vanilla-parity.sh only) checks that a group
 // draws exactly the random numbers its C++ did, in a world that is otherwise the same (RI_VANILLA_ONLY:
 // a group's map positions depend on the locations already there). Each group starts from srand (its
-// name and UPLINK_SEED),
-// and the next rand () after it ("rand_after[<group>]=N" in "world vanilla") is taken where the next group
-// starts, at RiWorldGenerateSpecifics (after the Uplink group) and after the story companies
-// (RiWorldVanillaProbe). The data and the code world of a seed must give the same numbers. It changes
+// name and UPLINK_SEED), and the next rand () after it ("rand_after[<group>]=N" in "world vanilla") is
+// taken where the next group starts, at RiWorldGenerateSpecifics (after the Uplink group) and after the
+// story companies (RiWorldVanillaProbe). The data and the code world of a seed must give the same numbers. It changes
 // the world, so it is never on in a game.
 static bool VanillaProbeOn ()
 {
@@ -1377,7 +1381,7 @@ static bool BuildVanilla ( const char *company, const char *const *serverIds );
 
 bool RiWorldBuildVanilla ( const char *company, const char *const *serverIds )
 {
-    VanillaProbeStart ( company ? company : ( serverIds && serverIds[0] ? serverIds[0] : "?" ) );
+    VanillaProbeStart ( GroupKey ( company, serverIds ) );
     return VanillaResult ( company, serverIds, BuildVanilla ( company, serverIds ) );
 }
 
@@ -1388,8 +1392,7 @@ static bool BuildVanilla ( const char *company, const char *const *serverIds )
     // (tools/ci/vanilla-parity.sh compares whole worlds that differ in nothing else).
     if ( const char *only = getenv ( "RI_VANILLA_ONLY" ) ) {
         std::string list = std::string ( "," ) + only + ",";
-        std::string key = std::string ( "," ) + ( company ? company : ( serverIds && serverIds[0] ? serverIds[0] : "?" ) ) + ",";
-        if ( list.find ( key ) == std::string::npos ) return false;
+        if ( list.find ( "," + GroupKey ( company, serverIds ) + "," ) == std::string::npos ) return false;
     }
     // The whole group comes from data or none of it does, so a mod that removes one entry
     // gets the vanilla function back instead of half a company.
