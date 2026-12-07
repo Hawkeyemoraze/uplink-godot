@@ -29,10 +29,10 @@ $ErrorActionPreference = "Stop"
 
 $suites = @{
     quick    = @("menu", "saveload", "tutorial", "opening")
-    standard = @("menu", "saveload", "tutorial", "opening", "missions", "missiontemplates", "features", "economy", "worldecon", "rivalgoals", "rivalsui", "ransom", "hardware", "pursuit", "coverup", "botplay", "demo", "ui", "savejson", "commands", "text")
+    standard = @("menu", "saveload", "tutorial", "opening", "missions", "missiontemplates", "features", "economy", "worldecon", "rivalgoals", "rivalsui", "ransom", "hardware", "pursuit", "coverup", "botplay", "demo", "ui", "savejson", "commands", "cmdconnection", "text")
     full     = @("menu", "saveload", "security", "features", "missions", "pacing", "story", "b3", "ngplus", "puzzles", "difficulty",
                  "manual", "ui", "underground", "c7", "ransom", "tutorial", "opening", "hardware", "bounce", "pursuit", "economy", "worldecon", "rivalgoals", "rivalsui", "missiontemplates", "pentest",
-                 "savefixtures", "demo", "endgame", "endgame_nameless", "coverup", "botplay", "savejson", "commands", "text")
+                 "savefixtures", "demo", "endgame", "endgame_nameless", "coverup", "botplay", "savejson", "commands", "cmdconnection", "text")
 }
 if ($Modes.Count -eq 0) { $Modes = $suites[$Suite] }
 $Modes = @($Modes | ForEach-Object { $_ -split "," } | Where-Object { $_ })
