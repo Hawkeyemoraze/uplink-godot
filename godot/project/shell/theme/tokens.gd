@@ -1,0 +1,62 @@
+extends RefCounted
+## ReImagined (Godot shell): design tokens, the one place for colours, sizes and timings.
+## docs/reimagined/GODOT_SHELL.md. Use `const Tokens := preload("res://shell/theme/tokens.gd")`
+## and read the constants; never hard-code a colour or size in a shell component.
+
+# ---- colour --------------------------------------------------------------------------
+const BG_TOP := Color("#0b1a2e")
+const BG_BOTTOM := Color("#1d3b5c")
+const SURFACE := Color(0.05, 0.09, 0.15, 0.78)       # dock, menu bar, toasts
+const SURFACE_RAISED := Color(0.08, 0.13, 0.21, 0.9)  # title bars, focused controls
+const GLASS_TINT := Color(0.07, 0.11, 0.18, 0.62)
+const TEXT := Color("#cfe8ff")
+const TEXT_DIM := Color("#8aa4bf")
+const TEXT_INVERSE := Color("#0b1a2e")
+const BORDER := Color(1, 1, 1, 0.12)
+const FOCUS := Color("#4fc3f7")
+
+# Status colours (notifications, badges).
+const INFO := Color("#4fc3f7")
+const SUCCESS := Color("#81c784")
+const WARNING := Color("#ffb74d")
+const DANGER := Color("#e57373")
+
+# One accent per app, by app id (dock order). Unknown ids use ACCENT_DEFAULT.
+const ACCENTS := {
+	"monitor": Color("#4fc3f7"), "network": Color("#81c784"), "connection": Color("#ffb74d"),
+	"tools": Color("#ba68c8"), "mail": Color("#e57373"), "missions": Color("#fff176"),
+	"browser": Color("#4db6ac"), "gateway": Color("#90a4ae"), "market": Color("#f06292"),
+}
+const ACCENT_DEFAULT := Color("#cfd8dc")
+
+# ---- size (pixels at 1440x900; the project stretches canvas items) -------------------
+const SPACE_XS := 4
+const SPACE_S := 8
+const SPACE_M := 12
+const SPACE_L := 16
+const SPACE_XL := 24
+const RADIUS_S := 6
+const RADIUS_M := 10
+const RADIUS_L := 14
+const BORDER_W := 1
+const SHADOW := 8
+
+const FONT_S := 13
+const FONT_M := 16
+const FONT_L := 20
+const FONT_XL := 28
+
+const MENU_BAR_H := 30
+const TITLE_BAR_H := 28
+const DOCK_BUTTON := Vector2(64, 40)
+const WINDOW_MIN := Vector2(200, 120)
+const RESIZE_GRIP := 6
+
+# ---- time (seconds) ------------------------------------------------------------------
+const ANIM_FAST := 0.12
+const ANIM_NORMAL := 0.2
+const TOAST_SECONDS := 5.0
+
+
+static func accent(app_id: String) -> Color:
+	return ACCENTS.get(app_id, ACCENT_DEFAULT)
