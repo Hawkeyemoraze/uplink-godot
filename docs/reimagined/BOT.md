@@ -21,7 +21,7 @@ environment variable `UPLINK_BOT_DIR` names an existing folder. Use a throwaway 
 | `software`, `run <title>` | programs you own; start one, then `click` its target |
 | `missions`, `messages`, `links [text]`, `heat` | your missions, mail, known addresses and heat |
 | `econ ...`, `stock ...` | the living economy: prices, treasuries, news, contracts, payouts, trading (`WORLDECON.md`) |
-| `newagent [handle] [background=<id>] [city=<Name_With_Underscores>]`, `newagent cities` | from the login menu: new world, register and log in a fresh agent (what the playtest-all bot session uses). Refused while an agent is logged in |
+| `newagent [handle] [background=<id>] [city=<Name_With_Underscores>]`, `newagent cities` | from the login menu: new world, register and log in a fresh agent (what the playtest-all bot session uses). Refused while an agent is logged in. With `UPLINK_SEED=<n>` set, the world is seeded (`srand`) first, so a bot session can be replayed (the job it picks still depends on how much game time passes before it takes one; `timetrial` takes it at once) |
 | `play start [hops]\|step\|auto\|set bail\|hops <n>\|stats\|log` | **real play**: plays a paid contract through the real screens and tools with the trace live (see *Real play*) |
 | `timetrial setup [hops=<n>] [seed=<n>] [who=human\|bot]\|status\|result\|reset` | the time trial: the bot's day-one job as a launch mode for a human, with timestamps and a result file (`TIMETRIAL.md`) |
 | `job list\|take\|do <n>\|auto [count]\|stats` | **shortcut** (no cracking, no game time, no trace): plays paid contracts end to end (see *Paid jobs*) |
@@ -35,6 +35,12 @@ Rivals (`RIVALGOALS.md`): `rivals list|traces|hunts`, `rivals hit <company>`, `r
 Scenarios: `tools\bot\scenarios\rivals.ps1`, `tools\bot\scenarios\rivalsui.ps1`.
 
 Disconnect: `disconnect` (drop the connection), `disconnect click` (the menu bar button), `disconnect key` (Ctrl+D), `disconnect status`. Scenario: `tools\bot\scenarios\disconnect.ps1`.
+
+Windows (`WINDOW_BEHAVIOUR.md`): `window list` (the sidebar and server screen windows: layout key, box, `native=1` when the
+screen lays itself out), `window cursor <x> <y>` (the pointer shape there), `window drag <x0> <y0> <x1> <y1>` (a drag through
+the real mouse handlers), `window open <status|memory|hardware|finance|sendmail|market|notepad|...|code>`, `window inside`
+(parts of the sidebar screen outside its background), `window reset` (forget every window's place and size).
+Scenario: `tools\bot\scenarios\windows.ps1`.
 
 Features add their own commands with `RiBotRegisterCommand` (`reimagined/bot/bot.h`).
 
