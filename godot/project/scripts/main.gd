@@ -422,6 +422,12 @@ func _run_bot_smoke() -> void:
 	var map_state := bot("ui app network state")
 	_check(map_open.begins_with("network|") and not map_state.contains("locations=0\n"), "world map app shows the known links", map_state)
 	bot("ui wm close network")
+	# the Browser app (apps/browser): the remote screen the core has open
+	var br_open := bot("ui open browser")
+	var br_state := bot("ui app browser state")
+	_check(br_open.begins_with("browser|") and not br_state.contains("kind=\n") and br_state.contains("code=\n"),
+			"Browser app shows the remote screen", br_state)
+	bot("ui wm close browser")
 	var nid := bot("ui notify send success Shell ready|smoke check")
 	_check(nid.begins_with("id=") and bot("ui notify list").contains("|success|"), "notification shows", nid)
 	bot("ui notify advance 60")

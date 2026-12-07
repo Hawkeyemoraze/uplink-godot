@@ -5,7 +5,7 @@
 	{"id": "tools", "title": "Tools", "icon": "tools", "scene": "", "size": [560, 440], "dock": true},
 	{"id": "mail", "title": "Mail", "icon": "mail", "scene": "", "size": [680, 480], "dock": true},
 	{"id": "missions", "title": "Missions", "icon": "missions", "scene": "", "size": [640, 480], "dock": true},
-	{"id": "browser", "title": "Browser", "icon": "browser", "scene": "", "size": [820, 600], "dock": true},
+	{"id": "browser", "title": "Browser", "icon": "browser", "scene": "res://apps/browser/browser.tscn", "size": [820, 600], "dock": true},
 	{"id": "gateway", "title": "Gateway", "icon": "gateway", "scene": "", "size": [600, 460], "dock": true},
 	{"id": "market", "title": "Market", "icon": "market", "scene": "", "size": [680, 500], "dock": true},
 	{"id": "classic", "title": "Classic gateway", "icon": "terminal", "scene": "", "size": [840, 680], "dock": true, "builtin": true},
