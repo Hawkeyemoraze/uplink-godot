@@ -4,13 +4,17 @@
 # plotgenerator.cpp (RI_PLOT_FROM_CODE=1).
 #   tools/ci/plot-parity.sh [build/linux/bin] [build/plotparity]
 # For each run (loyalty arc, arunmor, none; arc+ for the late act 5 branches; and flag runs for the
-# act 1-3 branches: cancelled mail, visited sites, Maiden Flight, RevelationCore on the gateway) makes six worlds (data and code, seeds 1 to 3) and runs
+# act 1-3 branches: cancelled mail, visited sites, Maiden Flight, RevelationCore on the gateway; and the
+# "_mail" runs for the replies to the player's mail) makes six worlds (data and code, seeds 1 to 3) and runs
 # every scene in each with core_plot_dump ("plot run-all"), which records what each scene changed.
 # RI_FROZEN_CLOCK=1 keeps real time out of world generation, so the same seed gives the same world:
 # every line is compared seed by seed, random ones included (PLOT_PARITY_STRICT=0 only warns about
 # lines that differ between seeds, for a build where the clock can't be frozen). Any other line that differs between data and
 # code, or exists in only one of them, is a failure. Also: in the data worlds every scene listed by
 # "plot data" must report "data" and every other scene "code"; in the code worlds all report "code".
+# The "_mail" runs also mail ARC and Arunmor between the scenes (every reply branch of
+# PlayerContactsARC / ARUNMOR); each "plotreply[ARC|ARUNMOR]" line must say "data" when that reply is
+# in data (plotreplydata[...]) and "code" otherwise, and "code" in the code worlds.
 set -uo pipefail
 BIN_DIR=$(realpath "${1:-build/linux/bin}")
 OUT_DIR=$(realpath -m "${2:-build/plotparity}")
@@ -35,7 +39,7 @@ dump() {   # dump <name> <loyalty> <seed> <from code 0|1>
 
 fail=0
 # A "_" in a run name stands for a space: "none_revelationfile" runs "plot run-all none revelationfile".
-for loyalty in arc arunmor none arc+ arc_cancelsmail_visitsites_maidenflight none_revelationfile arunmor_maidenflight; do
+for loyalty in arc arunmor none arc+ arc_cancelsmail_visitsites_maidenflight none_revelationfile arunmor_maidenflight arc_mail arunmor_mail_backfire none_mail_backfire; do
     for seed in 1 2 3; do
         dump "$loyalty-data$seed" "${loyalty//_/ }" $seed 0 || fail=1
         dump "$loyalty-code$seed" "${loyalty//_/ }" $seed 1 || fail=1
@@ -47,6 +51,7 @@ python3 -I - "$OUT_DIR" "${PLOT_PARITY_STRICT:-1}" <<'PY'
 import sys, os, re
 out, strict = sys.argv[1], sys.argv[2] == "1"
 SCENE = re.compile(r"plotscene\[(\d+\.\d+)\]=(\w+)")
+REPLY = re.compile(r"\.plotreply\[(\w+)\]$")
 
 def load(name):
     d = {}
@@ -63,7 +68,8 @@ def varying(runs):
 
 diffs, warns, lines = [], [], []
 listed_all, from_data = set(), set()
-for loyalty in "arc arunmor none arc+ arc_cancelsmail_visitsites_maidenflight none_revelationfile arunmor_maidenflight".split():
+replies_all, reply_calls = set(), {"data": 0, "code": 0}
+for loyalty in "arc arunmor none arc+ arc_cancelsmail_visitsites_maidenflight none_revelationfile arunmor_maidenflight arc_mail arunmor_mail_backfire none_mail_backfire".split():
     data = [load("%s-data%d" % (loyalty, i)) for i in (1, 2, 3)]
     code = [load("%s-code%d" % (loyalty, i)) for i in (1, 2, 3)]
     for name, runs in (("data", data), ("code", code)):
@@ -91,8 +97,27 @@ for loyalty in "arc arunmor none arc+ arc_cancelsmail_visitsites_maidenflight no
                 if name == "data" and "data" in hows:
                     from_data.add(scene)
 
+    # Which replies come from data: "plotreplydata[ARC]=1" lines (run-all) in the data worlds.
+    rlisted = {k[14:-1] for r in data for k in r if k.startswith("plotreplydata[")}
+    replies_all |= rlisted
+    for name, runs in (("data", data), ("code", code)):
+        for i, r in enumerate(runs):
+            calls = 0
+            for k, v in r.items():
+                m = REPLY.search(k)
+                if not m:
+                    continue
+                calls += 1
+                want = "data" if name == "data" and m.group(1) in rlisted else "code"
+                if name == "data":
+                    reply_calls[v] = reply_calls.get(v, 0) + 1
+                if v != want:
+                    diffs.append((loyalty, k, "%s world %d: ran from %s" % (name, i + 1, v), "expected " + want))
+            if "_mail" in loyalty and not calls:
+                diffs.append((loyalty, "plotreply[...]", "no reply report in %s world %d" % (name, i + 1), ""))
+
     def compared(k):
-        return not k.startswith("plotdata[") and ".plotscene[" not in k
+        return not k.startswith("plotdata[") and ".plotscene[" not in k and not k.startswith("plotreplydata[") and not REPLY.search(k)
     rdata, rcode = varying(data), varying(code)
     keys = {k for k in set().union(*data, *code) if compared(k)}
     nfixed = 0
@@ -121,6 +146,8 @@ with open(os.path.join(out, "diff.txt"), "w", encoding="latin-1") as f:
         f.write(f"[{loyalty}] {k}\n  code: {cv}\n  data: {dv}\n")
 print(f"scenes in data (plot data): {len(listed_all)}" + (" (" + ", ".join(sorted(listed_all, key=lambda s: tuple(map(int, s.split("."))))) + ")" if listed_all else ""))
 print(f"scenes that ran from data: {len(from_data)}")
+print(f"replies in data: {len(replies_all)}" + (" (" + ", ".join(sorted(replies_all)) + ")" if replies_all else ""))
+print(f"reply calls in the data worlds: {reply_calls.get('data', 0)} from data, {reply_calls.get('code', 0)} from code")
 for loyalty, k, v in warns[:10]:
     print(f"warn [{loyalty}] {k}: random in code, the same in every data world: {v[:120]}")
 if lines:

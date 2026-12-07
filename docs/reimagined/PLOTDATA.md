@@ -80,6 +80,37 @@ C++ `UplinkIncompatibleSaveGameAssert` did.
 | `plot_win_code` `{ desc, extra }` | `game->WinCode` |
 | `plot_game_over` text | `game->GameOver ( reason )`; last op of its branch |
 
+## Replies to the player's mail
+
+`PlotGenerator::PlayerContactsARC` and `PlayerContactsARUNMOR` (the player mails `internal@ARC.net`
+or `internal@Arunmor.net`) are the `"replies"` list in `data/plot/replies.json`:
+
+```json
+{ "plot": { "scenes": [], "replies": [
+  { "to": "ARC", "do": [ { "when": { "cond": { "var": "act", "equals": 4 }, "then": [ ..., { "reply": true } ] } },
+                         { "reply": false } ] } ] } }
+```
+
+Each function starts with `RiPlotPlayerContacts ( "ARC" | "ARUNMOR", msg )` (`plotreplies.h`). If
+data has a reply for that company its `do` list runs and its `reply` op is the function's return
+value (handled: the mail does not go on to the player's missions); a list that ends or stops without
+`reply` returns false. A company with no reply in data, a mod's `{ "to": "ARC", "remove": true }`,
+or `RI_PLOT_FROM_CODE=1` runs the C++. The ops below are in `plotops_replies.cpp`.
+
+| Op | Mirrors |
+|---|---|
+| `reply` `true / false` | `return true / false;` (ends the reply) |
+| `when_mail` `{ cond, then, else }` | `if` on the player's mail. cond: `{ "mail_attached": { type, title } }` (attached, `TYPE`, `strcmp` title), `{ "mail_attached_version_above": var }` (`attached->version > var`), `{ "mail_body_has_special_mission": SPECIALMISSION_* }` (`strstr` of the mission's description in the body); `all` / `any` / `not` combine them left to right; anything else is a plot condition |
+| `set_from_mail_attachment_version` `var` | `version_faith = attached->version;` |
+| `pay_player` `{ amount, reason }` | `ChangeBalance`; amount a number or `PAYMENT_SPECIALMISSION_BACKFIRE` |
+| `player_rating` `{ uplink, neuromancer }` | `ChangeUplinkScore`, then `ChangeNeuromancerScore` |
+| `mark_special_mission_completed` `SPECIALMISSION_*` | `specialmissionscompleted \|= 1 << id` |
+| `plot_act_scene` `{ act, scene }` | `act = ...; scene = ...;` without running a scene |
+| `is_mission_complete` `SPECIALMISSION_*` | `IsMissionComplete_*` (still C++, with its mails) |
+
+Still C++: the `IsMissionComplete_*` checks the replies call, and `PlayerCompletesSpecialMission` /
+`PlayerFailsSpecialMission` (no mail or news text, only the `"Anonymous donation"` ledger reason).
+
 A new op is a function plus `RI_PLOT_OP ( "name", Fn );` in its own file under
 `reimagined/plot/` (`plotops.h` has the helpers). Keep logic-heavy parts (sorting, searching)
 inside an op, mirroring the C++ exactly, and keep text and sequencing in data.
@@ -94,9 +125,11 @@ inside an op, mirroring the C++ exactly, and keep text and sequencing in data.
 
 ## The parity check
 
-`tools/ci/plot-parity.sh` (CI Linux job, triage line `PLOT PARITY`) makes 24 worlds: loyalty ARC,
-Arunmor, none and `arc+`, seeds 1 to 3, scenes from data and from code. `core_plot_dump` runs bot
+`tools/ci/plot-parity.sh` (CI Linux job, triage line `PLOT PARITY`) makes six worlds per run: loyalty ARC,
+Arunmor, none and `arc+` plus the flag and `_mail` runs, seeds 1 to 3, scenes from data and from code. `core_plot_dump` runs bot
 `plot run-all <loyalty>` in each, which runs every scene in order and records what each one
 changed (news, mail, missions, scheduled scenes, plot state, people, computers' screens, files and
-logs). `RI_FROZEN_CLOCK=1` keeps real time out of world generation, so the same seed gives the
+logs). The `_mail` runs (`arc mail`, `arunmor mail backfire`, `none mail backfire`) also mail ARC and
+Arunmor between the scenes so every reply branch runs, and each `plotreply[ARC|ARUNMOR]` line must
+say `data` (or `code` when that reply is not in data, and always in the code worlds). `RI_FROZEN_CLOCK=1` keeps real time out of world generation, so the same seed gives the
 same world and every line is compared. Bot commands: `BOT.md` (`plot`).

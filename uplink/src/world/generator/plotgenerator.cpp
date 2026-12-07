@@ -36,6 +36,7 @@
 #include "world/scheduler/notificationevent.h"
 #include "reimagined/localization/localization.h" // ReImagined: D1 plot text
 #include "reimagined/plot/plotdata.h"			// ReImagined (phase 6)
+#include "reimagined/plot/plotreplies.h"		// ReImagined (phase 6): replies to the player's mail from data/plot
 #include "reimagined/plot/plotaccess.h"		// ReImagined (phase 6)
 #include "world/generator/langenerator.h"
 #include "world/generator/namegenerator.h"
@@ -604,6 +605,7 @@ bool PlotGenerator::PlayerContactsARC ( Message *msg )
 
 #ifndef DEMOGAME
 
+	{ int riReply = RiPlotPlayerContacts ( "ARC", msg ); if ( riReply >= 0 ) return riReply != 0; }	// ReImagined (phase 6): reply from data/plot (reimagined/plot/plotreplies.h)
 	if ( RiStoryBlocksVanillaOffers () ) return false;		// ReImagined (B3): Sinkhole branch, ARC does not hire this agent
 
 	if ( act == 2 && scene == 1 ) {
@@ -707,6 +709,7 @@ bool PlotGenerator::PlayerContactsARUNMOR ( Message *msg )
 
     UplinkAssert (msg);
 
+	{ int riReply = RiPlotPlayerContacts ( "ARUNMOR", msg ); if ( riReply >= 0 ) return riReply != 0; }	// ReImagined (phase 6): reply from data/plot (reimagined/plot/plotreplies.h)
 	if ( RiStoryBlocksVanillaOffers () ) return false;		// ReImagined (B3): Sinkhole branch, Arunmor does not hire this agent
 
     if ( act == 2 && scene == 3 ) {
