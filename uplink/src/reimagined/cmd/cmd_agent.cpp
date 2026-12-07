@@ -314,12 +314,15 @@ int Smoke_Stage ( int stage, std::string &, std::string &error )
         FAILIF ( !OwnsAt ( s_title, s_version ), "%s v%d not in software.list after shop.buy", s_title.c_str (), s_version );
         // the watcher reports the net change since the last read, so read right after the purchase
         RiJson ev = RiEventsSince ( s_cursor );
-        bool price = false;
+        bool price = false, txn = false;
         for ( size_t i = 0; ev.Get ( "events" ) && i < ev.Get ( "events" )->items.size (); ++i ) {
             const RiJson &e = ev.Get ( "events" )->items [i];
             if ( e.GetString ( "type", "" ) == "agent.balance" && e.Get ( "data" ) && e.Get ( "data" )->GetInt ( "change", 0 ) == -s_cost ) price = true;
+            if ( e.GetString ( "type", "" ) == "agent.transaction" && e.Get ( "data" ) && e.Get ( "data" )->GetInt ( "amount", 0 ) == -s_cost
+                 && e.Get ( "data" )->GetInt ( "balance", -1 ) == p->GetBalance () && !e.Get ( "data" )->GetString ( "description", "" ).empty () ) txn = true;
         }
         FAILIF ( !price, "no agent.balance -%d for the purchase: %s", s_cost, W ( ev ).c_str () );
+        FAILIF ( !txn, "no agent.transaction -%d with balance and description: %s", s_cost, W ( ev ).c_str () );
         std::string viaBot = RiBotExecute ( "shop" );
         FAILIF ( viaBot.find ( s_title + "|" ) == std::string::npos || viaBot.find ( "|owned" ) == std::string::npos, "bot shop: %s", viaBot.substr ( 0, 600 ).c_str () );
 

@@ -83,6 +83,7 @@ already sees its effects.
 | `session.started` | handle | an agent is logged in (new game, load, a handle change during registration) |
 | `session.ended` | handle | log out, or a new game / load replaces the session |
 | `agent.balance` | balance, change | the balance changed; once with change 0 at session start |
+| `agent.transaction` | amount, description, balance | one per change to the player's account (`Person::ChangeBalance`), exact even when several land between reads |
 | `agent.rating` | rating, change | the Uplink rating changed |
 | `message.received` | index, from, subject | a new mail (not mail the save already held) |
 | `message.removed` | count | mail was deleted |
