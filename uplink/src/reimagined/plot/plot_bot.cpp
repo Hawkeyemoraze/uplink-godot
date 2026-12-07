@@ -4,7 +4,7 @@
 //   plot describe                  one key=value line per piece of PlotGenerator state
 //   plot report                    RiPlotDataReport (): which scenes ran from data, which from code
 //   plot data                      RiPlotDataSceneList (): one "A.S" line per scene defined in data
-//   plot run-all <arc|arunmor|none>
+//   plot run-all <arc|arunmor|none> [cancelsmail] [visitsites] [revelationfile] [maidenflight]
 //                                  sets the player's loyalty, then runs every scene through
 //                                  PlotGenerator::Run_Scene in story order, with no game time and no
 //                                  scheduler in between. After each scene it prints what changed in
@@ -414,8 +414,17 @@ const int kScenes [][2] = {
     { 5, 7 },
 };
 
-std::string RunAll ( const std::string &loyaltyName )
+std::string RunAll ( const std::string &args )
 {
+    // Optional flags after the loyalty reach branches the plain run does not: "cancelsmail" and
+    // "visitsites" set playercancelsmail / playervisitsplotsites, "revelationfile" puts
+    // RevelationCoreV0.7 in the player's gateway (the three ARC offers in scene 2.1), "maidenflight"
+    // gives the player that special mission (scene 3.1 takes it away).
+    std::string loyaltyName = args.substr ( 0, args.find ( ' ' ) );
+    bool cancelsMail = args.find ( " cancelsmail" ) != std::string::npos;
+    bool visitsSites = args.find ( " visitsites" ) != std::string::npos;
+    bool revelationFile = args.find ( " revelationfile" ) != std::string::npos;
+    bool maidenFlight = args.find ( " maidenflight" ) != std::string::npos;
     int loyalty;
     if ( loyaltyName == "arc" ) loyalty = -1;
     else if ( loyaltyName == "arunmor" ) loyalty = 1;
@@ -424,6 +433,20 @@ std::string RunAll ( const std::string &loyaltyName )
 
     PlotGenerator &pg = game->GetWorld ()->plotgenerator;
     RiPlotAccess::PlayerLoyalty ( pg ) = loyalty;
+    if ( cancelsMail ) RiPlotAccess::PlayerCancelsMail ( pg ) = true;
+    if ( visitsSites ) RiPlotAccess::PlayerVisitsPlotSites ( pg ) = true;
+    if ( revelationFile ) {
+        DataBank &db = game->GetWorld ()->GetPlayer ()->gateway.databank;
+        Data *data = new Data ();
+        data->SetTitle ( (char *) "RevelationCoreV0.7" );
+        data->SetDetails ( DATATYPE_PROGRAM, 4, 0, 0, 0.7f, SOFTWARETYPE_OTHER );
+        db.SetSize ( db.GetSize () + 4 );
+        if ( !db.PutData ( data ) ) delete data;
+    }
+    if ( maidenFlight ) {
+        Mission *m = RiPlotAccess::GenerateMission ( pg, SPECIALMISSION_MAIDENFLIGHT );
+        if ( m ) game->GetWorld ()->GetPlayer ()->GiveMission ( m );
+    }
 
     // The same date and random numbers in every run of one world, whatever ran before this command:
     // making the agent can move the clock by a second or so of real time.
@@ -433,7 +456,7 @@ std::string RunAll ( const std::string &loyaltyName )
     const char *seedEnv = getenv ( "UPLINK_SEED" );
     srand ( seedEnv && *seedEnv ? (unsigned) strtoul ( seedEnv, NULL, 10 ) : 1u );
 
-    std::string out = "loyalty=" + loyaltyName + "\n";
+    std::string out = "loyalty=" + args + "\n";
     Facts before;
     Snapshot ( before );
     for ( size_t i = 0; i < sizeof ( kScenes ) / sizeof ( kScenes [0] ); ++i ) {
