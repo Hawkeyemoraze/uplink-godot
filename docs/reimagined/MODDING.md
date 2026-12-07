@@ -480,6 +480,8 @@ If a mod removes or disables any entry of a group, that whole group falls back t
 | (ARC) | `vanilla-andromeda` (`Initialise_Andromeda`) | phase 2, story companies |
 | Arunmor | (company only; `Initialise_ARUNMOR`) | phase 2, story companies |
 | Darwin Research Associates | (company only; `Initialise_DARWIN`) | phase 2, story companies |
+| Government | (company only; `GenerateCompanyGovernment`, `exact_rand`) | phase 2, last step |
+| (Player) | `vanilla-localmachine` (`GenerateLocalMachine`, the gateway's own screens 0 to 10, none at 4) | phase 2, last step |
 
 Fields added for this: on a company, `boss` and `"contact": false` (no `internal@<name>.net` on its
 public access server); on a server, `"contact": true` (put that address on this server); screen
@@ -503,7 +505,14 @@ numbers the C++ did, so a world is the same either way and the plot finds the sa
 order or the number of random draws (a different size, another server) changes the rest of the world,
 which is fine for new profiles.
 
-Still in C++ on purpose: the player's gateway (`GenerateLocalMachine`), the Uplink company object with
+The local machine keeps vanilla's screen numbers (the game jumps to them by index: 1 and 2 when a
+connection ends, 3 and 5 to 7 at log-in, 8 to 10 for errors and a new gateway), so a mod may change its
+texts but not move or remove screens. A screen's `"title": null` keeps the screen's own default title
+(vanilla sets none on two of its dialogs); screen type `disconnected` is the "connection terminated" screen.
+`GenerateGlobalIntelligenceAgency` builds nothing in vanilla and `GenerateCentralMedicalDatabase` is never
+called, so neither has data.
+
+Still in C++ on purpose: the Uplink company object with
 its software and hardware sales (already from `data/software` and `data/hardware`) and the Uplink bank.
 The per-company template servers (`GeneratePublicAccessServer` and friends) are data too, see
 *Server templates* below. A group with no company (the Government databases) is reported by
