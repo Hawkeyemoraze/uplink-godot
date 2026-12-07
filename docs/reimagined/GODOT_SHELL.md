@@ -33,6 +33,30 @@ The reusable desktop the Godot front end is built on (`godot/project/shell/`). G
 - Every component has its own gdUnit4 suite `godot/project/tests/test_shell_<name>.gd` that builds
   it without the game core (fast; `main.tscn` is only loaded by `test_desktop.gd`).
 
+## Adding an app (for app threads)
+
+The shell owns the desktop; each app is a scene that the shell puts in a window. To add one:
+
+1. Build the app as a scene whose root is a `Control` (full-rect, size flags expand), for example
+   `res://apps/mail/mail.tscn`, and set `"scene"` for its id in `shell/apps/apps.json`. The app
+   ids, titles, icons and default sizes are already there; keep the id.
+2. The dock click opens it: `desktop.open_app(id)` instances the scene into window `win_<id>`.
+   Until `scene` is set the window shows `placeholder_<id>`.
+3. If the root script has `func shell_ready(desktop: Control) -> void`, the shell calls it once
+   after the window opens, so the app can reach `desktop.notify`, `desktop.dock` (badges),
+   `desktop.wm`, `desktop.assets` and `desktop.client` (the command layer's CoreClient; null until
+   the core is up). Talk to the game only through the command layer
+   (`docs/reimagined/COMMANDS.md`), never `UplinkCore` directly.
+4. Bot: give the root script `func bot(args: String) -> String` (same reply rules as above) and it
+   is reachable as `ui app <id> <args>` while the window is open.
+5. Style with the theme (inherited from the desktop) and `tokens.gd`; `ui theme check` must stay
+   at `violations=0`. Use type variations such as `HeaderLabel`, `DimLabel`, `Toast`.
+6. Tests: a gdUnit4 suite that instances the scene alone, plus a check in the Godot bot smoke.
+
+Stable API for apps: `open_app`, `toggle_app`, `register_content`, `wm.window/focus/close`,
+`notify.notify`, `dock.set_badge`, `assets.resolve/load_icon`, the model viewer, `tokens.gd`.
+Changing these is a breaking change: update this file and tell the app threads.
+
 ## Component interfaces
 
 ### Window manager (`shell/wm/window_manager.gd`, extends `Control`, full-rect)

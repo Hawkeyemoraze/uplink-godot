@@ -22,6 +22,7 @@ var assets: RefCounted
 var menu_bar: PanelContainer
 var menu_row: HBoxContainer      # main.gd adds status labels before the clock
 var clock_label: Label
+var client: Node = null           # the command-layer CoreClient, set by main.gd (docs/reimagined/COMMANDS.md)
 var _providers := {}             # app id -> Callable returning the window's content Control
 
 
@@ -138,6 +139,8 @@ func open_app(id: String, opts: Dictionary = {}) -> Control:
 	if not o.has("size"):
 		o["size"] = Vector2(app.get("size", Tokens.WINDOW_MIN * 3))
 	win = wm.open(id, str(app.get("title", id)), content, o)
+	if content.has_method("shell_ready"):
+		content.call("shell_ready", self)
 	app_opened.emit(id)
 	return win
 
@@ -180,6 +183,17 @@ func _bot(component: String, args: String) -> String:
 			return assets.bot(args)
 		"theme":
 			return ShellTheme.bot(args, self)
+		"app":
+			var ap := args.strip_edges().split(" ", false, 1)
+			if ap.is_empty():
+				return "error: usage: app <id> <args>\n"
+			var w: Control = wm.window(ap[0])
+			if w == null:
+				return "error: app '%s' is not open\n" % ap[0]
+			var c: Node = w.call("content").get_child(0) if w.call("content").get_child_count() > 0 else null
+			if c == null or not c.has_method("bot"):
+				return "error: app '%s' has no bot commands\n" % ap[0]
+			return str(c.call("bot", ap[1] if ap.size() > 1 else ""))
 		"open":
 			var id := args.strip_edges()
 			if id == "":
