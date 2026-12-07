@@ -35,9 +35,15 @@
 
 #include "mmgr.h"
 
+// Game::GetWorld asserts while there is no world (at the login menu before the first game).
+struct GameWorldPeek : Game
+{
+    static World *Of ( Game *g ) { return g ? g->*( &GameWorldPeek::world ) : NULL; }
+};
+
 bool RiCmdInSession ()
 {
-    if ( !game || !game->GetWorld () ) return false;
+    if ( !game || !GameWorldPeek::Of ( game ) ) return false;
     if ( game->IsRunning () ) return true;
     // paused: in the game (HUD pause) or logged out (the game pauses and shows the menu)
     return game->GameSpeed () == GAMESPEED_PAUSED && app && app->GetMainMenu () && !app->GetMainMenu ()->IsVisible ();

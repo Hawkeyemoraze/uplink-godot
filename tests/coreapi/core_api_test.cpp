@@ -27,6 +27,14 @@ int main ( int argc, char **argv )
 	Steps ( 30 );
 	Check ( !uc_finished (), "running after 30 frames" );
 
+	// at the login menu, before any game exists, the command layer must answer (not assert)
+	std::string menu = uc_command ( "{\"cmd\":\"game.state\"}" );
+	Check ( menu.find ( "\"running\":false" ) != std::string::npos, "game.state at the menu", menu );
+	menu = uc_events ( 0, 0 );
+	Check ( menu.find ( "\"events\":" ) != std::string::npos, "uc_events at the menu", menu );
+	menu = uc_command ( "{\"cmd\":\"links.list\"}" );
+	Check ( menu.find ( "\"no_game\"" ) != std::string::npos, "in-game command at the menu is no_game", menu );
+
 	std::string reply = uc_execute ( "newagent coretest" );
 	Check ( reply.find ( "error" ) == std::string::npos, "newagent", reply );
 	Steps ( 60 );
