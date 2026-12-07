@@ -27,7 +27,15 @@ const STYLEBOXES := {
 	"MenuBarPanel": ["panel"],
 	"MenuBar": ["normal", "hover", "pressed"],
 	"DockButton": ["normal", "hover", "pressed", "focus"],
+	"Toolbar": ["panel"],
+	"ToolbarButton": ["normal", "hover", "pressed", "focus"],
+	"HSlider": ["slider", "grabber_area", "grabber_area_highlight"],
+	"CheckButton": ["normal", "hover", "pressed", "focus"],
 }
+
+
+func after_test() -> void:
+	Tokens.set_theme(Tokens.DEFAULT_THEME)
 
 
 func test_theme_builds() -> void:
@@ -45,9 +53,12 @@ func test_every_type_has_its_styleboxes() -> void:
 
 func test_tooltip_label_and_label_colours() -> void:
 	var t: Theme = ShellTheme.build()
-	assert_object(t.get_color("font_color", "Label")).is_equal(Tokens.TEXT)
-	assert_object(t.get_color("font_color", "TooltipLabel")).is_equal(Tokens.TEXT)
-	assert_object(t.get_color("font_color", "DimLabel")).is_equal(Tokens.TEXT_DIM)
+	assert_object(t.get_color("font_color", "Label")).is_equal(Tokens.LIGHT_TEXT)
+	assert_object(t.get_color("font_color", "TooltipLabel")).is_equal(Tokens.LIGHT_TEXT)
+	assert_object(t.get_color("font_color", "DimLabel")).is_equal(Tokens.LIGHT_TEXT_DIM)
+	var d: Theme = ShellTheme.build_with({"theme": "dark"})
+	assert_object(d.get_color("font_color", "Label")).is_equal(Tokens.TEXT)
+	assert_object(d.get_color("font_color", "DimLabel")).is_equal(Tokens.TEXT_DIM)
 	assert_int(t.get_font_size("font_size", "HeaderLabel")).is_equal(Tokens.FONT_L)
 
 
@@ -56,6 +67,7 @@ func test_type_variations_have_the_right_base() -> void:
 	var want := {
 		"TitleBar": "PanelContainer", "DockButton": "Button", "Toast": "PanelContainer",
 		"MenuBarPanel": "PanelContainer", "HeaderLabel": "Label", "DimLabel": "Label",
+		"Toolbar": "PanelContainer", "ToolbarButton": "Button",
 	}
 	for v: String in want:
 		var base: String = want[v]
@@ -84,12 +96,12 @@ func test_button_under_theme_gets_token_colours() -> void:
 	var b := Button.new()
 	root.add_child(b)
 	add_child(root)
-	assert_object(b.get_theme_color("font_color")).is_equal(Tokens.TEXT)
-	assert_object(b.get_theme_color("font_pressed_color")).is_equal(Tokens.FOCUS)
+	assert_object(b.get_theme_color("font_color")).is_equal(Tokens.c("text"))
 	var sb := b.get_theme_stylebox("normal") as StyleBoxFlat
 	assert_object(sb).is_not_null()
-	assert_object(sb.bg_color).is_equal(Tokens.SURFACE_RAISED)
-	assert_object(sb.border_color).is_equal(Tokens.BORDER)
+	assert_object(sb.bg_color).is_equal(Tokens.c("surface_raised"))
+	assert_bool(ShellTheme.is_token_color(sb.border_color)).is_true()
+	assert_int(sb.corner_radius_top_left).is_greater_equal(Tokens.RADIUS_CONTROL)
 	var dock := Button.new()
 	dock.theme_type_variation = &"DockButton"
 	root.add_child(dock)
@@ -101,7 +113,8 @@ func test_bot_tokens_lists_focus() -> void:
 	var out: String = ShellTheme.bot("")
 	assert_str(out).contains("FOCUS=#" + Tokens.FOCUS.to_html(true))
 	assert_str(out).contains("ACCENTS.mail=#" + Tokens.ACCENTS["mail"].to_html(true))
-	assert_str(out).contains("FONT_M=16")
+	assert_str(out).contains("FONT_M=%d" % Tokens.FONT_M)
+	assert_str(out).contains("LIGHT.focus=#" + Tokens.LIGHT_FOCUS.to_html(true))
 	assert_str(ShellTheme.bot("tokens")).is_equal(out)
 
 
@@ -137,3 +150,20 @@ func test_bot_check_without_root_errors() -> void:
 
 func test_unknown_command_errors() -> void:
 	assert_str(ShellTheme.bot("frobnicate now")).is_equal("error: unknown theme command 'frobnicate'")
+
+
+func test_palettes_differ_and_build() -> void:
+	for n: String in Tokens.THEMES:
+		var t: Theme = ShellTheme.build_with({"theme": n})
+		assert_object(t.get_color("font_color", "Label")).is_equal(Tokens.palette(n)["text"])
+	var l: Theme = ShellTheme.build_with({"theme": "light"})
+	var d: Theme = ShellTheme.build_with({"theme": "dark"})
+	var lp := l.get_stylebox("panel", "TitleBar") as StyleBoxFlat
+	var dp := d.get_stylebox("panel", "TitleBar") as StyleBoxFlat
+	assert_bool(lp.bg_color.is_equal_approx(dp.bg_color)).is_false()
+
+
+func test_build_does_not_change_active_theme() -> void:
+	Tokens.set_theme("light")
+	ShellTheme.build_with({"theme": "dark"})
+	assert_str(Tokens.theme_name).is_equal("light")

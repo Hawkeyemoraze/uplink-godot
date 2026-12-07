@@ -173,32 +173,73 @@ and get the same result.
 
 ### Theme (`shell/theme/shell_theme.gd`)
 
-A dark glass look: translucent navy surfaces over the gradient desktop, hairline white borders,
-rounded corners, a cyan focus ring. Every value comes from `tokens.gd`:
+A modern desktop look inspired by current macOS (original art, no copied assets): translucent glass
+surfaces, hairline borders, pill-rounded controls with a soft shadow, a glowing focus ring, crisp
+procedurally drawn check boxes, switches and slider knobs (drawn at 3x, shown at 1x for hiDPI).
+Three palettes in `tokens.gd`: `light` (default), `dark`, `high_contrast`.
 
-- Colours: `SURFACE` (panels, dock, toasts), `SURFACE_RAISED` (buttons, title bars, tooltips),
-  `SURFACE_HOVER`, `SURFACE_PRESSED` (pressed buttons, input fields), `SELECTION`, `BORDER`,
-  `FOCUS`, `TEXT` / `TEXT_DIM` / `TEXT_DISABLED` / `TEXT_INVERSE`, `SCRIM` (shadows), status
-  `INFO` / `SUCCESS` / `WARNING` / `DANGER`, per-app `ACCENTS` (`Tokens.accent(id)`).
-- Sizes: `SPACE_*` (padding), `RADIUS_S/M/L`, `BORDER_W`, `FOCUS_W`, `SHADOW`, `SCROLLBAR_W`,
-  `FONT_S/M/L/XL` (default font size `FONT_M`), bar and button sizes. Timings: `ANIM_*`, `TOAST_SECONDS`.
+**Colours: read the active palette, never a fixed constant.** wm, dock, notifications and apps call
+the static accessors, which follow the theme the desktop applied:
 
-`static build() -> Theme` styles Button, OptionButton, MenuButton, CheckBox, Label, PanelContainer,
-Panel, LineEdit, TextEdit, ItemList, Tree, ScrollContainer, V/HScrollBar, ProgressBar, PopupMenu,
-TooltipPanel/TooltipLabel, TabContainer and Godot's MenuBar. Type variations (set
-`theme_type_variation`):
+- `Tokens.c(key)` (any key in `Tokens.PALETTE_KEYS`), `Tokens.palette(name = "")` (the whole
+  `{key: Color}`), shortcuts `Tokens.surface()`, `surface_raised()`, `surface_hover()`,
+  `surface_pressed()`, `glass_tint()`, `window_bg()`, `titlebar()`, `text()`, `text_dim()`,
+  `text_disabled()`, `border()`, `focus()`, `selection()`, `shadow()`; `Tokens.is_dark()`.
+- Keys include `window`, `titlebar`, `toolbar`, `menu_bar`, `dock`, `glass_tint`, `highlight`,
+  `focus_glow`, `close` / `minimise` / `zoom` (title-bar dots), `wall_*` (wallpaper).
+- `Tokens.set_theme(name)` / `Tokens.theme_name`: the desktop sets it from settings, then sets a
+  new Theme, so components refresh their own overrides on `NOTIFICATION_THEME_CHANGED`.
+- The old upper-case names (`SURFACE`, `TEXT`, `FOCUS`, ...) still compile; they are the dark
+  palette (`LIGHT_*`, `HC_*` hold the others). `Tokens.adapt(old_constant)` maps one to the active
+  palette. Per-app `ACCENTS` (`Tokens.accent(id)`) and `WIN_*` are the same in every palette.
+- Sizes: `SPACE_*`, `RADIUS_S/M/L/CONTROL/WINDOW/PILL`, `BORDER_W`, `FOCUS_W`, `SHADOW`,
+  `SHADOW_WINDOW`, `SHADOW_OFFSET`, `SCROLLBAR_W`, `FONT_S/M/L/XL` (default `FONT_M`),
+  `MENU_BAR_H`, `TITLE_BAR_H`, `TOOLBAR_H`, `CONTROL_H`, `GLASS_BLUR`. Timings: `ANIM_*`,
+  `TOAST_SECONDS`, `WALLPAPER_SPEED`; `Tokens.reduce_motion` (skip cosmetic tweens).
+
+Text: one shared `SystemFont` with a fallback list (`FONT_FAMILIES`), grayscale antialiasing,
+light hinting and subpixel positioning; `project.godot` enables hiDPI and asks for 2D MSAA (a no-op
+with a warning on the Compatibility renderer).
+
+`static build() -> Theme` (active palette) and `build_with({theme, font_scale})` style Button,
+OptionButton, MenuButton, CheckBox, CheckButton (switch), H/VSlider, Label, PanelContainer, Panel,
+LineEdit, TextEdit (rounded, focus glow), ItemList, Tree, ScrollContainer, thin V/HScrollBar,
+ProgressBar, PopupMenu, TooltipPanel/TooltipLabel (glass), TabContainer/TabBar and Godot's
+MenuBar. Building never changes `Tokens.theme_name`. Type variations (set `theme_type_variation`):
 
 | Variation | Base | Use |
 |---|---|---|
-| `TitleBar` | PanelContainer | window title bar (raised, top corners rounded, bottom hairline) |
+| `TitleBar` | PanelContainer | window title bar (palette `titlebar`, top corners rounded, bottom hairline) |
+| `Toolbar` | PanelContainer | strip under a title bar for app tool buttons (palette `toolbar`) |
+| `ToolbarButton` | Button | flat toolbar button, rounded hover; give it an accent font colour |
+| `AccentButton` | Button | primary button filled with the focus colour |
 | `DockButton` | Button | dock buttons (flat until hovered, `FONT_S`; accent font colour per app) |
 | `Toast` | PanelContainer | notification card (glass with shadow) |
-| `MenuBarPanel` | PanelContainer | top menu bar strip (flat `SURFACE`, bottom hairline) |
-| `HeaderLabel` | Label | headings (`FONT_L`) |
-| `DimLabel` | Label | secondary text (`FONT_S`, `TEXT_DIM`) |
+| `MenuBarPanel` | PanelContainer | top menu bar strip (palette `menu_bar`, bottom hairline) |
+| `MenuBarButton` / `MenuAppLabel` / `MenuBarLabel` | MenuButton / Label / Label | menu bar titles, bold app name, clock |
+| `HeaderLabel` | Label | headings (`FONT_L`, bold) |
+| `DimLabel` | Label | secondary text (`FONT_S`, `text_dim`) |
 
 The menu bar variation is `MenuBarPanel`, not `MenuBar`: `MenuBar` is a built-in Godot class and
 `Theme` refuses it as a variation name (a PanelContainer using it silently gets the default panel).
+
+Shaders: `shaders/wallpaper.gdshader` (node `background`: original flowing colour ribbons from the
+palette's `wall_*`, light and dark blends, `speed` 0 under reduce_motion) and `shaders/glass.gdshader`
+(frosted blur with vibrancy `saturation`, `tint` from the palette, optional `rect_size` +
+`corner_radius` rounding and a top `rim` highlight). The desktop pushes palette uniforms in
+`_apply_palette()`.
+
+Menu bar (`desktop.gd`, `MENU_BAR_H` tall, glass): `logo` (menu with About/Settings/Notifications),
+`active_app` (title of the focused window), `menu_file`, `menu_edit`, `menu_view` (3D backdrop,
+appearance, reduce motion), `menu_window` (Minimise, Zoom (calls `wm.zoom(id)` when the wm has it),
+Close, Cycle Windows), `menu_help`; right: status labels from `main.gd`, `btn_settings`,
+`btn_notifications`, `clock` ("Mon 7 Dec 11:30"). Bot: `ui menu list` (`Title|item,item`, then
+`active_app=`), `ui menu open <title>` (`open=<id>`, then `item|enabled|checked`), `ui menu close`,
+`ui menu choose <title> <item>` (`chose=<id>/<item>` and the action's `key=value`, or `error: `).
+
+Visual check: `xvfb-run -a -s "-screen 0 1440x900x24" $GODOT_BIN --path godot/project
+--rendering-driver opengl3 -s res://tools/look_shot.gd -- --theme=light|dark --out=<png>
+[--menu=window] [--scale=2]`.
 
 `main.gd` sets the theme on the root Control so every app inherits it. Components still may set
 colour overrides, but only to token values (for example an app accent).
@@ -310,7 +351,7 @@ accent, then `--import` and commit the `.png` and `.png.import` files) and liste
 |---|---|---|---|
 | `ui_scale` | float | 1.0 | 0.75..2.0 |
 | `font_scale` | float | 1.0 | 0.8..1.6 |
-| `theme` | string | `dark` | `dark`, `high_contrast` |
+| `theme` | string | `light` | `light`, `dark`, `high_contrast` (old files keep their value) |
 | `reduce_motion` | bool | false | |
 | `toast_seconds` | float | 5.0 (`Tokens.TOAST_SECONDS`) | 0..30 |
 | `remember_layout` | bool | true | |

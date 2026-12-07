@@ -13,7 +13,7 @@ const LABELS := {
 	"reduce_motion": "Reduce motion", "toast_seconds": "Notification seconds",
 	"remember_layout": "Remember window layout", "dock_magnify": "Magnify dock icons",
 }
-const THEME_LABELS := {"dark": "Dark glass", "high_contrast": "High contrast"}
+const THEME_LABELS := {"light": "Light", "dark": "Dark", "high_contrast": "High contrast"}
 const STEPS := {"ui_scale": 0.05, "font_scale": 0.05, "toast_seconds": 1.0}
 
 var store: RefCounted = null

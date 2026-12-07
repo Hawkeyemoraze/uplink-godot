@@ -251,7 +251,7 @@ func bot(line: String) -> String:
 	return core.execute(line)
 
 
-const SHELL_COMMANDS := ["wm", "dock", "notify", "apps", "assets", "theme", "open", "app", "settings", "scene3d", "keys", "key", "ctl"]
+const SHELL_COMMANDS := ["wm", "dock", "notify", "apps", "assets", "theme", "open", "app", "settings", "scene3d", "keys", "key", "ctl", "menu"]
 
 
 func _bot_ui(args: String) -> String:
