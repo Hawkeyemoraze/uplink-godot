@@ -473,13 +473,20 @@ If a mod removes or disables any entry of a group, that whole group falls back t
 | Introversion Software | `vanilla-introversion` | phase 2 step 1 |
 | (Government) | `vanilla-criminal`, `vanilla-socialsecurity`, `vanilla-academic` | phase 2 step 2 |
 | (Government) | `vanilla-internic`, `vanilla-stockmarket` | phase 2 step 3 |
+| (Uplink) | `vanilla-uplink-publicaccess`, `vanilla-uplink-internal`, `vanilla-uplink-test`, `vanilla-uplink-credits` (one group) | phase 2 step 4 |
 
 Fields added for this: on a company, `boss` and `"contact": false` (no `internal@<name>.net` on its
 public access server); on a server, `"contact": true` (put that address on this server); screen
 types `protovision` and `nuclearwar`; a menu option with `"testgame": true` only exists in TESTGAME
 builds (the vanilla debug options); a screen `{ "type": "none" }` leaves its index empty (the vanilla
 stock market has no screen 6); a dialog widget's `"string1": ""` is kept as an empty string, while a
-missing one is none. A group with no company (the Government databases) is reported by
+missing one is none; a widget's `x_from_right` / `y_from_bottom` place it from the screen edge (screen
+size from the options when the world is made), and `script_testgame` replaces `script` in TESTGAME builds;
+a file's `version` (default 1.0) and `software_type` (number, default 0) are as vanilla's `Data::SetDetails`.
+
+Still in C++ on purpose: the player's gateway (`GenerateLocalMachine`), the Uplink company object with
+its software and hardware sales (already from `data/software` and `data/hardware`), the Uplink bank and
+the per-company template servers (`GeneratePublicAccessServer` and friends, used for every company). A group with no company (the Government databases) is reported by
 its first server id.
 
 **Checking a move.** `tools/ci/vanilla-parity.sh` (CI, Linux job) makes three worlds with the groups

@@ -556,10 +556,14 @@ void WorldGenerator::GenerateCompanyUplink ()
 	// Create the BIG company
 	CompanyUplink *cu = new CompanyUplink ();
 	game->GetWorld ()->CreateCompany ( cu );
-	GenerateUplinkPublicAccessServer ();
-	GenerateUplinkInternalServicesSystem ();
-	GenerateUplinkTestMachine ();
-	GenerateUplinkCreditsMachine ();
+	// ReImagined (phase 2): the four Uplink servers come from data/servers/vanilla.json when it has them all
+	static const char *const kRiVanillaUplink [] = { "vanilla-uplink-publicaccess", "vanilla-uplink-internal", "vanilla-uplink-test", "vanilla-uplink-credits", NULL };
+	if ( !RiWorldBuildVanilla ( NULL, kRiVanillaUplink ) ) {
+		GenerateUplinkPublicAccessServer ();
+		GenerateUplinkInternalServicesSystem ();
+		GenerateUplinkTestMachine ();
+		GenerateUplinkCreditsMachine ();
+	}
 	Computer *ubank = GeneratePublicBankServer ( "Uplink" );
 	ubank->SetIsTargetable ( false );
 
