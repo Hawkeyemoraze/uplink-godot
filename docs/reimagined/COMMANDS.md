@@ -50,6 +50,7 @@ RI_REGISTER_COMMAND ( "connection.connect", Cmd_Connect, "ip:string,hops:int?", 
 | `cmd.list` | `prefix:string?` | every command: name, args, action, needs_game, summary |
 | `game.state` | | `running`; when running: handle, date, balance, rating, missions, messages, `remote` {ip, computer, connected, screen, title, subtitle}, `trace` {active, progress, hops} |
 | `events.since` | `since:int?,max:int?` | the event read below, for a bot that only has commands |
+| `map.locations` | | what the world map shows: `width`, `height` (virtual map size), `gateway` and `locations` [{ip, computer, x, y, colored, displayed, in_route}] (known links that are displayed or in the route, link order), `route` [ips], `connected` (`cmd_map.cpp`) |
 
 ## Events
 
