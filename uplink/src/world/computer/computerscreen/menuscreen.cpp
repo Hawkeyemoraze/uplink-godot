@@ -236,8 +236,8 @@ void MenuScreenOption::Print ()
 {
 
 	printf ( "MenuScreenOption : \n" );
-	printf ( "\tNextPage = %d, Caption = %s\n", nextpage, caption );
-	printf ( "\tTooltip = %s, security = %d\n", tooltip, security );
+	printf ( "\tNextPage = %d, Caption = %s\n", nextpage, caption.c_str () );		// ReImagined: std::string through printf was undefined
+	printf ( "\tTooltip = %s, security = %d\n", tooltip.c_str (), security );
 
 }
 

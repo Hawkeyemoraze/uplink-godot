@@ -109,14 +109,14 @@ public:
 	AccessLog();
 	virtual ~AccessLog();
 
-	void SetProperties ( Date *newdate, char *newfromip, char *newfromname,
+	void SetProperties ( Date *newdate, const char *newfromip, const char *newfromname,		// ReImagined: const
 						 int newSUSPICIOUS = LOG_NOTSUSPICIOUS,
 						 int newTYPE = LOG_TYPE_TEXT );
 	
 	void SetProperties ( AccessLog *copyme );
 
 	void SetTYPE ( int newTYPE );
-	void SetFromIP ( char *newfromip );
+	void SetFromIP ( const char *newfromip );		// ReImagined: const
 	void SetSuspicious ( int newSUSPICIOUS );
 
 	void SetData1 ( char *newdata );

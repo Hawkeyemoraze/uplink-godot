@@ -15,6 +15,7 @@
 
 
 #include "app/uplinkobject.h"
+#include "reimagined/text/ristring.h"		// ReImagined: UTF-8 text fields
 
 #define SIZE_PERSON_NAME 128
 
@@ -25,7 +26,7 @@ class Rating : public UplinkObject
 
 public:
 
-	char owner [SIZE_PERSON_NAME];
+	RiString owner;						// ReImagined: was char [SIZE_PERSON_NAME]
 
 	int uplinkrating;
 	int uplinkscore;
@@ -40,7 +41,7 @@ public:
 	Rating ();
 	~Rating ();
 
-	void SetOwner ( char *newowner );
+	void SetOwner ( const char *newowner );		// ReImagined: const
 	
 	void SetUplinkRating	  ( int rating );
 	void SetNeuromancerRating ( int rating );
