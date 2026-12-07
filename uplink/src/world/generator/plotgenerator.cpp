@@ -35,6 +35,8 @@
 #include "world/scheduler/runplotsceneevent.h"
 #include "world/scheduler/notificationevent.h"
 #include "reimagined/localization/localization.h" // ReImagined: D1 plot text
+#include "reimagined/plot/plotdata.h"			// ReImagined (phase 6)
+#include "reimagined/plot/plotaccess.h"		// ReImagined (phase 6)
 #include "world/generator/langenerator.h"
 #include "world/generator/namegenerator.h"
 
@@ -128,7 +130,7 @@ void PlotGenerator::Initialise ()
     Initialise_ARUNMOR ();
     Initialise_DARWIN ();
 
-	Run_Act1Scene1 ();
+	if ( !RiPlotRunSceneFromData ( 1, 1 ) ) Run_Act1Scene1 ();		// ReImagined (phase 6): scene 1.1 from data/plot when there
 
 /*
     specialmissionscompleted |= (1 << 0);
@@ -408,6 +410,9 @@ void PlotGenerator::Run_Scene ( int newact, int newscene )
 
 	act = newact;
 	scene = newscene;
+
+	if ( RiPlotRunSceneFromData ( act, scene ) ) return;		// ReImagined (phase 6): scene from data/plot (reimagined/plot/plotdata.h)
+	RiPlotNoteCode ( act, scene );							// ReImagined (phase 6)
 
 	switch ( act ) {
 
