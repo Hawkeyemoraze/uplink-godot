@@ -230,6 +230,16 @@ def glyph_market(d, deep):
     d.polygon([(P(0.80), P(0.16)), (P(0.79), P(0.29)), (P(0.67), P(0.19))], fill=WHITE)
 
 
+def glyph_finance(d, deep):
+    # a bank: pediment, three columns, two steps
+    d.polygon([(P(0.50), P(0.17)), (P(0.80), P(0.33)), (P(0.20), P(0.33))], fill=WHITE)
+    rrect(d, (0.22, 0.35, 0.78, 0.39), 0.01, fill=WHITE)
+    for x in (0.27, 0.45, 0.63):
+        rrect(d, (x, 0.41, x + 0.10, 0.66), 0.02, fill=(255, 255, 255, 235))
+    rrect(d, (0.22, 0.68, 0.78, 0.73), 0.015, fill=WHITE)
+    rrect(d, (0.17, 0.75, 0.83, 0.80), 0.015, fill=WHITE)
+
+
 def glyph_connection(d, deep):
     for i in range(3):
         y0 = 0.20 + 0.205 * i
@@ -275,7 +285,7 @@ GLYPHS = {
     "gateway": glyph_gateway, "terminal": glyph_terminal, "browser": glyph_browser,
     "mail": glyph_mail, "network": glyph_network, "missions": glyph_missions,
     "tools": glyph_tools, "monitor": glyph_monitor, "market": glyph_market,
-    "connection": glyph_connection, "hardware": glyph_hardware,
+    "connection": glyph_connection, "hardware": glyph_hardware, "finance": glyph_finance,
 }
 
 
@@ -430,7 +440,7 @@ TOKENS = os.path.join(os.path.dirname(__file__), "..", "..", "godot", "project",
 GODOT_ICONS = [
     ("monitor", "monitor"), ("network", "network"), ("connection", "connection"),
     ("tools", "tools"), ("mail", "mail"), ("missions", "missions"), ("browser", "browser"),
-    ("gateway", "gateway"), ("market", "market"), ("terminal", None), ("hardware", None),
+    ("gateway", "gateway"), ("market", "market"), ("finance", "finance"), ("terminal", None), ("hardware", None),
 ]
 
 
@@ -458,7 +468,7 @@ MAC_COLOURS = {
     "browser": (0x4CEBD8, 0x0B8F9A), "gateway": (0x8DB2FF, 0x3550D8),
     "market": (0xFF86BE, 0xD81B72), "terminal": (0x5A6070, 0x16181E),
     "hardware": (0x9AA6FF, 0x4B3FD0), "settings": (0xD3D8E0, 0x6B7382),
-    "logo": (0x2EE6A8, 0x7C5CFF),
+    "logo": (0x2EE6A8, 0x7C5CFF), "finance": (0xF7D774, 0xB8790F),
 }
 MAC_BOX = (0.085, 0.065, 0.915, 0.895)   # tile rectangle in the canvas (x0, y0, x1, y1)
 MAC_N = 5.0                              # superellipse exponent (squircle)
@@ -532,7 +542,7 @@ def logo_glyph(d, deep):
 
 
 GODOT_MAC_ICONS = ["monitor", "network", "connection", "tools", "mail", "missions", "browser",
-                   "gateway", "market", "terminal", "hardware", "settings"]
+                   "gateway", "market", "finance", "terminal", "hardware", "settings"]
 
 
 def write_godot_pngs(out_dir, size, tokens, style="mac"):

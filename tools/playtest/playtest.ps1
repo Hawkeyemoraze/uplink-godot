@@ -29,10 +29,10 @@ $ErrorActionPreference = "Stop"
 
 $suites = @{
     quick    = @("menu", "saveload", "tutorial", "opening")
-    standard = @("menu", "saveload", "tutorial", "opening", "missions", "missiontemplates", "features", "economy", "worldecon", "rivalgoals", "rivalsui", "startscreen", "disconnect", "ransom", "hardware", "pursuit", "coverup", "swbalance", "botplay", "timetrial", "demo", "ui", "savejson", "commands", "cmdconnection", "hwshop", "uplinkcmds", "mapcmds", "text", "cmdagent", "cmdworld", "cmdremote", "cmdtools", "cmdsession", "cmdbbs", "cmdcrack")
+    standard = @("menu", "saveload", "tutorial", "opening", "missions", "missiontemplates", "features", "economy", "worldecon", "rivalgoals", "rivalsui", "startscreen", "disconnect", "ransom", "hardware", "pursuit", "coverup", "swbalance", "botplay", "timetrial", "demo", "ui", "savejson", "commands", "cmdconnection", "hwshop", "uplinkcmds", "mapcmds", "text", "cmdagent", "cmdworld", "cmdremote", "cmdtools", "cmdsession", "bankcmds", "cmdbbs", "cmdcrack")
     full     = @("menu", "saveload", "security", "features", "missions", "pacing", "story", "b3", "ngplus", "puzzles", "difficulty",
                  "manual", "ui", "underground", "c7", "ransom", "tutorial", "opening", "hardware", "bounce", "pursuit", "economy", "worldecon", "rivalgoals", "rivalsui", "startscreen", "disconnect", "missiontemplates", "pentest",
-                 "savefixtures", "demo", "endgame", "endgame_nameless", "coverup", "swbalance", "botplay", "timetrial", "savejson", "commands", "cmdconnection", "hwshop", "uplinkcmds", "mapcmds", "text", "cmdagent", "cmdworld", "cmdremote", "cmdtools", "cmdsession", "cmdbbs", "cmdcrack")
+                 "savefixtures", "demo", "endgame", "endgame_nameless", "coverup", "swbalance", "botplay", "timetrial", "savejson", "commands", "cmdconnection", "hwshop", "uplinkcmds", "mapcmds", "text", "cmdagent", "cmdworld", "cmdremote", "cmdtools", "cmdsession", "bankcmds", "cmdbbs", "cmdcrack")
 }
 if ($Modes.Count -eq 0) { $Modes = $suites[$Suite] }
 $Modes = @($Modes | ForEach-Object { $_ -split "," } | Where-Object { $_ })
