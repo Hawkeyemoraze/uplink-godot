@@ -51,7 +51,9 @@ RI_REGISTER_COMMAND ( "connection.connect", Cmd_Connect, "ip:string,hops:int?", 
 | `game.state` | | `running`; when running: handle, date, balance, rating, missions, messages, `remote` {ip, computer, connected, screen, title, subtitle}, `trace` {active, progress, hops} |
 | `events.since` | `since:int?,max:int?` | the event read below, for a bot that only has commands |
 | `hardware.list` | `type:int?` | gateway parts: `items` [{title, type, type_name, cost, size, data, details, can_buy, refusal, reason}], `pending` [{title, due}] engineer visits |
+| `news.list` | `max:int?` | the Uplink news board, newest first: `count`, `items` [{index, date, headline, details, type}] (default 50) (`cmd_uplink.cpp`) |
 | `hardware.buy` | `item:string` | pays and books the engineer like the hardware screen (installed about 14 game hours later); codes `not_for_sale`, `no_money`, `no_fit`, `no_memory`, `owned`; event `shop.bought` |
+| `uplink.rankings` | `max:int?` | the rankings screen's order (agents and the player by Uplink score): `count`, `items` [{rank, handle, score, rating, rating_name, status (active, in_jail, deceased), player}] (default top 10), `player` (the same, with the player's rank) |
 
 ## Events
 
