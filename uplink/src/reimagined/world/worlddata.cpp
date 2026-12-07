@@ -736,8 +736,10 @@ ComputerScreen *BuildScreen ( const RiJson &s, ScreenBuild &b )
                 if ( wtype == WIDGET_NEXTPAGE || wtype == WIDGET_IMAGEBUTTON ) data1 = Page ( w, "next", data1, b );
                 if ( wtype == WIDGET_SCRIPTBUTTON ) { data1 = Num ( w, "script", data1 ); data2 = Page ( w, "next", data2, b ); }
                 std::string s1 = Str ( w, "string1" ), s2 = Str ( w, "string2" );
+                // An explicit "" (as vanilla passes for some buttons) is kept; a missing string is NULL.
                 ds->AddWidget ( Ch ( name ), wtype, Num ( w, "x", 0 ), Num ( w, "y", 0 ), Num ( w, "width", 80 ), Num ( w, "height", 15 ),
-                                Ch ( caption ), Ch ( tip ), data1, data2, s1.empty () ? NULL : Ch ( s1 ), s2.empty () ? NULL : Ch ( s2 ) );
+                                Ch ( caption ), Ch ( tip ), data1, data2, s1.empty () && !w.Has ( "string1" ) ? NULL : Ch ( s1 ),
+                                s2.empty () && !w.Has ( "string2" ) ? NULL : Ch ( s2 ) );
             }
         }
         std::string ret = Str ( s, "return_key" ), esc = Str ( s, "escape_key" );
@@ -813,6 +815,8 @@ void AddScreens ( Computer *comp, const RiJson &j, const PasswordMap &passwords,
         if ( !id.empty () ) b.ids[id] = (int) i;
     }
     for ( size_t i = 0; i < list->items.size (); ++i ) {
+        // Phase 2: "type": "none" leaves the index empty (vanilla's stock market has no screen 6).
+        if ( Lower ( list->items[i].GetString ( "type", "" ) ) == "none" ) continue;
         ComputerScreen *cs = BuildScreen ( list->items[i], b );
         if ( !cs ) {
             MessageScreen *ms = new MessageScreen ();

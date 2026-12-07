@@ -444,6 +444,8 @@ static const char *const kRiVanillaIntroversion [] = { "vanilla-introversion", N
 static const char *const kRiVanillaCriminal [] = { "vanilla-criminal", NULL };
 static const char *const kRiVanillaSocialSecurity [] = { "vanilla-socialsecurity", NULL };
 static const char *const kRiVanillaAcademic [] = { "vanilla-academic", NULL };
+static const char *const kRiVanillaInterNIC [] = { "vanilla-internic", NULL };
+static const char *const kRiVanillaStockMarket [] = { "vanilla-stockmarket", NULL };
 
 void WorldGenerator::GenerateSpecifics ()
 {
@@ -465,8 +467,8 @@ void WorldGenerator::GenerateSpecifics ()
 //	GenerateCentralMedicalDatabase ();
 	GenerateGlobalIntelligenceAgency ();
 	if ( !RiWorldBuildVanilla ( NULL, kRiVanillaAcademic ) ) GenerateInternationalAcademicDatabase ();		// ReImagined (phase 2)
-	GenerateInterNIC ();
-	GenerateStockMarket ();
+	if ( !RiWorldBuildVanilla ( NULL, kRiVanillaInterNIC ) ) GenerateInterNIC ();						// ReImagined (phase 2)
+	if ( !RiWorldBuildVanilla ( NULL, kRiVanillaStockMarket ) ) GenerateStockMarket ();					// ReImagined (phase 2)
 	if ( !RiWorldBuildVanilla ( "Protovision", kRiVanillaProtovision ) ) GenerateProtoVision ();			// ReImagined (phase 2): from data/servers/vanilla.json
 
 #ifndef DEMOGAME

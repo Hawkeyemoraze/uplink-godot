@@ -472,11 +472,14 @@ If a mod removes or disables any entry of a group, that whole group falls back t
 | Steve Jackson Games | `vanilla-sjgames` | phase 2 step 1 |
 | Introversion Software | `vanilla-introversion` | phase 2 step 1 |
 | (Government) | `vanilla-criminal`, `vanilla-socialsecurity`, `vanilla-academic` | phase 2 step 2 |
+| (Government) | `vanilla-internic`, `vanilla-stockmarket` | phase 2 step 3 |
 
 Fields added for this: on a company, `boss` and `"contact": false` (no `internal@<name>.net` on its
 public access server); on a server, `"contact": true` (put that address on this server); screen
 types `protovision` and `nuclearwar`; a menu option with `"testgame": true` only exists in TESTGAME
-builds (the vanilla debug options). A group with no company (the Government databases) is reported by
+builds (the vanilla debug options); a screen `{ "type": "none" }` leaves its index empty (the vanilla
+stock market has no screen 6); a dialog widget's `"string1": ""` is kept as an empty string, while a
+missing one is none. A group with no company (the Government databases) is reported by
 its first server id.
 
 **Checking a move.** `tools/ci/vanilla-parity.sh` (CI, Linux job) makes three worlds with the groups

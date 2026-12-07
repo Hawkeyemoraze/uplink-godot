@@ -337,7 +337,9 @@
                             "width": 200,
                             "height": 15,
                             "caption": "Enter name here",
-                            "tooltip": "Type the name of the person to search for here", "data1": 0, "data2": 0
+                            "tooltip": "Type the name of the person to search for here",
+                            "data1": 0,
+                            "data2": 0
                         },
                         {
                             "name": "OK",
@@ -361,10 +363,46 @@
                             "tooltip": "Click here to return to the menu",
                             "next": "menu"
                         },
-                        {"name": "border1", "type": "basic", "x": 120, "y": 170, "width": 260, "height": 4, "data1": 0, "data2": 0},
-                        {"name": "border2", "type": "basic", "x": 120, "y": 266, "width": 260, "height": 4, "data1": 0, "data2": 0},
-                        {"name": "border3", "type": "basic", "x": 120, "y": 170, "width": 4, "height": 100, "data1": 0, "data2": 0},
-                        {"name": "border4", "type": "basic", "x": 380, "y": 170, "width": 4, "height": 100, "data1": 0, "data2": 0}
+                        {
+                            "name": "border1",
+                            "type": "basic",
+                            "x": 120,
+                            "y": 170,
+                            "width": 260,
+                            "height": 4,
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "border2",
+                            "type": "basic",
+                            "x": 120,
+                            "y": 266,
+                            "width": 260,
+                            "height": 4,
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "border3",
+                            "type": "basic",
+                            "x": 120,
+                            "y": 170,
+                            "width": 4,
+                            "height": 100,
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "border4",
+                            "type": "basic",
+                            "x": 380,
+                            "y": 170,
+                            "width": 4,
+                            "height": 100,
+                            "data1": 0,
+                            "data2": 0
+                        }
                     ],
                     "return_key": "OK",
                     "escape_key": "Cancel"
@@ -446,7 +484,9 @@
                             "width": 200,
                             "height": 15,
                             "caption": "Enter name here",
-                            "tooltip": "Type the name of the person to search for here", "data1": 0, "data2": 0
+                            "tooltip": "Type the name of the person to search for here",
+                            "data1": 0,
+                            "data2": 0
                         },
                         {
                             "name": "OK",
@@ -470,10 +510,46 @@
                             "tooltip": "Click here to return to the menu",
                             "next": "menu"
                         },
-                        {"name": "border1", "type": "basic", "x": 120, "y": 170, "width": 260, "height": 4, "data1": 0, "data2": 0},
-                        {"name": "border2", "type": "basic", "x": 120, "y": 266, "width": 260, "height": 4, "data1": 0, "data2": 0},
-                        {"name": "border3", "type": "basic", "x": 120, "y": 170, "width": 4, "height": 100, "data1": 0, "data2": 0},
-                        {"name": "border4", "type": "basic", "x": 380, "y": 170, "width": 4, "height": 100, "data1": 0, "data2": 0}
+                        {
+                            "name": "border1",
+                            "type": "basic",
+                            "x": 120,
+                            "y": 170,
+                            "width": 260,
+                            "height": 4,
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "border2",
+                            "type": "basic",
+                            "x": 120,
+                            "y": 266,
+                            "width": 260,
+                            "height": 4,
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "border3",
+                            "type": "basic",
+                            "x": 120,
+                            "y": 170,
+                            "width": 4,
+                            "height": 100,
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "border4",
+                            "type": "basic",
+                            "x": 380,
+                            "y": 170,
+                            "width": 4,
+                            "height": 100,
+                            "data1": 0,
+                            "data2": 0
+                        }
                     ],
                     "return_key": "OK",
                     "escape_key": "Cancel"
@@ -549,7 +625,9 @@
                             "width": 200,
                             "height": 15,
                             "caption": "Enter name here",
-                            "tooltip": "Type the name of the person to search for here", "data1": 0, "data2": 0
+                            "tooltip": "Type the name of the person to search for here",
+                            "data1": 0,
+                            "data2": 0
                         },
                         {
                             "name": "OK",
@@ -573,15 +651,334 @@
                             "tooltip": "Click here to return to the menu",
                             "next": "menu"
                         },
-                        {"name": "border1", "type": "basic", "x": 120, "y": 170, "width": 260, "height": 4, "data1": 0, "data2": 0},
-                        {"name": "border2", "type": "basic", "x": 120, "y": 266, "width": 260, "height": 4, "data1": 0, "data2": 0},
-                        {"name": "border3", "type": "basic", "x": 120, "y": 170, "width": 4, "height": 100, "data1": 0, "data2": 0},
-                        {"name": "border4", "type": "basic", "x": 380, "y": 170, "width": 4, "height": 100, "data1": 0, "data2": 0}
+                        {
+                            "name": "border1",
+                            "type": "basic",
+                            "x": 120,
+                            "y": 170,
+                            "width": 260,
+                            "height": 4,
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "border2",
+                            "type": "basic",
+                            "x": 120,
+                            "y": 266,
+                            "width": 260,
+                            "height": 4,
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "border3",
+                            "type": "basic",
+                            "x": 120,
+                            "y": 170,
+                            "width": 4,
+                            "height": 100,
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "border4",
+                            "type": "basic",
+                            "x": 380,
+                            "y": 170,
+                            "width": 4,
+                            "height": 100,
+                            "data1": 0,
+                            "data2": 0
+                        }
                     ],
                     "return_key": "OK",
                     "escape_key": "Cancel"
                 },
                 {"id": "view", "type": "academic", "subtitle": "View record", "next": "menu"}
+            ]
+        },
+        {
+            "id": "vanilla-internic",
+            "vanilla": true,
+            "name": "InterNIC",
+            "company": "Government",
+            "ip": "458.615.48.651",
+            "trace_speed": 15,
+            "trace_action": ["disconnect", "warningmail"],
+            "screens": [
+                {
+                    "id": "welcome",
+                    "type": "message",
+                    "subtitle": "InterNet Information Center",
+                    "text": [
+                        "Welcome to the Internet Information Center.",
+                        "",
+                        "Use of this service is free and open to all."
+                    ],
+                    "button": "OK",
+                    "next": "menu"
+                },
+                {
+                    "id": "menu",
+                    "type": "menu",
+                    "subtitle": "Main menu",
+                    "options": [
+                        {
+                            "caption": "Browse/Search",
+                            "tooltip": "Click here to use a list of all known IP's",
+                            "next": "list"
+                        },
+                        {"caption": "Admin", "tooltip": "Click here to modify the database", "next": "login"}
+                    ]
+                },
+                {"id": "list", "type": "links", "subtitle": "Search list", "links": "all", "next": "menu"},
+                {
+                    "id": "login",
+                    "type": "password",
+                    "subtitle": "Password authorisation required",
+                    "password": "random",
+                    "difficulty": 70,
+                    "vary": false,
+                    "next": "admin"
+                },
+                {
+                    "id": "admin",
+                    "type": "menu",
+                    "subtitle": "Admin menu",
+                    "options": [
+                        {
+                            "caption": "Access Logs",
+                            "tooltip": "Click here to view access logs",
+                            "next": "logs"
+                        },
+                        {"caption": "Exit", "tooltip": "Return to the main menu", "next": "menu"}
+                    ]
+                },
+                {"id": "logs", "type": "logs", "subtitle": "Log Screen", "next": "admin"}
+            ]
+        },
+        {
+            "id": "vanilla-stockmarket",
+            "vanilla": true,
+            "name": "International Stock Market System",
+            "company": "Government",
+            "ip": "456.789.159.459",
+            "trace_speed": 20,
+            "trace_action": ["disconnect", "legal"],
+            "security": [{"type": "proxy", "level": 1}, {"type": "monitor", "level": 1}],
+            "accounts": [
+                {"name": "admin", "password": "random", "security": 1},
+                {"name": "guest", "password": "guest", "security": 10}
+            ],
+            "screens": [
+                {
+                    "id": "welcome",
+                    "type": "message",
+                    "subtitle": "Welcome",
+                    "text": [
+                        "Welcome to the International Stock Market trading System.",
+                        "This system is open to all, however you will need an access account if you wish to trade in shares.",
+                        "",
+                        "Select 'new user' from the menu to create a new account.",
+                        "Log in as 'guest', password 'guest' to browse share prices.",
+                        "Otherwise, use your provided log in name and password.",
+                        "",
+                        ""
+                    ],
+                    "button": "OK",
+                    "next": "menu"
+                },
+                {
+                    "id": "menu",
+                    "type": "menu",
+                    "subtitle": "Main Menu",
+                    "options": [
+                        {
+                            "caption": "Log in",
+                            "tooltip": "Log in using an existing username and password",
+                            "next": "login"
+                        },
+                        {
+                            "caption": "New User",
+                            "tooltip": "Create a new user account to trade in shares",
+                            "next": "newuser"
+                        },
+                        {
+                            "caption": "Information",
+                            "tooltip": "Click for help information about this computer",
+                            "next": "welcome"
+                        }
+                    ]
+                },
+                {
+                    "id": "newuser",
+                    "type": "dialog",
+                    "subtitle": "New User",
+                    "widgets": [
+                        {
+                            "name": "name",
+                            "type": "basic",
+                            "x": 80,
+                            "y": 180,
+                            "width": 170,
+                            "height": 20,
+                            "caption": "Enter your name",
+                            "tooltip": "This is your name",
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "password",
+                            "type": "basic",
+                            "x": 80,
+                            "y": 210,
+                            "width": 170,
+                            "height": 20,
+                            "caption": "Enter your password",
+                            "tooltip": "You'll need this to access your account",
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "password2",
+                            "type": "basic",
+                            "x": 80,
+                            "y": 240,
+                            "width": 170,
+                            "height": 20,
+                            "caption": "Re-type your password",
+                            "tooltip": "For verification purposes",
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "nametext",
+                            "type": "textbox",
+                            "x": 270,
+                            "y": 180,
+                            "width": 170,
+                            "height": 20,
+                            "caption": "Fill this in",
+                            "tooltip": "Enter your name here",
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "passwordtext",
+                            "type": "passwordbox",
+                            "x": 270,
+                            "y": 210,
+                            "width": 170,
+                            "height": 20,
+                            "caption": "",
+                            "tooltip": "Enter your password here",
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "passwordtext2",
+                            "type": "passwordbox",
+                            "x": 270,
+                            "y": 240,
+                            "width": 170,
+                            "height": 20,
+                            "caption": "",
+                            "tooltip": "Re-type your password here",
+                            "data1": 0,
+                            "data2": 0
+                        },
+                        {
+                            "name": "create",
+                            "type": "scriptbutton",
+                            "x": 250,
+                            "y": 330,
+                            "width": 80,
+                            "height": 20,
+                            "caption": "Create",
+                            "tooltip": "Create this account",
+                            "script": 12,
+                            "string1": "",
+                            "string2": ""
+                        },
+                        {
+                            "name": "cancel",
+                            "type": "nextpage",
+                            "x": 350,
+                            "y": 330,
+                            "width": 80,
+                            "height": 20,
+                            "caption": "Cancel",
+                            "tooltip": "Cancel",
+                            "next": "menu",
+                            "string1": "",
+                            "string2": ""
+                        }
+                    ]
+                },
+                {
+                    "id": "created",
+                    "type": "message",
+                    "subtitle": "New user created",
+                    "text": [
+                        "Your new user account has been created successfully.",
+                        "You are now authorised to trade shares on this system."
+                    ],
+                    "button": "OK",
+                    "next": "usermenu"
+                },
+                {
+                    "id": "login",
+                    "type": "userid",
+                    "subtitle": "Enter username and password",
+                    "difficulty": 120,
+                    "vary": false,
+                    "next": "usermenu"
+                },
+                {
+                    "id": "usermenu",
+                    "type": "menu",
+                    "subtitle": "User Menu",
+                    "options": [
+                        {
+                            "caption": "Browse shares",
+                            "tooltip": "Browse a list of all shares available",
+                            "next": "shares"
+                        },
+                        {"caption": "Admin", "tooltip": "View the admin menu", "next": "admin", "security": 1}
+                    ]
+                },
+                {"type": "none"},
+                {
+                    "id": "shares",
+                    "type": "shares",
+                    "subtitle": "Browse Shares",
+                    "shares": "all",
+                    "next": "usermenu",
+                    "view": "share"
+                },
+                {
+                    "id": "admin",
+                    "type": "menu",
+                    "subtitle": "Admin menu",
+                    "options": [
+                        {
+                            "caption": "View records",
+                            "tooltip": "View all records on this system",
+                            "next": "records",
+                            "testgame": true
+                        },
+                        {
+                            "caption": "View logs",
+                            "tooltip": "View all access logs on this system",
+                            "next": "logs"
+                        },
+                        {"caption": "Done", "tooltip": "Return to the user menu", "next": "usermenu"}
+                    ]
+                },
+                {"id": "records", "type": "records", "subtitle": "Records", "next": "admin"},
+                {"id": "logs", "type": "logs", "subtitle": "Access logs", "next": "admin"},
+                {"id": "share", "type": "sharesview", "subtitle": "View share details", "next": "shares"}
             ]
         }
     ]
