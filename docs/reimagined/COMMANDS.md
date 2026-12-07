@@ -154,7 +154,9 @@ World commands (speed, save, gateway, economy, stocks, rivals, trace): scenario 
 
 Text bot commands that read the game are formatters over these commands (plan step 3), so the text, the
 Godot apps and the API cannot drift apart: `state` and `where` print `game.state`, `links` prints `links.list`,
-`files` / `logs` print `remote.files` / `remote.logs`, `heat` prints `agent.heat`. Their output is unchanged, except that a
+`files` / `logs` print `remote.files` / `remote.logs`, `heat` prints `agent.heat`,
+`software` prints `software.list`, `messages` prints `messages.list` + `message.read`, `missions` prints `missions.list`,
+`shop` / `buy` print `shop.list` / `shop.buy`. Helpers: `reimagined/bot/botcmd.h`. Their output is unchanged, except that a
 paused game now counts as running (as for every command). `tests/coreapi` checks text and command agree.
 
 ## Plan

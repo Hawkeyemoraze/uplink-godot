@@ -90,6 +90,17 @@ int main ( int argc, char **argv )
 		size_t at = where.find ( "computer=" ), end = where.find ( '\n', at );
 		std::string comp = at == std::string::npos ? "" : where.substr ( at + 9, end - at - 9 );
 		Check ( !comp.empty () && state.find ( "\"computer\":\"" + comp + "\"" ) != std::string::npos, "bot where = game.state remote", where );
+		// software and mail: one text line per item of software.list / messages.list
+		std::string sw = uc_execute ( "software" ), swj = uc_command ( "{\"cmd\":\"software.list\"}" );
+		size_t swLines = 0, from = 0;
+		for ( size_t i = 0; i < sw.size (); ++i ) if ( sw [i] == '\n' ) ++swLines;
+		size_t swItems = 0;
+		while ( ( from = swj.find ( "\"slot\":", from ) ) != std::string::npos ) { ++swItems; ++from; }
+		Check ( swItems > 0 && swLines == swItems + 1, "bot software = software.list", sw );
+		std::string mail = uc_execute ( "messages" ), mailj = uc_command ( "{\"cmd\":\"message.read\",\"args\":{\"index\":0}}" );
+		size_t subj = mailj.find ( "\"subject\":\"" );
+		std::string subject = subj == std::string::npos ? "" : mailj.substr ( subj + 11, mailj.find ( '"', subj + 11 ) - subj - 11 );
+		Check ( !subject.empty () && mail.find ( "|" + subject + "|" ) != std::string::npos, "bot messages = message.read", mail.substr ( 0, 200 ) );
 		// a paused game is still a session for the text bot too (it reads game.state)
 		uc_command ( "{\"cmd\":\"game.speed\",\"args\":{\"speed\":0}}" );
 		reply = uc_execute ( "state" );
