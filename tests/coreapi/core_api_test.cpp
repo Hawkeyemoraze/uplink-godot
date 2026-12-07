@@ -37,6 +37,12 @@ int main ( int argc, char **argv )
 	menu = uc_command ( "{\"cmd\":\"links.list\"}" );
 	Check ( menu.find ( "\"no_game\"" ) != std::string::npos, "in-game command at the menu is no_game", menu );
 
+	// session.* at the menu, before the first game (no world: Game::GetWorld would assert)
+	menu = uc_command ( "{\"cmd\":\"session.list\"}" );
+	Check ( menu.find ( "\"running\":false" ) != std::string::npos && menu.find ( "\"cities\":[\"" ) != std::string::npos, "session.list at the menu", menu.substr ( 0, 300 ) );
+	menu = uc_command ( "{\"cmd\":\"session.end\"}" );
+	Check ( menu.find ( "\"no_agent\"" ) != std::string::npos, "session.end at the menu is no_agent", menu );
+
 	// At the menu (no world yet) probes that need a game report a skip; none may crash or report CHANGED.
 	std::string reply = uc_execute ( "text roundtrip" );
 	Check ( reply.find ( "probes=" ) != std::string::npos && reply.find ( "CHANGED" ) == std::string::npos, "text probes at the menu", reply );
