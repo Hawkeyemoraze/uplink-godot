@@ -13,12 +13,21 @@
 #   python3 tools/art/zephyr_icons.py                 # writes uplink/content/glasswire/zephyr/
 #   python3 tools/art/zephyr_icons.py --sheet x.png   # also writes a preview sheet
 #
-# Needs Pillow and numpy.
+# Godot shell dock icons (docs/reimagined/GODOT_SHELL.md, "Apps and assets"): the same art as
+# 64 x 64 PNGs, one per dock app plus terminal, hardware and logo, tinted with the app accents
+# from godot/project/shell/theme/tokens.gd (ACCENTS, ACCENT_DEFAULT) so each icon matches its
+# dock text colour. Writes only the PNGs (no TIFFs); re-run after changing an accent or a glyph,
+# then `godot --headless --path godot/project --import` and commit the .png and .png.import files:
+#
+#   python3 tools/art/zephyr_icons.py --png-dir godot/project/assets/icons --size 64
+#
+# Needs Pillow and numpy (pip install pillow numpy).
 
 import argparse
 import colorsys
 import math
 import os
+import re
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -230,11 +239,25 @@ def glyph_connection(d, deep):
             rrect(d, (x, y0 + 0.055, x + 0.05, y0 + 0.115), 0.012, fill=deep + (220,))
 
 
+def glyph_hardware(d, deep):
+    # a server rack: a cabinet with four units, each with status lights and vents, on two feet
+    rrect(d, (0.25, 0.15, 0.75, 0.80), 0.05, fill=(8, 14, 26, 200), outline=WHITE, width=0.03)
+    for i in range(4):
+        y0 = 0.215 + 0.142 * i
+        rrect(d, (0.31, y0, 0.69, y0 + 0.11), 0.025, fill=WHITE)
+        circle(d, 0.365, y0 + 0.055, 0.019, fill=(52, 211, 153, 255) if i != 2 else (254, 188, 46, 255))
+        for k in range(4):
+            x = 0.45 + 0.055 * k
+            rrect(d, (x, y0 + 0.03, x + 0.03, y0 + 0.08), 0.01, fill=deep + (220,))
+    rrect(d, (0.30, 0.80, 0.38, 0.85), 0.015, fill=WHITE)
+    rrect(d, (0.62, 0.80, 0.70, 0.85), 0.015, fill=WHITE)
+
+
 GLYPHS = {
     "gateway": glyph_gateway, "terminal": glyph_terminal, "browser": glyph_browser,
     "mail": glyph_mail, "network": glyph_network, "missions": glyph_missions,
     "tools": glyph_tools, "monitor": glyph_monitor, "market": glyph_market,
-    "connection": glyph_connection,
+    "connection": glyph_connection, "hardware": glyph_hardware,
 }
 
 
@@ -356,9 +379,9 @@ def tile(top, bottom, glyph_fn, deep):
     return cv.image().resize((OUT, OUT), Image.LANCZOS)
 
 
-def app_icon(accent):
+def app_icon(accent, glyph=None):
     c = rgb(accent)
-    return tile(lighten(c, 0.24), darken(c, 0.22), GLYPHS_FOR[accent], darken(c, 0.35))
+    return tile(lighten(c, 0.24), darken(c, 0.22), glyph or GLYPHS_FOR[accent], darken(c, 0.35))
 
 
 def logo():
@@ -381,11 +404,60 @@ def save_tif(im, path):
     im.save(path, format="TIFF", compression="tiff_lzw")
 
 
+# ---- Godot shell dock icons ----------------------------------------------------------------
+
+TOKENS = os.path.join(os.path.dirname(__file__), "..", "..", "godot", "project", "shell", "theme", "tokens.gd")
+
+# icon id -> (glyph, accent key in tokens.gd ACCENTS; None = ACCENT_DEFAULT). "classic" uses terminal.
+GODOT_ICONS = [
+    ("monitor", "monitor"), ("network", "network"), ("connection", "connection"),
+    ("tools", "tools"), ("mail", "mail"), ("missions", "missions"), ("browser", "browser"),
+    ("gateway", "gateway"), ("market", "market"), ("terminal", None), ("hardware", None),
+]
+
+
+def read_accents(path):
+    """ACCENTS {id: 0xRRGGBB} and ACCENT_DEFAULT from tokens.gd (Color("#rrggbb") entries)."""
+    text = open(path, encoding="utf-8").read()
+    block = re.search(r"const ACCENTS := \{(.*?)\}", text, re.S)
+    if not block:
+        raise SystemExit("error: no ACCENTS in %s" % path)
+    accents = {k: int(v, 16) for k, v in re.findall(r'"(\w+)":\s*Color\("#([0-9a-fA-F]{6})"\)', block.group(1))}
+    dflt = re.search(r'const ACCENT_DEFAULT := Color\("#([0-9a-fA-F]{6})"\)', text)
+    if not dflt:
+        raise SystemExit("error: no ACCENT_DEFAULT in %s" % path)
+    return accents, int(dflt.group(1), 16)
+
+
+def write_godot_pngs(out_dir, size, tokens):
+    accents, dflt = read_accents(tokens)
+    os.makedirs(out_dir, exist_ok=True)
+    icons = []
+    for icon_id, key in GODOT_ICONS:
+        accent = accents.get(key, dflt) if key else dflt
+        icons.append((icon_id, app_icon(accent, GLYPHS[icon_id])))
+    icons.append(("logo", logo()))
+    for icon_id, im in icons:
+        path = os.path.join(out_dir, icon_id + ".png")
+        im.resize((size, size), Image.LANCZOS).save(path, format="PNG", optimize=True)
+        print(path)
+    return [im for _, im in icons]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=os.path.join(os.path.dirname(__file__), "..", "..", "uplink", "content", "glasswire", "zephyr"))
     ap.add_argument("--sheet", help="also write a preview sheet (PNG)")
+    ap.add_argument("--png-dir", help="write the Godot shell dock icons as PNGs here instead of the TIFFs")
+    ap.add_argument("--size", type=int, default=64, help="PNG size in pixels (default 64)")
+    ap.add_argument("--tokens", default=TOKENS, help="tokens.gd to read the app accents from")
     args = ap.parse_args()
+
+    if args.png_dir:
+        icons = write_godot_pngs(args.png_dir, args.size, args.tokens)
+        if args.sheet:
+            write_sheet(icons, args.sheet)
+        return
 
     icons = []
     for name, accent in APPS:
