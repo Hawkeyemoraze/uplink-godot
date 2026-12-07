@@ -7,6 +7,7 @@
 
 #include "stdafx.h"
 
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -519,7 +520,6 @@ std::string HideText ( const RiJson *v, Ctx &c, LanCluster *cl )
         else if ( tok == "company" ) out += c.comp->companyname.str ();
         else if ( dot != std::string::npos && tok.substr ( dot + 1 ) == "phone" && c.phones.count ( tok.substr ( 0, dot ) ) ) out += c.phones[tok.substr ( 0, dot )];
         else {
-            RiJson e = RiJson::Str ( tok );
             Expr x ( tok, c, cl );
             int n = x.Sum ();
             if ( x.bad ) { WarnOnce ( c.source, v ? v->line : 0, "layout \"" + c.layout + "\": unknown token {" + tok + "}" ); out += "{" + tok + "}"; }
