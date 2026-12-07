@@ -1,16 +1,40 @@
 extends Control
-## ReImagined (Godot shell): one glass window (docs/reimagined/GODOT_SHELL.md, Window manager).
-## Mouse handlers and the bot share drag_by / resize_by, so a real drag and `ui wm drag` match.
-## Without a window manager connected, the window moves and resizes itself (unclamped).
+## ReImagined (Godot shell): one window (docs/reimagined/GODOT_SHELL.md, Window manager).
+## macOS-like chrome: traffic lights on the left (close, minimise, zoom), centred title, a unified
+## title bar tinted with the app accent, rounded frosted glass, hairline border and a soft shadow
+## that grows when the window is focused. Resizable from every edge and corner.
+## Mouse handlers and the bot share drag_by / resize_by / resize_edge_by, so a real drag and
+## `ui wm drag` match. Without a window manager connected, the window moves and resizes itself.
+## A window can host other windows' content as tabs (tab strip `tab_strip`, buttons `tab_<id>`);
+## the window manager decides which; the window only shows pages and reports clicks and drags.
 
 signal focus_requested
 signal close_requested
 signal minimize_requested
+signal zoom_requested
 signal move_requested(pos: Vector2)
 signal resize_requested(new_size: Vector2)
+signal rect_requested(rect: Rect2)                    # edge or corner resize
+signal drag_started(pointer: Vector2)                 # title-bar drag; pointer in parent coords
+signal drag_moved(delta: Vector2, pointer: Vector2)
+signal drag_ended(pointer: Vector2, commit: bool)
+signal tab_selected(id: String)
+signal tab_detach_requested(id: String, pointer: Vector2)
 
 const Tokens := preload("res://shell/theme/tokens.gd")
-const GLASS_SHADER := preload("res://shaders/glass.gdshader")
+const GLASS_SHADER := preload("res://shaders/window_glass.gdshader")
+const SHADOW_SHADER := preload("res://shaders/window_shadow.gdshader")
+
+## name -> [sides (x: -1 left, 1 right; y: -1 top, 1 bottom), cursor]
+const EDGES := {
+	"edge_left": [Vector2i(-1, 0), Control.CURSOR_HSIZE],
+	"edge_right": [Vector2i(1, 0), Control.CURSOR_HSIZE],
+	"edge_top": [Vector2i(0, -1), Control.CURSOR_VSIZE],
+	"edge_bottom": [Vector2i(0, 1), Control.CURSOR_VSIZE],
+	"corner_tl": [Vector2i(-1, -1), Control.CURSOR_FDIAGSIZE],
+	"corner_tr": [Vector2i(1, -1), Control.CURSOR_BDIAGSIZE],
+	"corner_bl": [Vector2i(-1, 1), Control.CURSOR_BDIAGSIZE],
+}
 
 var win_id: String = ""
 var accent: Color = Tokens.ACCENT_DEFAULT
@@ -18,15 +42,40 @@ var min_size: Vector2 = Tokens.WINDOW_MIN
 var resizable: bool = true
 var closable: bool = true
 var is_focused: bool = false
+var tab_ids := PackedStringArray()   # tabs shown, in order (just [win_id] when alone)
+var active_tab: String = ""
+var is_guest: bool = false           # merged into another window: hidden, content lives in the host
+var zoom_mode: String = ""           # "" (normal), "max", "left", "right"; set by the manager
+var restore_rect := Rect2()          # rect before zoom or snap
+var fx_tween: Tween = null           # the running visual animation on this window, if any
 
+var _own_title := ""
+var _shown_accent: Color = Tokens.ACCENT_DEFAULT
+var _pages := {}                     # tab id -> content container shown for it
+var _tab_titles := {}
+var _tab_accents := {}
+var _shadow: ColorRect
+var _shadow_mat: ShaderMaterial
+var _backbuffer: BackBufferCopy
+var _glass_mat: ShaderMaterial
 var _frame_style: StyleBoxFlat
 var _title_label: Label
-var _title_bar: HBoxContainer
+var _title_bar: Control
+var _tab_strip: HBoxContainer
 var _content: MarginContainer
 var _grip: Control
+var _edges := {}
 var _btn_close: Button
-var _dragging: bool = false
-var _resizing: bool = false
+var _btn_min: Button
+var _btn_zoom: Button
+var _lights_hover := false
+var _dragging := false
+var _drag_pointer := Vector2.ZERO
+var _resizing := false
+var _edge_sides := Vector2i.ZERO
+var _tab_drag := ""
+var _tab_drag_from := Vector2.ZERO
+var _tab_drag_acc := Vector2.ZERO
 
 
 func _init() -> void:
@@ -34,13 +83,42 @@ func _init() -> void:
 	_build()
 
 
+## `resized` only fires inside the tree: a window sized before it was added lays out on entry.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_ENTER_TREE:
+		_layout()
+	elif what == NOTIFICATION_THEME_CHANGED:
+		_apply_style()      # the desktop switched light / dark / high contrast
+
+
 func _build() -> void:
+	_shadow = ColorRect.new()
+	_shadow.name = "shadow"
+	_shadow_mat = ShaderMaterial.new()
+	_shadow_mat.shader = SHADOW_SHADER
+	_shadow.material = _shadow_mat
+	_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_shadow)
+
+	# Each window copies what is already drawn below it, so its glass blurs the windows under it
+	# (one shared screen copy would only show the desktop).
+	_backbuffer = BackBufferCopy.new()
+	_backbuffer.name = "backbuffer"
+	# Whole viewport: on the compatibility renderer a rect copy lands at the wrong place for a
+	# moved window (its glass then reads black or stale pixels).
+	_backbuffer.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	add_child(_backbuffer)
+
 	var glass := ColorRect.new()
 	glass.name = "glass"
-	var mat := ShaderMaterial.new()
-	mat.shader = GLASS_SHADER
-	mat.set_shader_parameter("tint", Tokens.GLASS_TINT)
-	glass.material = mat
+	_glass_mat = ShaderMaterial.new()
+	_glass_mat.shader = GLASS_SHADER
+	_glass_mat.set_shader_parameter("tint", Tokens.window_bg())
+	_glass_mat.set_shader_parameter("corner_radius", float(Tokens.WIN_RADIUS))
+	_glass_mat.set_shader_parameter("blur", Tokens.WIN_BLUR)
+	_glass_mat.set_shader_parameter("bar_line", Tokens.border())
+	_glass_mat.set_shader_parameter("highlight", Tokens.c("highlight"))
+	glass.material = _glass_mat
 	glass.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	glass.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(glass)
@@ -48,110 +126,216 @@ func _build() -> void:
 	var frame := Panel.new()
 	frame.name = "frame"
 	_frame_style = StyleBoxFlat.new()
-	_frame_style.bg_color = Color(Tokens.SURFACE, 0.0)
-	_frame_style.set_corner_radius_all(Tokens.RADIUS_M)
-	_frame_style.shadow_size = Tokens.SHADOW
+	_frame_style.draw_center = false
+	_frame_style.bg_color = Color(Tokens.surface(), 0.0)
+	_frame_style.set_corner_radius_all(Tokens.WIN_RADIUS)
+	_frame_style.set_border_width_all(Tokens.BORDER_W)
+	_frame_style.anti_aliasing = true
+	_frame_style.corner_detail = Tokens.WIN_RADIUS
 	frame.add_theme_stylebox_override("panel", _frame_style)
 	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(frame)
 
-	_title_bar = HBoxContainer.new()
+	_title_bar = Control.new()
 	_title_bar.name = "title_bar"
 	_title_bar.mouse_filter = Control.MOUSE_FILTER_STOP
 	_title_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_title_bar.offset_left = Tokens.SPACE_M
-	_title_bar.offset_right = -Tokens.SPACE_S
-	_title_bar.offset_top = 0
-	_title_bar.offset_bottom = Tokens.TITLE_BAR_H
-	_title_bar.add_theme_constant_override("separation", Tokens.SPACE_XS)
-	_title_bar.mouse_default_cursor_shape = Control.CURSOR_MOVE
+	_title_bar.offset_bottom = Tokens.WIN_TITLE_H
 	_title_bar.gui_input.connect(_on_title_input)
 	add_child(_title_bar)
 
+	var lights_w := _lights_width()
 	_title_label = Label.new()
 	_title_label.name = "title"
-	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_title_label.offset_left = lights_w
+	_title_label.offset_right = -lights_w
+	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_title_label.clip_text = true
+	_title_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_title_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title_label.add_theme_font_size_override("font_size", Tokens.FONT_S)
 	_title_bar.add_child(_title_label)
 
-	var btn_min := _title_button("btn_min", "_", "Minimise")
-	btn_min.pressed.connect(func() -> void: minimize_requested.emit())
-	_btn_close = _title_button("btn_close", "x", "Close")
+	_btn_close = _light("btn_close", 0, "Close", Tokens.WIN_TRAFFIC_RED)
 	_btn_close.pressed.connect(func() -> void: close_requested.emit())
+	_btn_min = _light("btn_min", 1, "Minimise", Tokens.WIN_TRAFFIC_YELLOW)
+	_btn_min.pressed.connect(func() -> void: minimize_requested.emit())
+	_btn_zoom = _light("btn_zoom", 2, "Zoom", Tokens.WIN_TRAFFIC_GREEN)
+	_btn_zoom.pressed.connect(func() -> void: zoom_requested.emit())
+
+	_tab_strip = HBoxContainer.new()
+	_tab_strip.name = "tab_strip"
+	_tab_strip.visible = false
+	_tab_strip.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_tab_strip.offset_left = Tokens.SPACE_S
+	_tab_strip.offset_right = -Tokens.SPACE_S
+	_tab_strip.offset_top = Tokens.WIN_TITLE_H - Tokens.SPACE_XS
+	_tab_strip.offset_bottom = Tokens.WIN_TITLE_H + Tokens.WIN_TAB_H - Tokens.SPACE_XS
+	_tab_strip.add_theme_constant_override("separation", Tokens.SPACE_XS)
+	add_child(_tab_strip)
 
 	_content = MarginContainer.new()
 	_content.name = "content"
-	_content.clip_contents = true
-	_content.mouse_filter = Control.MOUSE_FILTER_PASS
-	_content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_content.offset_top = Tokens.TITLE_BAR_H
-	for side in ["margin_left", "margin_right", "margin_bottom"]:
-		_content.add_theme_constant_override(side, Tokens.SPACE_S)
-	_content.add_theme_constant_override("margin_top", 0)
+	_setup_page(_content)
 	add_child(_content)
+
+	for edge_name: String in EDGES:
+		var e := Control.new()
+		e.name = edge_name
+		e.mouse_filter = Control.MOUSE_FILTER_STOP
+		e.mouse_default_cursor_shape = EDGES[edge_name][1]
+		e.gui_input.connect(_on_edge_input.bind(EDGES[edge_name][0], e))
+		_edges[edge_name] = e
+		add_child(e)
 
 	_grip = Control.new()
 	_grip.name = "grip"
 	_grip.mouse_filter = Control.MOUSE_FILTER_STOP
 	_grip.mouse_default_cursor_shape = Control.CURSOR_FDIAGSIZE
-	var g := float(Tokens.RESIZE_GRIP * 2)
-	_grip.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_grip.offset_left = -g
-	_grip.offset_top = -g
-	_grip.offset_right = 0
-	_grip.offset_bottom = 0
 	_grip.gui_input.connect(_on_grip_input)
-	_grip.draw.connect(_draw_grip)
 	add_child(_grip)
 
 	gui_input.connect(_on_window_input)
+	resized.connect(_layout)
+	_layout()
 	_apply_style()
 
 
-func _title_button(node_name: String, text: String, tip: String) -> Button:
+func _setup_page(page: MarginContainer) -> void:
+	page.clip_contents = true
+	page.mouse_filter = Control.MOUSE_FILTER_PASS
+	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in ["margin_left", "margin_right", "margin_bottom"]:
+		page.add_theme_constant_override(side, Tokens.SPACE_S)
+	page.add_theme_constant_override("margin_top", 0)
+
+
+func _lights_width() -> float:
+	return float(Tokens.WIN_LIGHT_LEFT * 2 + Tokens.WIN_LIGHT_D * 3 + Tokens.WIN_LIGHT_GAP * 2)
+
+
+func _light_centre(slot: int) -> Vector2:
+	var d := float(Tokens.WIN_LIGHT_D)
+	return Vector2(Tokens.WIN_LIGHT_LEFT + d * 0.5 + slot * (d + Tokens.WIN_LIGHT_GAP), Tokens.WIN_TITLE_H * 0.5)
+
+
+## One traffic-light button: a flat Button whose circle and glyph are drawn by hand (crisp at any
+## scale). Tooltip = accessible name. Keyboard-reachable (Tab, theme focus ring).
+func _light(node_name: String, slot: int, tip: String, colour: Color) -> Button:
 	var b := Button.new()
 	b.name = node_name
-	b.text = text
 	b.tooltip_text = tip
 	b.flat = true
-	# Keyboard-reachable (Tab / Shift+Tab, theme focus ring). A mouse click takes focus too; the
-	# window manager hands it back to the next window's content when this window goes away.
 	b.focus_mode = Control.FOCUS_ALL
-	b.custom_minimum_size = Vector2(Tokens.TITLE_BAR_H, Tokens.TITLE_BAR_H - Tokens.SPACE_XS)
-	b.add_theme_font_size_override("font_size", Tokens.FONT_S)
+	b.mouse_default_cursor_shape = Control.CURSOR_ARROW
+	var hit := float(Tokens.WIN_LIGHT_HIT)
+	b.custom_minimum_size = Vector2(hit, hit)
+	b.size = Vector2(hit, hit)
+	b.position = _light_centre(slot) - Vector2(hit, hit) * 0.5
+	b.set_meta("light_colour", colour)
+	b.set_meta("slot", slot)
+	b.draw.connect(_draw_light.bind(b))
+	b.mouse_entered.connect(_set_lights_hover.bind(true))
+	b.mouse_exited.connect(_set_lights_hover.bind(false))
+	b.focus_entered.connect(_redraw_lights)
+	b.focus_exited.connect(_redraw_lights)
+	b.button_down.connect(_redraw_lights)
+	b.button_up.connect(_redraw_lights)
 	_title_bar.add_child(b)
 	return b
 
 
-func _draw_grip() -> void:
-	var s := _grip.size
-	var c := Color(accent, 0.6)
-	for i in range(1, 3):
-		var d := float(Tokens.RESIZE_GRIP * i) - Tokens.BORDER_W
-		_grip.draw_line(Vector2(s.x - d, s.y - Tokens.BORDER_W), Vector2(s.x - Tokens.BORDER_W, s.y - d), c, Tokens.BORDER_W)
+func _set_lights_hover(on: bool) -> void:
+	_lights_hover = on
+	_redraw_lights()
+
+
+func _redraw_lights() -> void:
+	for b in [_btn_close, _btn_min, _btn_zoom]:
+		if b != null:
+			b.queue_redraw()
+
+
+func lights_hovered() -> bool:
+	return _lights_hover
+
+
+func _draw_light(b: Button) -> void:
+	var c := b.size * 0.5
+	var r := Tokens.WIN_LIGHT_D * 0.5
+	var lit := (is_focused or _lights_hover) and not b.disabled
+	var col: Color = b.get_meta("light_colour") if lit else Tokens.WIN_TRAFFIC_IDLE
+	if b.button_pressed or (b.is_hovered() and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)):
+		col = col.darkened(0.25)
+	b.draw_circle(c, r, col, true, -1.0, true)
+	b.draw_circle(c, r - 0.5, Color(Tokens.WIN_GLYPH, 0.18), false, 1.0, true)
+	if not (_lights_hover or b.has_focus()) or b.disabled:
+		return
+	var g := Tokens.WIN_GLYPH
+	var k := r * 0.45
+	match int(b.get_meta("slot")):
+		0:
+			b.draw_line(c - Vector2(k, k), c + Vector2(k, k), g, 1.4, true)
+			b.draw_line(c + Vector2(-k, k), c + Vector2(k, -k), g, 1.4, true)
+		1:
+			b.draw_line(c - Vector2(k * 1.15, 0), c + Vector2(k * 1.15, 0), g, 1.6, true)
+		2:
+			# Two small corner triangles pointing outwards (expand).
+			var s := r * 0.55
+			b.draw_colored_polygon(PackedVector2Array([c + Vector2(-s, -s), c + Vector2(s * 0.45, -s),
+				c + Vector2(-s, s * 0.45)]), g)
+			b.draw_colored_polygon(PackedVector2Array([c + Vector2(s, s), c + Vector2(-s * 0.45, s),
+				c + Vector2(s, -s * 0.45)]), g)
 
 
 # ---- public ----------------------------------------------------------------------------
 
-## The container apps put their UI into.
+## Sets the window's own id (the manager calls it once, before adding the window).
+func set_id(id: String) -> void:
+	win_id = id
+	tab_ids = PackedStringArray([id])
+	active_tab = id
+	_pages = {id: _content}
+	_tab_titles = {id: _own_title}
+	_tab_accents = {id: accent}
+
+
+## The container apps put their UI into (this window's own content, also while it is a tab
+## somewhere else; the window manager's content_of(id) finds any tab's page).
 func content() -> Container:
 	return _content
 
 
+## The page shown for tab `id` (null when this window does not hold that tab).
+func page(id: String) -> Container:
+	return _pages.get(id, null)
+
+
 func set_title(text: String) -> void:
-	_title_label.text = text
+	_own_title = text
+	_tab_titles[win_id] = text
+	if active_tab == win_id or active_tab == "":
+		_title_label.text = text
+	_refresh_tab_buttons()
 
 
+## The window's own title (not the active tab's, which title_bar/title shows).
 func get_title() -> String:
+	return _own_title
+
+
+func shown_title() -> String:
 	return _title_label.text
 
 
 func set_accent(c: Color) -> void:
 	accent = c
+	_tab_accents[win_id] = c
+	if active_tab == win_id or active_tab == "":
+		_shown_accent = c
 	_apply_style()
 
 
@@ -163,11 +347,24 @@ func set_focused(on: bool) -> void:
 func set_resizable(on: bool) -> void:
 	resizable = on
 	_grip.visible = on
+	for e: Control in _edges.values():
+		e.visible = on
+	_btn_zoom.disabled = not on
+	_btn_zoom.queue_redraw()
 
 
 func set_closable(on: bool) -> void:
 	closable = on
 	_btn_close.visible = on
+
+
+func title_height() -> float:
+	return float(Tokens.WIN_TITLE_H)
+
+
+## Height of the chrome above the content (title bar, plus the tab strip when shown).
+func chrome_height() -> float:
+	return float(Tokens.WIN_TITLE_H + (Tokens.WIN_TAB_H if tab_ids.size() > 1 else 0))
 
 
 ## Move by delta (title-bar drag). Goes through the manager when one is connected.
@@ -188,6 +385,226 @@ func resize_by(delta: Vector2) -> void:
 		resize_requested.emit(size + delta)
 
 
+## Resize from an edge or corner: sides.x -1 moves the left edge, 1 the right; sides.y -1 the top,
+## 1 the bottom. The opposite edge stays put; the size never goes below min_size.
+func resize_edge_by(sides: Vector2i, delta: Vector2) -> void:
+	if not resizable:
+		return
+	var p := position
+	var e := position + size
+	if sides.x < 0:
+		p.x = minf(p.x + delta.x, e.x - min_size.x)
+	elif sides.x > 0:
+		e.x = maxf(e.x + delta.x, p.x + min_size.x)
+	if sides.y < 0:
+		p.y = minf(p.y + delta.y, e.y - min_size.y)
+	elif sides.y > 0:
+		e.y = maxf(e.y + delta.y, p.y + min_size.y)
+	var r := Rect2(p, e - p)
+	if rect_requested.get_connections().is_empty():
+		position = r.position
+		size = r.size
+	else:
+		rect_requested.emit(r)
+
+
+# ---- tabs (driven by the window manager) ------------------------------------------------
+
+## Shows another window's content as tab `id` (the page is reparented here).
+func adopt_page(id: String, page_node: Control, title: String, tab_accent: Color) -> void:
+	if page_node.get_parent() != null:
+		page_node.get_parent().remove_child(page_node)
+	page_node.name = "content_" + id
+	add_child(page_node)
+	move_child(page_node, _content.get_index() + 1)
+	_pages[id] = page_node
+	_tab_titles[id] = title
+	_tab_accents[id] = tab_accent
+
+
+## Takes tab `id`'s page out of this window and returns it.
+func release_page(id: String) -> Control:
+	var p: Control = _pages.get(id, null)
+	_pages.erase(id)
+	_tab_titles.erase(id)
+	_tab_accents.erase(id)
+	if p != null and p.get_parent() == self:
+		remove_child(p)
+	return p
+
+
+## Takes this window's own content out (it becomes a tab page elsewhere).
+func take_own_content() -> Control:
+	if _content.get_parent() == self:
+		remove_child(_content)
+	return _content
+
+
+## Puts this window's own content back after it was a tab elsewhere.
+func restore_own_content(page_node: Control) -> void:
+	if page_node.get_parent() != null:
+		page_node.get_parent().remove_child(page_node)
+	page_node.name = "content"
+	page_node.visible = true
+	add_child(page_node)
+	move_child(page_node, _tab_strip.get_index() + 1)
+	set_id(win_id)
+	_title_label.text = _own_title
+	_shown_accent = accent
+	_refresh_tab_buttons()
+	_layout()
+	_apply_style()
+
+
+## Sets the tab order (ids must have pages here) and rebuilds the strip.
+func set_tabs(ids: PackedStringArray) -> void:
+	tab_ids = ids.duplicate()
+	if not tab_ids.has(active_tab) and not tab_ids.is_empty():
+		active_tab = tab_ids[0]
+	for c in _tab_strip.get_children():
+		_tab_strip.remove_child(c)
+		c.queue_free()
+	if tab_ids.size() > 1:
+		for id in tab_ids:
+			_tab_strip.add_child(_make_tab(id))
+	_tab_strip.visible = tab_ids.size() > 1
+	select_tab(active_tab)
+	_layout()
+
+
+func select_tab(id: String) -> void:
+	if not _pages.has(id):
+		return
+	active_tab = id
+	for pid: String in _pages:
+		(_pages[pid] as Control).visible = pid == id
+	_title_label.text = str(_tab_titles.get(id, ""))
+	_shown_accent = _tab_accents.get(id, accent)
+	_refresh_tab_buttons()
+	_apply_style()
+
+
+func _make_tab(id: String) -> Button:
+	var b := Button.new()
+	b.name = "tab_" + id
+	b.toggle_mode = true
+	b.focus_mode = Control.FOCUS_ALL
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.clip_text = true
+	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	b.add_theme_font_size_override("font_size", Tokens.FONT_S)
+	b.pressed.connect(func() -> void: tab_selected.emit(id))
+	b.gui_input.connect(_on_tab_input.bind(id, b))
+	return b
+
+
+func _refresh_tab_buttons() -> void:
+	if _tab_strip == null:
+		return
+	for c in _tab_strip.get_children():
+		var b := c as Button
+		if b == null or b.is_queued_for_deletion():
+			continue
+		var id := String(b.name).substr(4)
+		var on := id == active_tab
+		b.text = str(_tab_titles.get(id, id))
+		b.tooltip_text = b.text
+		b.set_pressed_no_signal(on)
+		var tab_accent: Color = _tab_accents.get(id, accent)
+		for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+			b.add_theme_stylebox_override(state, _tab_style(tab_accent, on, state))
+		var fc := Tokens.text() if on else Tokens.text_dim()
+		for key in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color",
+				"font_focus_color"]:
+			b.add_theme_color_override(key, fc)
+
+
+func _tab_style(tab_accent: Color, on: bool, state: String) -> StyleBox:
+	var sb := StyleBoxFlat.new()
+	sb.set_corner_radius_all(Tokens.RADIUS_S)
+	sb.anti_aliasing = true
+	sb.content_margin_left = Tokens.SPACE_M
+	sb.content_margin_right = Tokens.SPACE_M
+	if state == "focus":
+		sb.draw_center = false
+		sb.border_color = Tokens.focus()
+		sb.set_border_width_all(Tokens.FOCUS_W)
+		return sb
+	if on:
+		sb.bg_color = Tokens.c("surface_raised")
+		sb.border_color = Color(tab_accent, 0.85)
+		sb.border_width_bottom = Tokens.BORDER_W * 2
+	elif state.begins_with("hover"):
+		sb.bg_color = Tokens.border()
+	else:
+		sb.bg_color = Color(Tokens.border(), 0.0)
+	return sb
+
+
+# ---- layout and style --------------------------------------------------------------------
+
+func _layout() -> void:
+	if _shadow == null:
+		return
+	var m := float(Tokens.WIN_SHADOW * 2 + Tokens.WIN_SHADOW_Y)
+	_shadow.position = Vector2(-m, -m)
+	_shadow.size = size + Vector2(m, m) * 2.0
+	_shadow_mat.set_shader_parameter("rect_size", _shadow.size)
+	_shadow_mat.set_shader_parameter("box_pos", Vector2(m, m))
+	_shadow_mat.set_shader_parameter("box_size", size)
+	_shadow_mat.set_shader_parameter("corner_radius", float(Tokens.WIN_RADIUS))
+	_glass_mat.set_shader_parameter("rect_size", size)
+	var top := chrome_height()
+	_glass_mat.set_shader_parameter("bar_h", top)
+	for p: Control in _pages.values():
+		p.offset_top = top
+	if not _pages.values().has(_content):
+		_content.offset_top = top
+	var w := size.x
+	var h := size.y
+	var ew := float(Tokens.WIN_EDGE)
+	var half := ew * 0.5
+	var cw := float(Tokens.WIN_CORNER)
+	_place(_edges["edge_left"], Vector2(-half, cw - half), Vector2(ew, h - cw * 2.0 + ew))
+	_place(_edges["edge_right"], Vector2(w - half, cw - half), Vector2(ew, h - cw * 2.0 + ew))
+	_place(_edges["edge_top"], Vector2(cw - half, -half), Vector2(w - cw * 2.0 + ew, half + Tokens.BORDER_W * 2))
+	_place(_edges["edge_bottom"], Vector2(cw - half, h - half), Vector2(w - cw * 2.0 + ew, ew))
+	_place(_edges["corner_tl"], Vector2(-half, -half), Vector2(cw * 0.5, cw * 0.5))
+	_place(_edges["corner_tr"], Vector2(w - cw * 0.5 + half, -half), Vector2(cw * 0.5, cw * 0.5))
+	_place(_edges["corner_bl"], Vector2(-half, h - cw + half), Vector2(cw, cw))
+	_place(_grip, Vector2(w - cw + half, h - cw + half), Vector2(cw, cw))
+
+
+func _place(c: Control, pos: Vector2, s: Vector2) -> void:
+	c.position = pos
+	c.size = s.max(Vector2.ZERO)
+
+
+func _apply_style() -> void:
+	if _frame_style == null:
+		return
+	# Colours follow the active palette (light, dark, high contrast); sizes come from WIN_ tokens.
+	_frame_style.border_color = Tokens.c("border_strong") if is_focused else Tokens.border()
+	_glass_mat.set_shader_parameter("tint", Tokens.window_bg())
+	_glass_mat.set_shader_parameter("bar_line", Tokens.border())
+	_glass_mat.set_shader_parameter("highlight", Tokens.c("highlight"))
+	var k := 1.0 if is_focused else Tokens.WIN_TINT_IDLE
+	_glass_mat.set_shader_parameter("accent", _shown_accent)
+	_glass_mat.set_shader_parameter("tint_start", Tokens.WIN_TINT_START * k)
+	_glass_mat.set_shader_parameter("tint_end", Tokens.WIN_TINT_END * k)
+	_shadow_mat.set_shader_parameter("blur", float(Tokens.WIN_SHADOW if is_focused else Tokens.WIN_SHADOW_IDLE))
+	_shadow_mat.set_shader_parameter("drop", Vector2(0, Tokens.WIN_SHADOW_Y if is_focused else Tokens.WIN_SHADOW_Y_IDLE))
+	var sh := Tokens.shadow()
+	_shadow_mat.set_shader_parameter("shadow_color", Color(sh, minf(1.0, sh.a * 2.0)) if is_focused else sh)
+	if _title_label != null:
+		_title_label.add_theme_color_override("font_color", Tokens.text() if is_focused else Tokens.text_dim())
+	_redraw_lights()
+
+
+func shown_accent() -> Color:
+	return _shown_accent
+
+
 # ---- input -----------------------------------------------------------------------------
 
 func _on_window_input(event: InputEvent) -> void:
@@ -199,18 +616,37 @@ func _on_window_input(event: InputEvent) -> void:
 func _on_title_input(event: InputEvent) -> void:
 	var mb := event as InputEventMouseButton
 	if mb != null and mb.button_index == MOUSE_BUTTON_LEFT:
-		_dragging = mb.pressed
 		if mb.pressed:
 			focus_requested.emit()
+			if mb.double_click:
+				_dragging = false
+				if resizable:
+					zoom_requested.emit()
+			else:
+				_dragging = true
+				_drag_pointer = position + _title_bar.position + mb.position
+				drag_started.emit(_drag_pointer)
+		elif _dragging:
+			_dragging = false
+			drag_ended.emit(_drag_pointer, true)
 		_title_bar.accept_event()
 		return
 	var mm := event as InputEventMouseMotion
 	if mm != null and _dragging:
 		if (mm.button_mask & MOUSE_BUTTON_MASK_LEFT) == 0:
 			_dragging = false
+			drag_ended.emit(_drag_pointer, false)
 			return
-		drag_by(mm.relative)
+		_drag_pointer += mm.relative
+		if drag_moved.get_connections().is_empty():
+			drag_by(mm.relative)
+		else:
+			drag_moved.emit(mm.relative, _drag_pointer)
 		_title_bar.accept_event()
+
+
+func is_dragging() -> bool:
+	return _dragging
 
 
 func _on_grip_input(event: InputEvent) -> void:
@@ -230,18 +666,40 @@ func _on_grip_input(event: InputEvent) -> void:
 		_grip.accept_event()
 
 
-func _apply_style() -> void:
-	if _frame_style == null:
+func _on_edge_input(event: InputEvent, sides: Vector2i, handle: Control) -> void:
+	var mb := event as InputEventMouseButton
+	if mb != null and mb.button_index == MOUSE_BUTTON_LEFT:
+		_edge_sides = sides if (mb.pressed and resizable) else Vector2i.ZERO
+		if mb.pressed:
+			focus_requested.emit()
+		handle.accept_event()
 		return
-	if is_focused:
-		_frame_style.border_color = Tokens.FOCUS
-		_frame_style.set_border_width_all(Tokens.BORDER_W * 2)
-		_frame_style.shadow_color = Color(Tokens.FOCUS, 0.35)
-	else:
-		_frame_style.border_color = Color(accent, 0.6)
-		_frame_style.set_border_width_all(Tokens.BORDER_W)
-		_frame_style.shadow_color = Color(accent, 0.2)
-	if _title_label != null:
-		_title_label.add_theme_color_override("font_color", accent if is_focused else Tokens.TEXT_DIM)
-	if _grip != null:
-		_grip.queue_redraw()
+	var mm := event as InputEventMouseMotion
+	if mm != null and _edge_sides != Vector2i.ZERO:
+		if (mm.button_mask & MOUSE_BUTTON_MASK_LEFT) == 0:
+			_edge_sides = Vector2i.ZERO
+			return
+		resize_edge_by(_edge_sides, mm.relative)
+		handle.accept_event()
+
+
+func _on_tab_input(event: InputEvent, id: String, b: Button) -> void:
+	var mb := event as InputEventMouseButton
+	if mb != null and mb.button_index == MOUSE_BUTTON_LEFT:
+		if mb.pressed:
+			_tab_drag = id
+			_tab_drag_acc = Vector2.ZERO
+			_tab_drag_from = position + _tab_strip.position + b.position + mb.position
+		else:
+			_tab_drag = ""
+		return
+	var mm := event as InputEventMouseMotion
+	if mm != null and _tab_drag == id:
+		if (mm.button_mask & MOUSE_BUTTON_MASK_LEFT) == 0:
+			_tab_drag = ""
+			return
+		_tab_drag_acc += mm.relative
+		if absf(_tab_drag_acc.y) >= Tokens.WIN_DETACH_DIST and tab_ids.size() > 1:
+			_tab_drag = ""
+			b.accept_event()
+			tab_detach_requested.emit(id, _tab_drag_from + _tab_drag_acc)

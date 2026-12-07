@@ -126,12 +126,13 @@ func test_click_raises_and_focuses() -> void:
 	assert_int(b.get_index()).is_equal(wm.get_child_count() - 1)
 
 
-func test_focus_border_uses_focus_colour() -> void:
+func test_focus_border_is_a_brighter_hairline() -> void:
 	var a: Control = wm.open("a", "A")
 	var sb := (a.get_node("frame") as Panel).get_theme_stylebox("panel") as StyleBoxFlat
-	assert_object(sb.border_color).is_equal(Tokens.FOCUS)
+	assert_object(sb.border_color).is_equal(Tokens.c("border_strong"))
+	assert_int(sb.border_width_top).is_equal(Tokens.BORDER_W)
 	wm.open("b", "B")
-	assert_object(sb.border_color).is_not_equal(Tokens.FOCUS)
+	assert_object(sb.border_color).is_equal(Tokens.border())
 
 
 func test_minimize_passes_focus_and_restore() -> void:
@@ -211,7 +212,8 @@ func test_title_drag_equals_bot_drag() -> void:
 	# Motion without the button held does not drag.
 	_motion(a.get_node("title_bar"), Vector2(100, 100))
 	assert_vector(a.position).is_equal(Vector2(250, 225))
-	# Drags are clamped like move.
+	# Drags are clamped like move (edge snapping off: a drag to the edge would snap instead).
+	wm.edge_snap = false
 	_drag(a.get_node("title_bar"), [Vector2(-9999, -9999)])
 	assert_vector(a.position).is_equal(Vector2.ZERO)
 

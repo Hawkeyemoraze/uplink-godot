@@ -11,7 +11,7 @@ const Tokens := preload("res://shell/theme/tokens.gd")
 
 const DEFAULT_PATH := "user://shell_settings.json"
 const FILE_VERSION := 1
-const THEMES: PackedStringArray = ["dark", "high_contrast"]
+const THEMES: PackedStringArray = ["light", "dark", "high_contrast"]   # Tokens.THEMES
 
 ## Key order for list/bot. Each spec: type, default, and min/max (floats) or options (strings).
 const KEYS: PackedStringArray = ["ui_scale", "font_scale", "theme", "reduce_motion", "toast_seconds",
@@ -19,11 +19,11 @@ const KEYS: PackedStringArray = ["ui_scale", "font_scale", "theme", "reduce_moti
 const SPEC := {
 	"ui_scale": {"type": TYPE_FLOAT, "default": 1.0, "min": 0.75, "max": 2.0},
 	"font_scale": {"type": TYPE_FLOAT, "default": 1.0, "min": 0.8, "max": 1.6},
-	"theme": {"type": TYPE_STRING, "default": "dark", "options": THEMES},
+	"theme": {"type": TYPE_STRING, "default": Tokens.DEFAULT_THEME, "options": THEMES},
 	"reduce_motion": {"type": TYPE_BOOL, "default": false},
 	"toast_seconds": {"type": TYPE_FLOAT, "default": Tokens.TOAST_SECONDS, "min": 0.0, "max": 30.0},
 	"remember_layout": {"type": TYPE_BOOL, "default": true},
-	"dock_magnify": {"type": TYPE_BOOL, "default": false},
+	"dock_magnify": {"type": TYPE_BOOL, "default": true},
 }
 const FLOAT_STEP := 0.01
 

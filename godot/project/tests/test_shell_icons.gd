@@ -7,7 +7,7 @@ const AppRegistry := preload("res://shell/apps/app_registry.gd")
 const Dock := preload("res://shell/dock/dock.gd")
 const Tokens := preload("res://shell/theme/tokens.gd")
 const TEMP_DIR := "user://test_shell_icons"
-const ICON_SIZE := 64
+const ICON_SIZE := 256
 
 
 func _assets() -> AssetRegistry:
@@ -44,7 +44,7 @@ func after_test() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEMP_DIR))
 
 
-func test_every_app_has_an_icon_that_loads_at_64() -> void:
+func test_every_app_has_an_icon_that_loads_at_256() -> void:
 	var assets := _assets()
 	for app in _apps():
 		var icon_id := String(app["icon"])
@@ -55,6 +55,27 @@ func test_every_app_has_an_icon_that_loads_at_64() -> void:
 		assert_int(tex.get_width()).is_equal(ICON_SIZE)
 		assert_int(tex.get_height()).is_equal(ICON_SIZE)
 	assert_str(_apps()[10]["icon"]).is_equal("terminal")  # classic
+
+
+func test_every_app_including_undocked_has_its_icon() -> void:
+	var assets := _assets()
+	var reg := AppRegistry.new()
+	reg.load()
+	for app in reg.apps():
+		var tex: Texture2D = assets.load_icon(String(app["icon"]))
+		assert_object(tex).override_failure_message("%s has no icon" % app["id"]).is_not_null()
+		assert_int(tex.get_width()).is_equal(ICON_SIZE)
+	assert_str(reg.get_app("settings")["icon"]).is_equal("settings")
+
+
+func test_icons_are_squircle_tiles_with_transparent_margins() -> void:
+	# The mac-style tile leaves a transparent corner (rounded) and a soft shadow under the tile.
+	var assets := _assets()
+	for id in assets.ids("icons"):
+		var img: Image = AssetRegistry.load_image(assets.resolve("icons", id))
+		assert_int(img.get_width()).is_equal(ICON_SIZE)
+		assert_float(img.get_pixel(2, 2).a).override_failure_message("%s corner" % id).is_less(0.05)
+		assert_float(img.get_pixel(ICON_SIZE / 2, ICON_SIZE / 2).a).is_equal(1.0)
 
 
 func test_manifest_icons_all_load() -> void:
@@ -95,14 +116,19 @@ func test_dock_with_resolver_shows_icons() -> void:
 	var d := _dock(assets.load_icon)
 	var apps := _apps()
 	assert_int(d.state()["icons"]).is_equal(apps.size())
-	assert_str(d.bot("state")).is_equal("count=%d\nrunning=\nfocused=\nicons=%d\n" % [apps.size(), apps.size()])
+	assert_str(d.bot("state")).is_equal("count=%d\nrunning=\nfocused=\nicons=%d\nmagnify=1\nhover=-\nbouncing=\n"
+		% [apps.size(), apps.size()])
 	for app in apps:
 		var b: Button = d.get_button(app["id"])
 		assert_bool(d.has_icon(app["id"])).is_true()
 		assert_object(b.icon).is_not_null()
 		assert_str(b.text).is_empty()
 		assert_str(b.tooltip_text).is_equal(app["title"])
-		assert_object(b.custom_minimum_size).is_equal(Tokens.DOCK_ICON_BUTTON)
+		assert_object(b.custom_minimum_size).is_equal(Tokens.DOCK_TILE_BUTTON)
+		var art: TextureRect = b.get_node("art_" + app["id"])
+		assert_object(art.texture).is_not_null()
+		assert_bool(art.texture.get_image().has_mipmaps()).is_true()
+		assert_int(art.texture_filter).is_equal(CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS)
 	# The list format does not change with icons.
 	var lines: PackedStringArray = d.bot("list").split("\n", false)
 	assert_str(lines[0]).is_equal("monitor|0|0|0|Monitor")
@@ -112,7 +138,7 @@ func test_dock_with_resolver_shows_icons() -> void:
 func test_dock_without_resolver_has_text_buttons() -> void:
 	var d := _dock()
 	assert_int(d.state()["icons"]).is_equal(0)
-	assert_str(d.bot("state")).ends_with("icons=0\n")
+	assert_str(d.bot("state")).contains("icons=0\n")
 	var b: Button = d.get_button("mail")
 	assert_object(b.icon).is_null()
 	assert_str(b.text).is_equal("Mail")

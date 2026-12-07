@@ -87,7 +87,7 @@ func resolve(path: String) -> Node:
 		var win: Control = root.wm.window(id) if root.get("wm") != null else null
 		if win == null:
 			return null
-		var base: Node = win.call("content")
+		var base: Node = root.wm.content_of(id) if root.wm.has_method("content_of") else win.call("content")
 		var tail := p.substr(slash + 1) if slash >= 0 else ""
 		return base if tail == "" else base.get_node_or_null(NodePath(tail))
 	if p.begins_with("/"):
@@ -355,9 +355,10 @@ func describe(path := "") -> String:
 			flags = " (focused)"
 		elif not win.visible:
 			flags = " (minimised)"
-		lines.append("window %s \"%s\"%s" % [order[i], win.call("get_title"), flags])
+		var title: String = wm.state()["windows"][order[i]]["title"] if wm.has_method("state") else win.call("get_title")
+		lines.append("window %s \"%s\"%s" % [order[i], title, flags])
 		if win.visible:
-			_describe_content(win.call("content"), "  ", lines)
+			_describe_content(wm.content_of(order[i]) if wm.has_method("content_of") else win.call("content"), "  ", lines)
 	var dock: Control = root.get("dock")
 	if dock != null:
 		var apps := PackedStringArray()

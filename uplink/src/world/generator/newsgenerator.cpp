@@ -20,6 +20,7 @@
 #include "world/generator/newsgenerator.h"
 
 #include "reimagined/market/market_game.h"						// ReImagined: reactive world hooks
+#include "reimagined/news/newstext.h"							// ReImagined (phase 2, news texts): story text from data/newstexts/
 
 #include "mmgr.h"
 #include "reimagined/localization/localization.h"		// ReImagined (D1-bulk part 2): generated text through UT()
@@ -52,12 +53,18 @@ void NewsGenerator::ComputerHacked ( Computer *comp, AccessLog *al )
 
 	std::ostrstream headline;
 	std::ostrstream part1, part2, part3, part4, part5, part6;
+	const char *ri_kind = NULL;				// ReImagined (phase 2, news texts): which story, and the variants the C++ picks
+	int ri_r1 = -1, ri_r2 = -1, ri_r3 = -1;		// ReImagined (phase 2, news texts)
+	int ri_from [5] = { 0, 0, 0, 0, 0 };		// ReImagined (phase 2, news texts): which draw picks headline, intro, history, effects, action
 
 	// ================================================================================================================
 	// Social security database
 	// ================================================================================================================
 
 	if ( strcmp ( comp->name, "International Social Security Database" ) == 0 ) {
+
+		ri_kind = "hacked_socialsecurity";		// ReImagined (phase 2, news texts)
+		ri_from [0] = 0;		ri_from [1] = 2;		ri_from [2] = 1;		ri_from [3] = 0;		ri_from [4] = 2;		// ReImagined (phase 2, news texts)
 
 		switch ( comp->NumRecentHacks () ) {
 			case 0:
@@ -87,7 +94,7 @@ void NewsGenerator::ComputerHacked ( Computer *comp, AccessLog *al )
 
 			default:
 
-				switch ( NumberGenerator::RandomNumber ( 3 ) + 1 ) {
+				ri_r1 = NumberGenerator::RandomNumber ( 3 );  switch ( ri_r1 + 1 ) {		// ReImagined (phase 2, news texts): the choice is also handed to RiNewsText
 					case 1 :		headline << UT ( "world.news.government_social_security_files_accessed_again", "Government Social Security files accessed again" );
 									part4    << UT ( "world.news.the_system_holds_personal_data_on", "The system holds personal data on the general population, but could be maliciously used to create "
 												"new identities or tamper with existing ones." );
@@ -102,13 +109,13 @@ void NewsGenerator::ComputerHacked ( Computer *comp, AccessLog *al )
 									break;
 				}
 
-				switch ( NumberGenerator::RandomNumber ( 3 ) + 1 ) {
+				ri_r2 = NumberGenerator::RandomNumber ( 3 );  switch ( ri_r2 + 1 ) {		// ReImagined (phase 2, news texts): the choice is also handed to RiNewsText
 					case 1 :		part2	 << UT ( "world.news.this_system_has_been_hacked_multiple", "This system has been hacked multiple times in the last month, prompting heavy critisism from some opposition parties." );	break;
 					case 2 :		part2	 << UT ( "world.news.this_is_not_the_first_time", "This is not the first time this has happened; this system has been tampered with more than once recently." );				break;
 					case 3 :		part2	 << UT ( "world.news.the_government_is_once_again_on", "The Government is once again on the defensive as this system seems to be almost wide open to abuse." );						break;
 				}
 
-				switch ( NumberGenerator::RandomNumber ( 3 ) + 1 ) {
+				ri_r3 = NumberGenerator::RandomNumber ( 3 );  switch ( ri_r3 + 1 ) {		// ReImagined (phase 2, news texts): the choice is also handed to RiNewsText
 					case 1 :		part1	 << UT ( "world.news.government_social_security_documents_have_been", "Government social security documents have been accessed once again." );
 									part5	 << UT ( "world.news.government_spokesmen_today_insisted_they_had", "Government spokesmen today insisted they had the situation under control, despite recent history." );
 									break;
@@ -131,6 +138,9 @@ void NewsGenerator::ComputerHacked ( Computer *comp, AccessLog *al )
 	// ================================================================================================================
 
 	else if ( strcmp ( comp->name, "International Academic Database" ) == 0 ) {
+
+		ri_kind = "hacked_academic";		// ReImagined (phase 2, news texts)
+		ri_from [0] = 0;		ri_from [1] = 2;		ri_from [2] = 1;		ri_from [3] = 2;		ri_from [4] = 0;		// ReImagined (phase 2, news texts)
 
 		switch ( comp->NumRecentHacks () ) {
 			case 0:
@@ -159,7 +169,7 @@ void NewsGenerator::ComputerHacked ( Computer *comp, AccessLog *al )
 
 			default:
 
-				switch ( NumberGenerator::RandomNumber ( 3 ) + 1 ) {
+				ri_r1 = NumberGenerator::RandomNumber ( 3 );  switch ( ri_r1 + 1 ) {		// ReImagined (phase 2, news texts): the choice is also handed to RiNewsText
 					case 1 :		headline << UT ( "world.news.government_embarresed_over_repeated_security_failures", "Government embarresed over repeated security failures" );
 									part5	 << UT ( "world.news.the_government_has_again_promised_to", "The Government has again promised to put a stop to these hacks quickly." );
 									break;
@@ -172,13 +182,13 @@ void NewsGenerator::ComputerHacked ( Computer *comp, AccessLog *al )
 									break;
 				}
 
-				switch ( NumberGenerator::RandomNumber ( 3 ) + 1 ) {
+				ri_r2 = NumberGenerator::RandomNumber ( 3 );  switch ( ri_r2 + 1 ) {		// ReImagined (phase 2, news texts): the choice is also handed to RiNewsText
 					case 1 :		part2	 << UT ( "world.news.security_on_this_computer_has_been", "Security on this computer has been bypassed repeadly in the last month." );			break;
 					case 2 :		part2	 << UT ( "world.news.this_attack_is_the_latest_in", "This attack is the latest in a string of hacks performed in the last month." );		break;
 					case 3 :		part2	 << UT ( "world.news.federal_agents_seem_unable_to_stop", "Federal agents seem unable to stop a torrent of recent hacks on this system." );		break;
 				}
 
-				switch ( NumberGenerator::RandomNumber ( 3 ) + 1 ) {
+				ri_r3 = NumberGenerator::RandomNumber ( 3 );  switch ( ri_r3 + 1 ) {		// ReImagined (phase 2, news texts): the choice is also handed to RiNewsText
 					case 1 :		part1	 << UT ( "world.news.the_government_academic_database_has_been", "The Government Academic Database has been hacked again by an unknown intruder." );
 									part4	 << UT ( "world.news.the_system_is_used_to_store", "The system is used to store the Academic history of millions of people." );
 									break;
@@ -201,6 +211,9 @@ void NewsGenerator::ComputerHacked ( Computer *comp, AccessLog *al )
 	// ================================================================================================================
 
     else if ( strcmp ( comp->name, "Global Criminal Database" ) == 0 ) {
+
+		ri_kind = "hacked_criminal";		// ReImagined (phase 2, news texts)
+		ri_from [0] = 0;		ri_from [1] = 2;		ri_from [2] = 1;		ri_from [3] = 2;		ri_from [4] = 0;		// ReImagined (phase 2, news texts)
 
         switch ( comp->NumRecentHacks () ) {
 
@@ -233,7 +246,7 @@ void NewsGenerator::ComputerHacked ( Computer *comp, AccessLog *al )
 
             default:
 
-                switch ( NumberGenerator::RandomNumber ( 3 ) + 1 ) {
+                ri_r1 = NumberGenerator::RandomNumber ( 3 );  switch ( ri_r1 + 1 ) {		// ReImagined (phase 2, news texts): the choice is also handed to RiNewsText
                     case 1 :        headline << UT ( "world.news.global_criminal_database_smashed_open_again", "Global Criminal Database smashed open again" );
                                     part5    << UT ( "world.news.the_government_appears_to_be_unable", "The Government appears to be unable to put a stop to these attacks." );
                                     break;
@@ -245,13 +258,13 @@ void NewsGenerator::ComputerHacked ( Computer *comp, AccessLog *al )
                                     break;
                 }
 
-                switch ( NumberGenerator::RandomNumber ( 3 ) + 1 ) {
+                ri_r2 = NumberGenerator::RandomNumber ( 3 );  switch ( ri_r2 + 1 ) {		// ReImagined (phase 2, news texts): the choice is also handed to RiNewsText
                     case 1 :        part2    << UT ( "world.news.security_at_this_server_system_has", "Security at this server system has been compromised numerous times in the past month." );                               break;
                     case 2 :        part2    << UT ( "world.news.this_news_service_has_unfortunately_lost", "This news service has unfortunately lost count of the number of hacks at this site in recent times." );                 break;
                     case 3 :        part2    << UT ( "world.news.the_system_appears_to_have_more", "The system appears to have more security holes than popular 'Micro software' written in the late 20th century." );      break;
                 }
 
-                switch ( NumberGenerator::RandomNumber ( 3 ) + 1 ) {
+                ri_r3 = NumberGenerator::RandomNumber ( 3 );  switch ( ri_r3 + 1 ) {		// ReImagined (phase 2, news texts): the choice is also handed to RiNewsText
                     case 1 :        part1    << UT ( "world.news.the_government_run_global_criminal_database", "The Government run Global Criminal Database has again been hacked wide open." );
                                     part4    << UT ( "world.news.it_is_believed_an_underground_organisation", "It is believed an underground organisation is selling the service of modifying records." );
                                     break;
@@ -274,6 +287,9 @@ void NewsGenerator::ComputerHacked ( Computer *comp, AccessLog *al )
 	// ================================================================================================================
 
 	else if ( comp->TYPE == COMPUTER_TYPE_PUBLICBANKSERVER ) {
+
+		ri_kind = "hacked_bank";		// ReImagined (phase 2, news texts)
+		ri_from [0] = 0;		ri_from [1] = 1;		ri_from [2] = 0;		ri_from [3] = 2;		ri_from [4] = 2;		// ReImagined (phase 2, news texts)
 
 		switch ( comp->NumRecentHacks () ) {
 			case 0 :
@@ -302,7 +318,7 @@ void NewsGenerator::ComputerHacked ( Computer *comp, AccessLog *al )
 
 			default :
 
-				switch ( NumberGenerator::RandomNumber ( 3 ) + 1 ) {
+				ri_r1 = NumberGenerator::RandomNumber ( 3 );  switch ( ri_r1 + 1 ) {		// ReImagined (phase 2, news texts): the choice is also handed to RiNewsText
 					case 1 :		headline << comp->name << UT ( "world.news.is_hacked_again", " is hacked again" );
 									part2	 << UT ( "world.news.this_system_has_been_hacked_at", "This system has been hacked at least 4 times in the last month." );
 									break;
@@ -314,14 +330,14 @@ void NewsGenerator::ComputerHacked ( Computer *comp, AccessLog *al )
 									break;
 				}
 
-				switch ( NumberGenerator::RandomNumber ( 3 ) + 1 ) {
+				ri_r2 = NumberGenerator::RandomNumber ( 3 );  switch ( ri_r2 + 1 ) {		// ReImagined (phase 2, news texts): the choice is also handed to RiNewsText
 					case 1 :		part1	 << UT ( "world.news.the", "The " ) << comp->name << UT ( "world.news.has_been_attacked_and_penetrated_again", " has been attacked and penetrated again by unknown cyber-criminals." );		break;
 					case 2 :		part1	 << UT ( "world.news.earlier_today_the", "Earlier today the " ) << comp->name << UT ( "world.news.system_was_attacked_again_by_computer", " system was attacked again by Computer hackers." );			break;
 					case 3 :		part1	 << comp->companyname << UT ( "world.news.suffered_another_embarrasing_security_problem_today", " suffered another embarrasing security problem today as their " )
 											 << comp->name << UT ( "world.news.system_was_hacked_from_an_unknown", " system was hacked from an unknown source." );
 				}
 
-				switch ( NumberGenerator::RandomNumber ( 3 ) + 1 ) {
+				ri_r3 = NumberGenerator::RandomNumber ( 3 );  switch ( ri_r3 + 1 ) {		// ReImagined (phase 2, news texts): the choice is also handed to RiNewsText
 					case 1 :		part4	 << UT ( "world.news.it_is_believed_the_hackers_were", "It is believed the hackers were attempting to transfer funds without authorisation." );
 									part5	 << comp->companyname << UT ( "world.news.have_hired_freelance_computer_specialists_in", " have hired freelance computer specialists in an attempt to catch the guilty parties." );
 									break;
@@ -388,6 +404,20 @@ void NewsGenerator::ComputerHacked ( Computer *comp, AccessLog *al )
 	//delete [] part6.str ();
 	//delete [] details.str ();
 
+	// ReImagined (phase 2, news texts): the values and choices the text above used, then the data text replaces it
+	{
+		int hacks = comp->NumRecentHacks ();
+		int stage = ( hacks == 0 || hacks == 1 ) ? 0 : hacks == 2 ? 1 : hacks == 3 ? 2 : 3;
+		int draws [3] = { ri_r1, ri_r2, ri_r3 };
+		const char *names [5] = { "headline", "intro", "history", "effects", "action" };
+		RiNewsText ritext ( ri_kind );
+		ritext.Set ( "computer", comp->name.c_str () );
+		ritext.Set ( "company", comp->companyname.c_str () );
+		ritext.Set ( "date", al->date.GetLongString () );
+		for ( int i = 0; i < 5; ++i ) ritext.Pick ( names [i], stage < 3 ? stage : 3 + draws [ri_from [i]] );
+		ritext.Apply ( news );
+	}
+
 	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
 	UplinkAssert (cu);
 	cu->CreateNews ( news );
@@ -415,15 +445,16 @@ void NewsGenerator::ComputerDestroyed ( Computer *comp, bool filesdeleted )
 
 	std::ostrstream headline;
 	std::ostrstream part1, part2, part3, part4;
+	int ri_r1, ri_r2, ri_r3, ri_r4, ri_r5;			// ReImagined (phase 2, news texts): the variants the C++ picks
 
-	switch ( NumberGenerator::RandomNumber ( 3 ) + 1 ) {
+	ri_r1 = NumberGenerator::RandomNumber ( 3 );  switch ( ri_r1 + 1 ) {		// ReImagined (phase 2, news texts): the choice is also handed to RiNewsText
 
 		case 1 :			headline << UT ( "world.news.hackers_take_down_major_computer_system", "Hackers take down major computer system" );						break;
 		case 2 :			headline << UT ( "world.news.large_corporation_stung_by_malicious_hacker", "Large corporation stung by malicious hacker attack" );			break;
 		case 3 :			headline << UT ( "world.news.aggressive_computer_attacker_leaves_system_crippled", "Aggressive computer attacker leaves system crippled" );			break;
 	}
 
-	switch ( NumberGenerator::RandomNumber ( 3 ) + 1 ) {
+	ri_r2 = NumberGenerator::RandomNumber ( 3 );  switch ( ri_r2 + 1 ) {		// ReImagined (phase 2, news texts): the choice is also handed to RiNewsText
 
 		case 1 :			part1 << comp->companyname << UT ( "world.news.have_taken_a_major_blow_to", " have taken a major blow to their operations today as a malicious "
 							"computer hacker penetrated one of their key computer systems and caused terminal damage." );
@@ -439,7 +470,7 @@ void NewsGenerator::ComputerDestroyed ( Computer *comp, bool filesdeleted )
 
 	}
 
-	switch ( NumberGenerator::RandomNumber ( 3 ) + 1 ) {
+	ri_r3 = NumberGenerator::RandomNumber ( 3 );  switch ( ri_r3 + 1 ) {		// ReImagined (phase 2, news texts): the choice is also handed to RiNewsText
 
 		case 1 :			part2 << UT ( "world.news.it_has_been_difficult_to_piece", "It has been difficult to piece together exactly what happened, but it appears "
 							"that a system wide failure of the computer system was caused by the hackers actions.  "
@@ -470,7 +501,7 @@ void NewsGenerator::ComputerDestroyed ( Computer *comp, bool filesdeleted )
 
 	}
 
-	switch ( NumberGenerator::RandomNumber ( 3 ) + 1 ) {
+	ri_r4 = NumberGenerator::RandomNumber ( 3 );  switch ( ri_r4 + 1 ) {		// ReImagined (phase 2, news texts): the choice is also handed to RiNewsText
 
 		case 1 :			part3 << UT ( "world.news.the_city_witnessed_a_sharp_drop", "The city witnessed a sharp drop in the share price today as news of this disaster "
 							"reached investors.  It seems that nobody is safe after such a high profile system is destroyed.  " )
@@ -489,7 +520,7 @@ void NewsGenerator::ComputerDestroyed ( Computer *comp, bool filesdeleted )
 
 	}
 
-	switch ( NumberGenerator::RandomNumber ( 3 ) + 1 ) {
+	ri_r5 = NumberGenerator::RandomNumber ( 3 );  switch ( ri_r5 + 1 ) {		// ReImagined (phase 2, news texts): the choice is also handed to RiNewsText
 
 		case 1 :			part4 << UT ( "world.news.company_executives_today_released_a_press", "Company executives today released a press statement, indicating they were investigating "
 							"the incident and would be seeking outside assistance from industry professionals." );
@@ -540,6 +571,20 @@ void NewsGenerator::ComputerDestroyed ( Computer *comp, bool filesdeleted )
 	//delete [] part4.str ();
 	//delete [] details.str ();
 
+
+	// ReImagined (phase 2, news texts): the values and choices the text above used, then the data text replaces it
+	{
+		RiNewsText ritext ( "destroyed" );
+		ritext.Set ( "computer", comp->name.c_str () );
+		ritext.Set ( "company", comp->companyname.c_str () );
+		ritext.Pick ( "headline", ri_r1 );
+		ritext.Pick ( "intro", ri_r2 );
+		ritext.Pick ( "damage", ri_r3 );
+		ritext.Pick ( "recovery", filesdeleted ? 0 : 1 );
+		ritext.Pick ( "consequences", ri_r4 );
+		ritext.Pick ( "action", ri_r5 );
+		ritext.Apply ( news );
+	}
 
 	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
 	UplinkAssert (cu);
@@ -667,6 +712,23 @@ void NewsGenerator::AllFilesStolen ( Computer *comp, const char *filetype, int t
 	//delete [] part3.str ();
 	//delete [] details.str ();
 
+	// ReImagined (phase 2, news texts): the values and choices the text above used, then the data text replaces it
+	{
+		int hacks = comp->NumRecentHacks ();
+		int stage = ( hacks == 0 || hacks == 1 ) ? 0 : hacks == 2 ? 1 : hacks == 3 ? 2 : 3;
+		int type = strcmp ( filetype, "SCIENTIFIC" ) == 0 ? 0 : strcmp ( filetype, "CORPORATE" ) == 0 ? 1 :
+		           strcmp ( filetype, "CUSTOMER" ) == 0 ? 2 : strcmp ( filetype, "SOFTWARE" ) == 0 ? 3 : -1;
+		RiNewsText ritext ( "stolen" );
+		ritext.Set ( "computer", comp->name.c_str () );
+		ritext.Set ( "company", comp->companyname.c_str () );
+		ritext.Set ( "filesize", totalfilesize );
+		ritext.Pick ( "intro", stage );
+		ritext.Pick ( "headline", type );
+		ritext.Pick ( "data", type );
+		ritext.Pick ( "consequences", type );
+		ritext.Apply ( news );
+	}
+
 	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
 	UplinkAssert (cu);
 	cu->CreateNews ( news );
@@ -790,6 +852,22 @@ void NewsGenerator::AllFilesDeleted ( Computer *comp, char *filetype )
 	//delete [] part3.str ();
 	//delete [] details.str ();
 
+	// ReImagined (phase 2, news texts): the values and choices the text above used, then the data text replaces it
+	{
+		int hacks = comp->NumRecentHacks ();
+		int stage = ( hacks == 0 || hacks == 1 ) ? 0 : hacks == 2 ? 1 : 2;
+		int type = strcmp ( filetype, "SCIENTIFIC" ) == 0 ? 0 : strcmp ( filetype, "CORPORATE" ) == 0 ? 1 :
+		           strcmp ( filetype, "CUSTOMER" ) == 0 ? 2 : strcmp ( filetype, "SOFTWARE" ) == 0 ? 3 : -1;
+		RiNewsText ritext ( "deleted" );
+		ritext.Set ( "computer", comp->name.c_str () );
+		ritext.Set ( "company", comp->companyname.c_str () );
+		ritext.Pick ( "intro", stage );
+		ritext.Pick ( "headline", type );
+		ritext.Pick ( "data", type );
+		ritext.Pick ( "consequences", type );
+		ritext.Apply ( news );
+	}
+
 	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
 	UplinkAssert (cu);
 	cu->CreateNews ( news );
@@ -816,6 +894,7 @@ void NewsGenerator::Arrested ( Person *person, Computer *comp, char *reason )
 
 	std::ostrstream headline;
 	std::ostrstream part1, part2, part3;
+	int ri_r1 = -1, ri_r2 = -1;					// ReImagined (phase 2, news texts): the variants the C++ picks
 
 	part1 << UT ( "world.news.earlier_today_a_man_was_arrested", "Earlier today a man was arrested by Federal Agents for " ) << reason;
 
@@ -825,7 +904,7 @@ void NewsGenerator::Arrested ( Person *person, Computer *comp, char *reason )
 
 	if ( person->rating.uplinkrating == 0 ) {
 
-		switch ( NumberGenerator::RandomNumber ( 3 ) + 1 ) {
+		ri_r1 = NumberGenerator::RandomNumber ( 3 );  switch ( ri_r1 + 1 ) {		// ReImagined (phase 2, news texts): the choice is also handed to RiNewsText
 			case 1 :			headline << UT ( "world.news.man_arrested_for_computer_crime", "Man arrested for Computer Crime" );							break;
 			case 2 :			headline << UT ( "world.news.police_arrest_suspect_in_computer_fraud", "Police arrest suspect in Computer fraud crime" );			break;
 			case 3 :			headline << UT ( "world.news.federal_agents_arrest_suspect_in_dawn", "Federal agents arrest suspect in dawn raid" );				break;
@@ -835,7 +914,7 @@ void NewsGenerator::Arrested ( Person *person, Computer *comp, char *reason )
 				 "from the start, claiming he has no knowledge of Computers at all and could not have "
 				 "committed this crime." );
 
-		switch ( NumberGenerator::RandomNumber ( 2 ) + 1 ) {
+		ri_r2 = NumberGenerator::RandomNumber ( 2 );  switch ( ri_r2 + 1 ) {		// ReImagined (phase 2, news texts): the choice is also handed to RiNewsText
 			case 1 :			part3 << UT ( "world.news.the_man_will_face_court_in", "The man will face court in a few months time for these crimes and could serve "
 										 " several years in jail for this crime." );
 								break;
@@ -854,7 +933,7 @@ void NewsGenerator::Arrested ( Person *person, Computer *comp, char *reason )
 
 	else if ( person->rating.uplinkrating < 3 ) {
 
-		switch ( NumberGenerator::RandomNumber ( 3 ) + 1 ) {
+		ri_r1 = NumberGenerator::RandomNumber ( 3 );  switch ( ri_r1 + 1 ) {		// ReImagined (phase 2, news texts): the choice is also handed to RiNewsText
 			case 1 :			headline << UT ( "world.news.amateur_hacker_caught_and_arrested", "Amateur hacker caught and arrested" );						break;
 			case 2 :			headline << UT ( "world.news.federal_agents_catch_hacker_red_handed", "Federal Agents catch hacker red handed" );					break;
 			case 3 :			headline << UT ( "world.news.part_time_hacker_brought_to_justice", "Part-time hacker brought to justice" );						break;
@@ -876,7 +955,7 @@ void NewsGenerator::Arrested ( Person *person, Computer *comp, char *reason )
 
 	else if ( person->rating.uplinkrating < 11 ) {
 
-		switch ( NumberGenerator::RandomNumber ( 3 ) + 1 ) {
+		ri_r1 = NumberGenerator::RandomNumber ( 3 );  switch ( ri_r1 + 1 ) {		// ReImagined (phase 2, news texts): the choice is also handed to RiNewsText
 			case 1 :			headline << UT ( "world.news.experienced_computer_hacker_finally_caught", "Experienced computer hacker finally caught" );				break;
 			case 2 :			headline << UT ( "world.news.federal_agents_catch_up_with_underground", "Federal Agents catch up with underground Hacker" );			break;
 			case 3 :			headline << UT ( "world.news.high_ranked_uplink_agent_arrested", "High-ranked Uplink Agent arrested" );						break;
@@ -899,7 +978,7 @@ void NewsGenerator::Arrested ( Person *person, Computer *comp, char *reason )
 
 	else {
 
-		switch ( NumberGenerator::RandomNumber ( 3 ) + 1 ) {
+		ri_r1 = NumberGenerator::RandomNumber ( 3 );  switch ( ri_r1 + 1 ) {		// ReImagined (phase 2, news texts): the choice is also handed to RiNewsText
 			case 1 :			headline << UT ( "world.news.hacker_ring_leader_arrested_in_dawn", "Hacker ring-leader arrested in dawn raid" );					break;
 			case 2 :			headline << UT ( "world.news.police_arrest_hacker_demi_god", "Police arrest hacker 'Demi-God'" );							break;
 			case 3 :			headline << UT ( "world.news.federal_agents_pleased_with_arrest_of", "Federal Agents pleased with arrest of hacker leader" );		break;
@@ -945,6 +1024,20 @@ void NewsGenerator::Arrested ( Person *person, Computer *comp, char *reason )
 	//delete [] part2.str ();
 	//delete [] part3.str ();
 	//delete [] details.str ();
+
+	// ReImagined (phase 2, news texts): the values and choices the text above used, then the data text replaces it
+	{
+		int rating = person->rating.uplinkrating;
+		int tier = rating == 0 ? 0 : rating < 3 ? 1 : rating < 11 ? 2 : 3;
+		RiNewsText ritext ( "arrested" );
+		ritext.Set ( "reason", reason );
+		ritext.Set ( "person", person->name.c_str () );
+		if ( tier > 0 ) ritext.Set ( "handle", ((Agent *) person)->handle.c_str () );
+		ritext.Pick ( "headline", tier * 3 + ri_r1 );
+		ritext.Pick ( "background", tier );
+		ritext.Pick ( "outcome", tier == 0 ? ri_r2 : tier + 1 );
+		ritext.Apply ( news );
+	}
 
 	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
 	UplinkAssert (cu);
