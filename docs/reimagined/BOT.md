@@ -24,6 +24,7 @@ environment variable `UPLINK_BOT_DIR` names an existing folder. Use a throwaway 
 | `world describe <computer>`, `world describe-company <name>`, `world describe-fixed`, `world vanilla` | one `key=value` line per fact about a computer or company (screens, accounts, security, files); the hand-made vanilla companies; which of them the last world built from data (`MODDING.md`, "Vanilla servers in data") |
 | `newagent [handle] [background=<id>] [city=<Name_With_Underscores>]`, `newagent cities` | from the login menu (`UPLINK_SEED=<n>` fixes the world): new world, register and log in a fresh agent (what the playtest-all bot session uses). Refused while an agent is logged in |
 | `play start [hops]\|step\|auto\|set bail\|hops <n>\|stats\|log` | **real play**: plays a paid contract through the real screens and tools with the trace live (see *Real play*) |
+| `timetrial setup [hops=<n>] [seed=<n>] [who=human\|bot]\|status\|result\|reset` | the time trial: the bot's day-one job as a launch mode for a human, with timestamps and a result file (`TIMETRIAL.md`) |
 | `job list\|take\|do <n>\|auto [count]\|stats` | **shortcut** (no cracking, no game time, no trace): plays paid contracts end to end (see *Paid jobs*) |
 | `shop`, `buy <title> [version]`, `route <ip> [hops]`, `peek <ip>` | the software list with prices, a purchase, a bounce route plus connect, and a computer's user records (debugging) |
 | `ledger [reset]` | exact money figures: spent and earned per description, jobs with employer, companies hacked, peak heat per key |
@@ -35,6 +36,7 @@ Rivals (`RIVALGOALS.md`): `rivals list|traces|hunts`, `rivals hit <company>`, `r
 Scenarios: `tools\bot\scenarios\rivals.ps1`, `tools\bot\scenarios\rivalsui.ps1`.
 
 Saves v2 (`SAVES.md`, "JSON blocks"): `savejson list|dump [tag]|roundtrip|stats`. Scenario: `tools\bot\scenarios\savejson.ps1`.
+Disconnect: `disconnect` (drop the connection), `disconnect click` (the menu bar button), `disconnect key` (Ctrl+D), `disconnect status`. Scenario: `tools\bot\scenarios\disconnect.ps1`.
 
 Features add their own commands with `RiBotRegisterCommand` (`reimagined/bot/bot.h`).
 

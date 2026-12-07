@@ -49,7 +49,7 @@ const char *PhaseName [] = { "idle", "login", "menu", "files", "filework", "admi
 struct Attempt {
     std::string ip, file, employer, outcome;
     int type, pay, hops;
-    long startSec, crackSec, fileSec, logSec, endSec;
+    long startSec, crackSec, fileSec, logSec, endSec; int fileSize;
     int traceLeftAtEnd;
     bool dirty;
 };
@@ -59,12 +59,12 @@ struct State {
     Attempt cur;
     int stuck;
     Phase lastPhase;
-    int bail, hops, skipLogsBelow;
-    int toolStage, homeSteps, logWait, retries; std::string pendingLog, lastHop; std::set<int> baseline;
+    long lastSec; int bail, hops, skipLogsBelow, adopt;  // adopt: the next start uses the mission the time trial already took (reimagined/timetrial)
+    int toolStage, homeSteps, logWait, retries; std::string pendingLog, lastHop, lastCode; std::set<int> baseline;
     std::vector<Attempt> done;
     int paid, traced, bailed, failed;
     long earned;
-    State () : phase ( IDLE ), stuck ( 0 ), lastPhase ( IDLE ), bail ( 8 ), hops ( 5 ), skipLogsBelow ( 20 ), toolStage ( 0 ), homeSteps ( 0 ), logWait ( 0 ), retries ( 0 ), paid ( 0 ), traced ( 0 ), bailed ( 0 ), failed ( 0 ), earned ( 0 ) {}
+    State () : lastSec ( 0 ), phase ( IDLE ), stuck ( 0 ), lastPhase ( IDLE ), bail ( 8 ), hops ( 5 ), skipLogsBelow ( 20 ), adopt ( 0 ), toolStage ( 0 ), homeSteps ( 0 ), logWait ( 0 ), retries ( 0 ), paid ( 0 ), traced ( 0 ), bailed ( 0 ), failed ( 0 ), earned ( 0 ) {}
 };
 State S;
 
@@ -171,19 +171,24 @@ std::string Start ()
     if ( ++S.homeSteps < 5 ) return "waiting for the first-run dialogs to finish\n";   // the tutorial question arrives a few seconds late
     if ( !p->gateway.databank.GetData ( (char *) "Password_Breaker" ) ) { std::string r = X ( "buy Password_Breaker 1" ); if ( r.compare ( 0, 5, "error" ) == 0 ) return "error: cannot buy Password_Breaker: " + r; }
     if ( !p->gateway.databank.GetData ( (char *) "Log_Deleter" ) ) { std::string r = X ( "buy Log_Deleter 1" ); if ( r.compare ( 0, 5, "error" ) == 0 ) return "error: cannot buy Log_Deleter: " + r; }
-    std::string t = X ( "job take" );
-    if ( t.compare ( 0, 5, "error" ) == 0 ) return t;
-    int idx = Field ( t, "index", -1 );
+    std::string t;
+    int idx = -1;
+    if ( S.adopt && p->missions.Size () > 0 ) { idx = p->missions.Size () - 1; S.adopt = 0; }   // the time trial took it already
+    else {
+        t = X ( "job take" );
+        if ( t.compare ( 0, 5, "error" ) == 0 ) return t;
+        idx = Field ( t, "index", -1 );
+    }
     if ( idx < 0 || idx >= p->missions.Size () ) return "error: no mission index\n";
     Mission *m = p->missions.GetData ( idx );
     S.cur = Attempt (); S.cur.dirty = false;
     S.cur.ip = m->completionA; S.cur.file = m->completionB; S.cur.employer = m->employer; S.cur.type = m->TYPE; S.cur.pay = m->payment;
-    S.cur.hops = S.hops; S.cur.startSec = S.cur.crackSec = S.cur.fileSec = S.cur.logSec = S.cur.endSec = GameSec (); S.cur.traceLeftAtEnd = -1;
+    S.cur.hops = S.hops; S.cur.startSec = S.cur.crackSec = S.cur.fileSec = S.cur.logSec = S.cur.endSec = GameSec (); S.cur.traceLeftAtEnd = -1; S.cur.fileSize = -1;
     char cmd [128]; snprintf ( cmd, sizeof ( cmd ), "route %s %d", S.cur.ip.c_str (), S.hops );
     std::string r = X ( cmd );
     S.baseline.clear ();
     { std::string lg = X ( "logs" ); for ( size_t pos = 0; pos < lg.size (); ) { size_t nl = lg.find ( '\n', pos ); if ( nl == std::string::npos ) nl = lg.size (); if ( nl > pos && isdigit ( (unsigned char) lg [pos] ) ) S.baseline.insert ( atoi ( lg.c_str () + pos ) ); pos = nl + 1; } }
-    S.phase = LOGIN; S.stuck = 0; S.toolStage = 0; S.logWait = 0; S.retries = 0; S.lastHop = "";
+    S.phase = LOGIN; S.stuck = 0; S.toolStage = 0; S.logWait = 0; S.retries = 0; S.lastHop = ""; S.lastCode = "";
     Trace ( "START " + S.cur.ip + " file=" + S.cur.file + " " + r );
     return "started " + S.cur.ip + " " + S.cur.file + " " + r;
 }
@@ -211,7 +216,7 @@ std::string Step ()
         Finish ( "bailed" );
         return std::string ( head ) + "outcome=bailed\n";
     }
-    if ( S.phase == S.lastPhase ) ++S.stuck; else { S.stuck = 0; S.lastPhase = S.phase; }
+    if ( S.phase == S.lastPhase ) { if ( GameSec () != S.lastSec ) { ++S.stuck; S.lastSec = GameSec (); } } else { S.stuck = 0; S.lastPhase = S.phase; S.lastSec = GameSec (); }      // ReImagined: stuck counts game seconds, so a faster driver is not 'stuck'
     if ( S.stuck > 60 ) {
         std::string names; int n = 0;
         for ( int i = 0; i < EclGetNumButtons () && n < 12; ++i ) { Button *b = EclGetButtonAtIndex ( i ); if ( b && b->name && strncmp ( b->name, "hud_", 4 ) && strncmp ( b->name, "ri_", 3 ) ) { names += std::string ( b->name ) + ";"; ++n; } }
@@ -247,14 +252,18 @@ std::string Step ()
         // tool stage: 0 nothing run, 1 window opening, 2 aimed at the code box (cracking), then the box is filled and the window closes
         if ( S.toolStage == 1 && tool ) { X ( std::string ( "click " ) + codeBox ); S.toolStage = 2; return std::string ( head ) + "aimed Password_Breaker\n"; }
         if ( S.toolStage == 2 && tool ) return std::string ( head ) + "cracking\n";
-        if ( S.toolStage == 1 && !tool ) { S.toolStage = 0; }
+        if ( S.toolStage == 1 && !tool ) { if ( ++S.logWait > 25 ) { S.toolStage = 0; S.logWait = 0; } else return std::string ( head ) + "waiting for the Password_Breaker window\n"; }      // ReImagined: a fast driver must not read the half-filled box
         if ( S.toolStage == 0 ) {
             if ( Has ( "useridscreen_name" ) && Caption ( "useridscreen_name" ).empty () ) { std::string c = X ( "click useridscreen_name" ); X ( "type admin" ); return std::string ( head ) + "typed admin (" + c.substr ( 0, 60 ) + ") now [" + Caption ( "useridscreen_name" ) + "]\n"; }
             if ( Caption ( codeBox ).empty () ) { X ( "run Password_Breaker" ); S.toolStage = 1; return std::string ( head ) + "started Password_Breaker\n"; }
         }
         // window closed: if the box is still empty the tool gave up, so start it again (twice at most) instead of logging in blind
         if ( Caption ( codeBox ).empty () && S.toolStage == 2 ) { S.toolStage = 0; if ( ++S.retries > 2 ) { Disconnect (); Finish ( "failed: Password_Breaker did not fill the code" ); return std::string ( head ) + "outcome=failed breaker\n"; } return std::string ( head ) + "breaker closed with an empty box: again\n"; }
+        // window closed with the box filled: the code is revealed letter by letter after the tool's window is gone, so
+        // wait until the box stops changing (clicking Proceed on "co" is refused as an invalid login)
+        { std::string now = Caption ( codeBox ); if ( now != S.lastCode ) { S.lastCode = now; return std::string ( head ) + "code still appearing [" + now + "]\n"; } }
         // window closed with the box filled: log in
+        if ( S.toolStage != 2 ) return std::string ( head ) + "waiting for the breaker\n";
         X ( Has ( "useridscreen_proceed" ) ? "click useridscreen_proceed" : "click passwordscreen_proceed" );
         S.toolStage = 3;
         if ( Caption ( "useridscreen_message" ).find ( "Invalid" ) != std::string::npos ) { std::string why = "failed: login refused (name [" + Caption ( "useridscreen_name" ) + "] code [" + Caption ( "useridscreen_code" ) + "] records " + X ( "peek " + ip ).substr ( 0, 120 ) + ")"; Disconnect (); Finish ( why ); return std::string ( head ) + "outcome=failed login\n"; }
@@ -279,6 +288,7 @@ std::string Step ()
                 if ( c != std::string::npos && files.substr ( b + 1, c - b - 1 ) == S.cur.file ) { row = r; break; }
                 pos += 4;
             }
+            if ( S.cur.fileSize < 0 && row >= 0 ) { size_t sp = files.find ( "size=", files.find ( S.cur.file ) ); if ( sp != std::string::npos ) S.cur.fileSize = atoi ( files.c_str () + sp + 5 ); }      // ReImagined: logged so file size vs trace time is visible
             if ( S.phase == FILEWORK ) {
                 bool gone = row < 0, onGate = p->gateway.databank.GetData ( (char *) S.cur.file.c_str () ) != NULL;
                 std::string tool = FindPrefix ( S.cur.type == MISSION_STEALFILE ? "filecopier_title " : "filedeleter_title " );
@@ -287,7 +297,7 @@ std::string Step ()
                     char nm [64]; snprintf ( nm, sizeof ( nm ), "fileserverscreen_file %d", row - offset );
                     X ( std::string ( "click " ) + nm ); S.toolStage = 2; return std::string ( head ) + "aimed the file tool\n";
                 }
-                if ( !tool.empty () ) return std::string ( head ) + "tool working\n";
+                if ( !tool.empty () ) { char sz [32]; snprintf ( sz, sizeof ( sz ), "tool working (file %d GQ)\n", S.cur.fileSize ); return std::string ( head ) + sz; }
                 if ( S.toolStage == 2 && ++S.stuck < 4 ) return std::string ( head ) + "waiting for the tool window\n";
                 S.phase = FILES;      // tool closed without finishing: try again
             }
@@ -295,7 +305,7 @@ std::string Step ()
             int btn = row - offset;
             if ( btn < 0 ) { X ( "click scrollup fileserverscreen_scroll" ); return std::string ( head ) + "scrolling up\n"; }
             char name [64]; snprintf ( name, sizeof ( name ), "fileserverscreen_file %d", btn );
-            if ( !Has ( name ) || X ( std::string ( "click " ) + name ).compare ( 0, 5, "error" ) == 0 ) { X ( "click scrolldown fileserverscreen_scroll" ); return std::string ( head ) + "scrolling down\n"; }
+            if ( !Has ( name ) || X ( std::string ( "click " ) + name ).compare ( 0, 5, "error" ) == 0 ) { for ( int k = 0; k < 12 && !Has ( name ); ++k ) X ( "click scrolldown fileserverscreen_scroll" ); if ( Has ( name ) ) X ( std::string ( "click " ) + name ); return std::string ( head ) + "scrolling down\n"; }      // ReImagined: scroll to the row in one step (a person scrolls fast)
             X ( S.cur.type == MISSION_STEALFILE ? "run File_Copier" : "run File_Deleter" );
             S.phase = FILEWORK; S.toolStage = 1;
             return std::string ( head ) + "started the file tool\n";
@@ -422,7 +432,7 @@ std::string BotPlay ( const std::string &args )
     }
     if ( sub == "set" ) {
         char k [16]; int v = 0;
-        if ( sscanf ( rest.c_str (), "%15s %d", k, &v ) == 2 ) { if ( !strcmp ( k, "bail" ) ) S.bail = v; else if ( !strcmp ( k, "hops" ) ) S.hops = v; else if ( !strcmp ( k, "skiplogs" ) ) S.skipLogsBelow = v; else return "error: set bail|hops|skiplogs <n>\n"; return "ok\n"; }
+        if ( sscanf ( rest.c_str (), "%15s %d", k, &v ) == 2 ) { if ( !strcmp ( k, "bail" ) ) S.bail = v; else if ( !strcmp ( k, "hops" ) ) S.hops = v; else if ( !strcmp ( k, "skiplogs" ) ) S.skipLogsBelow = v; else if ( !strcmp ( k, "adopt" ) ) S.adopt = v; else return "error: set bail|hops|skiplogs <n>\n"; return "ok\n"; }
         return "error: set bail|hops <n>\n";
     }
     if ( sub == "stats" ) return Stats ();
