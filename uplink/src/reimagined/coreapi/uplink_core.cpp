@@ -14,6 +14,9 @@
 
 #include "gucci.h"
 
+#include "reimagined/cmd/cmd.h"
+#include "reimagined/cmd/events.h"
+
 bool RiCoreInit ( const char *exePath, int argc, char **argv );   // uplink.cpp
 void RiCoreShutdown ();
 std::string RiBotExecute ( const std::string &line );                // reimagined/bot/bot.cpp
@@ -25,6 +28,8 @@ void RiSmokeSpecialKey ( int key );
 namespace {
 bool s_running = false;
 std::string s_reply;
+std::string s_cmdReply;
+std::string s_eventsReply;
 }
 
 UC_API int uc_init ( const char *gameDir, int argc, const char **argv )
@@ -58,6 +63,18 @@ UC_API const char *uc_execute ( const char *line )
 {
 	s_reply = s_running ? RiBotExecute ( line ? line : "" ) : std::string ( "error: not running\n" );
 	return s_reply.c_str ();
+}
+
+UC_API const char *uc_command ( const char *request )
+{
+	s_cmdReply = RiCmdRunText ( request ? request : "" );
+	return s_cmdReply.c_str ();
+}
+
+UC_API const char *uc_events ( long long since, int max )
+{
+	s_eventsReply = RiJsonWrite ( RiEventsSince ( since < 0 ? 0 : since, max <= 0 ? 256 : max ) );
+	return s_eventsReply.c_str ();
 }
 
 UC_API void uc_set_capture ( int on ) { GciSetFrameCapture ( on != 0 ); }
