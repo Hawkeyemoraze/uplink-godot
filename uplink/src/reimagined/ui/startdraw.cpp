@@ -7,6 +7,7 @@
 #include <GL/gl.h>
 #include <math.h>
 #include <string.h>
+#include <string>
 
 #include "gucci.h"
 #include "eclipse.h"
@@ -61,15 +62,14 @@ void Centred ( int cx, int y, const char *text, int font, RiRGB c, float a )
 void CentredWrapped ( int cx, int y, const char *text, int font, int maxW, RiRGB c, float a )
 {
     if ( ZTextWidth ( text, font ) <= maxW ) { Centred ( cx, y, text, font, c, a ); return; }
-    char buf [128];
-    strncpy ( buf, text, sizeof ( buf ) - 1 ); buf [sizeof ( buf ) - 1] = 0;
-    int len = (int) strlen ( buf ), best = -1;
+    // std::string, not a char[128]: translated text can be longer (docs/reimagined/BUG_PATTERNS.md).
+    std::string buf = text;
+    int len = (int) buf.size (), best = -1;
     for ( int i = 0; i < len; ++i )
         if ( buf [i] == ' ' && ( best < 0 || abs ( i - len / 2 ) < abs ( best - len / 2 ) ) ) best = i;
-    if ( best < 0 ) { Centred ( cx, y, buf, font, c, a ); return; }
-    buf [best] = 0;
-    Centred ( cx, y, buf, font, c, a );
-    Centred ( cx, y + 16, buf + best + 1, font, c, a );
+    if ( best < 0 ) { Centred ( cx, y, buf.c_str (), font, c, a ); return; }
+    Centred ( cx, y, buf.substr ( 0, best ).c_str (), font, c, a );
+    Centred ( cx, y + 16, buf.c_str () + best + 1, font, c, a );
 }
 
 // A glass tile: soft shadow and glow, accent gradient, a specular band and a thin edge.
