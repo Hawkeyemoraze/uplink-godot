@@ -225,7 +225,7 @@ func _on_event(ev: Dictionary) -> void:
 	match str(ev.get("type", "")):
 		"shop.bought", "agent.transaction", "session.started", "agent.rating":
 			refresh()
-		"mission.posted", "mission.taken", "mission.added", "mission.removed", "world.day":
+		"bbs.changed", "mission.added", "mission.removed", "world.day":
 			_fill_contracts()
 		"agent.balance":
 			_show_balance()
@@ -341,9 +341,9 @@ func _show_contract() -> void:
 	if more != "":
 		lines.append("")
 		lines.append(more)
-	if not m.get("can_accept", true) and str(m.get("reason", "")) != "":
+	if not m.get("can_accept", true) and str(m.get("why", m.get("reason", ""))) != "":
 		lines.append("")
-		lines.append(str(m["reason"]))
+		lines.append(str(m.get("why", m.get("reason", ""))))
 	bbs_details.text = "\n".join(lines)
 
 
