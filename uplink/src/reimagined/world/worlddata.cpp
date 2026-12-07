@@ -1626,7 +1626,7 @@ Computer *BuildTemplate ( const std::string &kind, const char *owner )
     TplTokens utf8;
     utf8.owner = Latin1ToUtf8 ( owner );
     utf8.computer = Latin1ToUtf8 ( name );
-    utf8.ip = Latin1ToUtf8 ( vl->ip );
+    utf8.ip = Latin1ToUtf8 ( vl->ip.str () );
     RiJson x = j;
     TplExpandAll ( x, utf8 );
 

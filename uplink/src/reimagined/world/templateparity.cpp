@@ -108,7 +108,7 @@ std::string DescribeAdded ( const Snap &s )
     std::vector<std::pair<std::string, VLocation *> > locs = Added ( w->locations, s.locations );
     for ( size_t i = 0; i < locs.size (); ++i )
         out += F ( "created.location=%s at %d,%d listed %d computer %s\n", locs[i].first.c_str (), locs[i].second->x, locs[i].second->y,
-                   (int) locs[i].second->listed, locs[i].second->computer );
+                   (int) locs[i].second->listed, locs[i].second->computer.c_str () );
     std::vector<std::pair<std::string, Company *> > cos = Added ( w->companies, s.companies );
     for ( size_t i = 0; i < cos.size (); ++i )
         out += F ( "created.company=%s type %d size %d growth %d alignment %d\n", cos[i].first.c_str (), cos[i].second->TYPE,
