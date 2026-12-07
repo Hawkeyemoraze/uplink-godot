@@ -337,6 +337,10 @@ bool Cmd_ToolRun ( const RiJson &args, RiCmdReply &reply )
     if ( rr == RI_RUN_NOT_OWNED )   return reply.Fail ( "not_owned", "you do not own " + title );
     if ( rr == RI_RUN_NOT_PROGRAM ) return reply.Fail ( "not_program", title + " is not a program" );
     if ( rr != RI_RUN_OK || pid < 0 ) return reply.Fail ( "refused", "the task manager did not start " + title );
+    // The tools only work while their window is shown; without the HUD's task manager (the Godot
+    // front end) a new task has none.
+    TaskWrapper *started = SvbGetTaskWrapper ( pid );
+    if ( started && started->task && !started->task->IsInterfaceVisible () ) SvbShowTask ( pid );
 
     std::string button;
     if ( !AimButton ( hasFile, target, last, button ) ) {
@@ -571,6 +575,7 @@ int Smoke_Stage ( int, std::string &, std::string &error )
         }
         RiJson r = Run ( "connection.connect", "{\"ip\":\"" + s_paths.ip + "\",\"hops\":0}" );
         FAILIF ( !r.GetBool ( "ok", false ), "connect: %s", W ( r ).c_str () );
+        SvbRemoveInterface ();                  // as under the Godot front end: no task manager on screen
         s_cursor = RiEventLastSeq ();
         s_phase = 1;
         return 500;
@@ -681,6 +686,7 @@ int Smoke_Stage ( int, std::string &, std::string &error )
         int ended = 0;
         for ( size_t i = 0; ev.Get ( "events" ) && i < ev.Get ( "events" )->items.size (); ++i )
             if ( ev.Get ( "events" )->items [i].GetString ( "type", "" ) == "tool.ended" ) ++ended;
+        SvbCreateInterface ( 335, 15 );        // the HUD's task manager back, as the harness had it
         RiSmokeLog ( "cmdtools: %s, copied, deleted a file and log %d; %d tool.ended", TargetComputer ()->name.c_str (), s_logIndex, ended );
         FAILIF ( ended != 3, "%d tool.ended events, want 3", ended );
         return 0;
