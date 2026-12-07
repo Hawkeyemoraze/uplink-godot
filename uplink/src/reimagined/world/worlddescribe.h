@@ -11,6 +11,7 @@ class Computer;
 std::string RiWorldDescribeComputer ( Computer *comp );
 std::string RiWorldDescribeCompany  ( const char *name );   // the company, its computers, its contact addresses
 std::string RiWorldDescribeFixed    ();                     // every hand-made vanilla company (kRiFixedCompanies)
+std::string RiWorldDescribeAll      ();                     // every company and computer of the world (server templates, phase 2)
 
 extern const char *const kRiFixedCompanies [];
 

@@ -1,0 +1,491 @@
+{
+  "plot": {
+    "comment": "Replies to the player's mail to ARC and Arunmor (PlotGenerator::PlayerContactsARC / PlayerContactsARUNMOR). See docs/reimagined/PLOTDATA.md.",
+    "scenes": [],
+    "replies": [
+      {
+        "to": "ARC",
+        "comment": "PlotGenerator::PlayerContactsARC: mail to internal@ARC.net. 2.1: the player accepts ARC's offer (Revelation, 10000c, Maiden Flight, 2.3 in two minutes). 2.2/2.3: Maiden Flight check. Act 4, ARC agent: the completion mail names Darwin, Save it for the Jury or Shiny Hammer.",
+        "do": [
+          {
+            "when_story_blocks_vanilla_offers": {
+              "then": [
+                {
+                  "reply": false
+                }
+              ]
+            }
+          },
+          {
+            "when": {
+              "cond": {
+                "all": [
+                  {
+                    "var": "act",
+                    "equals": 2
+                  },
+                  {
+                    "var": "scene",
+                    "equals": 1
+                  }
+                ]
+              },
+              "then": [
+                {
+                  "revelation_mail_with_program": {
+                    "from": "internal@ARC.net",
+                    "to": "PLAYER",
+                    "subject": {
+                      "ut": "plot.welcome_to_arc",
+                      "en": "Welcome to ARC"
+                    },
+                    "body": {
+                      "ut": "plot.thank_you_for_replying_to_our",
+                      "en": "Thank you for replying to our offer, agent.  We knew that you would make the right decision.\n\nAs it happens, we have some work for you to get started on immediately.\nWe are getting ready to test out Revelation and we want you to help.  Please read the attached mission description and get started as soon as possible.\n\nNo doubt you will incur some expenses for this mission, so please accept a small donation of 10000c to help you with any equipment you might need.\n\nThe attached file is to be used as part of your mission.  DO NOT ATTEMPT TO RUN THE ATTACHED PROGRAM LOCALLY.\n\n[END]"
+                    },
+                    "data": {
+                      "title": "Revelation",
+                      "type": "DATATYPE_PROGRAM",
+                      "size": 3,
+                      "encrypted": 0,
+                      "compressed": 0,
+                      "version": 1.0,
+                      "softwaretype": "SOFTWARETYPE_OTHER"
+                    }
+                  }
+                },
+                {
+                  "pay_player": {
+                    "amount": 10000,
+                    "reason": "Anonymous donation"
+                  }
+                },
+                {
+                  "special_mission": {
+                    "id": "SPECIALMISSION_MAIDENFLIGHT",
+                    "to": "player"
+                  }
+                },
+                {
+                  "plot_act_scene": {
+                    "act": 2,
+                    "scene": 2
+                  }
+                },
+                {
+                  "schedule": {
+                    "act": 2,
+                    "scene": 3,
+                    "minutes": 2
+                  }
+                },
+                {
+                  "reply": true
+                }
+              ]
+            }
+          },
+          {
+            "when": {
+              "cond": {
+                "all": [
+                  {
+                    "var": "act",
+                    "equals": 2
+                  },
+                  {
+                    "any": [
+                      {
+                        "var": "scene",
+                        "equals": 2
+                      },
+                      {
+                        "var": "scene",
+                        "equals": 3
+                      }
+                    ]
+                  }
+                ]
+              },
+              "then": [
+                {
+                  "is_mission_complete": "SPECIALMISSION_MAIDENFLIGHT"
+                },
+                {
+                  "reply": true
+                }
+              ]
+            }
+          },
+          {
+            "when": {
+              "cond": {
+                "var": "act",
+                "equals": 4
+              },
+              "then": [
+                {
+                  "when": {
+                    "cond": {
+                      "var": "playerloyalty",
+                      "equals": -1
+                    },
+                    "then": [
+                      {
+                        "when_mail": {
+                          "cond": {
+                            "mail_body_has_special_mission": "SPECIALMISSION_DARWIN"
+                          },
+                          "then": [
+                            {
+                              "when": {
+                                "cond": {
+                                  "var": "completed_darwin",
+                                  "equals": false
+                                },
+                                "then": [
+                                  {
+                                    "is_mission_complete": "SPECIALMISSION_DARWIN"
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          "else": [
+                            {
+                              "when_mail": {
+                                "cond": {
+                                  "mail_body_has_special_mission": "SPECIALMISSION_SAVEITFORTHEJURY"
+                                },
+                                "then": [
+                                  {
+                                    "when": {
+                                      "cond": {
+                                        "var": "completed_saveitforthejury",
+                                        "equals": false
+                                      },
+                                      "then": [
+                                        {
+                                          "is_mission_complete": "SPECIALMISSION_SAVEITFORTHEJURY"
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ],
+                                "else": [
+                                  {
+                                    "when_mail": {
+                                      "cond": {
+                                        "mail_body_has_special_mission": "SPECIALMISSION_SHINYHAMMER"
+                                      },
+                                      "then": [
+                                        {
+                                          "when": {
+                                            "cond": {
+                                              "var": "completed_shinyhammer",
+                                              "equals": false
+                                            },
+                                            "then": [
+                                              {
+                                                "is_mission_complete": "SPECIALMISSION_SHINYHAMMER"
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "reply": true
+                }
+              ]
+            }
+          },
+          {
+            "reply": false
+          }
+        ]
+      },
+      {
+        "to": "ARUNMOR",
+        "comment": "PlotGenerator::PlayerContactsARUNMOR: mail to internal@Arunmor.net. 2.3: the player sends Revelation (Backfire; the C++ returns false here). Act 3: a newer Revelation is paid for, an older one is not. Act 4: the completion mail names Tracer, Take Me To Your Leader or ARC Infiltration.",
+        "do": [
+          {
+            "when_story_blocks_vanilla_offers": {
+              "then": [
+                {
+                  "reply": false
+                }
+              ]
+            }
+          },
+          {
+            "when": {
+              "cond": {
+                "all": [
+                  {
+                    "var": "act",
+                    "equals": 2
+                  },
+                  {
+                    "var": "scene",
+                    "equals": 3
+                  }
+                ]
+              },
+              "then": [
+                {
+                  "when_mail": {
+                    "cond": {
+                      "mail_attached": {
+                        "type": "DATATYPE_PROGRAM",
+                        "title": "Revelation"
+                      }
+                    },
+                    "then": [
+                      {
+                        "set_from_mail_attachment_version": "version_faith"
+                      },
+                      {
+                        "pay_player": {
+                          "amount": "PAYMENT_SPECIALMISSION_BACKFIRE",
+                          "reason": "Arunmor [Faith project]"
+                        }
+                      },
+                      {
+                        "player_rating": {
+                          "uplink": 10,
+                          "neuromancer": 10
+                        }
+                      },
+                      {
+                        "mail": {
+                          "to": "PLAYER",
+                          "from": "internal@Arunmor.net",
+                          "subject": {
+                            "ut": "plot.your_recent_submission",
+                            "en": "Your recent submission"
+                          },
+                          "body": {
+                            "ut": "plot.let_us_be_the_first_to",
+                            "en": "Let us be the first to congratulate you Agent - we have been totally unable to find any copies of Revelation and we had been hoping that you would decide to work for us.\n\nThanks to your submission, we will now be able to catch up with the research of our counter virus to Revelation.  We have already deposited the full reward into your account.\n\nWe will have some more work for you soon regarding this project.  We will let you know."
+                          }
+                        }
+                      },
+                      {
+                        "mark_special_mission_completed": "SPECIALMISSION_BACKFIRE"
+                      },
+                      {
+                        "set": {
+                          "playerloyalty": 1
+                        }
+                      },
+                      {
+                        "plot_act_scene": {
+                          "act": 2,
+                          "scene": 4
+                        }
+                      },
+                      {
+                        "schedule": {
+                          "act": 3,
+                          "scene": 1,
+                          "hours_random": 12
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "reply": false
+                }
+              ]
+            }
+          },
+          {
+            "when": {
+              "cond": {
+                "var": "act",
+                "equals": 3
+              },
+              "then": [
+                {
+                  "when_mail": {
+                    "cond": {
+                      "mail_attached": {
+                        "type": "DATATYPE_PROGRAM",
+                        "title": "Revelation"
+                      }
+                    },
+                    "then": [
+                      {
+                        "when_mail": {
+                          "cond": {
+                            "all": [
+                              {
+                                "var": "playerloyalty",
+                                "not": 1
+                              },
+                              {
+                                "mail_attached_version_above": "version_faith"
+                              }
+                            ]
+                          },
+                          "then": [
+                            {
+                              "set_from_mail_attachment_version": "version_faith"
+                            },
+                            {
+                              "pay_player": {
+                                "amount": 25000,
+                                "reason": "Arunmor [Faith project]"
+                              }
+                            },
+                            {
+                              "player_rating": {
+                                "uplink": 10,
+                                "neuromancer": 10
+                              }
+                            },
+                            {
+                              "mail": {
+                                "to": "PLAYER",
+                                "from": "Arunmor",
+                                "subject": {
+                                  "ut": "plot.your_recent_submission",
+                                  "en": "Your recent submission"
+                                },
+                                "body": {
+                                  "ut": "plot.let_us_be_the_first_to_2",
+                                  "en": "Let us be the first to congratulate you Agent - we have been totally unable to recover Revelation from our damaged machines and we had been hoping that somebody out there would have a copy of it.\n\nOf course, we won't ask where you got it, nor will we let it become known who sent it too us.\n\nThanks to your submission, we will now be able to pull several weeks ahead of Revelation.  We have already deposited the full reward of 25000c into your account.\n\nWe may have some more work for you in future.\n\nOnce again thank you for your contribution to project Faith."
+                                }
+                              }
+                            }
+                          ],
+                          "else": [
+                            {
+                              "mail": {
+                                "to": "PLAYER",
+                                "from": "Arunmor",
+                                "subject": {
+                                  "ut": "plot.your_recent_submission",
+                                  "en": "Your recent submission"
+                                },
+                                "body": {
+                                  "ut": "plot.thank_you_for_your_recent_submission",
+                                  "en": "Thank you for your recent submission of the Revelation virus, and congratulations on finding such a rare item.  Unfortunately, we already have a copy of this version of the virus, so what you have sent is will not prove useful.\n\nAs such, we are unable to pay you any reward.  If you find any newer versions, please send them to us."
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "reply": true
+                }
+              ]
+            }
+          },
+          {
+            "when": {
+              "cond": {
+                "var": "act",
+                "equals": 4
+              },
+              "then": [
+                {
+                  "when_mail": {
+                    "cond": {
+                      "mail_body_has_special_mission": "SPECIALMISSION_TRACER"
+                    },
+                    "then": [
+                      {
+                        "when": {
+                          "cond": {
+                            "var": "completed_tracer",
+                            "equals": false
+                          },
+                          "then": [
+                            {
+                              "is_mission_complete": "SPECIALMISSION_TRACER"
+                            }
+                          ]
+                        }
+                      }
+                    ],
+                    "else": [
+                      {
+                        "when_mail": {
+                          "cond": {
+                            "mail_body_has_special_mission": "SPECIALMISSION_TAKEMETOYOURLEADER"
+                          },
+                          "then": [
+                            {
+                              "when": {
+                                "cond": {
+                                  "var": "completed_takemetoyourleader",
+                                  "equals": false
+                                },
+                                "then": [
+                                  {
+                                    "is_mission_complete": "SPECIALMISSION_TAKEMETOYOURLEADER"
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          "else": [
+                            {
+                              "when_mail": {
+                                "cond": {
+                                  "mail_body_has_special_mission": "SPECIALMISSION_ARCINFILTRATION"
+                                },
+                                "then": [
+                                  {
+                                    "when": {
+                                      "cond": {
+                                        "var": "completed_arcinfiltration",
+                                        "equals": false
+                                      },
+                                      "then": [
+                                        {
+                                          "is_mission_complete": "SPECIALMISSION_ARCINFILTRATION"
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "reply": true
+                }
+              ]
+            }
+          },
+          {
+            "reply": false
+          }
+        ]
+      }
+    ]
+  }
+}

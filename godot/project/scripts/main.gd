@@ -417,6 +417,11 @@ func _run_bot_smoke() -> void:
 	_check(mon.begins_with("monitor|") and mon_state.contains("agent=godotbot\n") and not mon_state.contains("date=\n"),
 			"Monitor app shows the agent", mon_state)
 	bot("ui wm close monitor")
+	# the world map app (apps/map, dock "Network"): draws what map.locations lists
+	var map_open := bot("ui open network")
+	var map_state := bot("ui app network state")
+	_check(map_open.begins_with("network|") and not map_state.contains("locations=0\n"), "world map app shows the known links", map_state)
+	bot("ui wm close network")
 	var nid := bot("ui notify send success Shell ready|smoke check")
 	_check(nid.begins_with("id=") and bot("ui notify list").contains("|success|"), "notification shows", nid)
 	bot("ui notify advance 60")
