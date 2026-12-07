@@ -10,6 +10,7 @@ extends Control
 ##   --game-dir=<folder with the .dat archives>   default: $UPLINK_GAME_DIR, else ../../build/linux/bin
 ##   --bot-smoke                                   run the smoke checks, print the result, quit (0 = pass)
 ##   --shot=<file.png>                             with --bot-smoke and a real window: save a screenshot
+##   --playthrough                                 play the opening through the native apps, quit (0 = pass); scripts/playthrough.gd
 ## Environment: UPLINK_GODOT_BOT_DIR=<folder> polls <folder>/cmd.txt and writes reply.txt, like the classic bot.
 
 const Desktop := preload("res://shell/desktop.gd")
@@ -20,6 +21,7 @@ const MODEL_WINDOW_POS := Vector2(910, 52)
 const MODEL_ID := "rack"
 const CoreClient := preload("res://scripts/core_client.gd")
 const StartScreen := preload("res://apps/start/start_screen.gd")
+const Playthrough := preload("res://scripts/playthrough.gd")
 ## Native apps on CoreClient (scripts/apps/, scenes set in shell/apps/apps.json) with the
 ## `ui <id> [open <row>]` bot words.
 const NATIVE_APPS := ["mail", "missions"]
@@ -63,6 +65,8 @@ func _ready() -> void:
 	bot_dir = OS.get_environment("UPLINK_GODOT_BOT_DIR")
 	if opts.has("bot-smoke"):
 		_run_bot_smoke.call_deferred()
+	elif opts.has("playthrough"):
+		_run_playthrough.call_deferred()
 
 
 func _parse_args() -> Dictionary:
@@ -458,6 +462,15 @@ func _smoke_apps() -> void:
 	_check(bot("ui state").contains("missions_window=0") and missions_app == null, "Missions window closes")
 	_check(bot("ui missions").begins_with("rows="), "ui missions reopens the app")
 	bot("ui wm close missions")
+
+
+func _run_playthrough() -> void:
+	var fails := 1
+	if core_running:
+		fails = await Playthrough.new(self).run()
+	else:
+		print("FAIL  core did not start\nGODOT PLAYTHROUGH FAILED")
+	get_tree().quit(0 if fails == 0 else 1)
 
 
 func _run_bot_smoke() -> void:

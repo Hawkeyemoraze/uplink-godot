@@ -16,6 +16,8 @@ var title_label: Label
 var subtitle_label: Label
 var back_button: Button
 var refresh_button: Button
+var message_label: Label      # a message screen's text
+var continue_button: Button   # a message screen's own button (Continue, OK, ...), same as Back
 var login_box: GridContainer
 var user_edit: LineEdit
 var password_edit: LineEdit
@@ -61,6 +63,17 @@ func _init() -> void:
 	subtitle_label.theme_type_variation = "DimLabel"
 	subtitle_label.clip_text = true
 	add_child(subtitle_label)
+
+	message_label = Label.new()
+	message_label.name = "Message"
+	message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	message_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	add_child(message_label)
+	continue_button = _button("Continue", "Go on to the next screen", go_back)
+	continue_button.name = "Continue"
+	continue_button.theme_type_variation = "AccentButton"
+	continue_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	add_child(continue_button)
 
 	login_box = GridContainer.new()
 	login_box.name = "Login"
@@ -182,7 +195,12 @@ func kind() -> String:
 func refresh() -> void:
 	refreshes += 1
 	var r := _run("remote.screen")
+	var was_ip := str(screen.get("ip", ""))
 	screen = r["result"] if r.get("ok", false) else {}
+	if str(screen.get("ip", "")) != was_ip:
+		# another computer: a name and password typed (or cracked) for the last one do not belong here
+		user_edit.text = ""
+		password_edit.text = ""
 	_shown_key = _key(screen)
 	rows = []
 	list.clear()
@@ -222,6 +240,10 @@ func refresh() -> void:
 				list.add_item("%s   %s   %s" % [str(log.get("date", "")), str(log.get("from_ip", "")), str(log.get("text", ""))])
 				if int(log.get("suspicious", 0)) > 0:
 					list.set_item_custom_fg_color(list.item_count - 1, Tokens.WARNING)
+	message_label.visible = k == "message"
+	message_label.text = str(screen.get("text", "")).strip_edges()
+	continue_button.visible = k == "message" and str(screen.get("button", "")) != ""
+	continue_button.text = str(screen.get("button", "")).strip_edges().capitalize() if continue_button.visible else "Continue"
 	login_box.visible = k == "userid" or k == "password"
 	user_edit.visible = k == "userid"
 	login_box.get_child(0).visible = k == "userid"
@@ -340,17 +362,18 @@ func _press(b: Button, what: String) -> String:
 	return bot("state")
 
 
-## Bot: state | rows | login [user] <password> | crack [user] | open <n|caption> | back | refresh
+## Bot: state | rows | message | login [user] <password> | crack [user] | open <n|caption> | back |
+## continue (a message screen's own button) | refresh
 ## "crack" presses Crack; when the tool ends the boxes are filled in (state: user, password, cracking).
 func bot(args: String) -> String:
 	var words := args.strip_edges().split(" ", false)
 	var cmd := words[0] if words.size() > 0 else "state"
 	match cmd:
 		"state":
-			return "connected=%d\nkind=%s\nscreen=%s\ntitle=%s\nsubtitle=%s\nrows=%d\nback_enabled=%d\nlogin_shown=%d\ncrack_enabled=%d\ncracking=%d\nuser=%s\npassword=%s\ncode=%s\nstatus=%s\nrefreshes=%d\n" % [
+			return "connected=%d\nkind=%s\nscreen=%s\ntitle=%s\nsubtitle=%s\nrows=%d\nback_enabled=%d\nlogin_shown=%d\ncrack_enabled=%d\ncracking=%d\nuser=%s\npassword=%s\ncontinue_shown=%d\ncontinue_text=%s\ncode=%s\nstatus=%s\nrefreshes=%d\n" % [
 					int(screen.get("connected", false)), kind(), str(int(screen.get("screen", -1))), title_label.text, subtitle_label.text,
 					list.item_count, int(not back_button.disabled), int(login_box.visible), int(not crack_button.disabled),
-					int(cracking_pid >= 0), user_edit.text, password_edit.text, str(status.get_meta("code", "")), status.text, refreshes]
+					int(cracking_pid >= 0), user_edit.text, password_edit.text, int(continue_button.visible), continue_button.text, str(status.get_meta("code", "")), status.text, refreshes]
 		"rows":
 			var out := ""
 			for i in list.item_count:
@@ -366,8 +389,7 @@ func bot(args: String) -> String:
 				password_edit.text = words[1]
 			return _press(login_button, "login")
 		"crack":
-			if words.size() >= 2:
-				user_edit.text = words[1]
+			user_edit.text = words[1] if words.size() >= 2 else ""   # no name: admin
 			return _press(crack_button, "crack")
 		"open":
 			if kind() != "menu":
@@ -387,7 +409,13 @@ func bot(args: String) -> String:
 			return _press(open_button, "open")
 		"back":
 			return _press(back_button, "back")
+		"continue":
+			if not continue_button.visible:
+				return "error: continue is not available on this screen\n"
+			return _press(continue_button, "continue")
+		"message":
+			return message_label.text + "\n"
 		"refresh":
 			refresh_button.pressed.emit()
 			return "refreshed=%d\n" % refreshes
-	return "error: unknown browser command '%s' (state|rows|login|crack|open|back|refresh)\n" % cmd
+	return "error: unknown browser command '%s' (state|rows|message|login|crack|open|back|continue|refresh)\n" % cmd
