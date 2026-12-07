@@ -382,7 +382,17 @@ static void OnMissionPosted ( const RiMissionEventInfo &e, void * )
             // keep a prefix added by a twist or a chain ("URGENT: ", "STAGE 1/2: "); the game's own titles have no colon
             std::string desc = buf;
             const char *colon = strstr ( m->description, ": " );
-            if ( colon && colon - m->description < 24 ) desc = std::string ( m->description, colon + 2 - m->description ) + desc;
+            if ( colon && colon - m->description < 24 ) {
+                // the whole prefix, with the pseudo-locale's closing padding (" ~~]") when there is one
+                const char *end = colon + 2;
+                const char *q = end;
+                while ( *q == ' ' ) ++q;
+                if ( *q == '~' ) {
+                    while ( *q == '~' ) ++q;
+                    if ( *q == ']' ) end = q + 1;
+                }
+                desc = std::string ( m->description, end - m->description ) + desc;
+            }
             RiMissionSetDescription ( m, desc.c_str () );
         }
 
