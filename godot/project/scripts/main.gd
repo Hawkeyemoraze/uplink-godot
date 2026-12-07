@@ -441,6 +441,12 @@ func _run_bot_smoke() -> void:
 	_check(mk_open.begins_with("market|") and not mk_state.contains("companies=0\n") and not mk_state.contains("selected=\n") and mk_state.contains("code=\n"),
 			"Market app lists the companies", mk_state)
 	bot("ui wm close market")
+	# the Connection app (apps/connection): links, route builder, trace
+	var cn_open := bot("ui open connection")
+	var cn_state := bot("ui app connection state")
+	_check(cn_open.begins_with("connection|") and not cn_state.contains("links=0\n") and cn_state.contains("code=\n"),
+			"Connection app lists the links", cn_state)
+	bot("ui wm close connection")
 	var nid := bot("ui notify send success Shell ready|smoke check")
 	_check(nid.begins_with("id=") and bot("ui notify list").contains("|success|"), "notification shows", nid)
 	bot("ui notify advance 60")
