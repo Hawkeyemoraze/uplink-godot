@@ -20,6 +20,28 @@ const LAYOUT_SAVE_DELAY := 0.5    # seconds after the last move/resize before th
 const Scene3DLayer := preload("res://shell/model/scene3d_layer.gd")
 const Shortcuts := preload("res://shell/input/shortcuts.gd")
 const UiDriver := preload("res://shell/bot/ui_driver.gd")
+const GLASS_SHADER := preload("res://shaders/glass.gdshader")
+const WALLPAPER_SHADER := preload("res://shaders/wallpaper.gdshader")
+const DEFAULT_APP_NAME := "ZephyrOS"   # menu bar name while no window is focused
+## Menu bar menus, left to right: [id, title, items]. An item is [text, action, shortcut hint]; a
+## "-" text is a separator. `ui menu choose <title> <item>` runs the same action a click does.
+const MENUS := [
+	["system", "ZephyrOS", [["About ZephyrOS", "about", ""], ["-", "", ""],
+		["Settings...", "settings", "Ctrl+,"], ["Notifications", "notifications", "Ctrl+N"]]],
+	["file", "File", [["Open Settings", "settings", "Ctrl+,"], ["-", "", ""],
+		["Close Window", "close", "Ctrl+W"]]],
+	["edit", "Edit", [["Undo", "undo", "Ctrl+Z"], ["-", "", ""], ["Cut", "cut", "Ctrl+X"],
+		["Copy", "copy", "Ctrl+C"], ["Paste", "paste", "Ctrl+V"], ["Select All", "select_all", "Ctrl+A"]]],
+	["view", "View", [["Show 3D Backdrop", "toggle_scene3d", ""], ["-", "", ""],
+		["Light Appearance", "theme_light", ""], ["Dark Appearance", "theme_dark", ""],
+		["High Contrast", "theme_high_contrast", ""], ["-", "", ""], ["Reduce Motion", "toggle_motion", ""]]],
+	["window", "Window", [["Minimise", "minimise", "Ctrl+M"], ["Zoom", "zoom", ""],
+		["Close", "close", "Ctrl+W"], ["-", "", ""], ["Cycle Windows", "cycle", "Ctrl+Tab"]]],
+	["help", "Help", [["About ZephyrOS", "about", ""], ["Keyboard Shortcuts", "shortcuts", ""]]],
+]
+const WEEKDAYS: PackedStringArray = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+const MONTHS: PackedStringArray = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep",
+	"Oct", "Nov", "Dec"]
 
 var wm: Control
 var scene3d: SubViewportContainer   # 3D backdrop between the background and the wm (off by default)
@@ -30,6 +52,13 @@ var assets: RefCounted
 var menu_bar: PanelContainer
 var menu_row: HBoxContainer      # main.gd adds status labels before the clock
 var clock_label: Label
+var active_app_label: Label       # bold name of the focused app (menu bar, after the logo)
+var menus := {}                   # menu id -> MenuButton (menu_<id>; the logo menu "system" is node "logo")
+var last_menu_result := ""        # what the last menu action did (bot reply)
+var wallpaper: ColorRect          # the "background" node: shaders/wallpaper.gdshader
+var menu_glass: ColorRect         # frosted glass behind the menu bar
+var _zoomed := {}                 # window id -> Rect2 before Window > Zoom (fallback zoom)
+var _clock_minute := -1
 var shortcuts: Node               # keyboard shortcuts (shell/input/shortcuts.gd): ui keys / ui key
 var driver: RefCounted            # generic bot UI driver (shell/bot/ui_driver.gd): ui ctl <verb>
 var client: Node = null           # the command-layer CoreClient, set by main.gd (docs/reimagined/COMMANDS.md)
@@ -74,6 +103,8 @@ func _init() -> void:
 		dock.set_focused(wm.focused()))
 	wm.window_focused.connect(func(id: String) -> void: dock.set_focused(id))
 	wm.window_minimized.connect(func(_id: String) -> void: dock.set_focused(wm.focused()))
+	for sig: String in ["window_opened", "window_closed", "window_focused", "window_minimized", "window_restored"]:
+		wm.connect(sig, func(_id: String) -> void: _update_active_app())
 	notify.activated.connect(_on_toast_activated)
 	shortcuts = Shortcuts.new(self)
 	add_child(shortcuts)
@@ -88,6 +119,7 @@ func _init() -> void:
 	register_content("settings", func() -> Control: return SettingsPanel.new(settings))
 	wm.window_opened.connect(_track_window)
 	wm.window_closed.connect(func(_id: String) -> void: _save_now())
+	_apply_palette()
 
 
 func _ready() -> void:
@@ -110,9 +142,11 @@ func _exit_tree() -> void:
 
 ## Applies every setting: theme (font_scale, theme), window scale, reduce_motion, toast time.
 func apply_settings() -> void:
-	theme = ShellTheme.build_with({"font_scale": settings.get_value("font_scale"),
-		"theme": settings.get_value("theme")})
 	Tokens.reduce_motion = bool(settings.get_value("reduce_motion"))
+	Tokens.set_theme(str(settings.get_value("theme")))
+	theme = ShellTheme.build_with({"font_scale": settings.get_value("font_scale"),
+		"theme": Tokens.theme_name})
+	_apply_palette()
 	notify.default_seconds = float(settings.get_value("toast_seconds"))
 	if is_inside_tree():
 		get_window().content_scale_factor = float(settings.get_value("ui_scale"))
@@ -160,62 +194,386 @@ func _process(delta: float) -> void:
 		_save_in -= delta
 		if _save_in < 0.0:
 			_save_now()
-	clock_label.text = Time.get_time_string_from_system().substr(0, 5)
+	var now := Time.get_datetime_dict_from_system()
+	if int(now["minute"]) != _clock_minute:
+		_clock_minute = int(now["minute"])
+		clock_label.text = clock_text(now)
 
 
+## The wallpaper: shaders/wallpaper.gdshader on a full-rect ColorRect, coloured from the palette.
 func _background() -> Control:
-	var bg := TextureRect.new()
-	bg.name = "background"
-	var grad := Gradient.new()
-	grad.set_color(0, Tokens.BG_TOP)
-	grad.set_color(1, Tokens.BG_BOTTOM)
-	var gtex := GradientTexture2D.new()
-	gtex.gradient = grad
-	gtex.fill_from = Vector2(0, 0)
-	gtex.fill_to = Vector2(1, 1)
-	bg.texture = gtex
-	bg.stretch_mode = TextureRect.STRETCH_SCALE
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return bg
+	wallpaper = ColorRect.new()
+	wallpaper.name = "background"
+	var mat := ShaderMaterial.new()
+	mat.shader = WALLPAPER_SHADER
+	wallpaper.material = mat
+	wallpaper.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	wallpaper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return wallpaper
 
 
+## Pushes the active palette into the pieces the Theme cannot reach: wallpaper and glass shader
+## uniforms, and colour overrides others put on menu bar labels (old dark constants are adapted).
+func _apply_palette() -> void:
+	var p := Tokens.palette()
+	var dark := Tokens.is_dark()
+	var wm_mat := wallpaper.material as ShaderMaterial
+	wm_mat.set_shader_parameter("base", p["wall_base"])
+	wm_mat.set_shader_parameter("col_a", p["wall_a"])
+	wm_mat.set_shader_parameter("col_b", p["wall_b"])
+	wm_mat.set_shader_parameter("col_c", p["wall_c"])
+	wm_mat.set_shader_parameter("col_d", p["wall_d"])
+	wm_mat.set_shader_parameter("dark", 1.0 if dark else 0.0)
+	wm_mat.set_shader_parameter("speed", 0.0 if Tokens.reduce_motion else Tokens.WALLPAPER_SPEED)
+	var gm := menu_glass.material as ShaderMaterial
+	gm.set_shader_parameter("tint", p["menu_bar"])
+	gm.set_shader_parameter("radius", Tokens.GLASS_BLUR)
+	gm.set_shader_parameter("saturation", 1.4 if dark else 1.7)
+	for c in menu_row.get_children():
+		var l := c as Label
+		if l == null or not l.has_theme_color_override("font_color"):
+			continue
+		if not l.has_meta("ri_token_color"):
+			l.set_meta("ri_token_color", l.get_theme_color("font_color"))
+		l.add_theme_color_override("font_color", Tokens.adapt(l.get_meta("ri_token_color")))
+	if is_instance_valid(menus.get("system")):
+		(menus["system"] as Control).queue_redraw()
+
+
+## "Mon 7 Dec 11:30" for a Time datetime dictionary (weekday, day, month, hour, minute).
+static func clock_text(dt: Dictionary) -> String:
+	return "%s %d %s %02d:%02d" % [WEEKDAYS[int(dt.get("weekday", 0)) % 7], int(dt.get("day", 1)),
+		MONTHS[clampi(int(dt.get("month", 1)) - 1, 0, 11)], int(dt.get("hour", 0)), int(dt.get("minute", 0))]
+
+
+## The top bar: logo menu, the focused app's name, File Edit View Window Help, then (right)
+## status labels main.gd inserts, Settings, the notification bell and the clock, on frosted glass.
 func _build_menu_bar() -> void:
 	menu_bar = PanelContainer.new()
 	menu_bar.name = "menu_bar"
 	menu_bar.theme_type_variation = "MenuBarPanel"
 	menu_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	menu_bar.offset_bottom = Tokens.MENU_BAR_H
+	menu_bar.custom_minimum_size.y = Tokens.MENU_BAR_H
+	menu_glass = ColorRect.new()
+	menu_glass.name = "menu_glass"
+	var gm := ShaderMaterial.new()
+	gm.shader = GLASS_SHADER
+	menu_glass.material = gm
+	menu_glass.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	menu_bar.add_child(menu_glass)
+	var margin := MarginContainer.new()
+	margin.name = "menu_margin"
+	margin.add_theme_constant_override("margin_left", Tokens.SPACE_M)
+	margin.add_theme_constant_override("margin_right", Tokens.SPACE_M)
+	menu_bar.add_child(margin)
 	menu_row = HBoxContainer.new()
 	menu_row.name = "menu_row"
-	menu_row.add_theme_constant_override("separation", Tokens.SPACE_L)
-	var logo := Label.new()
-	logo.name = "logo"
-	logo.text = "ZephyrOS"
-	menu_row.add_child(logo)
+	menu_row.add_theme_constant_override("separation", Tokens.SPACE_XS)
+	margin.add_child(menu_row)
+
+	for m: Array in MENUS:
+		var mb := _menu_button(m[0], m[1], m[2])
+		if m[0] == "system":
+			mb.name = "logo"
+			mb.text = ""
+			mb.tooltip_text = DEFAULT_APP_NAME
+			mb.custom_minimum_size = Vector2(Tokens.MENU_BAR_H + Tokens.SPACE_XS, 0)
+			mb.draw.connect(_draw_logo.bind(mb))
+			menu_row.add_child(mb)
+			active_app_label = Label.new()
+			active_app_label.name = "active_app"
+			active_app_label.theme_type_variation = "MenuAppLabel"
+			active_app_label.text = DEFAULT_APP_NAME
+			active_app_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			active_app_label.custom_minimum_size.x = Tokens.SPACE_XL * 3
+			menu_row.add_child(active_app_label)
+		else:
+			menu_row.add_child(mb)
+
 	var spacer := Control.new()
 	spacer.name = "spacer"
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	menu_row.add_child(spacer)
-	var bell := Button.new()
-	bell.name = "btn_notifications"
-	bell.text = "Notifications"
-	bell.flat = true
-	bell.pressed.connect(func() -> void: notify.toggle_panel())
-	var gear := Button.new()
-	gear.name = "btn_settings"
-	gear.text = "Settings"
-	gear.flat = true
+	var gear := _bar_icon_button("btn_settings", "Settings", "gear")
 	gear.pressed.connect(func() -> void: open_app("settings"))
 	menu_row.add_child(gear)
+	var bell := _bar_icon_button("btn_notifications", "Notifications", "bell")
+	bell.pressed.connect(func() -> void: notify.toggle_panel())
 	menu_row.add_child(bell)
 	clock_label = Label.new()
 	clock_label.name = "clock"
+	clock_label.theme_type_variation = "MenuBarLabel"
+	clock_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	clock_label.text = clock_text(Time.get_datetime_dict_from_system())
 	menu_row.add_child(clock_label)
-	menu_bar.add_child(menu_row)
-	menu_bar.resized.connect(func() -> void: wm.set_top_inset(menu_bar.position.y + menu_bar.size.y))
+	menu_bar.resized.connect(func() -> void:
+		wm.set_top_inset(menu_bar.position.y + menu_bar.size.y)
+		(menu_glass.material as ShaderMaterial).set_shader_parameter("rect_size", menu_glass.size))
 	add_child(menu_bar)
+
+
+func _menu_button(id: String, title: String, items: Array) -> MenuButton:
+	var mb := MenuButton.new()
+	mb.name = "menu_" + id
+	mb.text = title
+	mb.flat = false
+	mb.focus_mode = Control.FOCUS_NONE     # opening a menu must not take keys from the window
+	mb.switch_on_hover = true
+	mb.theme_type_variation = "MenuBarButton"
+	var pop := mb.get_popup()
+	pop.name = "popup_" + id
+	for i in items.size():
+		var it: Array = items[i]
+		if it[0] == "-":
+			pop.add_separator()
+			continue
+		if str(it[1]).begins_with("toggle_"):
+			pop.add_check_item(it[0], i)
+		elif str(it[1]).begins_with("theme_"):
+			pop.add_radio_check_item(it[0], i)
+		else:
+			pop.add_item(it[0], i)
+		var idx := pop.get_item_index(i)
+		pop.set_item_metadata(idx, it[1])
+		if it[2] != "":
+			pop.set_item_tooltip(idx, it[2])
+	pop.id_pressed.connect(func(item_id: int) -> void: _menu_action(id, item_id))
+	pop.about_to_popup.connect(_refresh_menu.bind(id))
+	menus[id] = mb
+	return mb
+
+
+func _bar_icon_button(node_name: String, tip: String, glyph: String) -> Button:
+	var b := Button.new()
+	b.name = node_name
+	b.tooltip_text = tip
+	b.flat = false
+	b.focus_mode = Control.FOCUS_NONE
+	b.theme_type_variation = "MenuBarButton"
+	b.icon = ShellTheme.glyph(glyph)
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return b
+
+
+## The logo: an original mark, three swept "wind" strokes in a rounded tile (accent colours).
+func _draw_logo(mb: Control) -> void:
+	var s := mb.size
+	var h := minf(s.y - Tokens.SPACE_XS * 2, 18.0)
+	var o := Vector2((s.x - h) / 2.0, (s.y - h) / 2.0)
+	var cols: Array[Color] = [Tokens.accent("monitor"), Tokens.accent("tools"), Tokens.accent("market")]
+	for i in 3:
+		var y := o.y + h * (0.28 + 0.22 * i)
+		var pts := PackedVector2Array()
+		for k in 13:
+			var f := k / 12.0
+			var x := o.x + h * (0.08 + 0.84 * f) - (i - 1) * h * 0.06
+			pts.append(Vector2(x, y + sin(f * PI * 1.5 + i * 0.7) * h * 0.08))
+		mb.draw_polyline(pts, cols[i], maxf(2.0, h * 0.14), true)
+
+
+## Enables, checks and labels the items of a menu for the current state (before it opens).
+func _refresh_menu(id: String) -> void:
+	var pop := (menus[id] as MenuButton).get_popup()
+	var has_win: bool = wm.focused() != ""
+	for idx in pop.item_count:
+		var act := str(pop.get_item_metadata(idx))
+		match act:
+			"minimise", "zoom", "close":
+				pop.set_item_disabled(idx, not has_win)
+			"cycle":
+				pop.set_item_disabled(idx, wm.ids().size() < 2)
+			"toggle_scene3d":
+				pop.set_item_checked(idx, bool(scene3d.state().get("enabled", false)))
+			"toggle_motion":
+				pop.set_item_checked(idx, bool(settings.get_value("reduce_motion")))
+			"settings":
+				pop.set_item_disabled(idx, not apps.has("settings"))
+		if act.begins_with("theme_"):
+			pop.set_item_checked(idx, act.trim_prefix("theme_") == Tokens.theme_name)
+
+
+func _menu_action(menu_id: String, item_id: int) -> void:
+	var pop := (menus[menu_id] as MenuButton).get_popup()
+	var idx := pop.get_item_index(item_id)
+	if idx < 0:
+		return
+	last_menu_result = run_menu_action(str(pop.get_item_metadata(idx)))
+
+
+## Runs one menu action by name; returns a short key=value result (or "error: ...").
+func run_menu_action(act: String) -> String:
+	var f: String = wm.focused()
+	match act:
+		"about":
+			notify.notify(DEFAULT_APP_NAME, "A desktop for Uplink. Original art, made with Godot.", "info")
+			return "about=1"
+		"shortcuts":
+			var lines := PackedStringArray()
+			for line: String in str(shortcuts.list_text()).split("\n", false):
+				var parts: PackedStringArray = line.split("|")
+				if parts.size() >= 2:
+					lines.append("%s: %s" % [parts[0], parts[1]])
+			notify.notify("Keyboard shortcuts", "\n".join(lines), "info", {"seconds": 0.0})
+			return "shortcuts=%d" % lines.size()
+		"settings":
+			return "opened=settings" if open_app("settings") != null else "error: no settings app"
+		"notifications":
+			return "panel=%d" % int(notify.toggle_panel())
+		"close":
+			return "closed=" + f if f != "" and wm.close(f) else "error: no focused window"
+		"minimise":
+			return "minimised=" + f if f != "" and wm.minimize(f) else "error: no focused window"
+		"zoom":
+			return zoom_window(f)
+		"cycle":
+			return "focused=" + wm.cycle()
+		"toggle_scene3d":
+			var on := not bool(scene3d.state().get("enabled", false))
+			scene3d.set_enabled(on)
+			return "scene3d=%d" % int(on)
+		"toggle_motion":
+			settings.set_value("reduce_motion", not bool(settings.get_value("reduce_motion")))
+			return "reduce_motion=%d" % int(settings.get_value("reduce_motion"))
+		"undo", "cut", "copy", "paste", "select_all":
+			return _edit_action(act)
+	if act.begins_with("theme_"):
+		var e: String = settings.set_value("theme", act.trim_prefix("theme_"))
+		return "theme=" + str(settings.get_value("theme")) if e == "" else "error: " + e
+	return "error: unknown menu action '%s'" % act
+
+
+## Window > Zoom: the window manager's own zoom when it has one, else fill the desktop above the
+## dock and toggle back to the previous rect.
+func zoom_window(id: String) -> String:
+	if id == "" or wm.window(id) == null:
+		return "error: no focused window"
+	if wm.has_method("zoom"):
+		wm.call("zoom", id)
+		return "zoomed=" + id
+	var win: Control = wm.window(id)
+	if _zoomed.has(id):
+		var r: Rect2 = _zoomed[id]
+		_zoomed.erase(id)
+		wm.move(id, r.position)
+		wm.resize(id, r.size)
+		return "zoomed=0\nwindow=" + id
+	_zoomed[id] = Rect2(win.position, win.size)
+	var top := menu_bar.size.y + Tokens.SPACE_S
+	var bottom: float = dock.size.y + Tokens.SPACE_L * 2 if dock.visible else Tokens.SPACE_S
+	wm.move(id, Vector2(Tokens.SPACE_S, top))
+	wm.resize(id, Vector2(wm.size.x - Tokens.SPACE_S * 2, wm.size.y - top - bottom))
+	return "zoomed=1\nwindow=" + id
+
+
+func _edit_action(act: String) -> String:
+	var fo: Control = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	if fo is LineEdit:
+		var le := fo as LineEdit
+		match act:
+			"undo": le.menu_option(LineEdit.MENU_UNDO)
+			"cut": le.menu_option(LineEdit.MENU_CUT)
+			"copy": le.menu_option(LineEdit.MENU_COPY)
+			"paste": le.menu_option(LineEdit.MENU_PASTE)
+			"select_all": le.select_all()
+		return "edit=" + act
+	if fo is TextEdit:
+		var te := fo as TextEdit
+		match act:
+			"undo": te.undo()
+			"cut": te.cut()
+			"copy": te.copy()
+			"paste": te.paste()
+			"select_all": te.select_all()
+		return "edit=" + act
+	return "error: no text field has focus"
+
+
+## The bold app name after the logo follows the focused window's title.
+func _update_active_app() -> void:
+	if active_app_label == null:
+		return
+	var f: String = wm.focused()
+	var title := DEFAULT_APP_NAME
+	if f != "" and wm.window(f) != null:   # window_closed fires before focus moves on
+		var w: Dictionary = wm.state()["windows"].get(f, {})
+		title = str(w.get("title", f))
+	active_app_label.text = title
+
+
+func _find_menu(title: String) -> String:
+	var t := title.strip_edges().to_lower()
+	for m: Array in MENUS:
+		if t == m[0] or t == str(m[1]).to_lower() or (m[0] == "system" and t == "logo"):
+			return m[0]
+	return ""
+
+
+func _menu_items(id: String) -> PackedStringArray:
+	var pop := (menus[id] as MenuButton).get_popup()
+	var out := PackedStringArray()
+	for idx in pop.item_count:
+		if not pop.is_item_separator(idx):
+			out.append(pop.get_item_text(idx))
+	return out
+
+
+## ui menu list | open <title> | close | choose <title> <item text>  (titles and items any case;
+## the logo menu is "logo" or "system").
+func menu_bot(args: String) -> String:
+	var words := args.strip_edges().split(" ", false, 2)
+	var cmd := "list" if words.is_empty() else words[0]
+	match cmd:
+		"list":
+			var out := PackedStringArray()
+			for m: Array in MENUS:
+				out.append("%s|%s" % [m[1] if m[0] != "system" else "logo", ",".join(_menu_items(m[0]))])
+			out.append("active_app=" + active_app_label.text)
+			return "\n".join(out)
+		"open":
+			if words.size() < 2:
+				return "error: usage: menu open <title>"
+			var id := _find_menu(" ".join(words.slice(1)))
+			if id == "":
+				return "error: no menu '%s'" % " ".join(words.slice(1))
+			_refresh_menu(id)
+			if is_inside_tree():
+				(menus[id] as MenuButton).show_popup()
+			var lines := PackedStringArray(["open=" + id])
+			var pop := (menus[id] as MenuButton).get_popup()
+			for idx in pop.item_count:
+				if not pop.is_item_separator(idx):
+					lines.append("%s|%d|%d" % [pop.get_item_text(idx), int(not pop.is_item_disabled(idx)),
+						int(pop.is_item_checked(idx))])
+			return "\n".join(lines)
+		"close":
+			for id: String in menus:
+				(menus[id] as MenuButton).get_popup().hide()
+			return "closed=1"
+		"choose":
+			if words.size() < 3:
+				return "error: usage: menu choose <title> <item>"
+			var id := _find_menu(words[1])
+			if id == "":
+				return "error: no menu '%s'" % words[1]
+			_refresh_menu(id)
+			var pop := (menus[id] as MenuButton).get_popup()
+			var want := words[2].strip_edges().to_lower().trim_suffix("...")
+			for idx in pop.item_count:
+				if pop.is_item_separator(idx):
+					continue
+				var text := pop.get_item_text(idx)
+				if text.to_lower().trim_suffix("...") != want:
+					continue
+				if pop.is_item_disabled(idx):
+					return "error: '%s' is disabled" % text
+				last_menu_result = ""
+				pop.id_pressed.emit(pop.get_item_id(idx))
+				pop.hide()
+				return "chose=%s/%s\n%s" % [id, text, last_menu_result]
+			return "error: no item '%s' in %s" % [words[2], id]
+	return "error: unknown menu command '%s'" % cmd
 
 
 ## Content for an app window: provider(id) -> Control. Built-in apps use this; others
@@ -274,7 +632,7 @@ func _on_toast_activated(id: int) -> void:
 			return
 
 
-## Shell bot commands: ui <wm|dock|notify|apps|assets|theme|settings|scene3d|open|app|keys|key|ctl> ...
+## Shell bot commands: ui <wm|dock|notify|apps|assets|theme|settings|scene3d|open|app|keys|key|ctl|menu> ...
 func bot(component: String, args: String) -> String:
 	var r := _bot(component, args)
 	return r if r.ends_with("\n") or r == "" else r + "\n"
@@ -315,6 +673,8 @@ func _bot(component: String, args: String) -> String:
 			return shortcuts.key_command(args)
 		"ctl":
 			return driver.run(args)
+		"menu":
+			return menu_bot(args)
 		"open":
 			var id := args.strip_edges()
 			if id == "":

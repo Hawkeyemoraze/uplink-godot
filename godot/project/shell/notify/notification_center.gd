@@ -279,12 +279,15 @@ func _make_toast(id: int, title: String, body: String, level: String, app: Strin
 	toast.custom_minimum_size.x = TOAST_W
 	toast.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Tokens.SURFACE
-	sb.border_color = Tokens.accent(app) if not app.is_empty() else Tokens.BORDER
+	# ReImagined (look/theme): colours from the active palette (Tokens.c), restyled on a theme switch.
+	sb.bg_color = Tokens.surface_raised()
+	sb.border_color = Tokens.accent(app) if not app.is_empty() else Tokens.border()
 	sb.set_border_width_all(Tokens.BORDER_W)
-	sb.set_corner_radius_all(Tokens.RADIUS_M)
+	sb.set_corner_radius_all(Tokens.RADIUS_M + Tokens.SPACE_XS)
 	sb.shadow_size = Tokens.SHADOW
-	sb.shadow_color = Color(Tokens.BG_TOP, 0.5)
+	sb.shadow_color = Tokens.shadow()
+	sb.shadow_offset = Vector2(0, Tokens.SHADOW_OFFSET)
+	sb.anti_aliasing = true
 	sb.content_margin_left = Tokens.SPACE_S
 	sb.content_margin_right = Tokens.SPACE_S
 	sb.content_margin_top = Tokens.SPACE_S
@@ -312,7 +315,7 @@ func _make_toast(id: int, title: String, body: String, level: String, app: Strin
 	var t := Label.new()
 	t.name = "toast_title"
 	t.text = title
-	t.add_theme_color_override("font_color", Tokens.TEXT)
+	t.add_theme_color_override("font_color", Tokens.text())
 	t.add_theme_font_size_override("font_size", Tokens.FONT_M)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(t)
@@ -320,7 +323,7 @@ func _make_toast(id: int, title: String, body: String, level: String, app: Strin
 		var b := Label.new()
 		b.name = "toast_body"
 		b.text = body
-		b.add_theme_color_override("font_color", Tokens.TEXT_DIM)
+		b.add_theme_color_override("font_color", Tokens.text_dim())
 		b.add_theme_font_size_override("font_size", Tokens.FONT_S)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(b)
@@ -332,7 +335,7 @@ func _make_toast(id: int, title: String, body: String, level: String, app: Strin
 	close.flat = true
 	close.focus_mode = Control.FOCUS_NONE
 	close.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	close.add_theme_color_override("font_color", Tokens.TEXT_DIM)
+	close.add_theme_color_override("font_color", Tokens.text_dim())
 	close.pressed.connect(dismiss.bind(id))
 	row.add_child(close)
 
@@ -360,8 +363,8 @@ func _build_panel() -> void:
 	_panel.offset_bottom = 0
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Tokens.SURFACE
-	sb.border_color = Tokens.BORDER
+	sb.bg_color = Tokens.surface_raised()
+	sb.border_color = Tokens.border()
 	sb.border_width_left = Tokens.BORDER_W
 	sb.content_margin_left = Tokens.SPACE_M
 	sb.content_margin_right = Tokens.SPACE_M
@@ -376,9 +379,10 @@ func _build_panel() -> void:
 	var head := HBoxContainer.new()
 	col.add_child(head)
 	var title := Label.new()
+	title.name = "notify_title"
 	title.text = "Notifications"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_color_override("font_color", Tokens.TEXT)
+	title.add_theme_color_override("font_color", Tokens.text())
 	title.add_theme_font_size_override("font_size", Tokens.FONT_L)
 	head.add_child(title)
 	var clear_btn := Button.new()
@@ -397,6 +401,32 @@ func _build_panel() -> void:
 	_panel_list.add_theme_constant_override("separation", Tokens.SPACE_S)
 	scroll.add_child(_panel_list)
 	add_child(_panel)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_THEME_CHANGED and _panel != null:
+		_restyle()
+
+
+## Re-reads the active palette (Tokens.c) after the desktop switched themes.
+func _restyle() -> void:
+	var psb := _panel.get_theme_stylebox("panel") as StyleBoxFlat
+	if psb != null:
+		psb.bg_color = Tokens.surface_raised()
+		psb.border_color = Tokens.border()
+	var pt := _panel.find_child("notify_title", true, false) as Label
+	if pt != null:
+		pt.add_theme_color_override("font_color", Tokens.text())
+	for toast in _stack.get_children():
+		var sb := (toast as Control).get_theme_stylebox("panel") as StyleBoxFlat
+		if sb != null:
+			sb.bg_color = Tokens.surface_raised()
+			sb.shadow_color = Tokens.shadow()
+		for n in ["toast_title", "toast_body"]:
+			var l := (toast as Node).find_child(n, true, false) as Label
+			if l != null:
+				l.add_theme_color_override("font_color", Tokens.text() if n == "toast_title" else Tokens.text_dim())
+	_refresh_panel()
 
 
 ## Rebuilds the history list (newest first) while the panel is open.
@@ -421,13 +451,13 @@ func _refresh_panel() -> void:
 		var t := Label.new()
 		t.text = str(h["title"])
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		t.add_theme_color_override("font_color", Tokens.TEXT)
+		t.add_theme_color_override("font_color", Tokens.text())
 		col.add_child(t)
 		if not str(h["body"]).is_empty():
 			var b := Label.new()
 			b.text = str(h["body"])
 			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			b.add_theme_color_override("font_color", Tokens.TEXT_DIM)
+			b.add_theme_color_override("font_color", Tokens.text_dim())
 			b.add_theme_font_size_override("font_size", Tokens.FONT_S)
 			col.add_child(b)
 		_panel_list.add_child(row)

@@ -1,41 +1,121 @@
 extends RefCounted
 ## ReImagined (Godot shell): design tokens, the one place for colours, sizes and timings.
-## docs/reimagined/GODOT_SHELL.md. Use `const Tokens := preload("res://shell/theme/tokens.gd")`
+## docs/reimagined/GODOT_SHELL.md ("Theme"). Use `const Tokens := preload("res://shell/theme/tokens.gd")`
 ## and read the constants; never hard-code a colour or size in a shell component.
+##
+## Three palettes: "light" (default, macOS-like translucent white), "dark" and "high_contrast".
+## The desktop picks one from settings (`Tokens.set_theme(name)`) before it rebuilds the Theme.
+## Components that draw or override colours read the ACTIVE palette, never a fixed one:
+##   Tokens.c("surface")  /  Tokens.surface(), Tokens.text(), Tokens.focus(), ...
+##   Tokens.palette()     # the whole active palette {key: Color}; keys in PALETTE_KEYS
+## and refresh on NOTIFICATION_THEME_CHANGED (the desktop sets a new Theme after every switch).
+## The old upper-case colour names (SURFACE, TEXT, FOCUS, ...) still compile: they are the
+## dark palette's values.
 
-# ---- colour --------------------------------------------------------------------------
-const BG_TOP := Color("#0b1a2e")
-const BG_BOTTOM := Color("#1d3b5c")
-const SURFACE := Color(0.05, 0.09, 0.15, 0.78)       # dock, menu bar, toasts
-const SURFACE_RAISED := Color(0.08, 0.13, 0.21, 0.9)  # title bars, focused controls
-const GLASS_TINT := Color(0.07, 0.11, 0.18, 0.62)
-const TEXT := Color("#cfe8ff")
-const TEXT_DIM := Color("#8aa4bf")
-const TEXT_INVERSE := Color("#0b1a2e")
+# ---- palettes ------------------------------------------------------------------------
+const THEMES: PackedStringArray = ["light", "dark", "high_contrast"]
+const DEFAULT_THEME := "light"
+
+## Keys every palette has (palette()[key] is always a Color).
+const PALETTE_KEYS: PackedStringArray = [
+	"bg_top", "bg_bottom", "surface", "surface_raised", "surface_hover", "surface_pressed",
+	"field", "glass_tint", "window", "titlebar", "toolbar", "menu_bar", "dock",
+	"text", "text_dim", "text_disabled", "text_inverse", "border", "border_strong", "highlight",
+	"focus", "focus_glow", "selection", "scrim", "shadow",
+	"info", "success", "warning", "danger", "close", "minimise", "zoom",
+	"wall_base", "wall_a", "wall_b", "wall_c", "wall_d",
+]
+
+# Light (default): translucent white glass, hairline borders, near-black text, blue focus.
+const LIGHT_BG_TOP := Color("#dfe9fb")
+const LIGHT_BG_BOTTOM := Color("#f6dfe9")
+const LIGHT_SURFACE := Color(1, 1, 1, 0.72)             # panels, dock, toasts
+const LIGHT_SURFACE_RAISED := Color(1, 1, 1, 0.94)      # buttons, tooltips, popups
+const LIGHT_SURFACE_HOVER := Color(0.94, 0.94, 0.96, 0.96)
+const LIGHT_SURFACE_PRESSED := Color(0.86, 0.86, 0.89, 0.96)
+const LIGHT_FIELD := Color(1, 1, 1, 0.98)               # text fields
+const LIGHT_GLASS_TINT := Color(0.98, 0.98, 0.99, 0.70)
+const LIGHT_WINDOW := Color(0.985, 0.985, 0.99, 0.86)   # window body
+const LIGHT_TITLEBAR := Color(0.95, 0.95, 0.965, 0.82)
+const LIGHT_TOOLBAR := Color(0.965, 0.965, 0.975, 0.80)
+const LIGHT_MENU_BAR := Color(1, 1, 1, 0.58)
+const LIGHT_DOCK := Color(1, 1, 1, 0.42)
+const LIGHT_TEXT := Color("#1d1d1f")
+const LIGHT_TEXT_DIM := Color("#6e6e73")
+const LIGHT_TEXT_DISABLED := Color(0.11, 0.11, 0.12, 0.32)
+const LIGHT_TEXT_INVERSE := Color("#ffffff")
+const LIGHT_BORDER := Color(0, 0, 0, 0.10)
+const LIGHT_BORDER_STRONG := Color(0, 0, 0, 0.18)
+const LIGHT_HIGHLIGHT := Color(1, 1, 1, 0.85)           # inner top highlight of glass and buttons
+const LIGHT_FOCUS := Color("#0a7aff")
+const LIGHT_FOCUS_GLOW := Color(0.04, 0.48, 1.0, 0.30)
+const LIGHT_SELECTION := Color(0.04, 0.48, 1.0, 0.20)
+const LIGHT_SCRIM := Color(0, 0, 0, 0.16)
+const LIGHT_SHADOW := Color(0.05, 0.05, 0.12, 0.22)
+const LIGHT_INFO := Color("#0a7aff")
+const LIGHT_SUCCESS := Color("#1f9d48")
+const LIGHT_WARNING := Color("#d77a00")
+const LIGHT_DANGER := Color("#e5352b")
+const LIGHT_WALL_BASE := Color("#eef2fb")
+const LIGHT_WALL_A := Color("#5aa2ff")
+const LIGHT_WALL_B := Color("#a985ff")
+const LIGHT_WALL_C := Color("#ff8fb8")
+const LIGHT_WALL_D := Color("#ffc977")
+
+# Dark: the legacy names. Smoky graphite glass, light text.
+const BG_TOP := Color("#14122b")
+const BG_BOTTOM := Color("#2a1638")
+const SURFACE := Color(0.12, 0.12, 0.14, 0.72)          # dock, menu bar, toasts
+const SURFACE_RAISED := Color(0.25, 0.25, 0.28, 0.92)   # buttons, title bars, tooltips
+const SURFACE_HOVER := Color(0.31, 0.31, 0.34, 0.94)    # hovered buttons and rows
+const SURFACE_PRESSED := Color(0.17, 0.17, 0.19, 0.94)  # pressed buttons
+const FIELD := Color(0.09, 0.09, 0.1, 0.85)             # text fields
+const GLASS_TINT := Color(0.11, 0.11, 0.13, 0.66)
+const WINDOW := Color(0.13, 0.13, 0.15, 0.86)
+const TITLEBAR := Color(0.18, 0.18, 0.2, 0.84)
+const TOOLBAR := Color(0.16, 0.16, 0.18, 0.82)
+const MENU_BAR := Color(0.08, 0.08, 0.1, 0.52)
+const DOCK := Color(0.16, 0.16, 0.18, 0.46)
+const TEXT := Color("#f5f5f7")
+const TEXT_DIM := Color("#a1a1a8")
+const TEXT_DISABLED := Color(0.96, 0.96, 0.97, 0.32)
+const TEXT_INVERSE := Color("#1d1d1f")
 const BORDER := Color(1, 1, 1, 0.12)
-const FOCUS := Color("#4fc3f7")
-const SURFACE_HOVER := Color(0.12, 0.19, 0.29, 0.92)  # hovered buttons and rows
-const SURFACE_PRESSED := Color(0.03, 0.06, 0.1, 0.92) # pressed buttons, input fields
-const SELECTION := Color(0.31, 0.76, 0.97, 0.28)      # selected rows, text selection
-const TEXT_DISABLED := Color(0.54, 0.64, 0.75, 0.45)
-const SCRIM := Color(0, 0, 0, 0.35)                   # drop shadows
+const BORDER_STRONG := Color(1, 1, 1, 0.22)
+const HIGHLIGHT := Color(1, 1, 1, 0.10)
+const FOCUS := Color("#2b8cff")
+const FOCUS_GLOW := Color(0.17, 0.55, 1.0, 0.38)
+const SELECTION := Color(0.17, 0.55, 1.0, 0.36)          # selected rows, text selection
+const SCRIM := Color(0, 0, 0, 0.42)                      # drop shadows
+const SHADOW_COLOR := Color(0, 0, 0, 0.5)
+const WALL_BASE := Color("#0e0c22")
+const WALL_A := Color("#3b46ff")
+const WALL_B := Color("#b02a8c")
+const WALL_C := Color("#0d86b8")
+const WALL_D := Color("#ff6b3d")
 
-# Status colours (notifications, badges).
-const INFO := Color("#4fc3f7")
-const SUCCESS := Color("#81c784")
-const WARNING := Color("#ffb74d")
-const DANGER := Color("#e57373")
+# Status colours (notifications, badges); the dark values, also used by high contrast.
+const INFO := Color("#2b8cff")
+const SUCCESS := Color("#32d16a")
+const WARNING := Color("#ffa31a")
+const DANGER := Color("#ff4f45")
 
-# One accent per app, by app id (dock order). Unknown ids use ACCENT_DEFAULT.
+# Window controls (the coloured title-bar dots), same in every palette.
+const WIN_CLOSE := Color("#ff5f57")
+const WIN_MINIMISE := Color("#febc2e")
+const WIN_ZOOM := Color("#2ac840")
+
+# One vivid accent per app, by app id (dock order). Unknown ids use ACCENT_DEFAULT.
+# tools/art/zephyr_icons.py reads these two (keep the Color("#rrggbb") form).
 const ACCENTS := {
-	"monitor": Color("#4fc3f7"), "network": Color("#81c784"), "connection": Color("#ffb74d"),
-	"tools": Color("#ba68c8"), "mail": Color("#e57373"), "missions": Color("#fff176"),
-	"browser": Color("#4db6ac"), "gateway": Color("#90a4ae"), "market": Color("#f06292"),
+	"monitor": Color("#2f86ff"), "network": Color("#2fc463"), "connection": Color("#ff9a1f"),
+	"tools": Color("#a55eea"), "mail": Color("#ff4d4f"), "missions": Color("#ffc928"),
+	"browser": Color("#1fc0e6"), "gateway": Color("#6c63ff"), "market": Color("#ff4f8b"),
 }
-const ACCENT_DEFAULT := Color("#cfd8dc")
+const ACCENT_DEFAULT := Color("#8e8e99")
 
-# High-contrast palette (settings theme "high_contrast", ShellTheme.build_with): opaque surfaces,
-# brighter borders and text, a stronger focus ring. Each replaces the token named after HC_.
+# High-contrast palette (settings theme "high_contrast"): opaque surfaces, brighter borders and
+# text, a stronger focus ring. Keys it lacks come from the dark palette.
 const HC_SURFACE := Color("#05080d")
 const HC_SURFACE_RAISED := Color("#111b2a")
 const HC_SURFACE_HOVER := Color("#1f3048")
@@ -49,43 +129,150 @@ const HC_FOCUS := Color("#ffd54f")
 const HC_SELECTION := Color("#1f5f94")
 const HC_SCRIM := Color(0, 0, 0, 0.6)
 
+const LIGHT := {
+	"bg_top": LIGHT_BG_TOP, "bg_bottom": LIGHT_BG_BOTTOM, "surface": LIGHT_SURFACE,
+	"surface_raised": LIGHT_SURFACE_RAISED, "surface_hover": LIGHT_SURFACE_HOVER,
+	"surface_pressed": LIGHT_SURFACE_PRESSED, "field": LIGHT_FIELD, "glass_tint": LIGHT_GLASS_TINT,
+	"window": LIGHT_WINDOW, "titlebar": LIGHT_TITLEBAR, "toolbar": LIGHT_TOOLBAR,
+	"menu_bar": LIGHT_MENU_BAR, "dock": LIGHT_DOCK, "text": LIGHT_TEXT, "text_dim": LIGHT_TEXT_DIM,
+	"text_disabled": LIGHT_TEXT_DISABLED, "text_inverse": LIGHT_TEXT_INVERSE, "border": LIGHT_BORDER,
+	"border_strong": LIGHT_BORDER_STRONG, "highlight": LIGHT_HIGHLIGHT, "focus": LIGHT_FOCUS,
+	"focus_glow": LIGHT_FOCUS_GLOW, "selection": LIGHT_SELECTION, "scrim": LIGHT_SCRIM,
+	"shadow": LIGHT_SHADOW, "info": LIGHT_INFO, "success": LIGHT_SUCCESS, "warning": LIGHT_WARNING,
+	"danger": LIGHT_DANGER, "close": WIN_CLOSE, "minimise": WIN_MINIMISE, "zoom": WIN_ZOOM,
+	"wall_base": LIGHT_WALL_BASE, "wall_a": LIGHT_WALL_A, "wall_b": LIGHT_WALL_B,
+	"wall_c": LIGHT_WALL_C, "wall_d": LIGHT_WALL_D,
+}
+const DARK := {
+	"bg_top": BG_TOP, "bg_bottom": BG_BOTTOM, "surface": SURFACE, "surface_raised": SURFACE_RAISED,
+	"surface_hover": SURFACE_HOVER, "surface_pressed": SURFACE_PRESSED, "field": FIELD,
+	"glass_tint": GLASS_TINT, "window": WINDOW, "titlebar": TITLEBAR, "toolbar": TOOLBAR,
+	"menu_bar": MENU_BAR, "dock": DOCK, "text": TEXT, "text_dim": TEXT_DIM,
+	"text_disabled": TEXT_DISABLED, "text_inverse": TEXT_INVERSE, "border": BORDER,
+	"border_strong": BORDER_STRONG, "highlight": HIGHLIGHT, "focus": FOCUS, "focus_glow": FOCUS_GLOW,
+	"selection": SELECTION, "scrim": SCRIM, "shadow": SHADOW_COLOR, "info": INFO, "success": SUCCESS,
+	"warning": WARNING, "danger": DANGER, "close": WIN_CLOSE, "minimise": WIN_MINIMISE,
+	"zoom": WIN_ZOOM, "wall_base": WALL_BASE, "wall_a": WALL_A, "wall_b": WALL_B, "wall_c": WALL_C,
+	"wall_d": WALL_D,
+}
+const HC := {
+	"surface": HC_SURFACE, "surface_raised": HC_SURFACE_RAISED, "surface_hover": HC_SURFACE_HOVER,
+	"surface_pressed": HC_SURFACE_PRESSED, "field": HC_SURFACE_PRESSED, "glass_tint": HC_GLASS_TINT,
+	"window": HC_SURFACE, "titlebar": HC_SURFACE_RAISED, "toolbar": HC_SURFACE_RAISED,
+	"menu_bar": HC_SURFACE, "dock": HC_SURFACE, "text": HC_TEXT, "text_dim": HC_TEXT_DIM,
+	"text_disabled": HC_TEXT_DISABLED, "text_inverse": HC_SURFACE_PRESSED, "border": HC_BORDER,
+	"border_strong": HC_BORDER, "highlight": HC_SURFACE_HOVER, "focus": HC_FOCUS,
+	"focus_glow": HC_FOCUS, "selection": HC_SELECTION, "scrim": HC_SCRIM, "shadow": HC_SCRIM,
+}
+
 # ---- size (pixels at 1440x900; the project stretches canvas items) -------------------
 const SPACE_XS := 4
 const SPACE_S := 8
 const SPACE_M := 12
 const SPACE_L := 16
 const SPACE_XL := 24
-const RADIUS_S := 6
-const RADIUS_M := 10
-const RADIUS_L := 14
+const RADIUS_S := 6          # chips, badges, small rows
+const RADIUS_M := 10         # panels, cards, toasts
+const RADIUS_L := 18         # dock
+const RADIUS_CONTROL := 8    # buttons, fields, option buttons
+const RADIUS_WINDOW := 12    # windows
+const RADIUS_PILL := 999     # fully rounded ends (StyleBoxFlat clamps to half the height)
 const BORDER_W := 1
-const SHADOW := 8
-const FOCUS_W := 2
+const SHADOW := 14           # popups, toasts
+const SHADOW_WINDOW := 30    # focused window shadow size
+const SHADOW_OFFSET := 6     # downwards shadow offset
+const FOCUS_W := 3           # focus ring (a soft glow outside the control)
 const HC_FOCUS_W := 3
 const SCROLLBAR_W := 8
 
-const FONT_S := 13
-const FONT_M := 16
-const FONT_L := 20
-const FONT_XL := 28
+const FONT_S := 12
+const FONT_M := 14
+const FONT_L := 18
+const FONT_XL := 26
+const FONT_FAMILIES: PackedStringArray = ["Inter", "SF Pro Text", "Segoe UI", "Helvetica Neue",
+	"Noto Sans", "Arial", "DejaVu Sans"]
+const FONT_WEIGHT := 400
+const FONT_WEIGHT_BOLD := 650
 
-const MENU_BAR_H := 30
+const MENU_BAR_H := 28
 const TITLE_BAR_H := 28
+const TOOLBAR_H := 38
+const CONTROL_H := 26                       # buttons, fields, option buttons (minimum height)
 const DOCK_BUTTON := Vector2(64, 40)        # text-only dock button (no icon resolver)
 const DOCK_ICON_BUTTON := Vector2(60, 56)   # dock button showing an app icon (title as tooltip)
 const DOCK_ICON := 44                       # drawn icon size inside DOCK_ICON_BUTTON
 const WINDOW_MIN := Vector2(200, 120)
 const RESIZE_GRIP := 6
+const GLASS_BLUR := 14.0                    # glass.gdshader radius (px)
 
 # ---- time (seconds) ------------------------------------------------------------------
 const ANIM_FAST := 0.12
 const ANIM_NORMAL := 0.2
+const ANIM_SLOW := 0.35
 const TOAST_SECONDS := 5.0
+const WALLPAPER_SPEED := 0.035              # wallpaper.gdshader flow speed (0 with reduce_motion)
 
 ## Settings "reduce_motion": components skip cosmetic tweens while it is true. The desktop sets
 ## it from its settings; a static so any component can read it without a reference.
 static var reduce_motion := false
 
+## The active palette's name (one of THEMES). The desktop sets it with set_theme() from settings
+## before it rebuilds the Theme; ShellTheme.build() uses it.
+static var theme_name := DEFAULT_THEME
+
 
 static func accent(app_id: String) -> Color:
 	return ACCENTS.get(app_id, ACCENT_DEFAULT)
+
+
+## Makes `name` the active palette (unknown names fall back to DEFAULT_THEME). Returns the name used.
+static func set_theme(name: String) -> String:
+	theme_name = name if THEMES.has(name) else DEFAULT_THEME
+	return theme_name
+
+
+## The palette {key: Color} of `name` ("" = the active one). Every key in PALETTE_KEYS is there.
+static func palette(name: String = "") -> Dictionary:
+	var n := theme_name if name == "" else name
+	match n:
+		"dark":
+			return DARK
+		"high_contrast":
+			var p := DARK.duplicate()
+			p.merge(HC, true)
+			return p
+	return LIGHT
+
+
+## One colour of the active palette (ACCENT_DEFAULT for an unknown key).
+static func c(key: String) -> Color:
+	return palette().get(key, ACCENT_DEFAULT)
+
+
+static func is_dark() -> bool:
+	return theme_name != "light"
+
+
+static func surface() -> Color: return c("surface")
+static func surface_raised() -> Color: return c("surface_raised")
+static func surface_hover() -> Color: return c("surface_hover")
+static func surface_pressed() -> Color: return c("surface_pressed")
+static func glass_tint() -> Color: return c("glass_tint")
+static func window_bg() -> Color: return c("window")
+static func titlebar() -> Color: return c("titlebar")
+static func text() -> Color: return c("text")
+static func text_dim() -> Color: return c("text_dim")
+static func text_disabled() -> Color: return c("text_disabled")
+static func border() -> Color: return c("border")
+static func focus() -> Color: return c("focus")
+static func selection() -> Color: return c("selection")
+static func shadow() -> Color: return c("shadow")
+
+
+## Maps a colour of the dark (legacy) palette to the same key in the active palette; any other
+## colour comes back unchanged. For code that still holds an old constant such as Tokens.TEXT.
+static func adapt(col: Color) -> Color:
+	for k: String in DARK:
+		if (DARK[k] as Color).is_equal_approx(col):
+			return c(k)
+	return col
