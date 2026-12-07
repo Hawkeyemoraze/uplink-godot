@@ -42,6 +42,9 @@ int main ( int argc, char **argv )
 	while ( time ( NULL ) < until && !uc_finished () ) uc_step ();
 	reply = uc_execute ( "state" );
 	Check ( reply.find ( "coretest" ) != std::string::npos, "agent still playing after the first-run intro's timers", reply );
+	// ... and the next launch must show the login screen, not the intro again.
+	reply = uc_execute ( "option game_firsttime" );
+	Check ( reply.find ( "game_firsttime=0" ) != std::string::npos, "first-run intro is done once an agent exists", reply );
 
 	reply = uc_execute ( "nosuchcommand" );
 	Check ( reply.find ( "unknown command" ) != std::string::npos, "unknown command is reported", reply );

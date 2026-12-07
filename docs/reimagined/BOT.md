@@ -11,6 +11,7 @@ environment variable `UPLINK_BOT_DIR` names an existing folder. Use a throwaway 
 | Command | Effect |
 |---|---|
 | `state` | handle, date, balance, rating, mission and message counts |
+| `option <name>` | one game option's value, e.g. `option game_firsttime` (read only) |
 | `list [text]` | buttons on screen as `name\|x,y,w,h\|caption\|tooltip`, optionally filtered |
 | `click <name>` | click a button; fails if something covers it |
 | `clickat x y` | click a position |

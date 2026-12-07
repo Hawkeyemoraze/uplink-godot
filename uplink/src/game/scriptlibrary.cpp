@@ -82,6 +82,9 @@ void ScriptLibrary::RunScript ( int scriptindex )
 		const char *intro [] = { "start_localhost", "start_key", "start_keylink", "start_target", "start_lock", "start_locklink", "start_link" };
 		for ( size_t i = 0; i < sizeof ( intro ) / sizeof ( intro [0] ); ++i )
 			if ( EclGetButton ( (char *) intro [i] ) ) EclRemoveButton ( (char *) intro [i] );
+		// Script42 clears this when a first game boots the gateway; this path never reaches it,
+		// so every later launch replayed the intro instead of showing the login screen.
+		app->GetOptions ()->SetOptionValue ( "game_firsttime", 0 );
 		return;
 	}
 
