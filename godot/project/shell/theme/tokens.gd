@@ -34,6 +34,21 @@ const ACCENTS := {
 }
 const ACCENT_DEFAULT := Color("#cfd8dc")
 
+# High-contrast palette (settings theme "high_contrast", ShellTheme.build_with): opaque surfaces,
+# brighter borders and text, a stronger focus ring. Each replaces the token named after HC_.
+const HC_SURFACE := Color("#05080d")
+const HC_SURFACE_RAISED := Color("#111b2a")
+const HC_SURFACE_HOVER := Color("#1f3048")
+const HC_SURFACE_PRESSED := Color("#000000")
+const HC_GLASS_TINT := Color("#05080d")
+const HC_TEXT := Color("#ffffff")
+const HC_TEXT_DIM := Color("#dbe9f7")
+const HC_TEXT_DISABLED := Color("#a3b3c4")
+const HC_BORDER := Color("#d0e4f8")
+const HC_FOCUS := Color("#ffd54f")
+const HC_SELECTION := Color("#1f5f94")
+const HC_SCRIM := Color(0, 0, 0, 0.6)
+
 # ---- size (pixels at 1440x900; the project stretches canvas items) -------------------
 const SPACE_XS := 4
 const SPACE_S := 8
@@ -46,6 +61,7 @@ const RADIUS_L := 14
 const BORDER_W := 1
 const SHADOW := 8
 const FOCUS_W := 2
+const HC_FOCUS_W := 3
 const SCROLLBAR_W := 8
 
 const FONT_S := 13
@@ -65,6 +81,10 @@ const RESIZE_GRIP := 6
 const ANIM_FAST := 0.12
 const ANIM_NORMAL := 0.2
 const TOAST_SECONDS := 5.0
+
+## Settings "reduce_motion": components skip cosmetic tweens while it is true. The desktop sets
+## it from its settings; a static so any component can read it without a reference.
+static var reduce_motion := false
 
 
 static func accent(app_id: String) -> Color:

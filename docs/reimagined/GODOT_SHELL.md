@@ -15,8 +15,11 @@ The reusable desktop the Godot front end is built on (`godot/project/shell/`). G
 | `shell/wm/` | `shell_window.gd` (one window), `window_manager.gd` (open, focus, z-order, move, resize, minimise, close) | `ui wm` |
 | `shell/dock/` | `dock.gd` (app buttons, running and focused markers, badges) | `ui dock` |
 | `shell/notify/` | `notification_center.gd` (toasts and history) | `ui notify` |
-| `shell/model/` | `model_viewer.gd` (glTF in a 2D window: load, fit, orbit, spin) | `ui model` |
+| `shell/model/` | `model_viewer.gd` (glTF in a 2D window: load, fit, orbit, spin, pick, markers), `model_overlay.gd`, `model_thumbnail.gd`, `scene3d_layer.gd` (see "2D and 3D") | `ui model`, `ui scene3d` |
 | `shell/apps/` | `apps.json` (the app list) and `app_registry.gd` | `ui apps` |
+| `shell/settings/` | `settings_store.gd` (typed settings, window layout, JSON file), `settings_panel.gd` (the Settings window) | `ui settings` |
+| `shell/input/` | `shortcuts.gd` (desktop keyboard shortcuts, by name or by key) | `ui keys`, `ui key` |
+| `shell/bot/` | `ui_driver.gd` (generic driver: any Control by node path) | `ui ctl` |
 | `assets/` | `manifest.json` (every model, icon and scene the game loads, by id) and `asset_registry.gd` | `ui assets` |
 
 ## Conventions
@@ -52,10 +55,80 @@ The shell owns the desktop; each app is a scene that the shell puts in a window.
 5. Style with the theme (inherited from the desktop) and `tokens.gd`; `ui theme check` must stay
    at `violations=0`. Use type variations such as `HeaderLabel`, `DimLabel`, `Toast`.
 6. Tests: a gdUnit4 suite that instances the scene alone, plus a check in the Godot bot smoke.
+7. Name your controls (`query`, `send`, `folder_list`) and give icon-only or one-symbol buttons a
+   `tooltip_text`: named controls get generic bot coverage for free (`ui ctl tree @<id>`,
+   `ui ctl press @<id>/send`, `ui ctl type @<id>/query ...`, see "Generic bot driver"), and
+   `ui ctl audit` (checked by `test_shell_a11y.gd` for the shell) lists any control without an
+   accessible name. Make the first control that should take typing `FOCUS_ALL`: focusing the
+   window gives it keyboard focus.
 
 Stable API for apps: `open_app`, `toggle_app`, `register_content`, `wm.window/focus/close`,
 `notify.notify`, `dock.set_badge`, `assets.resolve/load_icon`, the model viewer, `tokens.gd`.
 Changing these is a breaking change: update this file and tell the app threads.
+
+## Keyboard and accessibility
+
+`shell/input/shortcuts.gd` (a `Node`, `desktop.shortcuts`) owns the desktop shortcuts. Every combo
+has Ctrl or Alt, so plain typing (letters, Enter, Tab, Backspace) still reaches the focused window,
+the classic game view included; modifiers must match exactly (Ctrl+Shift+W is not Ctrl+W).
+
+| Action | Keys | Does |
+|---|---|---|
+| `cycle` | Ctrl+Tab, Alt+backtick | focus the next window (`wm.cycle()`) |
+| `close` | Ctrl+W | close the focused window |
+| `minimise` | Ctrl+M | minimise the focused window |
+| `notifications` | Ctrl+N | show or hide the notification panel |
+| `dock` | Ctrl+D | keyboard focus to the dock: Left/Right move (wrapping), Enter/Space open, Esc leaves |
+| `settings` | Ctrl+, | open the `settings` app; an error (and the key passes on) while no such app exists |
+
+- API: `ACTIONS` (name, keys, desc), `actions()`, `has_action(name)`, `run(name) -> String`
+  (`action=<name>` plus what it did, or `error: ...`), `action_for_event(InputEventKey)`, static
+  `parse_combo("ctrl+w")` / `combo_text(event)`, `last_action`, `signal action_run(action, result)`.
+  Shortcuts are caught in `_input`; `dock` and `settings` wait for `_shortcut_input` while a
+  `TextEdit` has focus, so the editor's own Ctrl+D wins there.
+- Focus: when a window becomes focused, `wm.focus_content(id)` gives keyboard focus to its first
+  visible, enabled `FOCUS_ALL` control (unless focus is already inside it), so typing follows the
+  focused window and returns to the next window's content when one closes. Title bar buttons are
+  `FOCUS_ALL` (Tab-reachable, theme focus ring). Dock buttons stay `FOCUS_NONE` for the mouse (a
+  click must not take keys from the game view) and become focusable only between Ctrl+D and
+  leaving (`dock.focus_keyboard()`, `keyboard_focus()`, `is_keyboard_active()`,
+  `leave_keyboard()`, `signal keyboard_left(activated)`).
+- Names: every interactive shell control has text of two or more characters or a tooltip
+  (`btn_min` "Minimise", `btn_close` "Close", toast `×` "Dismiss", dock icons their title).
+- Bot: `ui keys` (`action|combo,combo|description` per action) | `ui key <action>` (runs it by name)
+  | `ui key <combo>` (a real key press and release pushed through the viewport; replies
+  `key=<combo>` and `action=<name>` or `action=-` when nothing caught it). Combos: `ctrl`, `alt`,
+  `shift`, `meta` plus a Godot key name or a symbol (`ctrl+comma`, `alt+quoteleft`, `enter`, `shift+b`).
+- Tests: `test_shell_a11y.gd` (each shortcut, plain letters type into a focused LineEdit and run
+  nothing, dock arrows and Esc, focus hand-back, focus rings, `ui ctl audit` = `unnamed=0` with
+  every app and a toast open); `test_desktop.gd` checks the classic game view still gets plain keys.
+
+## Generic bot driver
+
+`shell/bot/ui_driver.gd` (`desktop.driver`) drives any Control under the desktop by node path, so
+an app needs no bot code of its own to be clicked, typed into and read. `ui ctl <verb> ...`:
+
+| Verb | Reply |
+|---|---|
+| `tree [path] [depth]` | `path\|class\|text\|visible\|disabled\|x,y,w,h` per visible Control, depth-first (rect in viewport pixels) |
+| `find <name\|text>` | paths of visible controls named exactly that, or whose text or tooltip contains it (any case) |
+| `press <path>` | emits a button's `pressed` (toggles first for CheckBox/CheckButton): `pressed=<path>` [`on=0\|1`]; errors when hidden or disabled |
+| `type <path> <text>` | LineEdit: sets text, emits `text_changed`; a trailing `\n` also emits `text_submitted` (`text=`, `submitted=`). TextEdit, SpinBox too |
+| `select <path> <index>` | OptionButton, ItemList (emit `item_selected`), TabContainer, TabBar: `selected=`, `text=` |
+| `text <path>` | `text=<visible text>` of a Label, button, LineEdit, TextEdit or RichTextLabel |
+| `click <path>` | a real left click (motion, press, release) at the control centre through `Viewport.push_input`: `clicked=`, `at=x,y`, `hit=<path under the mouse or ->` |
+| `key <combo>` | same as `ui key <combo>` |
+| `describe [path]` | accessibility-style dump: windows top to bottom (title, focused or minimised, visible text, controls as `Class "name" = "value" state [node]`), dock, notifications, `focus: <path> <class> "<name>"` |
+| `audit [path]` | visible interactive controls without an accessible name (`path\|class`), then `checked=N`, `unnamed=N` |
+
+Paths are node-name paths relative to the desktop (`wm/win_mail/content/...`, `dock/dock_box/slot_mail/dock_mail`).
+`@<id>/rest` starts inside window `win_<id>`'s content (`@tools/form/query`; `@tools` alone is the
+content container). Errors: `error: no control at '<path>'`, `... is not a Control`,
+`... is a <Class>, not a button`, `error: index N out of range (0..M)`, `error: unknown ctl verb`.
+The accessible name is the control's text (two or more characters; not for LineEdit, TextEdit and
+OptionButton, whose text is the value), else its tooltip, else its placeholder.
+Tests: `test_shell_driver.gd` (every verb on a small app registered with `register_content`:
+LineEdit, Button, OptionButton, CheckBox, Label; `@window` paths; errors).
 
 ## Component interfaces
 
@@ -195,7 +268,8 @@ every success replies with the state lines.
 
 `apps.json`: `[{id, title, icon, scene, size: [w, h], dock, builtin?}]` in dock order (monitor,
 network, connection, tools, mail, missions, browser, gateway, market, then the two prototype
-windows `classic` "Classic gateway" and `hardware` "Hardware (3D)" with `builtin: true`).
+windows `classic` "Classic gateway" and `hardware` "Hardware (3D)" with `builtin: true`, then
+`settings` with `dock: false`, opened from the menu bar).
 `scene` may be empty (placeholder window until the app's PR); `icon` is an id under `icons` in the
 asset manifest (`classic` uses `terminal`).
 `app_registry.gd` (RefCounted): `load(path := "res://shell/apps/apps.json") -> Error` (keeps valid
@@ -227,3 +301,87 @@ accent, then `--import` and commit the `.png` and `.png.import` files) and liste
 3. Run `tools/ci/check-godot-assets.sh` (uses `GODOT_BIN`, default
    `build/godot/Godot_v4.4.1-stable_linux.x86_64`; optional argument: another manifest). It prints
    each problem and `problems=N` and exits 1 on any. Then try it: `ui model load <id>`.
+
+### Settings (`shell/settings/`)
+
+`settings_store.gd` (RefCounted, `signal changed(key)`). Keys, in `list` order:
+
+| Key | Type | Default | Valid |
+|---|---|---|---|
+| `ui_scale` | float | 1.0 | 0.75..2.0 |
+| `font_scale` | float | 1.0 | 0.8..1.6 |
+| `theme` | string | `dark` | `dark`, `high_contrast` |
+| `reduce_motion` | bool | false | |
+| `toast_seconds` | float | 5.0 (`Tokens.TOAST_SECONDS`) | 0..30 |
+| `remember_layout` | bool | true | |
+| `dock_magnify` | bool | false | (stored; the dock does not read it yet) |
+
+API: `get_value(key)`, `set_value(key, value) -> String` (`""` or the reason; accepts typed values
+or bot text such as `"1.5"`, `"on"`; out-of-range values are refused, not clamped; floats snap to
+0.01; `changed` fires only when the value moves), `reset()` (defaults and layout cleared),
+`load(path := "user://shell_settings.json") -> Error` (missing file = defaults; bad values keep
+their default and go into `errors`; non-JSON = `ERR_PARSE_ERROR`), `save() -> Error` (to the loaded
+path, atomically: `<path>.tmp`, flush, close, rename over the target), `record_window(id, rect,
+minimized)`, `save_layout(wm)` (every open window), `layout_for(id)` (`{pos, size, minimized}` or
+`{}`), `layout_ids()`. File: `{"version": 1, "settings": {...}, "layout": {id: {pos: [x, y],
+size: [w, h], minimized}}}`. (`get`/`set` are named `get_value`/`set_value`: Object's can't be
+overridden.)
+
+Desktop: owns `desktop.settings`. The path is `desktop.settings_path` (set before `add_child`, for
+tests), else env `UPLINK_SHELL_SETTINGS`, else `user://shell_settings.json`;
+`tools/dev/godot-test.sh` points the env at a temp file so test runs never touch the player's file.
+`apply_settings()` rebuilds the theme with `ShellTheme.build_with({font_scale, theme})` (font sizes
+scaled; `high_contrast` swaps colours for the `HC_*` tokens in `tokens.gd` and widens focus rings
+to `HC_FOCUS_W`; `build()` is `build_with({})`), sets the window's `content_scale_factor` to
+`ui_scale` (the WM still clamps to its own rect), `Tokens.reduce_motion` (notifications skip their
+fade-in; any new tween should check it) and the notification centre's `default_seconds`. With
+`remember_layout`, `open_app` reuses a window's saved rect unless the caller passes `pos` or
+`size`; moves, resizes and minimises are recorded and saved 0.5 s later, a close or leaving the
+tree saves at once. Settings window: menu bar button `btn_settings` opens app `settings`
+(`settings_panel.gd`: controls `set_<key>` (HSlider, CheckBox, OptionButton), labels `val_<key>`,
+`btn_reset`, `btn_save`); it writes the store and follows store changes.
+
+Bot: `ui settings list` (`key=value` lines, bools as 1/0) | `get <key>` | `set <key> <value>`
+(prints the stored `key=value`) | `reset` | `save` (`saved=<path>`) | `path` (`path=`, `exists=0|1`);
+failures start with `error: `. `ui app settings state` lists what the form shows.
+
+## 2D and 3D
+
+Apps mix 2D UI with glTF models through four pieces in `shell/model/` (suite
+`tests/test_shell_compose.gd`; windowed check `godot/project/tools/compose_shot.gd`, run under
+`xvfb-run -a -s "-screen 0 1440x900x24" $GODOT_BIN --path godot/project --rendering-driver opengl3
+-s res://tools/compose_shot.gd [-- --out=/tmp/compose.png]`).
+
+- **Thumbnail** (`model_thumbnail.gd`, `TextureRect`): `t.setup(id_or_path, px)` builds an offscreen
+  `SubViewport` (own world, transparent, `UPDATE_ONCE`) framed so the model's AABB fills a fixed
+  three-quarter view. After the first drawn frame the image is copied to an `ImageTexture` and the
+  viewport freed (`keep_viewport = true` keeps it live); signal `rendered`, `ready_texture()`.
+  Headless nothing is drawn: `rendered` still fires and `state()` reports `meshes`. Bot: `state`
+  (`model= path= meshes= size= ready= baked=`).
+- **Desktop backdrop** (`scene3d_layer.gd`, child `scene3d` of the desktop, between `background` and
+  `wm`, mouse IGNORE, faded by `BACKDROP_ALPHA`): off by default (hidden, viewport not updated).
+  `set_enabled(true)` loads `server_room` if nothing is loaded; `load_scene(id)` takes an id under
+  `scenes` (falling back to `models`) or a path; a `.tscn` is accepted only when its root is a
+  `Node3D`. The camera orbits slowly (`set_orbit(rad_per_s)`) and tilts with the mouse
+  (`set_parallax(deg)`, 0 = off); glTF animations loop. Bot: `ui scene3d on | off | load <id|path>
+  | clear | orbit <rad_per_s> | parallax <deg> | state` (`enabled= scene= path= meshes= yaw= orbit=
+  parallax=`).
+- **Markers** (`model_overlay.gd`, child `markers` of a viewer): `viewer.add_marker(id, anchor, text)`
+  with a `Vector3` in model space or a node name (a mesh anchors at its AABB centre, looked up again
+  each frame). Nodes `marker_<id>` > `dot` + `label`, placed with `Camera3D.unproject_position`;
+  hidden while the anchor is behind the camera, outside the viewer or missing.
+  `remove_marker(id)`, `update_markers()`.
+- **Viewer picking** (`model_viewer.gd`): `pick(pos)` returns the nearest mesh name under a
+  viewer-local point ("" for none; a camera ray against each mesh AABB, then its triangles); a left
+  click without a drag emits `mesh_clicked(name)`. `highlight(mesh)` tints one mesh with a `FOCUS`
+  overlay material (`""` clears, false for an unknown mesh); `mesh_names()`; optional glTF
+  animations: `animations()`, `play_animation(name)` (`ERR_UNAVAILABLE` without an
+  `AnimationPlayer`). Shared statics: `instantiate_gltf(file)`, `aabb_of(root)`.
+  Bot (`ui model ...`): `meshes` (one per line) | `pick <x> <y>` / `click <x> <y>` (`mesh=`) |
+  `highlight <mesh>|off` (`highlight=`) | `anims` | `play <name>` / `stop` (`animation=`) |
+  `markers` / `mark <id> <node|x,y,z> [text]` (one `id|x|y|visible` line each) | `unmark <id>`
+  (`removed=`); `state` adds `highlight= animation= markers=`.
+
+The backdrop model `models/server_room.gltf` (floor grid, two rack rows with LEDs, a beacon with the
+animations `idle` and `pulse`) comes from `tools/art/server_room_gltf.py` and is listed under both
+`scenes` and `models`.

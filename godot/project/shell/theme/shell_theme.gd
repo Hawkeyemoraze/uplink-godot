@@ -117,6 +117,70 @@ static func _list_like(t: Theme, type: String) -> void:
 
 
 static func build() -> Theme:
+	return build_with({})
+
+
+## The theme with settings applied (docs/reimagined/GODOT_SHELL.md, "Settings"):
+##   font_scale (float, default 1.0): every font size, the default one included, scaled;
+##   theme ("dark" default | "high_contrast"): token colours swapped for their HC_ token,
+##   focus rings HC_FOCUS_W wide. build_with({}) is build().
+static func build_with(opts: Dictionary) -> Theme:
+	var t := _build_dark()
+	if str(opts.get("theme", "dark")) == "high_contrast":
+		_high_contrast(t)
+	var fs := float(opts.get("font_scale", 1.0))
+	if not is_equal_approx(fs, 1.0) and fs > 0.0:
+		_scale_fonts(t, fs)
+	return t
+
+
+## Dark token -> high-contrast token.
+static func hc_map() -> Dictionary:
+	return {
+		Tokens.SURFACE: Tokens.HC_SURFACE, Tokens.SURFACE_RAISED: Tokens.HC_SURFACE_RAISED,
+		Tokens.SURFACE_HOVER: Tokens.HC_SURFACE_HOVER, Tokens.SURFACE_PRESSED: Tokens.HC_SURFACE_PRESSED,
+		Tokens.GLASS_TINT: Tokens.HC_GLASS_TINT, Tokens.TEXT: Tokens.HC_TEXT,
+		Tokens.TEXT_DIM: Tokens.HC_TEXT_DIM, Tokens.TEXT_DISABLED: Tokens.HC_TEXT_DISABLED,
+		Tokens.BORDER: Tokens.HC_BORDER, Tokens.FOCUS: Tokens.HC_FOCUS,
+		Tokens.SELECTION: Tokens.HC_SELECTION, Tokens.SCRIM: Tokens.HC_SCRIM,
+	}
+
+
+static func _swap(c: Color, map: Dictionary) -> Color:
+	for k: Color in map:
+		if k.is_equal_approx(c):
+			return map[k]
+	return c
+
+
+static func _high_contrast(t: Theme) -> void:
+	var map := hc_map()
+	var seen := {}
+	for type in t.get_type_list():
+		for n in t.get_color_list(type):
+			t.set_color(n, type, _swap(t.get_color(n, type), map))
+		for n in t.get_stylebox_list(type):
+			var sb := t.get_stylebox(n, type) as StyleBoxFlat
+			if sb == null or seen.has(sb.get_instance_id()):
+				continue
+			seen[sb.get_instance_id()] = true
+			var ring := not sb.draw_center and sb.border_color.is_equal_approx(Tokens.FOCUS)
+			sb.bg_color = _swap(sb.bg_color, map)
+			sb.border_color = _swap(sb.border_color, map)
+			sb.shadow_color = _swap(sb.shadow_color, map)
+			if ring:
+				sb.set_border_width_all(Tokens.HC_FOCUS_W)
+				sb.set_expand_margin_all(Tokens.HC_FOCUS_W)
+
+
+static func _scale_fonts(t: Theme, f: float) -> void:
+	t.default_font_size = maxi(1, roundi(Tokens.FONT_M * f))
+	for type in t.get_type_list():
+		for n in t.get_font_size_list(type):
+			t.set_font_size(n, type, maxi(1, roundi(t.get_font_size(n, type) * f)))
+
+
+static func _build_dark() -> Theme:
 	var t := Theme.new()
 	t.default_font_size = Tokens.FONT_M
 

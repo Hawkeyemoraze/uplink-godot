@@ -83,6 +83,25 @@ func test_shell_commands_are_routed() -> void:
 	assert_str(desk.bot("ui model state")).contains("meshes=")
 	assert_str(desk.bot("ui theme check")).contains("violations=0")
 	assert_str(desk.bot("ui open no_such_app")).starts_with("error:")
+	assert_str(desk.bot("ui keys")).contains("close|ctrl+w|")
+	assert_str(desk.bot("ui ctl describe")).contains("window classic ")
+	assert_str(desk.bot("ui ctl find dock_classic")).contains("dock_classic")
+
+
+func test_classic_game_view_still_gets_plain_keys() -> void:
+	desk.bot("ui wm focus classic")
+	await Engine.get_main_loop().process_frame
+	assert_bool(desk.game_view.has_focus()).is_true()   # the focused window's content takes the keys
+	var keys := [0]
+	var count := func(ev: InputEvent) -> void:
+		if ev is InputEventKey and ev.pressed:
+			keys[0] += 1
+	desk.game_view.gui_input.connect(count)
+	assert_str(desk.bot("ui key q")).is_equal("key=q\naction=-\n")
+	assert_str(desk.bot("ui key shift+w")).is_equal("key=shift+w\naction=-\n")
+	desk.game_view.gui_input.disconnect(count)
+	assert_int(keys[0]).is_equal(2)
+	assert_str(desk.desktop.wm.focused()).is_equal("classic")
 
 
 func test_model_view_loads_gltf_meshes() -> void:
