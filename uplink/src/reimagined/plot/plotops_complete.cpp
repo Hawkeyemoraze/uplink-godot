@@ -392,7 +392,7 @@ void OpFramedCheck ( const RiJson &a, RiPlotCtx &ctx )
 
                 if ( fromcomp ) {
 
-                    char *traced_ip = fromcomp->logbank.TraceLog ( comp->ip, fromcomp->ip, &(al->date), 10 );
+                    const char *traced_ip = fromcomp->logbank.TraceLog ( (char *) comp->ip.c_str (), (char *) fromcomp->ip.c_str (), &(al->date), 10 );
 
                     if ( traced_ip ) {
 

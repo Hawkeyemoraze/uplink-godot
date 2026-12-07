@@ -164,7 +164,7 @@ std::string Text ( Build &b, const RiJson *v, int index = -1 )
         if ( const RiJson *c = v->Get ( "ip_of" ) ) { Computer *comp = LocalComputer ( b, c ); return comp ? comp->ip : ""; }
         if ( const RiJson *n = v->Get ( "name_of" ) ) {
             std::string k = n->IsString () ? n->string : "";
-            if ( b.people.count ( k ) ) return b.people [k]->name;
+            if ( b.people.count ( k ) ) return b.people [k]->name.str ();
             Computer *comp = LocalComputer ( b, n );
             return comp ? comp->name : "";
         }
@@ -253,9 +253,9 @@ bool StepComputer ( Build &b, const RiJson &a )
         if ( comp && a.Has ( "store_ip" ) ) {
             std::string var = a.GetString ( "store_ip", "" );
             if ( var == "saveitforthejury_targetbankip" )
-                UplinkStrncpy ( RiPlotAccess::SaveItForTheJuryBank ( *b.ctx.plot ), comp->ip, SIZE_VLOCATION_IP )
+                RiPlotAccess::SaveItForTheJuryBank ( *b.ctx.plot ) = comp->ip;
             else if ( var == "tracer_lastknownip" )
-                UplinkStrncpy ( RiPlotAccess::TracerLastKnownIp ( *b.ctx.plot ), comp->ip, SIZE_VLOCATION_IP )
+                RiPlotAccess::TracerLastKnownIp ( *b.ctx.plot ) = comp->ip;
             else RiPlotWarn ( b.ctx, "line %d: store_ip: not an IP plot variable \"%s\"", a.line, var.c_str () );
         }
     }
@@ -273,7 +273,7 @@ bool StepPerson ( Build &b, const RiJson &a )
     if ( !p ) return Missing ( b, "person", "random" );
     if ( a.Has ( "store_name" ) ) {
         std::string var = a.GetString ( "store_name", "" );
-        if ( var == "saveitforthejury_guytobeframed" ) UplinkStrncpy ( RiPlotAccess::SaveItForTheJuryGuy ( *b.ctx.plot ), p->name, SIZE_PERSON_NAME )
+        if ( var == "saveitforthejury_guytobeframed" ) RiPlotAccess::SaveItForTheJuryGuy ( *b.ctx.plot ) = p->name;
         else RiPlotWarn ( b.ctx, "line %d: store_name: not a person plot variable \"%s\"", a.line, var.c_str () );
     }
     b.people [a.GetString ( "as", "" )] = p;

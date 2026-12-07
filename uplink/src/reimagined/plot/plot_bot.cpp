@@ -633,7 +633,7 @@ bool ApplyState ( const std::string &name )
     if ( name == "tracer_hit" ) {
         Computer *arcIs = NamedComputer ( NameGenerator::GenerateInternalServicesServerName ( (char *) "ARC" ) );
         if ( !arcIs ) return false;
-        UplinkStrncpy ( RiPlotAccess::TracerLastKnownIp ( pg ), arcIs->ip, SIZE_VLOCATION_IP );
+        RiPlotAccess::TracerLastKnownIp ( pg ) = arcIs->ip;
         return true;
     }
     if ( name == "revelation_files" || name == "darwin_files" ) {
