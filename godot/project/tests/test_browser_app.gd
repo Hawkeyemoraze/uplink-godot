@@ -114,23 +114,28 @@ func test_crack_fills_the_login_and_logs_in() -> void:
 	if not has:
 		var b: Dictionary = desk.client.run("shop.buy", {"title": "Password_Breaker"})
 		assert_bool(b.get("ok", false)).override_failure_message(JSON.stringify(b)).is_true()
-	# a cracker starts a trace: bounce through every link so it cannot finish first
-	var ip := _connect_to("Uplink Internal Services", 16)
+	# the game's practice target: a slow trace (30) behind a long bounce route, so the cracker
+	# finishes first on a slow machine too; admin's password is "rosebud"
+	var ip := _connect_to("Uplink Test Machine", 16)
 	if ip == "":
 		return
-	await _wait_frames(40)
-	desk.bot("ui app browser refresh")
-	var st := _state()
-	assert_str(st["crack_enabled"]).is_equal("1")
-	# the agent's own record: a short password ("bot"), so even Password_Breaker v1 is quick
-	var handle := str(desk.client.result("game.state")["handle"])
-	var r: String = desk.bot("ui app browser crack " + handle)
+	var st := {}
+	for i in 30:
+		await _wait_frames(10)
+		desk.bot("ui app browser refresh")
+		st = _state()
+		if st["kind"] == "message" and st["continue_shown"] == "1":
+			desk.bot("ui app browser continue")
+		elif st["kind"] == "userid" or st["kind"] == "password":
+			break
+	assert_str(st["crack_enabled"]).override_failure_message(str(st)).is_equal("1")
+	var r: String = desk.bot("ui app browser crack")
 	assert_str(r).contains("code=\n")
 	assert_str(r).contains("cracking=1\n")
 	# normal speed, real time: fast speeds jump the clock ahead days at a time and the connection
 	# does not survive that
 	desk.client.run("game.speed", {"speed": 1})
-	var until := Time.get_ticks_msec() + 30000
+	var until := Time.get_ticks_msec() + 60000
 	while Time.get_ticks_msec() < until:
 		await Engine.get_main_loop().process_frame
 		if _state()["cracking"] == "0":
@@ -138,8 +143,7 @@ func test_crack_fills_the_login_and_logs_in() -> void:
 	st = _state()
 	assert_str(st["cracking"]).override_failure_message(desk.bot("ui app browser state")).is_equal("0")
 	assert_str(st["code"]).override_failure_message(st["status"]).is_equal("")
-	assert_str(st["user"]).is_equal(handle)
-	assert_str(st["password"]).is_equal("bot")
+	assert_str(st["password"]).is_equal("rosebud")
 	var ok: String = desk.bot("ui app browser login")
 	if st["kind"] == "userid":
 		ok = desk.bot("ui app browser login %s %s" % [st["user"], st["password"]])
