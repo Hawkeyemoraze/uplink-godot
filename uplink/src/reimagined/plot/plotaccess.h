@@ -33,6 +33,7 @@ struct RiPlotAccess
     // Special-mission generators and helpers the interpreter may call by name.
     static Mission *GenerateMission ( PlotGenerator &p, int id );
     static bool IncompatibleSaveGameAssert ( bool condition, const char *file, int line );
+    static bool RemoveSpecialMission ( PlotGenerator &p, int id ) { return p.RemoveSpecialMission ( id ); }
 };
 
 #endif

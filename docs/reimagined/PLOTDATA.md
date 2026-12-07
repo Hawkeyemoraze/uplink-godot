@@ -61,6 +61,7 @@ C++ `UplinkIncompatibleSaveGameAssert` did.
 | `special_mission` `{ id: SPECIALMISSION_*, to: player / bbs / cond }` | `GenerateMission_*` then `GiveMission` / `CreateMission` (mission text is still C++) |
 | `run_revelation` `{ computer, version, player_responsible, success }` | `PlotGenerator::RunRevelation` |
 | `add` `{ var: n }` | `++` / `+=` on a numeric plot variable |
+| `remove_special_mission` `{ id: SPECIALMISSION_*, then, else }` | `PlotGenerator::RemoveSpecialMission`; `then` runs if the mission was on the BBS and is removed, `else` if not |
 
 A new op is a function plus `RI_PLOT_OP ( "name", Fn );` in its own file under
 `reimagined/plot/` (`plotops.h` has the helpers). Keep logic-heavy parts (sorting, searching)
