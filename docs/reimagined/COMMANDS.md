@@ -50,10 +50,8 @@ RI_REGISTER_COMMAND ( "connection.connect", Cmd_Connect, "ip:string,hops:int?", 
 | `cmd.list` | `prefix:string?` | every command: name, args, action, needs_game, summary |
 | `game.state` | | `running`; when running: handle, date, balance, rating, missions, messages, `remote` {ip, computer, connected, screen, title, subtitle}, `trace` {active, progress, hops} |
 | `events.since` | `since:int?,max:int?` | the event read below, for a bot that only has commands |
-| `shop.software.list` | | Uplink software: `items` [{title, type, versions [{version, data, cost, size, details}], owned, owned_version}]; cost after the starting-city bonus |
-| `shop.software.buy` | `title:string,version:int?` | buys like the sales screen's Purchase (HUD upgrades too); codes `unknown_title`, `no_version`, `no_memory`, `no_credits`, `needs_hud`, `owned`; event `shop.bought` |
-| `shop.hardware.list` | `type:int?` | gateway parts: `items` [{title, type, type_name, cost, size, data, details, can_buy, refusal, reason}], `pending` [{title, due}] engineer visits |
-| `shop.hardware.buy` | `title:string` | pays and books the engineer like the hardware screen; codes `unknown_title`, `no_credits`, `no_fit`, `no_memory`, `owned`; event `shop.bought` |
+| `hardware.list` | `type:int?` | gateway parts: `items` [{title, type, type_name, cost, size, data, details, can_buy, refusal, reason}], `pending` [{title, due}] engineer visits |
+| `hardware.buy` | `item:string` | pays and books the engineer like the hardware screen (installed about 14 game hours later); codes `not_for_sale`, `no_money`, `no_fit`, `no_memory`, `owned`; event `shop.bought` |
 
 ## Events
 
@@ -79,7 +77,7 @@ already sees its effects.
 | `screen.changed` | screen, title, subtitle, computer | the remote screen changed |
 | `trace.started`, `trace.progress`, `trace.ended` | hops, progress | an active trace started, moved a hop, stopped |
 | `world.day` | | the game date passed midnight |
-| `shop.bought` | kind (software, hardware), title, version, type, cost, balance, message | a shop command bought something |
+| `shop.bought` | kind (hardware), title, type, type_name, cost, balance, message | `hardware.buy` bought a part |
 
 The session watcher (`cmd_game.cpp`) diffs these facts every frame and before every read, so
 no original file had to change. A feature with its own news emits directly: `RiEventEmit ( "rivals.hunt", data )`;

@@ -25,7 +25,7 @@ environment variable `UPLINK_BOT_DIR` names an existing folder. Use a throwaway 
 | `newagent [handle] [background=<id>] [city=<Name_With_Underscores>]`, `newagent cities` | from the login menu (`UPLINK_SEED=<n>` fixes the world): new world, register and log in a fresh agent (what the playtest-all bot session uses). Refused while an agent is logged in |
 | `play start [hops]\|step\|auto\|set bail\|hops <n>\|stats\|log` | **real play**: plays a paid contract through the real screens and tools with the trace live (see *Real play*) |
 | `job list\|take\|do <n>\|auto [count]\|stats` | **shortcut** (no cracking, no game time, no trace): plays paid contracts end to end (see *Paid jobs*) |
-| `shop`, `buy <title> [version]`, `route <ip> [hops]`, `peek <ip>` | the software list with prices, a purchase (same rules and error codes as `shop.software.buy`, HUD upgrades included), a bounce route plus connect, and a computer's user records (debugging) |
+| `shop`, `buy <title> [version]`, `route <ip> [hops]`, `peek <ip>` | the software list with prices, a purchase, a bounce route plus connect, and a computer's user records (debugging) |
 | `ledger [reset]` | exact money figures: spent and earned per description, jobs with employer, companies hacked, peak heat per key |
 | `mission ...` | mission templates: `templates`, `twists`, `view <company>`, `gen <id\|chain:id> [company]`, `roll <n>`, `board`, `accept <n>`, `done <n> [text]`, `tracked` (`MISSIONS.md`) |
 

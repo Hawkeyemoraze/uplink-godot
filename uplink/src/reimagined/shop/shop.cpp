@@ -1,7 +1,7 @@
-// ReImagined: Uplink software and hardware sales without the remote screens (shop.h).
-// The checks mirror SWSalesScreenInterface::AcceptClick and HWSalesScreenInterface::AcceptClick
-// step by step, with the same player-facing text, so a purchase from the command layer, the
-// bot or the Godot shop behaves exactly like one from the sales screens.
+// ReImagined: Uplink hardware sales without the remote screen (shop.h).
+// The checks mirror HWSalesScreenInterface::AcceptClick step by step, with the same
+// player-facing text, so a purchase from the command layer or the Godot shop behaves exactly
+// like one from the sales screen.
 
 #include <stdio.h>
 #include <string.h>
@@ -45,22 +45,12 @@ CompanyUplink *Uplink ()
 
 std::string Str ( const char *s ) { return s ? s : ""; }
 
-// HUD upgrades are sold as software but are flags on the gateway.
-char HudFlag ( const char *title )
-{
-    if ( strcmp ( title, "HUD_MapShowTrace" ) == 0 )       return HUDUPGRADE_MAPSHOWSTRACE;
-    if ( strcmp ( title, "HUD_ConnectionAnalysis" ) == 0 ) return HUDUPGRADE_CONNECTIONANALYSIS;
-    if ( strcmp ( title, "HUD_IRC-Client" ) == 0 )         return HUDUPGRADE_IRCCLIENT;
-    if ( strcmp ( title, "HUD_LANView" ) == 0 )            return HUDUPGRADE_LANVIEW;
-    return 0;
-}
-
-Sale *FindSale ( bool hardware, const std::string &title )
+Sale *FindHardware ( const std::string &title )
 {
     CompanyUplink *cu = Uplink ();
     if ( !cu ) return NULL;
     for ( int i = 0; ; ++i ) {
-        Sale *s = hardware ? cu->GetHWSale ( i ) : cu->GetSWSale ( i );
+        Sale *s = cu->GetHWSale ( i );
         if ( !s ) return NULL;
         if ( title == s->title ) return s;
     }
@@ -78,13 +68,13 @@ RiShopResult Failed ( const char *code, const std::string &message )
 std::string HardwareRefusal ( Player *p, Sale *sale, std::string &message )
 {
     SaleVersion *sv = sale->GetVersion ( 1 );
-    if ( !sv ) { message = "This item has no price."; return "no_version"; }
+    if ( !sv ) { message = "This item has no price."; return "not_for_sale"; }
     Gateway *gateway = &p->gateway;
     GatewayDef *gd = gateway->curgatewaydef;
 
     if ( p->GetBalance () < RiLocScaleI ( "shop_hardware", sv->cost ) ) {
         message = UT("remote.hwsalesscreen.you_do_not_have_enough", "You do not have enough credits to purchase this device.");
-        return "no_credits";
+        return "no_money";
     }
     std::string hwreason;
     if ( !RiHwCanBuy ( sale, &hwreason ) ) { message = hwreason; return "no_fit"; }
@@ -142,33 +132,6 @@ const char *RiShopHardwareTypeName ( int type )
     return "other";
 }
 
-RiJson RiShopSoftwareList ()
-{
-    RiJson items = RiJson::Array ();
-    CompanyUplink *cu = Uplink ();
-    Player *p = ThePlayer ();
-    for ( int i = 0; cu && p && cu->GetSWSale ( i ); ++i ) {
-        Sale *s = cu->GetSWSale ( i );
-        RiJson item = RiJson::Object ();
-        item.Set ( "title", RiJson::Str ( s->title ) ).Set ( "type", RiJson::Num ( s->swhwTYPE ) );
-        RiJson versions = RiJson::Array ();
-        for ( int v = 1; s->GetVersion ( v ); ++v ) {
-            SaleVersion *sv = s->GetVersion ( v );
-            versions.Push ( RiJson::Object ().Set ( "version", RiJson::Num ( v ) ).Set ( "data", RiJson::Num ( sv->data ) )
-                            .Set ( "cost", RiJson::Num ( RiLocScaleI ( "shop_software", sv->cost ) ) ).Set ( "size", RiJson::Num ( sv->size ) )
-                            .Set ( "details", RiJson::Str ( Str ( sv->GetDetails () ) ) ) );
-        }
-        item.Set ( "versions", versions );
-        char hud = HudFlag ( s->title );
-        Data *owned = hud ? NULL : p->gateway.databank.GetData ( s->title );
-        bool has = hud ? p->gateway.HasHUDUpgrade ( hud ) : owned != NULL;
-        item.Set ( "owned", RiJson::Bool ( has ) );
-        item.Set ( "owned_version", RiJson::Num ( owned ? owned->version : 0 ) );
-        items.Push ( item );
-    }
-    return RiJson::Object ().Set ( "items", items );
-}
-
 RiJson RiShopHardwareList ( int type )
 {
     RiJson items = RiJson::Array ();
@@ -208,70 +171,12 @@ RiJson RiShopHardwareList ( int type )
     return RiJson::Object ().Set ( "items", items ).Set ( "pending", pending );
 }
 
-RiShopResult RiShopBuySoftware ( const std::string &title, int version )
-{
-    Player *p = ThePlayer ();
-    if ( !p ) return Failed ( "no_game", "No agent is logged in." );
-    Sale *sale = FindSale ( false, title );
-    if ( !sale ) return Failed ( "unknown_title", "Uplink does not sell '" + title + "'." );
-    if ( version <= 0 ) version = 1;
-    SaleVersion *sv = sale->GetVersion ( version );
-    if ( !sv ) return Failed ( "no_version", "That version is not for sale." );
-
-    char hud = sale->swhwTYPE == SOFTWARETYPE_HUDUPGRADE ? HudFlag ( sale->title ) : 0;
-    if ( sale->swhwTYPE == SOFTWARETYPE_HUDUPGRADE && !hud ) return Failed ( "unknown_title", "Unrecognised HUD upgrade." );
-    if ( hud && p->gateway.HasHUDUpgrade ( hud ) ) return Failed ( "owned", "Your gateway already has this upgrade." );
-
-    int cost = RiLocScaleI ( "shop_software", sv->cost );
-    Data *newsw = NULL;
-    int memoryindex = -1;
-    if ( !hud ) {
-        newsw = new Data ();
-        newsw->SetTitle ( sale->title );
-        newsw->SetDetails ( DATATYPE_PROGRAM, sv->size, 0, 0, (float) sv->data, sale->swhwTYPE );
-        memoryindex = p->gateway.databank.FindValidPlacement ( newsw );
-    }
-    // The screen reports memory before money.
-    if ( !hud && memoryindex == -1 ) {
-        delete newsw;
-        return Failed ( "no_memory", UT("remote.swsalesscreen.you_do_not_have_enough", "You do not have enough memory to store this program.") );
-    }
-    if ( p->GetBalance () < cost ) {
-        delete newsw;
-        return Failed ( "no_credits", UT("remote.swsalesscreen.you_do_not_have_enough_2", "You do not have enough credits to purchase this program.") );
-    }
-    if ( sale->swhwTYPE == SOFTWARETYPE_BYPASSER && !p->gateway.HasHUDUpgrade ( HUDUPGRADE_CONNECTIONANALYSIS ) ) {
-        delete newsw;
-        return Failed ( "needs_hud", UT("remote.swsalesscreen.you_require_a_hud_connectionanal", "You require a HUD_ConnectionAnalysis upgrade before purchasing any bypasser.") );
-    }
-    if ( sale->swhwTYPE == SOFTWARETYPE_LANTOOL && !p->gateway.HasHUDUpgrade ( HUDUPGRADE_LANVIEW ) ) {
-        delete newsw;
-        return Failed ( "needs_hud", UT("remote.swsalesscreen.you_require_a_hud_lanview", "You require a HUD_LanView upgrade before purchasing any LAN tools.") );
-    }
-
-    if ( hud ) p->gateway.GiveHUDUpgrade ( hud );
-    else       p->gateway.databank.PutData ( newsw, memoryindex );
-    char why [] = "Uplink Corporation Software sales";
-    p->ChangeBalance ( -cost, why );
-    RiOpeningOnSoftwarePurchase ();
-
-    RiShopResult r;
-    r.ok = true;
-    r.title = sale->title;
-    r.cost = cost;
-    r.balance = p->GetBalance ();
-    r.version = version;
-    r.swhwType = sale->swhwTYPE;
-    r.message = UT("remote.swsalesscreen.item_purchased", "Item purchased");
-    return r;
-}
-
 RiShopResult RiShopBuyHardware ( const std::string &title )
 {
     Player *p = ThePlayer ();
     if ( !p ) return Failed ( "no_game", "No agent is logged in." );
-    Sale *sale = FindSale ( true, title );
-    if ( !sale ) return Failed ( "unknown_title", "Uplink does not sell '" + title + "'." );
+    Sale *sale = FindHardware ( title );
+    if ( !sale ) return Failed ( "not_for_sale", "Uplink does not sell '" + title + "'." );
     std::string message;
     std::string refusal = HardwareRefusal ( p, sale, message );
     if ( !refusal.empty () ) return Failed ( refusal.c_str (), message );
@@ -300,7 +205,6 @@ RiShopResult RiShopBuyHardware ( const std::string &title )
     r.title = sale->title;
     r.cost = cost;
     r.balance = p->GetBalance ();
-    r.version = 1;
     r.swhwType = sale->swhwTYPE;
     r.message = "Item purchased. The hardware will be installed in the next 24 hours.";
     return r;

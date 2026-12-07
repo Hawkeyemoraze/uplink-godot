@@ -1,6 +1,6 @@
 // ReImagined: bot commands "shop" and "buy <title> [version]" for the Uplink software sales list (docs/reimagined/BOT.md).
 //   shop                 title|type|v<N>:cost/size ... (cost after the starting-city bonus), owned marked
-//   buy <title> [ver]    pays and installs it the way the Purchase button does (reimagined/shop/shop.h)
+//   buy <title> [ver]    pays and installs it the way the Purchase button does (plain programs only)
 #include "stdafx.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -24,7 +24,6 @@
 #include "reimagined/bot/bot.h"
 #include "reimagined/location/locbonus.h"
 #include "reimagined/opening/opening.h"
-#include "reimagined/shop/shop.h"
 
 namespace {
 
@@ -50,13 +49,31 @@ std::string Shop ()
 
 std::string Buy ( const std::string &args )
 {
+    CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( (char *) "Uplink" );
+    Player *p = game->GetWorld ()->GetPlayer ();
     size_t sp = args.find ( ' ' );
     std::string title = args.substr ( 0, sp );
     int ver = sp == std::string::npos ? 1 : atoi ( args.c_str () + sp + 1 );
-    // The same purchase as the command layer's shop.software.buy (reimagined/shop/shop.h).
-    RiShopResult r = RiShopBuySoftware ( title, ver );
-    if ( !r.ok ) return "error: " + r.code + ": " + r.message + "\n";
-    return Fmt ( "bought=1 cost=%d balance=%d\n", r.cost, r.balance, 0 );
+    for ( int i = 0; cu->GetSWSale ( i ); ++i ) {
+        Sale *s = cu->GetSWSale ( i );
+        if ( title != s->title ) continue;
+        SaleVersion *sv = s->GetVersion ( ver );
+        if ( !sv ) return "error: no such version (see shop; version is the 1-based list position)\n";
+        if ( s->swhwTYPE == SOFTWARETYPE_HUDUPGRADE || s->swhwTYPE == SOFTWARETYPE_BYPASSER || s->swhwTYPE == SOFTWARETYPE_LANTOOL )
+            return "error: use the Purchase button for HUD upgrades, bypassers and LAN tools\n";
+        int cost = RiLocScaleI ( "shop_software", sv->cost );
+        if ( p->GetBalance () < cost ) return "error: not enough credits\n";
+        Data *d = new Data ();
+        d->SetTitle ( s->title );
+        d->SetDetails ( DATATYPE_PROGRAM, sv->size, 0, 0, (float) sv->data, s->swhwTYPE );
+        int at = p->gateway.databank.FindValidPlacement ( d );
+        if ( at == -1 ) { delete d; return "error: not enough gateway memory\n"; }
+        p->gateway.databank.PutData ( d, at );
+        p->ChangeBalance ( -cost, "Uplink Corporation Software sales" );
+        RiOpeningOnSoftwarePurchase ();
+        return Fmt ( "bought=1 cost=%d balance=%d\n", cost, p->GetBalance (), 0 );
+    }
+    return "error: unknown title (see shop)\n";
 }
 
 // route <ip> [hops]: bounce through that many known computers, connect, and open the target's first screen, as the world map's Connect does
