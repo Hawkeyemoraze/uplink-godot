@@ -1,6 +1,7 @@
 {
 	"models": {
 		"rack": "res://models/rack.gltf",
+		"server_room": "res://models/server_room.gltf",
 		"terminal": "res://models/terminal.gltf"
 	},
 	"icons": {
@@ -18,6 +19,7 @@
 		"tools": "res://assets/icons/tools.png"
 	},
 	"scenes": {
-		"desktop": "res://main.tscn"
+		"desktop": "res://main.tscn",
+		"server_room": "res://models/server_room.gltf"
 	}
 }

@@ -110,6 +110,10 @@ jobs:
       - name: Vanilla servers from data match the C++ generators (tools/ci/vanilla-parity.sh)
         run: tools/ci/vanilla-parity.sh build/linux/bin build/parity
 
+      # Phase 2: the vanilla mission kinds post the same contracts with their text from data as with the C++ text.
+      - name: Mission texts from data match the C++ text (tools/ci/missiontext-parity.sh)
+        run: tools/ci/missiontext-parity.sh build/linux/bin build/missiontext-parity
+
       - name: Smoke tests (boot to menu, save/load round trip)
         run: tools/ci/smoke-linux.sh build/linux/bin build/smoke
 

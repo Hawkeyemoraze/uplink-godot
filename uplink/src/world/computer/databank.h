@@ -64,6 +64,8 @@ public:
 
 	void RandomizeDataPlacement ();								// Change the placement of the files on the server
 	int  Compact ();											// ReImagined (HW): closes every gap (files keep their order); returns the free slots
+	void RiCopyTables    ( DArray <Data *> &files, DArray <int> &fat );			// ReImagined (mission texts parity): exact copy of the file table and FAT (same slots and holes)
+	void RiRestoreTables ( const DArray <Data *> &files, const DArray <int> &fat );	// ReImagined: puts such a copy back (does not delete files)
 
 	// Common functions
 

@@ -281,6 +281,28 @@ int DataBank::IsValidPlacement ( Data *newdata, int memoryindex )
 // ReImagined (HW): auto-arrange. Moves every file down so that there are no gaps, keeping
 // the order. Only the memory map changes: Data objects and data indexes stay as they are.
 
+// ReImagined (mission texts parity): copy and restore the tables exactly, slot for slot, so a
+// generator run can be undone (InsertData's rand () range depends on the table size, holes included).
+template <class T> static void RiCopyDArray ( const DArray <T> &from, DArray <T> &to )
+{
+	to.Empty ();
+	to.SetSize ( from.Size () );
+	for ( int i = 0; i < from.Size (); ++i )
+		if ( from.ValidIndex ( i ) ) to.PutData ( from.GetData ( i ), i );
+}
+
+void DataBank::RiCopyTables ( DArray <Data *> &files, DArray <int> &fat )
+{
+	RiCopyDArray ( data, files );
+	RiCopyDArray ( memory, fat );
+}
+
+void DataBank::RiRestoreTables ( const DArray <Data *> &files, const DArray <int> &fat )
+{
+	RiCopyDArray ( files, data );
+	RiCopyDArray ( fat, memory );
+}
+
 int DataBank::Compact ()
 {
 
