@@ -16,6 +16,14 @@
 //                                  plot scenes waiting in the scheduler, plot state, people, computers,
 //                                  story flags) and the scene's report lines.
 //
+//   plot mail <ARC|ARUNMOR> [attach <title> <version> [program|data]] [mission <SPECIALMISSION_*>]
+//                                  mails internal@ARC.net / internal@Arunmor.net from the player (the
+//                                  mission's description in the body) through PlayerContactsARC /
+//                                  ARUNMOR and prints "handled=0|1", the plotreply line and what changed.
+//   run-all ... [mail] [backfire]  mail: mails ARC and Arunmor at fixed points between the scenes
+//                                  so every reply branch runs (see MailSteps); backfire: also sends
+//                                  Arunmor Revelation in scene 2.3. Lines "mail[A.S#n].<key>=<value>".
+//
 // The point is determinism, not story realism: the scenes run back to back in one world, so a
 // scene may see state a real game never has. Both runs (data and RI_PLOT_FROM_CODE=1) see the same.
 
@@ -68,6 +76,8 @@
 #include "reimagined/story/story.h"
 #include "reimagined/plot/plotaccess.h"
 #include "reimagined/plot/plotdata.h"
+#include "reimagined/plot/plotreplies.h"
+#include "reimagined/plot/plotops.h"
 
 namespace {
 
@@ -419,6 +429,135 @@ const int kScenes [][2] = {
     { 5, 7 },
 };
 
+// ---- the player's mail to ARC / Arunmor ------------------------------------------------------
+
+struct MailSpec
+{
+    std::string to;             // "ARC" | "ARUNMOR"
+    std::string attach;         // attached file title ("" = none)
+    float       version;
+    bool        program;        // DATATYPE_PROGRAM, else DATATYPE_DATA
+    int         mission;        // SPECIALMISSION_* named in the body, -1 = none
+    MailSpec ( const char *t, int m = -1 ) : to ( t ), version ( 1.0f ), program ( true ), mission ( m ) {}
+    MailSpec ( const char *t, const char *a, float v, bool prog ) : to ( t ), attach ( a ), version ( v ), program ( prog ), mission ( -1 ) {}
+};
+
+// Mails the company as the player would (Person::Update hands a player's mail to these two), then
+// prints "<prefix>handled=", the reply report line and what changed in the world.
+std::string SendMail ( const MailSpec &m, const std::string &prefix )
+{
+    PlotGenerator &pg = game->GetWorld ()->plotgenerator;
+    Facts before, after;
+    Snapshot ( before );
+    std::string body = "Harness mail";
+    if ( m.mission >= 0 ) body = body + "\n" + PlotGenerator::SpecialMissionDescription ( m.mission );
+    Message *msg = new Message ();
+    msg->SetFrom ( (char *) "PLAYER" );
+    msg->SetTo ( (char *) ( m.to == "ARC" ? "internal@ARC.net" : "internal@Arunmor.net" ) );
+    msg->SetSubject ( (char *) "Harness mail" );
+    msg->SetBody ( (char *) body.c_str () );
+    if ( !m.attach.empty () ) {
+        Data *data = new Data ();
+        data->SetTitle ( (char *) m.attach.c_str () );
+        data->SetDetails ( m.program ? DATATYPE_PROGRAM : DATATYPE_DATA, 3, 0, 0, m.version, m.program ? SOFTWARETYPE_OTHER : SOFTWARETYPE_NONE );
+        msg->AttachData ( data );           // copies it
+        delete data;
+    }
+    RiPlotReplyResetReport ();
+    bool handled = m.to == "ARC" ? pg.PlayerContactsARC ( msg ) : pg.PlayerContactsARUNMOR ( msg );
+    delete msg;
+    std::string out = prefix + "mail=" + m.to + ( m.attach.empty () ? "" : " attach " + m.attach + " " + Flt ( m.version ) +
+                      ( m.program ? " program" : " data" ) ) + ( m.mission >= 0 ? " mission " + Int ( m.mission ) : "" ) + "\n";
+    out += prefix + "handled=" + Int ( handled ) + "\n";
+    std::string report = RiPlotReplyReport ();
+    size_t pos = 0;
+    while ( pos < report.size () ) {
+        size_t nl = report.find ( '\n', pos );
+        if ( nl == std::string::npos ) nl = report.size ();
+        if ( nl > pos ) out += prefix + report.substr ( pos, nl - pos ) + "\n";
+        pos = nl + 1;
+    }
+    Snapshot ( after );
+    return out + Diff ( before, after, prefix );
+}
+
+// The mails run-all sends after scene <id> with "mail" (and "backfire"), chosen so that every
+// branch of PlayerContactsARC / ARUNMOR runs in one of the parity runs. "sinkhole" / "completed"
+// mark harness steps around them (see RunMails).
+void MailSteps ( const std::string &id, bool backfire, std::vector<MailSpec> &out )
+{
+    if ( id == "1.1" || id == "5.1" ) {                     // acts 1 and 5: not handled
+        out.push_back ( MailSpec ( "ARC" ) );
+        out.push_back ( MailSpec ( "ARUNMOR" ) );
+    }
+    else if ( id == "2.1" ) {
+        out.push_back ( MailSpec ( "sinkhole" ) );          // B3 Sinkhole (flag on until the next ARUNMOR mail):
+        out.push_back ( MailSpec ( "ARC" ) );               //   neither company answers
+        out.push_back ( MailSpec ( "ARUNMOR" ) );
+        out.push_back ( MailSpec ( "ARUNMOR" ) );           // 2.1: Arunmor has nothing to say
+        out.push_back ( MailSpec ( "ARC" ) );               // 2.1: the player accepts ARC's offer
+    }
+    else if ( id == "2.2" ) {
+        out.push_back ( MailSpec ( "ARC" ) );               // Maiden Flight check
+    }
+    else if ( id == "2.3" ) {
+        out.push_back ( MailSpec ( "ARC" ) );               // Maiden Flight check
+        out.push_back ( MailSpec ( "ARUNMOR" ) );           // no attachment
+        out.push_back ( MailSpec ( "ARUNMOR", "Revelation", 1.0f, false ) );        // not a program
+        out.push_back ( MailSpec ( "ARUNMOR", "RevelationCore", 1.0f, true ) );     // another title
+        if ( backfire ) out.push_back ( MailSpec ( "ARUNMOR", "Revelation", 1.0f, true ) );
+    }
+    else if ( id == "3.1" ) {
+        out.push_back ( MailSpec ( "ARC" ) );               // act 3: not handled
+        out.push_back ( MailSpec ( "ARUNMOR" ) );           // no attachment
+        out.push_back ( MailSpec ( "ARUNMOR", "Revelation", 5.0f, true ) );         // newer (unless loyal to Arunmor)
+        out.push_back ( MailSpec ( "ARUNMOR", "Revelation", 5.0f, true ) );         // the same again: older
+        out.push_back ( MailSpec ( "ARUNMOR", "Revelation", 9.0f, false ) );        // not a program
+    }
+    else if ( id == "4.15" ) {
+        for ( int round = 0; round < 2; ++round ) {
+            if ( round == 1 ) out.push_back ( MailSpec ( "completed" ) );   // the completed_* flags set
+            out.push_back ( MailSpec ( "ARC", SPECIALMISSION_DARWIN ) );
+            out.push_back ( MailSpec ( "ARC", SPECIALMISSION_SAVEITFORTHEJURY ) );
+            out.push_back ( MailSpec ( "ARC", SPECIALMISSION_SHINYHAMMER ) );
+            out.push_back ( MailSpec ( "ARC" ) );
+            out.push_back ( MailSpec ( "ARUNMOR", SPECIALMISSION_TRACER ) );
+            out.push_back ( MailSpec ( "ARUNMOR", SPECIALMISSION_TAKEMETOYOURLEADER ) );
+            out.push_back ( MailSpec ( "ARUNMOR", SPECIALMISSION_ARCINFILTRATION ) );
+            out.push_back ( MailSpec ( "ARUNMOR" ) );
+        }
+    }
+}
+
+std::string RunMails ( const std::string &id, bool backfire )
+{
+    std::vector<MailSpec> steps;
+    MailSteps ( id, backfire, steps );
+    PlotGenerator &pg = game->GetWorld ()->plotgenerator;
+    std::string out;
+    bool sinkhole = false, completed = false;
+    bool saved [6] = { false, false, false, false, false, false };
+    bool *flags [6] = { &RiPlotAccess::CompletedTracer ( pg ), &RiPlotAccess::CompletedTakeMeToYourLeader ( pg ),
+                        &RiPlotAccess::CompletedArcInfiltration ( pg ), &RiPlotAccess::CompletedDarwin ( pg ),
+                        &RiPlotAccess::CompletedSaveItForTheJury ( pg ), &RiPlotAccess::CompletedShinyHammer ( pg ) };
+    for ( size_t i = 0; i < steps.size (); ++i ) {
+        if ( steps [i].to == "sinkhole" ) { sinkhole = true; RiStorySetFlag ( "b3.lattice.joined", 1 ); continue; }
+        if ( steps [i].to == "completed" ) {
+            completed = true;
+            for ( int f = 0; f < 6; ++f ) { saved [f] = *flags [f]; *flags [f] = true; }
+            continue;
+        }
+        std::string prefix = "mail[" + id + "#" + Int ( (int) i ) + "].";
+        if ( sinkhole ) prefix += "sinkhole.";
+        if ( completed ) prefix += "completed.";
+        out += SendMail ( steps [i], prefix );
+        if ( sinkhole && steps [i].to == "ARUNMOR" ) { sinkhole = false; RiStorySetFlag ( "b3.lattice.joined", 0 ); }
+    }
+    if ( sinkhole ) RiStorySetFlag ( "b3.lattice.joined", 0 );
+    if ( completed ) for ( int f = 0; f < 6; ++f ) *flags [f] = saved [f];
+    return out;
+}
+
 std::string RunAll ( const std::string &args )
 {
     // Optional flags after the loyalty reach branches the plain run does not: "cancelsmail" and
@@ -430,6 +569,8 @@ std::string RunAll ( const std::string &args )
     bool visitsSites = args.find ( " visitsites" ) != std::string::npos;
     bool revelationFile = args.find ( " revelationfile" ) != std::string::npos;
     bool maidenFlight = args.find ( " maidenflight" ) != std::string::npos;
+    bool mail = args.find ( " mail" ) != std::string::npos;
+    bool backfire = args.find ( " backfire" ) != std::string::npos;
     // "<loyalty>+" also reaches the late act 5 branches: after 5.6 one Revelation launch (so a system
     // is infected), then 5.5 twice (revelation_releasefailed is set: reset; then the AI's next move).
     bool extra = !loyaltyName.empty () && loyaltyName [loyaltyName.size () - 1] == '+';
@@ -462,6 +603,13 @@ std::string RunAll ( const std::string &args )
     srand ( seedEnv && *seedEnv ? (unsigned) strtoul ( seedEnv, NULL, 10 ) : 1u );
 
     std::string out = "loyalty=" + args + "\n";
+    std::string replies = RiPlotReplyList ();          // "reply ARC" lines: plotreplydata[ARC]=1
+    for ( size_t pos = 0; pos < replies.size (); ) {
+        size_t nl = replies.find ( '\n', pos );
+        if ( nl == std::string::npos ) nl = replies.size ();
+        if ( nl > pos + 6 ) out += "plotreplydata[" + replies.substr ( pos + 6, nl - pos - 6 ) + "]=1\n";
+        pos = nl + 1;
+    }
     Facts before;
     Snapshot ( before );
     std::vector<std::pair<int, int> > order;
@@ -505,9 +653,47 @@ std::string RunAll ( const std::string &args )
         Snapshot ( after );
         out += Diff ( before, after, prefix );
         before.swap ( after );
+        if ( mail && act != 0 && n == 0 ) {
+            std::string mails = RunMails ( id, backfire );
+            if ( !mails.empty () ) { out += mails; before.clear (); Snapshot ( before ); }
+        }
     }
     out += "run-all=done\n";
     return out;
+}
+
+// plot mail <ARC|ARUNMOR> [attach <title> <version> [program|data]] [mission <SPECIALMISSION_*>]
+std::string Mail ( const std::string &args )
+{
+    std::vector<std::string> w;
+    for ( size_t pos = 0; pos < args.size (); ) {
+        size_t sp = args.find ( ' ', pos );
+        if ( sp == std::string::npos ) sp = args.size ();
+        if ( sp > pos ) w.push_back ( args.substr ( pos, sp - pos ) );
+        pos = sp + 1;
+    }
+    const char *usage = "error: plot mail <ARC|ARUNMOR> [attach <title> <version> [program|data]] [mission <SPECIALMISSION_*>]\n";
+    if ( w.empty () || ( w [0] != "ARC" && w [0] != "ARUNMOR" ) ) return usage;
+    MailSpec m ( w [0].c_str () );
+    for ( size_t i = 1; i < w.size (); ++i ) {
+        if ( w [i] == "attach" && i + 2 < w.size () ) {
+            m.attach = w [i + 1];
+            m.version = (float) atof ( w [i + 2].c_str () );
+            i += 2;
+            if ( i + 1 < w.size () && ( w [i + 1] == "program" || w [i + 1] == "data" ) ) m.program = w [++i] == "program";
+        }
+        else if ( w [i] == "mission" && i + 1 < w.size () ) {
+            RiPlotCtx ctx;
+            ctx.plot = &game->GetWorld ()->plotgenerator;
+            ctx.where = "bot plot mail";
+            ctx.abort = false;
+            RiJson name = RiJson::Str ( w [++i] );
+            m.mission = RiPlotConst ( &name, -1, ctx );
+            if ( m.mission < 0 ) return usage;
+        }
+        else return usage;
+    }
+    return SendMail ( m, "" );
 }
 
 std::string BotPlot ( const std::string &args )
@@ -517,11 +703,12 @@ std::string BotPlot ( const std::string &args )
     while ( !rest.empty () && rest [rest.size () - 1] == ' ' ) rest.erase ( rest.size () - 1 );
     if ( cmd == "data" ) return RiPlotDataSceneList ();
     if ( cmd == "missions" ) return RiPlotDataMissionList ();
-    if ( cmd == "report" ) return RiPlotDataReport ();
+    if ( cmd == "report" ) return RiPlotDataReport () + RiPlotReplyReport ();
     if ( !game || !game->IsRunning () || !game->GetWorld () || !game->GetWorld ()->GetPlayer () ) return "error: no game running\n";
     if ( cmd == "describe" ) { Facts f; DescribePlot ( f, "" ); return FactsText ( f ); }
     if ( cmd == "run-all" ) return RunAll ( rest );
-    return "error: plot describe|report|data|missions|run-all <arc|arunmor|none>[+]\n";
+    if ( cmd == "mail" ) return Mail ( rest );
+    return "error: plot describe|report|data|missions|run-all <arc|arunmor|none>[+]|mail <ARC|ARUNMOR> ...\n";
 }
 
 struct PlotBotRegistrar { PlotBotRegistrar () { RiBotRegisterCommand ( "plot", BotPlot ); } };
