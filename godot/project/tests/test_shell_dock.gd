@@ -147,7 +147,7 @@ func test_state() -> void:
 	d.set_focused("tools")
 	d.set_badge("missions", 2)
 	var st: Dictionary = d.state()
-	assert_int(st["count"]).is_equal(11)
+	assert_int(st["count"]).is_equal(12)
 	assert_array(Array(st["running"])).is_equal(["tools", "mail"])
 	assert_str(st["focused"]).is_equal("tools")
 	assert_int(st["badges"]["missions"]).is_equal(2)
@@ -159,12 +159,19 @@ func test_bot_formats() -> void:
 	d.set_focused("mail")
 	assert_str(d.bot("badge mail 120")).is_equal("ok\n")
 	var lines: PackedStringArray = d.bot("list").split("\n", false)
-	assert_int(lines.size()).is_equal(11)
+	assert_int(lines.size()).is_equal(12)
 	assert_str(lines[0]).is_equal("monitor|0|0|0|Monitor")
 	assert_str(lines[4]).is_equal("mail|1|1|120|Mail")
-	assert_str(lines[10]).is_equal("hardware|0|0|0|Hardware (3D)")
+	assert_str(lines[11]).is_equal("hardware|0|0|0|Hardware (3D)")
 	assert_str(d.bot("state")).is_equal(
-		"count=11\nrunning=mail\nfocused=mail\nicons=0\nmagnify=1\nhover=-\nbouncing=\n")
+		"count=12
+running=mail
+focused=mail
+icons=0
+magnify=1
+hover=-
+bouncing=
+")
 	assert_str((d.find_child("badge_mail", true, false) as Label).text).is_equal("99+")
 
 
