@@ -30,7 +30,7 @@ Ops run in order, and each mirrors the C++ it replaced call for call, with the s
 numbers in the same order. That is what keeps the parity check exact.
 
 **Text** values: `"literal"`; `{ "ut": key, "en": english }` (goes through `UT`, as the C++ did:
-keep the C++ key and use `UT` only where the C++ did); `{ "handle": person }`, `{ "name": person }`,
+keep the C++ key and use `UT` only where the C++ did); `{ "handle": person }` (`{ "handle": { "name": "PLAYER" } }` is the player's handle), `{ "name": person }`,
 `{ "var": plot variable }`, `{ "ip": computer }`; an array joins its parts.
 
 **People** are plot variables (`act1scene3agent`, `act1scene4agent`, `act2scene1agent`,
@@ -61,6 +61,11 @@ C++ `UplinkIncompatibleSaveGameAssert` did.
 | `special_mission` `{ id: SPECIALMISSION_*, to: player / bbs / cond }` | `GenerateMission_*` then `GiveMission` / `CreateMission` (mission text is still C++) |
 | `run_revelation` `{ computer, version, player_responsible, success }` | `PlotGenerator::RunRevelation` |
 | `add` `{ var: n }` | `++` / `+=` on a numeric plot variable |
+| `when_story_blocks_vanilla_offers` `{ then, else }` | `if ( RiStoryBlocksVanillaOffers () )` (B3 Sinkhole gate, scenes 2.1 and 2.3) |
+| `when_player_has_file` `{ title, then, else }` | `player->gateway.databank.GetData ( title )` (scene 2.1) |
+| `replace_pc_with_message_screen` `{ computer, company, main_title, sub_title, text }` | scene 2.1: the computer is replaced by an untargetable PC with the same name and IP and one message screen |
+| `remove_player_special_mission` `{ id: SPECIALMISSION_* }` | `PlotGenerator::PlayerFailsSpecialMission` (scene 3.1) |
+| `add_menu_option` `{ computer, screen, caption, tooltip, next, security, index }` | `MenuScreen::AddOption` on a menu the computer already has (scene 3.2) |
 
 A new op is a function plus `RI_PLOT_OP ( "name", Fn );` in its own file under
 `reimagined/plot/` (`plotops.h` has the helpers). Keep logic-heavy parts (sorting, searching)
