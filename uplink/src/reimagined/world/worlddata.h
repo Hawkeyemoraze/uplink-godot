@@ -39,6 +39,26 @@ bool RiWorldBuildVanilla ( const char *company, const char *const *serverIds );
 // One line per call above in the last world: "vanilla[<company>]=data" or "=code" (bot "world vanilla").
 std::string RiWorldVanillaReport ();
 
+// Phase 2 (server templates in data): data/servertemplates/*.json holds the random-server templates
+// that WorldGenerator::GeneratePublicAccessServer, GenerateComputer (access terminal),
+// GenerateInternalServicesMachine, GenerateCentralMainframe, GeneratePublicBankServer,
+// GenerateEmptyFileServer, GeneratePersonalComputer and GenerateVoicePhoneSystem used to build in C++.
+// Each of those calls this first with its kind ("publicaccess", "terminal", "internal", "mainframe",
+// "bank", "fileserver", "personal", "voicephone") and the company (or person) name, and returns its
+// result when it is not NULL. NULL: the data has no such template (or a mod removed or disabled it),
+// RI_TEMPLATES_FROM_CODE=1 is set, or the template cannot be built for this owner. Draws random
+// numbers in exactly the order the C++ did, so a world is the same either way (tools/ci/template-parity.sh).
+Computer *RiWorldBuildTemplate ( const char *kind, const char *owner );
+// The same without the RI_TEMPLATES_FROM_CODE switch (a mod's own template kinds, which have no C++).
+Computer *RiWorldBuildTemplateFromData ( const char *kind, const char *owner );
+bool RiWorldHasTemplate ( const char *kind );            // loaded and enabled
+// Parity check (bot "world template-parity"): 1 forces the C++ path, 0 the data path, -1 normal.
+void RiWorldTemplateForce ( int mode );
+// "templates=N from_code=0|1" then one line per template: "template[<id>] data=<built> code=<fell back>".
+std::string RiWorldTemplateReport ();
+// Bot "world template-parity [seeds=N] [kind ...]" (templateparity.cpp).
+std::string RiWorldTemplateParity ( const std::string &args );
+
 // End of WorldGenerator::GenerateSpecifics: data companies, then servers, then LANs.
 void RiWorldGenerateSpecifics ();
 
@@ -66,6 +86,6 @@ Computer *RiWorldEnsureServer ( const char *id );
 std::string RiWorldServerName ( const char *id );
 
 // Number of loaded entries, for tests and the dump.
-int  RiWorldDataCount ( const char *kind );     // "companies", "servers", "lans"
+int  RiWorldDataCount ( const char *kind );     // "companies", "servers", "lans", "templates"
 
 #endif

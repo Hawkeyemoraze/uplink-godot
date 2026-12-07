@@ -27,6 +27,7 @@
 #include "world/computer/recordbank.h"
 #include "world/computer/securitysystem.h"
 #include "world/computer/lancomputer.h"
+#include "world/computer/bankcomputer.h"
 #include "world/computer/computerscreen/genericscreen.h"
 #include "world/computer/computerscreen/messagescreen.h"
 #include "world/computer/computerscreen/menuscreen.h"
@@ -72,6 +73,8 @@ struct Collection
 Collection g_companies = { "data/companies/", "companies", "name", std::vector<Entry> () };
 Collection g_servers   = { "data/servers/",   "servers",   "id",   std::vector<Entry> () };
 Collection g_lans      = { "data/lans/",      "lans",      "id",   std::vector<Entry> () };
+// Phase 2: the random-server templates (GeneratePublicAccessServer and friends), keyed by template id.
+Collection g_templates = { "data/servertemplates/", "templates", "id", std::vector<Entry> () };
 // B3 / F-BEATS: servers a story creates when it needs them (RiWorldEnsureServer), never at world generation.
 Collection g_lazyServers = { "data/story/servers/", "servers", "id", std::vector<Entry> () };
 RiJson     g_world;      // merged "world" object
@@ -941,6 +944,10 @@ void BuildCompanyServer ( const std::string &company, const RiJson &spec, const 
             if ( difficulty > 4 ) difficulty = 4;
             LanGenerator::GenerateLAN ( Ch ( c ), difficulty );
         }
+        else if ( RiWorldHasTemplate ( kind.c_str () ) ) {
+            // Phase 2: any other template id from data/servertemplates/ (a mod's own kind, or "fileserver").
+            if ( !RiWorldBuildTemplateFromData ( kind.c_str (), c.c_str () ) ) { Warn ( source, spec.line, "server template \"" + kind + "\" built nothing" ); return; }
+        }
         else { Warn ( source, spec.line, "unknown server template \"" + kind + "\"" ); return; }
     }
 }
@@ -1185,9 +1192,12 @@ void RiWorldDataLoad ()
     RiForEachDataFile ( g_lans.folder, CollectFn, &g_lans );
     g_lazyServers.entries.clear ();
     RiForEachDataFile ( g_lazyServers.folder, CollectFn, &g_lazyServers );
+    g_templates.entries.clear ();
+    RiForEachDataFile ( g_templates.folder, CollectFn, &g_templates );
 
-    printf ( "DATA : world data: %d companies, %d servers, %d LANs\n",
-             (int) g_companies.entries.size (), (int) g_servers.entries.size (), (int) g_lans.entries.size () );
+    printf ( "DATA : world data: %d companies, %d servers, %d LANs, %d server templates\n",
+             (int) g_companies.entries.size (), (int) g_servers.entries.size (), (int) g_lans.entries.size (),
+             (int) g_templates.entries.size () );
 }
 
 int RiWorldSetting ( const char *key, int def )
@@ -1207,6 +1217,7 @@ int RiWorldDataCount ( const char *kind )
     if ( strcmp ( kind, "companies" ) == 0 ) return (int) g_companies.entries.size ();
     if ( strcmp ( kind, "servers" ) == 0 )   return (int) g_servers.entries.size ();
     if ( strcmp ( kind, "lans" ) == 0 )      return (int) g_lans.entries.size ();
+    if ( strcmp ( kind, "templates" ) == 0 ) return (int) g_templates.entries.size ();
     return 0;
 }
 
@@ -1418,4 +1429,252 @@ bool RiWorldIsExcludedCompany ( const char *companyname )
         if ( !e.json.GetBool ( "mission_target", true ) && L1 ( e.key ) == companyname ) return true;
     }
     return false;
+}
+
+// ---- server templates (phase 2) ------------------------------------------------------------
+//
+// data/servertemplates/*.json: the random servers every company (and person) gets. The builder runs
+// in a fixed order that is the order the C++ templates drew random numbers in: name, (reuse an
+// existing computer), location, trace speed, security, screens, databank size, random files, random
+// logs, accounts. Format: docs/reimagined/MODDING.md, "Server templates".
+
+namespace {
+
+std::map<std::string, std::pair<int, int> > s_templateCounts;     // id -> (built from data, fell back to code)
+int s_templateForce = -1;
+
+bool TemplatesFromCode ()
+{
+    if ( s_templateForce >= 0 ) return s_templateForce == 1;
+    const char *v = getenv ( "RI_TEMPLATES_FROM_CODE" );
+    return v && *v && strcmp ( v, "0" ) != 0;
+}
+
+std::string Latin1ToUtf8 ( const std::string &in )
+{
+    std::string out;
+    for ( size_t i = 0; i < in.size (); ++i ) {
+        unsigned char c = (unsigned char) in[i];
+        if ( c < 0x80 ) out += (char) c;
+        else { out += (char) ( 0xC0 | ( c >> 6 ) ); out += (char) ( 0x80 | ( c & 0x3F ) ); }
+    }
+    return out;
+}
+
+struct TplTokens { std::string owner, computer, ip; };
+
+// {company}, {person} and {owner}: the name the template was called with; {computer}: the new
+// computer's name; {ip}: its address; {lb} / {rb}: braces. No token draws a random number.
+std::string TplExpand ( const std::string &in, const TplTokens &t )
+{
+    std::string out;
+    for ( size_t i = 0; i < in.size (); ++i ) {
+        if ( in[i] != '{' ) { out += in[i]; continue; }
+        size_t end = in.find ( '}', i );
+        if ( end == std::string::npos ) { out += in.substr ( i ); break; }
+        std::string tok = in.substr ( i + 1, end - i - 1 );
+        if      ( tok == "company" || tok == "person" || tok == "owner" ) out += t.owner;
+        else if ( tok == "computer" ) out += t.computer;
+        else if ( tok == "ip" )       out += t.ip;
+        else if ( tok == "lb" )       out += "{";
+        else if ( tok == "rb" )       out += "}";
+        else out += "{" + tok + "}";
+        i = end;
+    }
+    return out;
+}
+
+// Expands the tokens in every string value (not the keys) of a copy of the template. The JSON holds
+// UTF-8, so the (Latin-1) names go in as UTF-8 and come out as Latin-1 again through Str ().
+void TplExpandAll ( RiJson &j, const TplTokens &utf8 )
+{
+    if ( j.IsString () ) { if ( j.string.find ( '{' ) != std::string::npos ) j.string = TplExpand ( j.string, utf8 ); return; }
+    for ( size_t i = 0; i < j.items.size (); ++i ) TplExpandAll ( j.items[i], utf8 );
+    for ( size_t i = 0; i < j.members.size (); ++i ) TplExpandAll ( j.members[i].second, utf8 );
+}
+
+// A number as Num () does it, or { "normal": mean, "range": r } / { "normal": mean, "variance": v }
+// for (int) RandomNormalNumber ( mean, r ) with r = mean * v, as the C++ templates write it.
+int TplNum ( const RiJson *v, int def )
+{
+    if ( v && v->IsObject () && v->Has ( "normal" ) ) {
+        double mean = v->Get ( "normal" )->number;
+        const RiJson *var = v->Get ( "variance" );
+        const RiJson *range = v->Get ( "range" );
+        float r = var && var->IsNumber () ? (float) ( mean * var->number ) : range && range->IsNumber () ? (float) range->number : 0.0f;
+        return (int) NumberGenerator::RandomNormalNumber ( (float) mean, r );
+    }
+    return Num ( v, def );
+}
+
+// The voice phone system's address: a phone number, drawn exactly as GenerateVoicePhoneSystem does.
+VLocation *TplPhoneLocation ()
+{
+	int x, y;
+	WorldGenerator::GenerateValidMapPos ( x, y );
+	char ip [SIZE_VLOCATION_IP];
+	UplinkSnprintf ( ip, sizeof ( ip ), "(0%d%d%d%d)%d%d%d%d%d%d", NumberGenerator::RandomNumber (10), NumberGenerator::RandomNumber (10), NumberGenerator::RandomNumber (10), NumberGenerator::RandomNumber (10),
+																	NumberGenerator::RandomNumber (10), NumberGenerator::RandomNumber (10), NumberGenerator::RandomNumber (10), NumberGenerator::RandomNumber (10), NumberGenerator::RandomNumber (10), NumberGenerator::RandomNumber (10) );
+	VLocation *vl = new VLocation ();
+	vl->SetPLocation ( x, y );
+	vl->SetIP ( ip );
+	game->GetWorld ()->CreateVLocation ( vl );
+	return vl;
+}
+
+// "random_files": { "count", "size", "encrypted", "compressed" }: each file draws its type, size,
+// encrypted and compressed flags, title, then the encryption and compression levels, like the
+// internal services machine and central mainframe templates.
+void TplRandomFiles ( Computer *comp, const RiJson &j )
+{
+    if ( j.Has ( "databank_size" ) ) comp->databank.SetSize ( TplNum ( j.Get ( "databank_size" ), 100 ) );
+    const RiJson *rf = j.Get ( "random_files" );
+    if ( !rf || !rf->IsObject () ) return;
+    int numfiles = TplNum ( rf->Get ( "count" ), 0 );
+    int encmax = Num ( *rf, "encrypted", 5 ), compmax = Num ( *rf, "compressed", 5 );
+    if ( encmax < 1 ) encmax = 1;
+    if ( compmax < 1 ) compmax = 1;
+    for ( int i = 0; i < numfiles; ++i ) {
+		int TYPE = NumberGenerator::RandomNumber ( 2 ) + 1;
+		int size = TplNum ( rf->Get ( "size" ), 1 );
+		int encrypted = NumberGenerator::RandomNumber ( 2 );
+		int compressed = NumberGenerator::RandomNumber ( 2 );
+		char *datatitle = NameGenerator::GenerateDataName ( comp->companyname, TYPE );
+
+		Data *data = new Data ();
+		data->SetTitle ( datatitle );
+		data->SetDetails ( TYPE, size, (encrypted ? NumberGenerator::RandomNumber ( encmax ) : 0),
+									   (compressed ? NumberGenerator::RandomNumber ( compmax ) : 0) );
+		if ( !comp->databank.PutData ( data ) ) delete data;
+    }
+}
+
+int TplClamp ( int v, const RiJson &r )
+{
+    int hi = Num ( r, "max", 5 ), lo = Num ( r, "min", 1 );
+    if ( v > hi ) v = hi;
+    if ( v < lo ) v = lo;
+    return v;
+}
+
+Computer *BuildTemplate ( const std::string &kind, const char *owner )
+{
+    const Entry *e = FindEntry ( g_templates, kind );
+    if ( !e || !e->json.GetBool ( "enabled", true ) || !owner || !*owner ) return NULL;
+    const RiJson &j = e->json;
+    const std::string &src = e->source;
+
+    TplTokens t;
+    t.owner = owner;
+    std::string name = TplExpand ( Str ( j, "name" ), t );
+    if ( name.empty () ) { Warn ( src, j.line, "server template \"" + kind + "\" has no \"name\"" ); return NULL; }
+    if ( name.size () >= MAX_COMPUTERNAME ) name.resize ( MAX_COMPUTERNAME - 1 );
+
+    if ( j.GetBool ( "reuse_existing", false ) ) {
+        Computer *existing = game->GetWorld ()->GetComputer ( Ch ( name ) );
+        if ( existing ) return existing;
+    }
+
+    // Rules by company size need the company; check before drawing any random number.
+    Company *company = NULL;
+    if ( j.Has ( "security_by_size" ) || j.Has ( "trace_action_by_size" ) ) {
+        company = game->GetWorld ()->GetCompany ( (char *) owner );
+        if ( !company ) { Warn ( src, j.line, std::string ( "server template \"" ) + kind + "\": no company \"" + owner + "\"" ); return NULL; }
+    }
+
+    VLocation *vl = Lower ( Str ( j, "location" ) ) == "phone" ? TplPhoneLocation () : WorldGenerator::GenerateLocation ();
+    if ( j.Has ( "listed" ) ) vl->SetListed ( j.GetBool ( "listed", true ) );
+    if ( j.GetBool ( "create_owner_company", false ) ) game->GetWorld ()->CreateCompany ( (char *) owner );
+
+    int type = Lookup ( kComputerTypes, j.Get ( "type" ), COMPUTER_TYPE_UNKNOWN, src, "computer type" );
+    Computer *comp = type == COMPUTER_TYPE_PUBLICBANKSERVER ? new BankComputer () : new Computer ();
+    comp->SetTYPE ( type );
+    comp->SetName ( Ch ( name ) );
+    comp->SetCompanyName ( (char *) owner );
+    if ( j.Has ( "trace_speed" ) ) comp->SetTraceSpeed ( TplNum ( j.Get ( "trace_speed" ), 0 ) );
+    if ( j.Has ( "trace_action" ) ) comp->SetTraceAction ( TraceAction ( j.Get ( "trace_action" ), COMPUTER_TRACEACTION_NONE, src ) );
+    AddSecurity ( comp, j.Get ( "security" ), src );
+
+    if ( const RiJson *rules = j.Get ( "security_by_size" ) ) {
+        for ( size_t i = 0; rules->IsArray () && i < rules->items.size (); ++i ) {
+            const RiJson &r = rules->items[i];
+            if ( r.Has ( "size_above" ) && !( company->size > Num ( r, "size_above", 0 ) ) ) continue;
+            int divide = Num ( r, "divide", 3 );
+            if ( divide == 0 ) divide = 1;
+            int level = TplClamp ( ( company->size - Num ( r, "size_minus", 0 ) ) / divide, r );
+            int stype = Lookup ( kSecurityTypes, r.Get ( "type" ), SECURITY_TYPE_NONE, src, "security type" );
+            if ( stype != SECURITY_TYPE_NONE ) comp->security.AddSystem ( stype, level );
+        }
+    }
+    if ( const RiJson *rules = j.Get ( "trace_action_by_size" ) ) {
+        for ( size_t i = 0; rules->IsArray () && i < rules->items.size (); ++i ) {
+            const RiJson &r = rules->items[i];
+            if ( r.Has ( "size_below" ) && !( company->size < Num ( r, "size_below", 0 ) ) ) continue;
+            comp->SetTraceAction ( TraceAction ( r.Get ( "action" ), COMPUTER_TRACEACTION_DISCONNECT, src ) );
+            break;
+        }
+    }
+    if ( j.Has ( "targetable" ) ) comp->SetIsTargetable ( j.GetBool ( "targetable", true ) );
+    if ( const RiJson *list = j.Get ( "untargetable_companies" ) ) {
+        for ( size_t i = 0; list->IsArray () && i < list->items.size (); ++i )
+            if ( list->items[i].IsString () && L1 ( list->items[i].string ) == owner ) comp->SetIsTargetable ( false );
+    }
+    if ( j.Has ( "externally_open" ) ) comp->SetIsExternallyOpen ( j.GetBool ( "externally_open", true ) );
+    comp->SetIP ( vl->ip );
+    game->GetWorld ()->CreateComputer ( comp );
+
+    TplTokens utf8;
+    utf8.owner = Latin1ToUtf8 ( owner );
+    utf8.computer = Latin1ToUtf8 ( name );
+    utf8.ip = Latin1ToUtf8 ( vl->ip );
+    RiJson x = j;
+    TplExpandAll ( x, utf8 );
+
+    PasswordMap passwords;
+    AddScreens ( comp, x, passwords, src );
+    TplRandomFiles ( comp, x );
+    AddLogs ( comp, x );
+    AddAccounts ( comp, x.Get ( "accounts" ), passwords, src );
+    return comp;
+}
+
+}   // namespace
+
+Computer *RiWorldBuildTemplateFromData ( const char *kind, const char *owner )
+{
+    if ( !kind || !game || !game->GetWorld () ) return NULL;
+    Computer *comp = BuildTemplate ( kind, owner );
+    std::pair<int, int> &n = s_templateCounts[kind];
+    if ( comp ) ++n.first; else ++n.second;
+    return comp;
+}
+
+Computer *RiWorldBuildTemplate ( const char *kind, const char *owner )
+{
+    if ( !kind ) return NULL;
+    if ( TemplatesFromCode () ) { ++s_templateCounts[kind].second; return NULL; }
+    return RiWorldBuildTemplateFromData ( kind, owner );
+}
+
+bool RiWorldHasTemplate ( const char *kind )
+{
+    const Entry *e = kind ? FindEntry ( g_templates, kind ) : NULL;
+    return e && e->json.GetBool ( "enabled", true );
+}
+
+void RiWorldTemplateForce ( int mode ) { s_templateForce = mode; }
+
+std::string RiWorldTemplateReport ()
+{
+    std::string out = "templates=" + IntStr ( (int) g_templates.entries.size () ) + " from_code=" + ( TemplatesFromCode () ? "1" : "0" ) + "\n";
+    for ( size_t i = 0; i < g_templates.entries.size (); ++i ) {
+        const Entry &e = g_templates.entries[i];
+        std::pair<int, int> n = s_templateCounts.count ( e.key ) ? s_templateCounts[e.key] : std::make_pair ( 0, 0 );
+        out += "template[" + e.key + "] data=" + IntStr ( n.first ) + " code=" + IntStr ( n.second ) +
+               ( e.json.GetBool ( "enabled", true ) ? "" : " disabled" ) + " source=" + e.source + "\n";
+    }
+    for ( std::map<std::string, std::pair<int, int> >::const_iterator it = s_templateCounts.begin (); it != s_templateCounts.end (); ++it )
+        if ( !FindEntry ( g_templates, it->first ) )
+            out += "template[" + it->first + "] data=0 code=" + IntStr ( it->second.second ) + " missing\n";
+    return out;
 }
