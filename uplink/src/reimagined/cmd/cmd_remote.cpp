@@ -44,6 +44,8 @@
 
 #include "reimagined/cmd/cmd.h"
 #include "reimagined/cmd/events.h"
+#include "reimagined/security/puzzlescreen.h"
+#include "reimagined/security/securityv2.h"
 #include "reimagined/smoketest/smoketest.h"
 
 #include "mmgr.h"
@@ -330,6 +332,17 @@ int Smoke_Stage ( int stage, std::string &, std::string &error )
             r->AddField ( (char *) RECORDBANK_PASSWORD, (char *) PASS );
             r->AddField ( (char *) RECORDBANK_SECURITY, 5 );
             c->recordbank.AddRecord ( r );
+        }
+        // Security v2 places its systems on the first visit, and in some worlds that puts an
+        // after-login puzzle between the user ID screen and the menu. Place them now and route the
+        // login straight to the menu again; the puzzle screen stays, so a reconnect adds no other.
+        RiSecurityV2Install ( c, false );
+        UserIDScreen *uid = dynamic_cast<UserIDScreen *> ( c->GetComputerScreen ( 0 ) );
+        FAILIF ( !uid, "the target lost its user ID screen" );
+        if ( uid->nextpage != s_target.menu ) {
+            SecurityPuzzleScreen *gate = dynamic_cast<SecurityPuzzleScreen *> ( c->GetComputerScreen ( uid->nextpage ) );
+            FAILIF ( !gate || gate->nextpage != s_target.menu, "the login no longer leads to the menu (screen %d)", uid->nextpage );
+            uid->nextpage = s_target.menu;
         }
         s_cursor = RiEventLastSeq ();
         RiJson r = Run ( "connection.connect", "{\"ip\":\"" + s_target.ip + "\",\"hops\":0}" );
