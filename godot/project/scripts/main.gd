@@ -435,6 +435,12 @@ func _run_bot_smoke() -> void:
 	_check(gw_open.begins_with("gateway|") and gw_state.contains("code=\n") and not gw_state.contains("model=\n") and not gw_state.contains("parts=0\n"),
 			"Gateway app shows the gateway", gw_state)
 	bot("ui wm close gateway")
+	# the Market app (apps/market): the exchange through econ.* and stock.*
+	var mk_open := bot("ui open market")
+	var mk_state := bot("ui app market state")
+	_check(mk_open.begins_with("market|") and not mk_state.contains("companies=0\n") and not mk_state.contains("selected=\n") and mk_state.contains("code=\n"),
+			"Market app lists the companies", mk_state)
+	bot("ui wm close market")
 	var nid := bot("ui notify send success Shell ready|smoke check")
 	_check(nid.begins_with("id=") and bot("ui notify list").contains("|success|"), "notification shows", nid)
 	bot("ui notify advance 60")
