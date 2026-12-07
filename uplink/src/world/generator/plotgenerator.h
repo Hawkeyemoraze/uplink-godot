@@ -51,6 +51,8 @@ class Mission;
 class PlotGenerator : public UplinkObject
 {
 
+	friend struct RiPlotAccess;										// ReImagined (phase 6): plot scenes from data (reimagined/plot/plotaccess.h)
+
 protected:
 
 	int act;

@@ -54,6 +54,8 @@ RI_REGISTER_COMMAND ( "connection.connect", Cmd_Connect, "ip:string,hops:int?,ro
 | `cmd.list` | `prefix:string?` | every command: name, args, action, needs_game, summary |
 | `game.state` | | `running`; when running: handle, date, balance, rating, missions, messages, `remote` {ip, computer, connected, screen, title, subtitle}, `trace` {active, progress, hops} |
 | `events.since` | `since:int?,max:int?` | the event read below, for a bot that only has commands |
+| `hardware.list` | `type:int?` | gateway parts: `items` [{title, type, type_name, cost, size, data, details, can_buy, refusal, reason}], `pending` [{title, due}] engineer visits |
+| `hardware.buy` | `item:string` | pays and books the engineer like the hardware screen (installed about 14 game hours later); codes `not_for_sale`, `no_money`, `no_fit`, `no_memory`, `owned`; event `shop.bought` |
 | `links.list` | `filter:string?` | known addresses in link order: `count`, `links` [{index, ip, computer}]; `filter` matches part of the ip or the name (`cmd_connection.cpp`) |
 | `connection.state` | | `connected`, `ip`, `computer` (empty when idle), `gateway`, `route` [ips, gateway first, target last], `hops` (bounces), `trace` {active, progress, percent, traced} |
 | `connection.connect` | `ip:string,hops:int?` | action. Bounces through up to `hops` (default 2, 0..16) known, running computers that pass the world map's bounce check, in link order, then connects and opens the target's first screen (what the map does after dialling). Result as `connection.state`. Codes: `already_connected`, `unknown_ip` (empty or no computer there), `is_gateway`, `not_known` (not in your links), `offline`, `route_refused` (bounce check, message says why), `connect_failed`, `bad_args` (hops out of range) |
@@ -118,6 +120,7 @@ already sees its effects.
 | `game.saved` | handle | the live profile was written (`game.save`, autosave, log out) |
 | `stock.trade` | company, qty (signed), price (fill per share), fee, owned, balance | a share trade went through, from any screen, standing order or command (`RiTradeShares`) |
 | `world.news` | headline, type, subject, news_date | a news story was posted (any source; stories a loaded save already held are not reported) |
+| `shop.bought` | kind (hardware), title, type, type_name, cost, balance, message | `hardware.buy` bought a part |
 
 The session watcher (`cmd_game.cpp`) diffs these facts every frame and before every read, so
 no original file had to change. A feature with its own news emits directly: `RiEventEmit ( "rivals.hunt", data )`;
