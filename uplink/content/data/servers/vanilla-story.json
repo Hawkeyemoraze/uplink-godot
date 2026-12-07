@@ -1,0 +1,66 @@
+// Phase 2: the story's fixed servers (PlotGenerator::Initialise_Andromeda), as data. Generated from
+// plotgenerator.cpp by tools/dev/extract-story-companies.py: do not edit by hand; mods patch entries by
+// "id" (docs/reimagined/MODDING.md, "Vanilla servers in data").
+{
+    "format": 1,
+    "servers": [
+        {
+            "id": "vanilla-andromeda",
+            "vanilla": true,
+            "name": "Andromeda Access Terminal",
+            "company": "ARC",
+            "title": "Andromeda",
+            "location": "generated",
+            "trace_speed": 20,
+            "trace_action": "disconnect",
+            "targetable": false,
+            "screens": [
+                {"type": "message", "subtitle": "", "text": ["", "", "", "", "", "                            THE TIME IS NEAR"], "button": ".", "next": 1},
+                {
+                    "type": "menu",
+                    "subtitle": "The time is near",
+                    "options": [
+                        {"caption": "Our beliefs", "tooltip": "Our beliefs", "next": 3, "security": 10},
+                        {"caption": "Our people", "tooltip": "Our people", "next": 2, "security": 10},
+                        {"caption": "Our support", "tooltip": "Our support", "next": 4, "security": 10}
+                    ]
+                },
+                {"type": "message", "subtitle": "Our people", "text": ["Removed for security purposes", "effective from 12-02-2010"], "button": ".", "next": 1},
+                {
+                    "type": "message",
+                    "subtitle": "Our Beliefs",
+                    "text": [
+                        "THE ANDROMEDA FOUNDATION IS BUILT ON ITS CORE FIVE BELIEFS",
+                        "",
+                        "1. The Internet, once the saviour of free speech and anonymity, has been completely taken over by the evils of capitalism.",
+                        "",
+                        "2. The common man has been reduced to a series of numbers and his life has been made an item of public record.",
+                        "",
+                        "3. The Government is using the Internet to catalogue and control the population.",
+                        "",
+                        "4. The destruction of the Anonymity of the Internet has removed with it the last remnants of Human creativity.",
+                        "",
+                        "5. Fundamentally, the wide-spread usage of the Internet has led to a new class divide - Those that know, and those that do not."
+                    ],
+                    "button": ".",
+                    "next": 1
+                },
+                {
+                    "type": "message",
+                    "subtitle": "Our Support",
+                    "text": [
+                        "It is heartening to know that we are not alone in our beliefs.",
+                        "",
+                        "The Andromeda group has the support of a number of high profile people and organisations.",
+                        "",
+                        "This puts us in a situation where we can make a real difference.",
+                        "",
+                        "The time is near."
+                    ],
+                    "button": ".",
+                    "next": 1
+                }
+            ]
+        }
+    ]
+}

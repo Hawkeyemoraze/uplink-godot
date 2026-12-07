@@ -12,7 +12,10 @@ the B3 storyline engine (`STORY.md`, acts 100 and up), which is for new storylin
 
 - `PlotGenerator::Run_Scene ( act, scene )` stores act and scene, then calls
   `RiPlotRunSceneFromData`. If data has that scene, its `do` list runs and the C++ is skipped.
-  `Initialise` does the same for scene 1.1.
+  `Initialise` does the same for scene 1.1. Before that it builds the story companies (ARC, the
+  Andromeda server, Arunmor, Darwin Research Associates) from `data/companies/vanilla-story.json` and
+  `data/servers/vanilla-story.json`, falling back to `Initialise_ARC` and the others (`MODDING.md`,
+  "Vanilla servers in data"; checked by `tools/ci/vanilla-parity.sh`).
 - `RI_PLOT_FROM_CODE=1` runs the C++ for every scene (used by the parity check).
 - Mods: a file in a mod's `data/plot/` with the same `act` and `scene` replaces the scene;
   `"remove": true` deletes it, and the C++ runs again.
