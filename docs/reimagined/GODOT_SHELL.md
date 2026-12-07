@@ -113,14 +113,18 @@ colour, then `violations=N`.
 ### Dock (`shell/dock/dock.gd`, extends `PanelContainer`, bottom-centre)
 
 ```
-setup(apps: Array[Dictionary])      # one button per app with dock == true, in order; rebuilds
+setup(apps: Array[Dictionary], icon_for: Callable = Callable())
+                                    # one button per app with dock == true, in order; rebuilds.
+                                    # icon_for(icon_id) -> Texture2D|null (desktop passes assets.load_icon):
+                                    # an app whose icon resolves gets an icon-only DOCK_ICON_BUTTON, title as
+                                    # tooltip; no resolver (or null) = text button. has_icon(id)
 set_running(id, bool)               # small accent bar under the button
 set_focused(id)                     # brighter, wider, thicker bar; "" clears
 set_badge(id, n)                    # hidden at 0, "99+" above 99
 ids(), has_app(id), get_button(id), is_running(id), focused(), badge(id)
 state() -> {count, ids, running: PackedStringArray, focused, badges: {id: n}}
 signal app_pressed(id)
-bot: list (id|running|focused|badge|title) | click <id> | badge <id> <n> | state (count=, running=a,b, focused=)
+bot: list (id|running|focused|badge|title) | click <id> | badge <id> <n> | state (count=, running=a,b, focused=, icons=N buttons with an icon)
 ```
 Nodes: `slot_<id>` > `dock_<id>` (Button in `Tokens.accent(id)`, tooltip = title, holds Label
 `badge_<id>`) + `run_<id>` (ColorRect marker, transparent when not running). The bot's `click`
@@ -168,7 +172,8 @@ every success replies with the state lines.
 `apps.json`: `[{id, title, icon, scene, size: [w, h], dock, builtin?}]` in dock order (monitor,
 network, connection, tools, mail, missions, browser, gateway, market, then the two prototype
 windows `classic` "Classic gateway" and `hardware` "Hardware (3D)" with `builtin: true`).
-`scene` may be empty (placeholder window until the app's PR); `icon` is empty until the icons land.
+`scene` may be empty (placeholder window until the app's PR); `icon` is an id under `icons` in the
+asset manifest (`classic` uses `terminal`).
 `app_registry.gd` (RefCounted): `load(path := "res://shell/apps/apps.json") -> Error` (keeps valid
 entries; duplicate ids, missing or mistyped fields go into `errors`), `apps() -> Array[Dictionary]`
 (`size` as `Vector2i`, `builtin` defaulted to false), `get_app(id)` (`{}` if unknown), `has(id)`,
@@ -179,9 +184,15 @@ line, then `errors=N`). `manifest.json`: `{models: {id: path}, icons: {...}, sce
 
 `assets/asset_registry.gd` (extends `RefCounted`): `load(path := "res://assets/manifest.json") -> Error`,
 `resolve(kind, id) -> String` (`""` if unknown), `ids(kind)`, `kinds()`, `validate() -> PackedStringArray`
-(missing files, glTF/GLB that `GLTFDocument` can't parse). Bot: `list [kind]` (`kind|id|path` lines) |
+(missing files, glTF/GLB that `GLTFDocument` can't parse, icons that don't load as a PNG/WebP/JPEG),
+`load_icon(id) -> Texture2D` (reads the file into an `ImageTexture`, imported or not; null if unknown),
+static `load_image(path)`, `check_icon(path)`. Bot: `list [kind]` (`kind|id|path` lines) |
 `resolve <kind> <id>` (`path=...`) | `validate` (one problem per line, then `problems=N`).
 The model viewer resolves bare ids through it (`load_model("terminal")`).
+
+**Icons:** `assets/icons/<id>.png`, 64x64, drawn by `tools/art/zephyr_icons.py --png-dir
+godot/project/assets/icons --size 64` (tinted with the `tokens.gd` accents; rerun after changing an
+accent, then `--import` and commit the `.png` and `.png.import` files) and listed under `icons`.
 
 **Adding a model:**
 1. Put a glTF 2.0 file (`.gltf` with embedded buffers, or `.glb`) in `godot/project/models/`. Only

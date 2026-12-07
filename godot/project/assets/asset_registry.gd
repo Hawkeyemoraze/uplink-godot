@@ -6,12 +6,14 @@ extends RefCounted
 ##   var reg := preload("res://assets/asset_registry.gd").new()
 ##   reg.load()                       # OK, or an Error (missing / malformed manifest)
 ##   reg.resolve("models", "rack")    # "res://models/rack.gltf", "" if unknown
-## `validate()` lists problems (missing files, glTF/GLB that GLTFDocument can't parse);
-## tools/ci/check-godot-assets.sh runs it headless.
+##   reg.load_icon("mail")            # Texture2D of res://assets/icons/mail.png, null if unknown
+## `validate()` lists problems (missing files, glTF/GLB that GLTFDocument can't parse, icons that
+## don't load as an image); tools/ci/check-godot-assets.sh runs it headless.
 
 const DEFAULT_MANIFEST := "res://assets/manifest.json"
 const KINDS: Array[String] = ["models", "icons", "scenes"]
 const MODEL_EXTENSIONS: Array[String] = ["gltf", "glb"]
+const ICON_EXTENSIONS: Array[String] = ["png", "webp", "jpg", "jpeg"]
 
 var manifest_path := ""
 var entries: Dictionary = {}   # kind -> {id: path}
@@ -90,11 +92,71 @@ func validate() -> PackedStringArray:
 			if not FileAccess.file_exists(path):
 				problems.append("%s/%s: missing file %s" % [kind, id, path])
 				continue
+			var err := ""
 			if kind == "models":
-				var err := check_model(path)
-				if err != "":
-					problems.append("%s/%s: %s" % [kind, id, err])
+				err = check_model(path)
+			elif kind == "icons":
+				err = check_icon(path)
+			if err != "":
+				problems.append("%s/%s: %s" % [kind, id, err])
 	return problems
+
+
+## The icon with this id as a texture (the dock's icon resolver), null if the id is unknown or the
+## file doesn't load. Reads the image file itself, so it works with or without a Godot import.
+func load_icon(id: String) -> Texture2D:
+	var path := resolve("icons", id)
+	if path == "":
+		return null
+	var image := load_image(path)
+	if image != null:
+		return ImageTexture.create_from_image(image)
+	# Exported builds may only carry the imported texture.
+	if ResourceLoader.exists(path, "Texture2D"):
+		return load(path) as Texture2D
+	return null
+
+
+## The image file at `path` (res:// or absolute), null if it is missing or not a PNG/WebP/JPEG.
+static func load_image(path: String) -> Image:
+	var ext := path.get_extension().to_lower()
+	if not ICON_EXTENSIONS.has(ext) or not FileAccess.file_exists(path):
+		return null
+	var bytes := FileAccess.get_file_as_bytes(path)
+	# Magic bytes first: the decoders log engine errors on garbage.
+	if bytes.size() < 12 or not _image_magic_ok(ext, bytes):
+		return null
+	var image := Image.new()
+	var err := FAILED
+	match ext:
+		"png":
+			err = image.load_png_from_buffer(bytes)
+		"webp":
+			err = image.load_webp_from_buffer(bytes)
+		_:
+			err = image.load_jpg_from_buffer(bytes)
+	if err != OK or image.is_empty():
+		return null
+	return image
+
+
+static func _image_magic_ok(ext: String, b: PackedByteArray) -> bool:
+	match ext:
+		"png":
+			return b[0] == 0x89 and b.slice(1, 4).get_string_from_ascii() == "PNG"
+		"webp":
+			return b.slice(0, 4).get_string_from_ascii() == "RIFF" and b.slice(8, 12).get_string_from_ascii() == "WEBP"
+		_:
+			return b[0] == 0xFF and b[1] == 0xD8
+
+
+## "" if `path` is an image file that loads, else the reason.
+static func check_icon(path: String) -> String:
+	if not ICON_EXTENSIONS.has(path.get_extension().to_lower()):
+		return "not a .png/.webp/.jpg file: %s" % path
+	if load_image(path) == null:
+		return "image load failed: %s" % path
+	return ""
 
 
 ## "" if `path` is a glTF/GLB that GLTFDocument parses into a scene, else the reason.

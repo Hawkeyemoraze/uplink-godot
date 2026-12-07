@@ -161,7 +161,7 @@ func test_bot_formats() -> void:
 	assert_str(lines[0]).is_equal("monitor|0|0|0|Monitor")
 	assert_str(lines[4]).is_equal("mail|1|1|120|Mail")
 	assert_str(lines[10]).is_equal("hardware|0|0|0|Hardware (3D)")
-	assert_str(d.bot("state")).is_equal("count=11\nrunning=mail\nfocused=mail\n")
+	assert_str(d.bot("state")).is_equal("count=11\nrunning=mail\nfocused=mail\nicons=0\n")
 	assert_str((d.find_child("badge_mail", true, false) as Label).text).is_equal("99+")
 
 

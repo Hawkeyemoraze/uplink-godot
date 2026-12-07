@@ -55,7 +55,9 @@ const FONT_XL := 28
 
 const MENU_BAR_H := 30
 const TITLE_BAR_H := 28
-const DOCK_BUTTON := Vector2(64, 40)
+const DOCK_BUTTON := Vector2(64, 40)        # text-only dock button (no icon resolver)
+const DOCK_ICON_BUTTON := Vector2(60, 56)   # dock button showing an app icon (title as tooltip)
+const DOCK_ICON := 44                       # drawn icon size inside DOCK_ICON_BUTTON
 const WINDOW_MIN := Vector2(200, 120)
 const RESIZE_GRIP := 6
 

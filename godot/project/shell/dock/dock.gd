@@ -2,6 +2,7 @@ extends PanelContainer
 ## ReImagined (Godot shell): the dock, bottom-centre: one button per app, running and focused
 ## markers under the buttons, count badges. docs/reimagined/GODOT_SHELL.md. Bot prefix: `ui dock`.
 ## Node names: slot_<id> (VBoxContainer) > dock_<id> (Button, with badge_<id> Label) + run_<id> (ColorRect).
+## With an icon resolver (setup's icon_for) an app with an icon gets an icon-only button, title as tooltip.
 
 signal app_pressed(id: String)
 
@@ -17,6 +18,7 @@ var _titles := {}
 var _running := {}
 var _badges := {}
 var _focused := ""
+var _icons := 0
 
 
 func _init() -> void:
@@ -41,7 +43,9 @@ func _init() -> void:
 
 
 ## Builds one button per app with dock == true, in the given order. Replaces any earlier buttons.
-func setup(apps: Array[Dictionary]) -> void:
+## icon_for(icon_id: String) -> Texture2D (null if none), e.g. AssetRegistry.load_icon: apps whose
+## "icon" resolves get an icon button; without a resolver every button shows its title.
+func setup(apps: Array[Dictionary], icon_for: Callable = Callable()) -> void:
 	for c in _box.get_children():
 		_box.remove_child(c)
 		c.free()
@@ -50,6 +54,7 @@ func setup(apps: Array[Dictionary]) -> void:
 	_running.clear()
 	_badges.clear()
 	_focused = ""
+	_icons = 0
 	for app in apps:
 		if not bool(app.get("dock", true)):
 			continue
@@ -60,20 +65,35 @@ func setup(apps: Array[Dictionary]) -> void:
 		_titles[id] = String(app.get("title", id))
 		_running[id] = false
 		_badges[id] = 0
-		_box.add_child(_make_slot(id, _titles[id]))
+		var tex: Texture2D = null
+		var icon_id := String(app.get("icon", ""))
+		if icon_for.is_valid() and not icon_id.is_empty():
+			tex = icon_for.call(icon_id) as Texture2D
+		if tex != null:
+			_icons += 1
+		_box.add_child(_make_slot(id, _titles[id], tex))
 	reset_size()
 
 
-func _make_slot(id: String, title: String) -> Control:
+func _make_slot(id: String, title: String, icon: Texture2D = null) -> Control:
 	var accent := Tokens.accent(id)
 	var slot := VBoxContainer.new()
 	slot.name = "slot_" + id
 	slot.add_theme_constant_override("separation", Tokens.SPACE_XS)
 	var b := Button.new()
 	b.name = "dock_" + id
-	b.text = title
+	b.theme_type_variation = &"DockButton"
 	b.tooltip_text = title
-	b.custom_minimum_size = Tokens.DOCK_BUTTON
+	if icon != null:
+		b.icon = icon
+		b.expand_icon = true
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
+		b.add_theme_constant_override("icon_max_width", Tokens.DOCK_ICON)
+		b.custom_minimum_size = Tokens.DOCK_ICON_BUTTON
+	else:
+		b.text = title
+		b.custom_minimum_size = Tokens.DOCK_BUTTON
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_color_override("font_color", accent)
 	b.add_theme_color_override("font_hover_color", accent.lightened(0.3))
@@ -109,10 +129,17 @@ func _make_slot(id: String, title: String) -> Control:
 func _style_marker(id: String, run: ColorRect) -> void:
 	var accent := Tokens.accent(id)
 	var focused := id == _focused
-	run.custom_minimum_size = Vector2(Tokens.DOCK_BUTTON.x / (2.0 if focused else 4.0), FOCUS_H if focused else RUN_H)
+	var width := _button_width(id, run)
+	run.custom_minimum_size = Vector2(width / (2.0 if focused else 4.0), FOCUS_H if focused else RUN_H)
 	run.color = accent.lightened(0.35) if focused else accent
 	# Keep the slot height fixed: the marker is transparent when the app is not running.
 	run.self_modulate.a = 1.0 if (_running[id] or focused) else 0.0
+
+
+## The marker's button sits next to it in the slot (the slot may not be in the dock yet).
+func _button_width(id: String, run: ColorRect) -> float:
+	var b := run.get_parent().get_node_or_null("dock_" + id) as Button if run.get_parent() else null
+	return b.custom_minimum_size.x if b != null else Tokens.DOCK_BUTTON.x
 
 
 func _on_pressed(id: String) -> void:
@@ -179,14 +206,20 @@ func badge(id: String) -> int:
 	return int(_badges.get(id, 0))
 
 
-## {count, ids, running: PackedStringArray, focused, badges: {id: n}}
+## True when the app's button shows an icon.
+func has_icon(id: String) -> bool:
+	var b := get_button(id)
+	return b != null and b.icon != null
+
+
+## {count, ids, running: PackedStringArray, focused, badges: {id: n}, icons: buttons with an icon}
 func state() -> Dictionary:
 	var running := PackedStringArray()
 	for id in _ids:
 		if _running[id]:
 			running.append(id)
 	return {"count": _ids.size(), "ids": _ids.duplicate(), "running": running,
-		"focused": _focused, "badges": _badges.duplicate()}
+		"focused": _focused, "badges": _badges.duplicate(), "icons": _icons}
 
 
 ## Bot: list | click <id> | badge <id> <n> | state.
@@ -218,5 +251,6 @@ func bot(args: String) -> String:
 			return "ok\n"
 		"state":
 			var st := state()
-			return "count=%d\nrunning=%s\nfocused=%s\n" % [st["count"], ",".join(st["running"]), st["focused"]]
+			return "count=%d\nrunning=%s\nfocused=%s\nicons=%d\n" % [st["count"], ",".join(st["running"]),
+				st["focused"], st["icons"]]
 	return "error: unknown dock command '%s'\n" % cmd
