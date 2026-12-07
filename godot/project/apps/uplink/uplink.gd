@@ -1,10 +1,11 @@
 extends VBoxContainer
-## ReImagined (Godot front end): the Uplink software and hardware shop app.
-## Talks to the game only through the CoreClient: shop.list / shop.buy for software,
-## hardware.list / hardware.buy for gateway parts (docs/reimagined/COMMANDS.md).
-## The window is opened by the shell (shell/apps/apps.json id "shop"); shell_ready() hands us
-## the desktop. Bot: "ui app shop <args>", see bot() below. The bot drives the same controls a
-## player clicks (select a row, press Buy), so a bot test covers the real path.
+## ReImagined (Godot front end): Uplink Internal Services: the news board, agent rankings,
+## and the software and hardware shops. Missions are the Missions app.
+## Talks to the game only through the CoreClient: news.list, uplink.rankings, shop.list /
+## shop.buy for software, hardware.list / hardware.buy for gateway parts (docs/reimagined/COMMANDS.md).
+## The window is opened by the shell (shell/apps/apps.json id "uplink"); shell_ready() hands us
+## the desktop. Bot: "ui app uplink <args>", see bot() below. The bot drives the same controls a
+## player clicks (select a row, press Purchase), so a bot test covers the real path.
 
 const Tokens := preload("res://shell/theme/tokens.gd")
 
@@ -12,6 +13,10 @@ var client: Node = null
 var desktop: Control = null
 
 var tabs: TabContainer
+var news_list: ItemList
+var news_details: Label
+var rank_list: ItemList
+var rank_player: Label
 var sw_list: ItemList
 var sw_version: OptionButton
 var sw_details: Label
@@ -26,18 +31,20 @@ var balance_label: Label
 var software: Array = []      # shop.list items
 var hardware: Array = []      # hardware.list items
 var pending: Array = []
+var news: Array = []          # news.list items
+var rankings := {}            # uplink.rankings result
 var refreshes := 0
 
 
 func _init() -> void:
-	name = "ShopApp"
+	name = "UplinkApp"
 	add_theme_constant_override("separation", Tokens.SPACE_S)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 
 	var top := HBoxContainer.new()
 	var title := Label.new()
-	title.text = "Uplink Corporation sales"
+	title.text = "Uplink Internal Services"
 	title.theme_type_variation = "HeaderLabel"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(title)
@@ -51,6 +58,40 @@ func _init() -> void:
 	tabs.name = "Tabs"
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(tabs)
+
+	# ---- news ----
+	var nw := HBoxContainer.new()
+	nw.name = "News"
+	nw.add_theme_constant_override("separation", Tokens.SPACE_M)
+	news_list = ItemList.new()
+	news_list.name = "NewsList"
+	news_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	news_list.item_selected.connect(func(_i: int) -> void: _show_news())
+	nw.add_child(news_list)
+	var news_scroll := ScrollContainer.new()
+	news_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	news_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	news_details = Label.new()
+	news_details.name = "NewsDetails"
+	news_details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	news_details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	news_scroll.add_child(news_details)
+	nw.add_child(news_scroll)
+	tabs.add_child(nw)
+
+	# ---- rankings ----
+	var rk := VBoxContainer.new()
+	rk.name = "Rankings"
+	rank_list = ItemList.new()
+	rank_list.name = "RankList"
+	rank_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rank_list.select_mode = ItemList.SELECT_SINGLE
+	rk.add_child(rank_list)
+	rank_player = Label.new()
+	rank_player.name = "PlayerRank"
+	rank_player.theme_type_variation = "DimLabel"
+	rk.add_child(rank_player)
+	tabs.add_child(rk)
 
 	# ---- software ----
 	var sw := HBoxContainer.new()
@@ -141,7 +182,7 @@ func _exit_tree() -> void:
 
 func _on_event(ev: Dictionary) -> void:
 	match str(ev.get("type", "")):
-		"shop.bought", "agent.transaction", "session.started":
+		"shop.bought", "agent.transaction", "session.started", "agent.rating":
 			refresh()
 		"agent.balance":
 			_show_balance()
@@ -162,6 +203,8 @@ func refresh() -> void:
 		var hw: Dictionary = client.result("hardware.list")
 		hardware = hw.get("items", [])
 		pending = hw.get("pending", [])
+	_fill_news()
+	_fill_rankings()
 	sw_list.clear()
 	for item: Dictionary in software:
 		var text := str(item["title"])
@@ -185,6 +228,44 @@ func refresh() -> void:
 	_fill_versions()
 	_show_software()
 	_show_hardware()
+
+
+func _fill_news() -> void:
+	var keep := news_list.get_selected_items()
+	news = _items(client.result("news.list", {"max": 50})) if client != null else []
+	news_list.clear()
+	for n: Dictionary in news:
+		news_list.add_item(str(n.get("headline", "")))
+		news_list.set_item_tooltip(news_list.item_count - 1, str(n.get("date", "")))
+	if keep.size() > 0 and keep[0] < news_list.item_count:
+		news_list.select(keep[0])
+	elif news_list.item_count > 0:
+		news_list.select(0)
+	_show_news()
+
+
+func _show_news() -> void:
+	var sel := news_list.get_selected_items()
+	if sel.is_empty() or sel[0] >= news.size():
+		news_details.text = "No news."
+		return
+	var n: Dictionary = news[sel[0]]
+	news_details.text = "%s\n%s\n\n%s" % [n.get("headline", ""), n.get("date", ""), str(n.get("details", "")).strip_edges()]
+
+
+func _fill_rankings() -> void:
+	rankings = client.result("uplink.rankings", {"max": 10}) if client != null else {}
+	rank_list.clear()
+	for a: Dictionary in rankings.get("items", []):
+		rank_list.add_item("%d.  Agent %s   %s   %s" % [int(a["rank"]), a["handle"], a.get("rating_name", ""),
+			"" if a.get("status", "active") == "active" else "(%s)" % str(a["status"]).replace("_", " ")])
+		var i := rank_list.item_count - 1
+		if a.get("player", false):
+			rank_list.set_item_custom_fg_color(i, Tokens.FOCUS)
+		elif a.get("status", "active") != "active":
+			rank_list.set_item_custom_fg_color(i, Tokens.TEXT_DISABLED)
+	var me: Dictionary = rankings.get("player", {})
+	rank_player.text = "Your rank: %d of %d  (%s)" % [int(me.get("rank", 0)), int(rankings.get("count", 0)), me.get("rating_name", "")] if not me.is_empty() else ""
 
 
 ## The item array of a list reply ("items", or the first array member).
@@ -309,7 +390,7 @@ func _report(r: Dictionary, title: String) -> void:
 		var res: Dictionary = r["result"]
 		status.text = "%s: %s (%d c)" % [title, str(res.get("message", "Item purchased")), int(res.get("cost", 0))]
 		if desktop != null and desktop.get("notify") != null:
-			desktop.notify.notify("Purchase", status.text, "success", {"app": "shop"})
+			desktop.notify.notify("Purchase", status.text, "success", {"app": "uplink"})
 	else:
 		var err: Dictionary = r.get("error", {})
 		status.text = str(err.get("message", err.get("code", "error")))
@@ -317,18 +398,50 @@ func _report(r: Dictionary, title: String) -> void:
 	refresh()
 
 
-## Bot: state | list software|hardware | select software <title> [version] | select hardware <title> | buy
+func _tab_name() -> String:
+	return String(tabs.get_child(tabs.current_tab).name).to_lower()
+
+
+func _open_tab(tab_name: String) -> void:
+	for i in tabs.get_child_count():
+		if String(tabs.get_child(i).name) == tab_name:
+			tabs.current_tab = i
+
+
+## Bot: state | tab news|rankings|software|hardware | news [n] | rankings | list software|hardware | select software <title> [version] | select hardware <title> | buy
 ## "buy" presses the Purchase button of the open tab; the result is in "state" (status, code).
 func bot(args: String) -> String:
 	var words := args.strip_edges().split(" ", false)
 	var cmd := words[0] if words.size() > 0 else "state"
 	match cmd:
 		"state":
-			return "tab=%s\nsoftware=%d\nhardware=%d\npending=%d\nselected=%s\nbuy_enabled=%d\ncode=%s\nstatus=%s\nbalance=%s\n" % [
-				"software" if tabs.current_tab == 0 else "hardware", software.size(), hardware.size(), pending.size(),
-				_selected_title(sw_list if tabs.current_tab == 0 else hw_list),
-				int(not (sw_buy if tabs.current_tab == 0 else hw_buy).disabled),
+			return "tab=%s\nnews=%d\nagents=%d\nrank=%d\nsoftware=%d\nhardware=%d\npending=%d\nselected=%s\nbuy_enabled=%d\ncode=%s\nstatus=%s\nbalance=%s\n" % [
+				_tab_name(), news.size(), rankings.get("items", []).size(), int(rankings.get("player", {}).get("rank", 0)), software.size(), hardware.size(), pending.size(),
+				_selected_title(hw_list if _tab_name() == "hardware" else sw_list),
+				int(not (hw_buy if _tab_name() == "hardware" else sw_buy).disabled),
 				str(status.get_meta("code", "")), status.text, balance_label.text]
+		"tab":
+			_open_tab((words[1] if words.size() > 1 else "news").capitalize())
+			return bot("state")
+		"news":
+			# headlines, newest first; "news <n>" selects story n and prints it as shown
+			if words.size() > 1:
+				var n := int(words[1])
+				if n < 0 or n >= news_list.item_count:
+					return "error: no story %d\n" % n
+				_open_tab("News")
+				news_list.select(n)
+				news_list.item_selected.emit(n)
+				return news_details.text + "\n"
+			var out := ""
+			for i in news_list.item_count:
+				out += "%d|%s\n" % [i, news_list.get_item_text(i)]
+			return out
+		"rankings":
+			var out := ""
+			for i in rank_list.item_count:
+				out += rank_list.get_item_text(i).strip_edges() + "\n"
+			return out + rank_player.text + "\n"
 		"refresh":
 			refresh()
 			return "refreshed=%d\n" % refreshes
@@ -345,7 +458,7 @@ func bot(args: String) -> String:
 			if words.size() < 3:
 				return "error: select software|hardware <title> [version]\n"
 			var hw := words[1] == "hardware"
-			tabs.current_tab = 1 if hw else 0
+			_open_tab("Hardware" if hw else "Software")
 			var list := hw_list if hw else sw_list
 			# titles may have spaces (hardware); a trailing number is the software version
 			var last := words.size()
@@ -365,7 +478,7 @@ func bot(args: String) -> String:
 				sw_version.item_selected.emit(idx)
 			return bot("state")
 		"buy":
-			var button := sw_buy if tabs.current_tab == 0 else hw_buy
+			var button := hw_buy if _tab_name() == "hardware" else sw_buy
 			if button.disabled:
 				return "error: Purchase is disabled\n" + bot("state")
 			button.pressed.emit()

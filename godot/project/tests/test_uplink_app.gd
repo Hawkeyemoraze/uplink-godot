@@ -1,8 +1,8 @@
-# ReImagined (Godot front end): the Uplink shop app (apps/shop) through the shell and the bot.
-# It buys through the same Purchase buttons a player presses ("ui app shop buy").
+# ReImagined (Godot front end): the Uplink services app (apps/uplink) through the shell and the bot:
+# news, rankings, and the shops. It buys through the same Purchase buttons a player presses ("ui app uplink buy").
 extends GdUnitTestSuite
 
-const ShopApp := preload("res://apps/shop/shop.gd")
+const UplinkApp := preload("res://apps/uplink/uplink.gd")
 const SW_SPECIAL := ["5", "6", "9", "bypasser", "lantool", "hudupgrade"]    # need other upgrades first
 
 var desk: Node
@@ -16,7 +16,7 @@ func before() -> void:
 		if desk.frame_tex != null:
 			break
 	if not desk.client.result("game.state").get("running", false):
-		desk.bot("newagent gdshop")
+		desk.bot("newagent gduplink")
 		for i in 600:
 			await Engine.get_main_loop().process_frame
 			if desk.client.result("game.state").get("running", false):
@@ -33,7 +33,7 @@ func after() -> void:
 
 func _state() -> Dictionary:
 	var out := {}
-	for line in desk.bot("ui app shop state").split("\n", false):
+	for line in desk.bot("ui app uplink state").split("\n", false):
 		var kv: PackedStringArray = line.split("=", true, 1)
 		if kv.size() == 2:
 			out[kv[0]] = kv[1]
@@ -45,24 +45,24 @@ func _balance() -> int:
 
 
 func test_opens_from_the_shell_with_both_lists() -> void:
-	var line: String = desk.bot("ui open shop")
-	assert_str(line).starts_with("shop|")
-	var app: Node = desk.desktop.wm.window("shop").find_child("ShopApp", true, false)
+	var line: String = desk.bot("ui open uplink")
+	assert_str(line).starts_with("uplink|")
+	var app: Node = desk.desktop.wm.window("uplink").find_child("UplinkApp", true, false)
 	assert_object(app).is_not_null()
 	var st := _state()
 	assert_int(int(st["software"])).is_greater(0)
 	assert_int(int(st["hardware"])).is_greater(0)
-	assert_str(desk.bot("ui app shop list software")).contains("Password_Breaker|")
+	assert_str(desk.bot("ui app uplink list software")).contains("Password_Breaker|")
 	assert_str(desk.bot("ui theme check")).contains("violations=0")
 
 
 func test_buying_software_pays_the_listed_price() -> void:
-	desk.bot("ui open shop")
-	var app: Node = desk.desktop.wm.window("shop").find_child("ShopApp", true, false)
+	desk.bot("ui open uplink")
+	var app: Node = desk.desktop.wm.window("uplink").find_child("UplinkApp", true, false)
 	var items: Array = app._items(desk.client.result("shop.list"))
 	var pick := {}
 	for item: Dictionary in items:
-		if item["owned"] or ShopApp.sw_type(item).to_lower() in SW_SPECIAL:
+		if item["owned"] or UplinkApp.sw_type(item).to_lower() in SW_SPECIAL:
 			continue
 		if pick.is_empty() or int(item["versions"][0]["cost"]) < int(pick["versions"][0]["cost"]):
 			pick = item
@@ -72,15 +72,15 @@ func test_buying_software_pays_the_listed_price() -> void:
 	var title := str(pick["title"])
 	var cost := int(pick["versions"][0]["cost"])
 	var before := _balance()
-	var sel: String = desk.bot("ui app shop select software %s 1" % title)
+	var sel: String = desk.bot("ui app uplink select software %s 1" % title)
 	assert_str(sel).contains("selected=" + title)
 	assert_str(sel).contains("buy_enabled=1")
-	desk.bot("ui app shop buy")
+	desk.bot("ui app uplink buy")
 	var st := _state()
 	if before >= cost:
 		assert_str(st["code"]).is_equal("ok")
 		assert_int(_balance()).is_equal(before - cost)
-		assert_str(desk.bot("ui app shop list software")).contains("%s|%s|" % [title, ShopApp.sw_type(pick)])
+		assert_str(desk.bot("ui app uplink list software")).contains("%s|%s|" % [title, UplinkApp.sw_type(pick)])
 		var owned := false
 		for item: Dictionary in app._items(desk.client.result("shop.list")):
 			if item["title"] == title:
@@ -92,7 +92,7 @@ func test_buying_software_pays_the_listed_price() -> void:
 
 
 func test_buying_hardware_books_the_engineer() -> void:
-	desk.bot("ui open shop")
+	desk.bot("ui open uplink")
 	var hw: Dictionary = desk.client.result("hardware.list")
 	var pick := {}
 	for item: Dictionary in hw["items"]:
@@ -103,8 +103,8 @@ func test_buying_hardware_books_the_engineer() -> void:
 		return
 	var pending_before: int = hw["pending"].size()
 	var before := _balance()
-	assert_str(desk.bot("ui app shop select hardware %s" % pick["title"])).contains("buy_enabled=1")
-	desk.bot("ui app shop buy")
+	assert_str(desk.bot("ui app uplink select hardware %s" % pick["title"])).contains("buy_enabled=1")
+	desk.bot("ui app uplink buy")
 	assert_str(_state()["code"]).is_equal("ok")
 	assert_int(_balance()).is_equal(before - int(pick["cost"]))
 	assert_int(int(_state()["pending"])).is_equal(pending_before + 1)
@@ -116,7 +116,31 @@ func test_buying_hardware_books_the_engineer() -> void:
 
 
 func test_unknown_item_and_bad_commands_are_reported() -> void:
-	desk.bot("ui open shop")
-	assert_str(desk.bot("ui app shop select software No_Such_Tool")).starts_with("error:")
-	assert_str(desk.bot("ui app shop nosuch")).starts_with("error:")
+	desk.bot("ui open uplink")
+	assert_str(desk.bot("ui app uplink select software No_Such_Tool")).starts_with("error:")
+	assert_str(desk.bot("ui app uplink nosuch")).starts_with("error:")
 	assert_str(desk.client.run("hardware.buy", {"item": "No Such Part"})["error"]["code"]).is_equal("not_for_sale")
+
+
+func test_news_board_shows_the_core_news_newest_first() -> void:
+	desk.bot("ui open uplink")
+	var core: Array = desk.client.result("news.list", {"max": 50})["items"]
+	assert_int(core.size()).is_greater(0)
+	var lines: PackedStringArray = desk.bot("ui app uplink news").split("\n", false)
+	assert_int(lines.size()).is_equal(core.size())
+	assert_str(lines[0]).is_equal("0|" + str(core[0]["headline"]))
+	var story: String = desk.bot("ui app uplink news 0")
+	assert_str(story).contains(str(core[0]["headline"]))
+	assert_str(story).contains(str(core[0]["date"]))
+	assert_str(desk.bot("ui app uplink news 9999")).starts_with("error:")
+
+
+func test_rankings_list_the_top_agents_and_the_player() -> void:
+	desk.bot("ui open uplink")
+	var core: Dictionary = desk.client.result("uplink.rankings", {"max": 10})
+	var text: String = desk.bot("ui app uplink rankings")
+	var lines: PackedStringArray = text.split("\n", false)
+	assert_int(lines.size()).is_equal(core["items"].size() + 1)
+	assert_str(lines[0]).starts_with("1.  Agent " + str(core["items"][0]["handle"]))
+	assert_str(lines[lines.size() - 1]).starts_with("Your rank: %d of %d" % [int(core["player"]["rank"]), int(core["count"])])
+	assert_str(desk.bot("ui app uplink tab rankings")).contains("tab=rankings")

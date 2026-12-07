@@ -3,7 +3,7 @@ extends GdUnitTestSuite
 
 const AppRegistry := preload("res://shell/apps/app_registry.gd")
 const DOCK_ORDER := ["monitor", "network", "connection", "tools", "mail", "missions", "browser",
-	"gateway", "market", "shop", "classic", "hardware"]
+	"gateway", "market", "uplink", "classic", "hardware"]
 const BAD_PATH := "user://test_shell_apps_bad.json"
 
 
