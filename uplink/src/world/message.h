@@ -48,8 +48,8 @@ public:
 	Message();
 	virtual ~Message();
 
-	void SetTo		( char *newto );
-	void SetFrom	( char *newfrom );
+	void SetTo		( const char *newto );		// ReImagined: const
+	void SetFrom	( const char *newfrom );	// ReImagined: const
 	void SetSubject ( char *newsubject );
 	void SetBody	( char *newbody );
 	void SetDate    ( Date *newdate );

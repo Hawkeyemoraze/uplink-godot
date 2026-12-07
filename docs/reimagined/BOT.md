@@ -35,6 +35,8 @@ Scenarios: `tools\bot\scenarios\rivals.ps1`, `tools\bot\scenarios\rivalsui.ps1`.
 
 Saves v2 (`SAVES.md`, "JSON blocks"): `savejson list|dump [tag]|roundtrip|stats`. Scenario: `tools\bot\scenarios\savejson.ps1`.
 
+UTF-8 text fields (`TEXT.md`): `text probes|roundtrip [name]|cuts [reset]|sample`. Scenario: `tools\bot\scenarios\text.ps1`.
+
 Features add their own commands with `RiBotRegisterCommand` (`reimagined/bot/bot.h`).
 
 ## Playing

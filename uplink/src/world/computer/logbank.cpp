@@ -410,7 +410,7 @@ AccessLog::~AccessLog()
 
 }
 
-void AccessLog::SetProperties ( Date *newdate, char *newfromip, char *newfromname,
+void AccessLog::SetProperties ( Date *newdate, const char *newfromip, const char *newfromname,		// ReImagined: const
 							    int newSUSPICIOUS, int newTYPE )
 {
 
@@ -445,7 +445,7 @@ void AccessLog::SetTYPE ( int newTYPE )
 
 }
 
-void AccessLog::SetFromIP ( char *newfromip )
+void AccessLog::SetFromIP ( const char *newfromip )		// ReImagined: const
 {
 
 	UplinkTextFits ( newfromip, SIZE_VLOCATION_IP );		// ReImagined: warn instead of assert

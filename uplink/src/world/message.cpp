@@ -49,7 +49,7 @@ Message::~Message()
 
 }
 
-void Message::SetTo	( char *newto )
+void Message::SetTo	( const char *newto )		// ReImagined: const
 {
 
 	UplinkTextFits ( newto, SIZE_PERSON_NAME );		// ReImagined: warn instead of assert
@@ -57,7 +57,7 @@ void Message::SetTo	( char *newto )
 
 }
 
-void Message::SetFrom ( char *newfrom )
+void Message::SetFrom ( const char *newfrom )		// ReImagined: const
 {
 
 	UplinkTextFits ( newfrom, SIZE_PERSON_NAME );		// ReImagined: warn instead of assert

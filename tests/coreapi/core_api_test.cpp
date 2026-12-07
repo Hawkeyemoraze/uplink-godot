@@ -34,6 +34,10 @@ int main ( int argc, char **argv )
 	reply = uc_execute ( "state" );
 	Check ( reply.find ( "coretest" ) != std::string::npos, "state names the new agent", reply );
 
+	// UTF-8 strings phase (docs/reimagined/TEXT.md): every converted text field keeps long UTF-8 through save/load.
+	reply = uc_execute ( "text roundtrip" );
+	Check ( reply.find ( "ok=" ) != std::string::npos && reply.find ( "CHANGED" ) == std::string::npos, "text fields keep long UTF-8", reply );
+
 	reply = uc_execute ( "nosuchcommand" );
 	Check ( reply.find ( "unknown command" ) != std::string::npos, "unknown command is reported", reply );
 
