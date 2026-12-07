@@ -22,6 +22,7 @@ struct RiSoftwareItem
     int         softwareType;   // SOFTWARETYPE_*
     int         encrypted;
     int         compressed;
+    int         slot;           // first memory slot it occupies (the memory map)
 };
 
 // Gateway memory: total slots and slots in use. False with no game.

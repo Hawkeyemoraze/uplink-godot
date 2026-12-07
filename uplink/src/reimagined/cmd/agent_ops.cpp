@@ -89,6 +89,7 @@ bool RiAgentSoftware ( std::vector<RiSoftwareItem> &out, int *memoryTotal, int *
         it.softwareType = d->softwareTYPE;
         it.encrypted = d->encrypted;
         it.compressed = d->compressed;
+        it.slot = bank->GetMemoryIndex ( i );
         used += d->size;
         out.push_back ( it );
     }

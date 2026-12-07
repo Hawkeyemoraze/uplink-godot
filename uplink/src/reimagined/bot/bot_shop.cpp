@@ -24,22 +24,25 @@
 #include "world/computer/recordbank.h"
 #include "reimagined/bot/bot.h"
 #include "reimagined/cmd/agent_ops.h"
+#include "reimagined/bot/botcmd.h"
 
 namespace {
 
 std::string Fmt ( const char *fmt, int a, int b, int c ) { char buf [128]; snprintf ( buf, sizeof ( buf ), fmt, a, b, c ); return buf; }
 
-// Both go through cmd/agent_ops.h, the same path as the shop.list / shop.buy commands.
+// Both print the shop.list / shop.buy commands (botcmd.h), the same path as the Godot shop.
 std::string Shop ()
 {
-    std::vector<RiShopItem> items;
-    RiShopItems ( items );
+    RiJson reply = RiBotCmd::Ask ( "shop.list" );
     std::string out;
+    if ( RiBotCmd::Refused ( reply, out ) ) return out;
+    const std::vector<RiJson> &items = RiBotCmd::Items ( RiBotCmd::Result ( reply ), "items" );
     for ( size_t i = 0; i < items.size (); ++i ) {
-        out += items [i].title + "|type=" + Fmt ( "%d", items [i].softwareType, 0, 0 );
-        for ( size_t v = 0; v < items [i].versions.size (); ++v )
-            out += "|" + Fmt ( "v%d:%dc/%dGq", items [i].versions [v].version, items [i].versions [v].cost, items [i].versions [v].size );
-        out += items [i].owned ? "|owned\n" : "\n";
+        out += items [i].GetString ( "title", "" ) + "|type=" + Fmt ( "%d", items [i].GetInt ( "type_id", 0 ), 0, 0 );
+        const std::vector<RiJson> &versions = RiBotCmd::Items ( items [i], "versions" );
+        for ( size_t v = 0; v < versions.size (); ++v )
+            out += "|" + Fmt ( "v%d:%dc/%dGq", versions [v].GetInt ( "version", 0 ), versions [v].GetInt ( "cost", 0 ), versions [v].GetInt ( "size", 0 ) );
+        out += items [i].GetBool ( "owned", false ) ? "|owned\n" : "\n";
     }
     return out;
 }
@@ -50,19 +53,22 @@ std::string Buy ( const std::string &args )
     size_t sp = args.find ( ' ' );
     std::string title = args.substr ( 0, sp );
     int pos = sp == std::string::npos ? 1 : atoi ( args.c_str () + sp + 1 );
-    std::vector<RiShopItem> items;
-    RiShopItems ( items );
+    RiJson list = RiBotCmd::Ask ( "shop.list" );
+    std::string text;
+    if ( RiBotCmd::Refused ( list, text ) ) return text;
+    const std::vector<RiJson> &items = RiBotCmd::Items ( RiBotCmd::Result ( list ), "items" );
     int version = -1;
     for ( size_t i = 0; i < items.size (); ++i )
-        if ( items [i].title == title ) {
-            if ( pos < 1 || pos > (int) items [i].versions.size () ) return "error: no such version (see shop; version is the 1-based list position)\n";
-            version = items [i].versions [pos - 1].version;
+        if ( items [i].GetString ( "title", "" ) == title ) {
+            const std::vector<RiJson> &versions = RiBotCmd::Items ( items [i], "versions" );
+            if ( pos < 1 || pos > (int) versions.size () ) return "error: no such version (see shop; version is the 1-based list position)\n";
+            version = versions [pos - 1].GetInt ( "version", 0 );
         }
     if ( version < 0 ) return "error: unknown title (see shop)\n";
-    int cost = 0;
-    std::string why;
-    if ( RiShopBuy ( title, version, cost, why ) != RI_BUY_OK ) return "error: " + why + "\n";
-    return Fmt ( "bought=1 cost=%d balance=%d\n", cost, game->GetWorld ()->GetPlayer ()->GetBalance (), 0 );
+    RiJson bought = RiBotCmd::Ask ( "shop.buy", RiJson::Object ().Set ( "title", RiJson::Str ( title ) ).Set ( "version", RiJson::Num ( version ) ) );
+    if ( RiBotCmd::Refused ( bought, text ) ) return text;
+    const RiJson &r = RiBotCmd::Result ( bought );
+    return Fmt ( "bought=1 cost=%d balance=%d\n", r.GetInt ( "cost", 0 ), r.GetInt ( "balance", 0 ), 0 );
 }
 
 // route <ip> [hops]: bounce through that many known computers, connect, and open the target's first screen, as the world map's Connect does
