@@ -1,0 +1,1115 @@
+{
+  "plot": {
+    "comment": "Revelation plot special missions (moved from PlotGenerator::GenerateMission_*; texts copied by tools/dev/plot-cstr.py). Built by reimagined/plot/plotmissions.cpp: docs/reimagined/PLOTDATA.md",
+    "missions": [
+      {
+        "id": "SPECIALMISSION_TRACER",
+        "comment": "PlotGenerator::GenerateMission_Tracer",
+        "do": [
+          {
+            "computer": {
+              "as": "ourcomp",
+              "new_file_server": "Arunmor"
+            }
+          },
+          {
+            "file": {
+              "computer": "ourcomp",
+              "title": "RevelationTracer",
+              "type": "DATATYPE_PROGRAM",
+              "size": 3
+            }
+          },
+          {
+            "account": {
+              "computer": "ourcomp",
+              "password": "tracer",
+              "security": "3",
+              "username_as": "username",
+              "password_as": "password",
+              "code_as": "code"
+            }
+          },
+          {
+            "computer": {
+              "as": "comp",
+              "find": {
+                "internal_services": "ARC"
+              }
+            }
+          }
+        ],
+        "mission": [
+          {
+            "type": "MISSION_SPECIAL"
+          },
+          {
+            "employer": "Arunmor"
+          },
+          {
+            "contact": "internal@Arunmor.net"
+          },
+          {
+            "payment": {
+              "amount": "PAYMENT_SPECIALMISSION_TRACER",
+              "max_factor": 1.1
+            }
+          },
+          {
+            "difficulty": 10
+          },
+          {
+            "min_rating": 10
+          },
+          {
+            "accept_rating": 99
+          },
+          {
+            "description": {
+              "special_mission_description": "SPECIALMISSION_TRACER"
+            }
+          },
+          {
+            "details": [
+              {
+                "ut": "plot.payment_for_this_job_is",
+                "en": "Payment for this job is "
+              },
+              {
+                "const": "PAYMENT_SPECIALMISSION_TRACER"
+              },
+              {
+                "ut": "plot.credits",
+                "en": " credits.\n"
+              },
+              {
+                "ut": "plot.this_job_has_been_assigned_an",
+                "en": "This job has been assigned an Uplink difficulty of "
+              },
+              10,
+              ".\n",
+              {
+                "ut": "plot.this_mission_cannot_be_auto_accepted",
+                "en": "This mission cannot be auto-accepted."
+              }
+            ]
+          },
+          {
+            "full_details": [
+              {
+                "ut": "plot.one_of_our_sources_within_andromeda",
+                "en": "One of our sources within Andromeda Research Corporation has discovered that ARC are planning on launching Revelation from three primary systems. When the time is right, their Agents will enter these systems and begin running Revelation.\n\nWe already have two of the systems covered, but the third is wide open.  We need you to get inside that system, and install a Tracer program covertly which will send us routine updates, and will give us early warning when Revelation is launched.\n\nFirst, you'll need to download the program from our File Server.  Addresses and log-in details are shown below.\n\nSecond, break into the target system (ARC Internal Services) and compromise all their security systems.  This includes Proxies, Monitors, Firewalls etc.  You have to stop them from seeing what you are doing.\n\nCopy the Tracer into place, then drop into a console.  You can run the tracer from there.  Once it is running it will immediately start hiding itself. Check you can't see it from the File Server screen - this will ensure nobody else can see it.\n\nCover your tracks and get out.  Reply to this email when you are done.\n\nCodename: Tracer\n\nPayment will be "
+              },
+              {
+                "const": "PAYMENT_SPECIALMISSION_TRACER"
+              },
+              "\n\n",
+              {
+                "ut": "plot.our_fileserver",
+                "en": "Our FileServer: "
+              },
+              {
+                "ip_of": "ourcomp"
+              },
+              "\n",
+              {
+                "ut": "plot.target_system",
+                "en": "Target system: "
+              },
+              {
+                "name_of": "comp"
+              },
+              "\n",
+              {
+                "ut": "plot.target_ip",
+                "en": "Target IP: "
+              },
+              {
+                "ip_of": "comp"
+              }
+            ]
+          },
+          {
+            "why_so_much_money": {
+              "ut": "plot.the_mission_is_extremely_important",
+              "en": "The mission is extremely important."
+            }
+          },
+          {
+            "how_secure": {
+              "ut": "plot.the_target_will_be_very_secure",
+              "en": "The target will be very secure."
+            }
+          },
+          {
+            "who_is_the_target": {
+              "ut": "plot.andromeda_research_corporation",
+              "en": "Andromeda Research Corporation."
+            }
+          },
+          {
+            "link": "comp"
+          },
+          {
+            "link": "ourcomp"
+          },
+          {
+            "code": {
+              "computer": "ourcomp",
+              "code": "code"
+            }
+          }
+        ]
+      },
+      {
+        "id": "SPECIALMISSION_TAKEMETOYOURLEADER",
+        "comment": "PlotGenerator::GenerateMission_TakeMeToYourLeader",
+        "do": [
+          {
+            "computer": {
+              "as": "target",
+              "find": {
+                "internal_services": "Arunmor"
+              }
+            }
+          },
+          {
+            "computer": {
+              "as": "ourcomp",
+              "find": {
+                "file_server": "Arunmor"
+              }
+            }
+          },
+          {
+            "file": {
+              "computer": "ourcomp",
+              "title": "Revelation",
+              "type": "DATATYPE_PROGRAM",
+              "size": 3,
+              "encrypted": 0,
+              "compressed": 0,
+              "version": 1.0
+            }
+          },
+          {
+            "account": {
+              "computer": "ourcomp",
+              "password": "takemetoyourleader",
+              "security": "3",
+              "username_as": "username",
+              "password_as": "password",
+              "code_as": "code"
+            }
+          }
+        ],
+        "mission": [
+          {
+            "type": "MISSION_SPECIAL"
+          },
+          {
+            "employer": "Arunmor"
+          },
+          {
+            "contact": "internal@Arunmor.net"
+          },
+          {
+            "payment": {
+              "amount": "PAYMENT_SPECIALMISSION_TAKEMETOYOURLEADER",
+              "max_factor": 1.1
+            }
+          },
+          {
+            "difficulty": 10
+          },
+          {
+            "min_rating": 10
+          },
+          {
+            "accept_rating": 99
+          },
+          {
+            "description": {
+              "special_mission_description": "SPECIALMISSION_TAKEMETOYOURLEADER"
+            }
+          },
+          {
+            "details": [
+              {
+                "ut": "plot.payment_for_this_job_is",
+                "en": "Payment for this job is "
+              },
+              {
+                "const": "PAYMENT_SPECIALMISSION_TAKEMETOYOURLEADER"
+              },
+              {
+                "ut": "plot.credits",
+                "en": " credits.\n"
+              },
+              {
+                "ut": "plot.this_job_has_been_assigned_an",
+                "en": "This job has been assigned an Uplink difficulty of "
+              },
+              10,
+              ".\n",
+              {
+                "ut": "plot.this_mission_cannot_be_auto_accepted",
+                "en": "This mission cannot be auto-accepted."
+              }
+            ]
+          },
+          {
+            "full_details": [
+              {
+                "ut": "plot.we_have_recently_been_co_operating",
+                "en": "We have recently been co-operating with Federal Agents in an attempt to bring the CEO of Andromeda Research Corporation into custody for questioning.  Unfortunately, for various legal and political reasons, the Feds are refusing to arrest the man due to a lack of evidence against him.  We are going to provide that evidence.\n\nUnfortunately for ARC, everyone now knows they are developing the Revelation virus.  Equally unfortunately, we have a copy of an early version of Revelation, thanks to an earlier mission.\n\nYour first task is to connect to our File Server and retrieve Revelation.\n\nYou must then break into OUR Internal Services System (shown below), disable the security and run Revelation on that system.  Finally, cover your tracks to make sure the source can't be traced.\n\nThis attack will give the Federal Agents a good enough reason to arrest the CEO of ARC, and we can start questioning him.\n\nIt is important to note that nobody else knows of this attack - even the system administrators at our Internal Services System.  They will still try to trace you, and if you are caught we will not be coming to rescue you.\n\nCodename: TakeMeToYourLeader\n\n"
+              },
+              {
+                "ut": "plot.our_fileserver",
+                "en": "Our FileServer: "
+              },
+              {
+                "ip_of": "ourcomp"
+              },
+              "\n",
+              {
+                "ut": "plot.username",
+                "en": "Username: "
+              },
+              {
+                "local": "username"
+              },
+              "\n",
+              {
+                "ut": "plot.password",
+                "en": "Password: "
+              },
+              {
+                "local": "password"
+              },
+              "\n",
+              {
+                "ut": "plot.filename_revelation",
+                "en": "Filename: Revelation\n"
+              },
+              {
+                "ut": "plot.target_system",
+                "en": "Target system: "
+              },
+              {
+                "name_of": "target"
+              },
+              "\n",
+              {
+                "ut": "plot.target_ip",
+                "en": "Target IP: "
+              },
+              {
+                "ip_of": "target"
+              }
+            ]
+          },
+          {
+            "why_so_much_money": {
+              "ut": "plot.it_involves_very_important_people",
+              "en": "It involves very important people."
+            }
+          },
+          {
+            "how_secure": {
+              "ut": "plot.it_won_t_be_a_problem",
+              "en": "It won't be a problem."
+            }
+          },
+          {
+            "who_is_the_target": {
+              "ut": "plot.the_ceo_of_andromeda_research_corporation",
+              "en": "The CEO of Andromeda Research Corporation."
+            }
+          },
+          {
+            "link": "target"
+          },
+          {
+            "link": "ourcomp"
+          },
+          {
+            "code": {
+              "computer": "ourcomp",
+              "code": "code"
+            }
+          }
+        ]
+      },
+      {
+        "id": "SPECIALMISSION_ARCINFILTRATION",
+        "comment": "PlotGenerator::GenerateMission_ARCInfiltration",
+        "do": [
+          {
+            "computer": {
+              "as": "target",
+              "find": {
+                "lan": "ARC"
+              }
+            }
+          },
+          {
+            "computer": {
+              "as": "ourcomp",
+              "find": {
+                "file_server": "Arunmor"
+              }
+            }
+          },
+          {
+            "account": {
+              "computer": "ourcomp",
+              "password": "infiltrate",
+              "security": "3",
+              "username_as": "username",
+              "password_as": "password",
+              "code_as": "code"
+            }
+          },
+          {
+            "files": {
+              "computer": "target",
+              "count": 9,
+              "title": [
+                "ARC-REVELATION ",
+                {
+                  "index": true
+                },
+                ".dat"
+              ],
+              "type": "DATATYPE_DATA",
+              "size": 10,
+              "encrypted": 5
+            }
+          }
+        ],
+        "mission": [
+          {
+            "type": "MISSION_SPECIAL"
+          },
+          {
+            "completion": [
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          {
+            "employer": "Arunmor"
+          },
+          {
+            "contact": "internal@Arunmor.net"
+          },
+          {
+            "difficulty": 10
+          },
+          {
+            "min_rating": 10
+          },
+          {
+            "accept_rating": 99
+          },
+          {
+            "payment": {
+              "amount": "PAYMENT_SPECIALMISSION_ARCINFILTRATION",
+              "max_factor": 1.1
+            }
+          },
+          {
+            "description": {
+              "special_mission_description": "SPECIALMISSION_ARCINFILTRATION"
+            }
+          },
+          {
+            "details": [
+              {
+                "ut": "plot.payment_for_this_job_is",
+                "en": "Payment for this job is "
+              },
+              {
+                "const": "PAYMENT_SPECIALMISSION_ARCINFILTRATION"
+              },
+              {
+                "ut": "plot.credits",
+                "en": " credits.\n"
+              },
+              {
+                "ut": "plot.this_job_has_been_assigned_an",
+                "en": "This job has been assigned an Uplink difficulty of "
+              },
+              10,
+              ".\n",
+              {
+                "ut": "plot.this_mission_cannot_be_auto_accepted",
+                "en": "This mission cannot be auto-accepted."
+              }
+            ]
+          },
+          {
+            "full_details": [
+              {
+                "ut": "plot.as_you_may_be_aware_arc",
+                "en": "As you may be aware, ARC are storing most of their Research on their Local Area Network system. However, what is not commonly known is that the critical data (ie the research files themselves) are actually stored on a Stand-Alone file server, which is physically disconnected from the rest of the Internet.  When the file server is connected for use, the ARC LAN itself is disconnected, meaning their data is always totally isolated from public access.  This has made it impossible for us to steal their research until now.\n\nA member of ARCs team who wishes to remain anonymous has come forward and offered to help us. You will need to break in to the system first.  Once inside, you should be able to find the restricted file area.  Our man on the inside will then install a remote radio modem on the file server, which will give you access.  You can then copy the files.\n\nOnce done, decrypt the files and dump them onto our File Server - details below.\n\nYou may also have noticed that the CEO of ARC was recently arrested and questioned by Federal Agents in connection with Revelation. We believe ARC are planning to launch Revelation early due to this.  This makes the success of this mission Super critical.\n\nYou will be paid "
+              },
+              {
+                "const": "PAYMENT_SPECIALMISSION_ARCINFILTRATION"
+              },
+              {
+                "ut": "plot.c_for_this_mission_codename_arcinfiltration",
+                "en": "c for this mission.\n\nCodename: ARCInfiltration\n\n"
+              },
+              {
+                "ut": "plot.target_computer",
+                "en": "Target computer : "
+              },
+              {
+                "name_of": "target"
+              },
+              "\n",
+              {
+                "ut": "plot.ip",
+                "en": "IP : "
+              },
+              {
+                "ip_of": "target"
+              },
+              "\n\n",
+              {
+                "ut": "plot.once_complete_dump_the_files_you",
+                "en": "Once complete, dump the files you have to this computer:\n"
+              },
+              {
+                "name_of": "ourcomp"
+              },
+              "\n",
+              {
+                "ut": "plot.ip",
+                "en": "IP : "
+              },
+              {
+                "ip_of": "ourcomp"
+              },
+              "\n\n",
+              {
+                "ut": "plot.username_2",
+                "en": "USERNAME : "
+              },
+              {
+                "local": "username"
+              },
+              "\n",
+              {
+                "ut": "plot.password_2",
+                "en": "PASSWORD : "
+              },
+              {
+                "local": "password"
+              },
+              "\n\n",
+              {
+                "ut": "plot.reply_to_this_mail_when_you",
+                "en": "Reply to this mail when you have finished.\n\n"
+              },
+              "END"
+            ]
+          },
+          {
+            "why_so_much_money": {
+              "ut": "plot.this_mission_will_be_extremely_difficult",
+              "en": "This mission will be extremely difficult"
+            }
+          },
+          {
+            "who_is_the_target": {
+              "ut": "plot.andromeda_research_corporation_2",
+              "en": "Andromeda Research Corporation"
+            }
+          },
+          {
+            "how_secure": {
+              "ut": "plot.the_system_will_be_extremely_secure",
+              "en": "The system will be extremely secure."
+            }
+          },
+          {
+            "link": "target"
+          },
+          {
+            "link": "ourcomp"
+          },
+          {
+            "code": {
+              "computer": "ourcomp",
+              "code": "code"
+            }
+          }
+        ]
+      },
+      {
+        "id": "SPECIALMISSION_COUNTERATTACK",
+        "comment": "PlotGenerator::GenerateMission_CounterAttack",
+        "do": [
+          {
+            "computer": {
+              "as": "ourcomp",
+              "find": {
+                "file_server": "Arunmor"
+              }
+            }
+          },
+          {
+            "format_databank": "ourcomp"
+          },
+          {
+            "file": {
+              "computer": "ourcomp",
+              "title": "Revelation_Tracker",
+              "type": "DATATYPE_PROGRAM",
+              "size": 3,
+              "encrypted": 0,
+              "compressed": 0,
+              "version": 1.0,
+              "softwaretype": "SOFTWARETYPE_OTHER"
+            }
+          },
+          {
+            "file": {
+              "computer": "ourcomp",
+              "title": "Faith",
+              "type": "DATATYPE_PROGRAM",
+              "size": 3,
+              "encrypted": 0,
+              "compressed": 0,
+              "version": {
+                "var": "version_faith"
+              },
+              "softwaretype": "SOFTWARETYPE_OTHER"
+            }
+          },
+          {
+            "account": {
+              "computer": "ourcomp",
+              "password": "faithinchaos",
+              "security": "3",
+              "username_as": "username",
+              "password_as": "password",
+              "code_as": "code"
+            }
+          }
+        ],
+        "mission": [
+          {
+            "type": "MISSION_SPECIAL"
+          },
+          {
+            "employer": "Arunmor"
+          },
+          {
+            "contact": "internal@Arunmor.net"
+          },
+          {
+            "payment": "PAYMENT_SPECIALMISSION_COUNTERATTACK"
+          },
+          {
+            "difficulty": 20
+          },
+          {
+            "description": {
+              "special_mission_description": "SPECIALMISSION_COUNTERATTACK"
+            }
+          },
+          {
+            "full_details": [
+              {
+                "ut": "plot.our_tracer_programs_have_just_informed",
+                "en": "Our tracer programs have just informed us that Revelation has been released into the wild by Andromeda Research Corporation.  Only a small number of systems are currently infected but more will certainly follow.  This is what we have been planning for.\n\nRevelation will infect a system, wait for a few minutes, then spread to two other systems. The origional infected system will then be shut down. If two many systems get infected, we won't be able to stop it.\n\nConnect to our File Server and download the Revelation Tracker program. This will keep you updated when systems become infected with Revelation, so you can connect and disinfect them.\n\nYou will also need to download Faith - our countervirus.  This is run by copying it into the databanks of the infected systems, dropping into a command prompt, and running it.\n\nThere isn't much time.  You have only minutes until Revelation spreads beyond control. Get moving.\n\nCodename: CounterAttack\n\n"
+              },
+              {
+                "ut": "plot.our_fileserver",
+                "en": "Our FileServer: "
+              },
+              {
+                "ip_of": "ourcomp"
+              },
+              "\n",
+              {
+                "ut": "plot.username",
+                "en": "Username: "
+              },
+              {
+                "local": "username"
+              },
+              "\n",
+              {
+                "ut": "plot.password",
+                "en": "Password: "
+              },
+              {
+                "local": "password"
+              },
+              "\n"
+            ]
+          },
+          {
+            "link": "ourcomp"
+          },
+          {
+            "code": {
+              "computer": "ourcomp",
+              "code": "code"
+            }
+          }
+        ]
+      },
+      {
+        "id": "SPECIALMISSION_MAIDENFLIGHT",
+        "comment": "PlotGenerator::GenerateMission_MaidenFlight (also given by PlotGenerator::PlayerContactsARC)",
+        "do": [
+          {
+            "computer": {
+              "as": "comp",
+              "find": {
+                "internal_services": "Arunmor"
+              }
+            }
+          }
+        ],
+        "mission": [
+          {
+            "type": "MISSION_SPECIAL"
+          },
+          {
+            "employer": "ARC"
+          },
+          {
+            "contact": "internal@ARC.net"
+          },
+          {
+            "payment": {
+              "amount": "PAYMENT_SPECIALMISSION_MAIDENFLIGHT",
+              "max": "PAYMENT_SPECIALMISSION_MAIDENFLIGHT"
+            }
+          },
+          {
+            "difficulty": 6
+          },
+          {
+            "description": {
+              "special_mission_description": "SPECIALMISSION_MAIDENFLIGHT"
+            }
+          },
+          {
+            "full_details": [
+              {
+                "ut": "plot.our_corporation_has_been_developing_a",
+                "en": "Our corporation has been developing a software product known as Revelation for some time now, and Version 1.0 is finally ready.  In order to test and refine this program, we need to test it in the real world.  Your mission will be to install and run Revelation for us.\n\nThe target system is the Arunmor Internal Services System.  You will need to first locate this computer. No doubt Arunmor will not be too pleased if they catch you on their system.\n\nYou will find that we have sent you Version 1.0 of Revelation in an email.  Once you are inside The Arunmor system, copy the program into their memory banks and disrupt all of their security systems.  The more security you disable, the better this product will operate.  In order to activate the program you will need to enter a command prompt and run it from there.\n\nDO NOT ATTEMPT TO RUN REVELATION ON YOUR COMPUTER.\n\nOnce complete, contact us at internal@ARC.net and we'll arrange your debrief and payment.\nYou will be paid a further "
+              },
+              {
+                "const": "PAYMENT_SPECIALMISSION_MAIDENFLIGHT"
+              },
+              {
+                "ut": "plot.c_for_successful_completion_of_this",
+                "en": "c for successful completion of this mission.\n\nCodename: MaidenFlight\n\n[END]"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "SPECIALMISSION_DARWIN",
+        "comment": "PlotGenerator::GenerateMission_Darwin",
+        "do": [
+          {
+            "computer": {
+              "as": "target",
+              "find": {
+                "lan": "Darwin Research Associates"
+              }
+            }
+          },
+          {
+            "computer": {
+              "as": "ourcomp",
+              "new_file_server": "ARC"
+            }
+          },
+          {
+            "account": {
+              "computer": "ourcomp",
+              "password": "darwin",
+              "security": "3",
+              "username_as": "username",
+              "password_as": "password",
+              "code_as": "code"
+            }
+          },
+          {
+            "files": {
+              "computer": "target",
+              "count": 9,
+              "title": [
+                {
+                  "company_chars": "target",
+                  "count": 4
+                },
+                "-DARWIN ",
+                {
+                  "index": true
+                },
+                ".dat"
+              ],
+              "type": "DATATYPE_DATA",
+              "size": 10,
+              "encrypted": 5
+            }
+          }
+        ],
+        "mission": [
+          {
+            "type": "MISSION_SPECIAL"
+          },
+          {
+            "completion": [
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          {
+            "employer": "ARC"
+          },
+          {
+            "contact": "internal@ARC.net"
+          },
+          {
+            "difficulty": 10
+          },
+          {
+            "payment": "PAYMENT_SPECIALMISSION_DARWIN"
+          },
+          {
+            "description": {
+              "special_mission_description": "SPECIALMISSION_DARWIN"
+            }
+          },
+          {
+            "full_details": [
+              {
+                "ut": "plot.the_results_of_our_recent_test",
+                "en": "The results of our recent test have been extremely encouraging.  Revelation is easily destructive enough to take out most of the Internet when it is finally released.  Unfortunately, it is not particularly virulant.  In other words, it doesn't spread very fast.  We need to fix this.\n\nWe've looked around and we have found a company called Darwin Research Associates.  They are currently working on research into digital life forms that exist and breed on the Internet.  Since they have refused to sell any of their technology to us, we have decided instead to steal it.\n\nBreak into their Local Area Network system shown below, and steal any files relating to the Darwin project.  Try to copy as much data as possible.  You will need to decrypt the data before we can make any use of it.  We have determined that over 80Gqs of their research is stored on this system.\n\nOnce you have stolen the research, copy it onto the File Server that we have set up for you, detailed below.\n\nWe are confident we will be able to use their artificial life code to make Revelation spread like wildfire.You will be paid "
+              },
+              {
+                "const": "PAYMENT_SPECIALMISSION_DARWIN"
+              },
+              {
+                "ut": "plot.c_for_this_mission_codename_darwin",
+                "en": "c for this mission.\n\nCodename: Darwin\n\n"
+              },
+              {
+                "ut": "plot.target_computer",
+                "en": "Target computer : "
+              },
+              {
+                "name_of": "target"
+              },
+              "\n",
+              {
+                "ut": "plot.ip",
+                "en": "IP : "
+              },
+              {
+                "ip_of": "target"
+              },
+              "\n\n",
+              {
+                "ut": "plot.once_complete_dump_the_files_you",
+                "en": "Once complete, dump the files you have to this computer:\n"
+              },
+              {
+                "name_of": "ourcomp"
+              },
+              "\n",
+              {
+                "ut": "plot.ip",
+                "en": "IP : "
+              },
+              {
+                "ip_of": "ourcomp"
+              },
+              "\n\n",
+              {
+                "ut": "plot.username_2",
+                "en": "USERNAME : "
+              },
+              {
+                "local": "username"
+              },
+              "\n",
+              {
+                "ut": "plot.password_2",
+                "en": "PASSWORD : "
+              },
+              {
+                "local": "password"
+              },
+              "\n\n",
+              {
+                "ut": "plot.reply_to_this_mail_when_you",
+                "en": "Reply to this mail when you have finished.\n\n"
+              },
+              "END"
+            ]
+          },
+          {
+            "link": "target"
+          },
+          {
+            "link": "ourcomp"
+          },
+          {
+            "code": {
+              "computer": "ourcomp",
+              "code": "code"
+            }
+          }
+        ]
+      },
+      {
+        "id": "SPECIALMISSION_SAVEITFORTHEJURY",
+        "comment": "PlotGenerator::GenerateMission_SaveItForTheJury",
+        "do": [
+          {
+            "person": {
+              "as": "poorsod",
+              "random": true,
+              "store_name": "saveitforthejury_guytobeframed"
+            }
+          },
+          {
+            "computer": {
+              "as": "personalComputer",
+              "personal_pc_of": "poorsod"
+            }
+          },
+          {
+            "computer": {
+              "as": "bank",
+              "random_type": "COMPUTER_TYPE_PUBLICBANKSERVER",
+              "store_ip": "saveitforthejury_targetbankip"
+            }
+          }
+        ],
+        "mission": [
+          {
+            "type": "MISSION_SPECIAL"
+          },
+          {
+            "employer": "ARC"
+          },
+          {
+            "contact": "internal@ARC.net"
+          },
+          {
+            "payment": "PAYMENT_SPECIALMISSION_SAVEITFORTHEJURY"
+          },
+          {
+            "difficulty": 10
+          },
+          {
+            "description": {
+              "special_mission_description": "SPECIALMISSION_SAVEITFORTHEJURY"
+            }
+          },
+          {
+            "full_details": [
+              {
+                "ut": "plot.we_have_decided_that_it_is",
+                "en": "We have decided that it is time to get personal.  The chief technical director of Arunmor Corporation, Mr "
+              },
+              {
+                "name_of": "poorsod"
+              },
+              {
+                "ut": "plot.has_recently_excelled_in_his_line",
+                "en": ", has recently excelled in his line of work.\nHe has managed to make a number of breakthrough's in their research into Revelation, and no doubt his presence at Arunmor has increased the power of their rival virus Faith.  We have decided that his life should now come to an effective end.\n\nIn addition, we'd like to strike a blow to Arunmor's public image as well.  As such, we'd like you to frame their chief tech for something particularly nasty - Bank Fraud.\n\nBreak in to the bank below, and start messing around.  Make sure they notice you.  Then break in to one of your relay systems and modify the logs so that "
+              },
+              {
+                "name_of": "poorsod"
+              },
+              {
+                "ut": "plot.is_incriminated_to_do_this_you",
+                "en": " is incriminated.\n\nTo do this, you'll need to make the log point back to his home computer - address below.\nCodename: SaveItForTheJury\n\n"
+              },
+              {
+                "ut": "plot.target_bank",
+                "en": "\n\nTARGET BANK:\n"
+              },
+              {
+                "name_of": "bank"
+              },
+              {
+                "ut": "plot.ip_2",
+                "en": "\nIP: "
+              },
+              {
+                "ip_of": "bank"
+              },
+              "\n\n",
+              {
+                "ut": "plot.target_individual",
+                "en": "Target individual :\n"
+              },
+              {
+                "name_of": "poorsod"
+              },
+              "\n",
+              {
+                "ut": "plot.his_personal_computer",
+                "en": "His personal computer: "
+              },
+              {
+                "ip_of": "personalComputer"
+              },
+              "\n"
+            ]
+          },
+          {
+            "link": "bank"
+          },
+          {
+            "link": "personalComputer"
+          }
+        ]
+      },
+      {
+        "id": "SPECIALMISSION_SHINYHAMMER",
+        "comment": "PlotGenerator::GenerateMission_ShinyHammer",
+        "do": [
+          {
+            "computer": {
+              "as": "target",
+              "find": {
+                "lan": "Arunmor"
+              }
+            }
+          },
+          {
+            "files": {
+              "computer": "target",
+              "count": 10,
+              "title": [
+                {
+                  "company_chars": "target",
+                  "count": 4
+                },
+                "-FAITH ",
+                {
+                  "index": true
+                },
+                ".dat"
+              ],
+              "type": "DATATYPE_DATA",
+              "size": {
+                "random": 10,
+                "add": 1
+              },
+              "encrypted": {
+                "random": 5
+              }
+            }
+          }
+        ],
+        "mission": [
+          {
+            "type": "MISSION_SPECIAL"
+          },
+          {
+            "employer": "ARC"
+          },
+          {
+            "contact": "internal@ARC.net"
+          },
+          {
+            "payment": "PAYMENT_SPECIALMISSION_SHINYHAMMER"
+          },
+          {
+            "difficulty": 15
+          },
+          {
+            "description": {
+              "special_mission_description": "SPECIALMISSION_SHINYHAMMER"
+            }
+          },
+          {
+            "full_details": [
+              {
+                "ut": "plot.we_are_getting_tired_of_racing",
+                "en": "We are getting tired of racing against Arunmor Corporation, and recently their Faith project has been performing well against Revelation.  We need to put a stop to this.  Since the CEO of our company was arrested, Arunmor have been catching up with our research every day.\n\nThis mission is designed to be a crushing blow to the research efforts of Arunmor Corporation.\n\nWe know from our inside sources that Arunmor keep all of their research on their Local Area Network, and that it is heavily guarded. The fact that they leave this system open to the Internet will be their un-doing.\n\nYour task is simple.  Find their Local Area Network, break in to it, and delete all the files you find.  Then take down the entire system.\n\nCodename: ShinyHammer\n\nYou will encounter severe resistance.  We are prepared to pay you "
+              },
+              {
+                "const": "PAYMENT_SPECIALMISSION_SHINYHAMMER"
+              },
+              {
+                "ut": "plot.credits_for_completion_of_this_mission",
+                "en": " credits for completion of this mission.  If you succeed, we believe we will be able to take advantage of their momentary confusion and launch Revelation successfully.\n\nBe patient...the time is near."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "SPECIALMISSION_GRANDTOUR",
+        "comment": "PlotGenerator::GenerateMission_GrandTour",
+        "do": [],
+        "mission": [
+          {
+            "type": "MISSION_SPECIAL"
+          },
+          {
+            "employer": "ARC"
+          },
+          {
+            "contact": "internal@ARC.net"
+          },
+          {
+            "payment": "PAYMENT_SPECIALMISSION_GRANDTOUR"
+          },
+          {
+            "difficulty": 20
+          },
+          {
+            "description": {
+              "special_mission_description": "SPECIALMISSION_GRANDTOUR"
+            }
+          },
+          {
+            "full_details": [
+              {
+                "ut": "plot.in_your_email_inbox_you_will",
+                "en": "In your email inbox you will see two emails from us - one containing the final version of the Revelation virus, and the other containing a tracker which will list the systems currently infected.\n\nThis is your green light agent "
+              },
+              {
+                "handle": {
+                  "name": "PLAYER"
+                }
+              },
+              {
+                "ut": "plot.we_have_selected_you_as_our",
+                "en": " - we have selected you as our most successful freelance agent to carry out our final mission. Your aim is simple - release Revelation onto as many systems as you possibly can before our entire company is shut down by Federal Agents.\n\nArunmor have Faith ready - they will be right behind you.  If you are quick enough, you will be able to spread the virus faster than they can stop it. Revelation will infect a system, scan for nearby systems on the same subnet, then migrate to the nearest two of those systems. At the same time it will destroy the host it originated from.  Once a certain number of systems have been disabled, the growth of the virus will be unstoppable and the entire Internet will suffer a system-wide cascade failure.\n\nThis is the end - if you are successfull there will be no more Uplink Corporation, no more ARC and no more Arunmor.  The entire Internet will come down with us.  Think about it - we can destroy all records of ownership, reset everyone back to square one, crash the whole damn system.  Think of it!\n\nThis will be our last message to you - if all goes to plan, we will never speak again.\n\nThe codename for this mission is GrandTour.  Best of luck.  ARC out."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

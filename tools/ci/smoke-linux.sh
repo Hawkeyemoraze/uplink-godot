@@ -13,7 +13,7 @@ BIN_DIR=$(realpath "${1:-build/linux/bin}")
 OUT_DIR=$(realpath -m "${2:-build/smoke}")
 shift 2 2>/dev/null || shift $#
 MODES=("$@")
-[ ${#MODES[@]} -eq 0 ] && MODES=(menu saveload security features missions pacing story b3 ngplus puzzles difficulty manual ui underground c7 ransom tutorial opening hardware bounce pursuit economy worldecon rivalgoals rivalsui missiontemplates savefixtures demo endgame endgame_nameless coverup botplay playtest zephyr savejson commands mapcmds cmdconnection hwshop uplinkcmds text cmdagent cmdworld cmdremote)
+[ ${#MODES[@]} -eq 0 ] && MODES=(menu saveload security features missions pacing story b3 ngplus puzzles difficulty manual ui underground c7 ransom tutorial opening hardware bounce pursuit economy worldecon rivalgoals rivalsui missiontemplates savefixtures demo endgame endgame_nameless coverup botplay playtest zephyr savejson commands mapcmds cmdconnection hwshop uplinkcmds text cmdagent cmdworld cmdremote cmdtools)
 
 # Batch 6: golden save fixtures live in the repo (the savefixtures mode reads them)
 export RI_SAVE_FIXTURES=${RI_SAVE_FIXTURES:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/tests/reimagined/fixtures/saveblocks}
@@ -24,6 +24,9 @@ export RI_SAVE_FIXTURES=${RI_SAVE_FIXTURES:-$(cd "$(dirname "${BASH_SOURCE[0]}")
 export UPLINK_NO_DIALOGS=1
 
 TIMEOUT_SEC=${SMOKE_TIMEOUT_SEC:-120}
+# SMOKE_LOCALE=qps runs every mode under that locale ("!locale qps": the pseudo-locale finds English-only checks).
+LOCALE_ARGS=()
+[ -n "${SMOKE_LOCALE:-}" ] && LOCALE_ARGS=("!locale" "$SMOKE_LOCALE")
 mkdir -p "$OUT_DIR"
 export SDL_AUDIODRIVER=${SDL_AUDIODRIVER:-dummy}
 
@@ -41,7 +44,7 @@ for mode in "${MODES[@]}"; do
     # Outer timeout is a backstop; the game has its own watchdog (exit code 2).
     ( cd "$BIN_DIR" && HOME="$home" timeout $((TIMEOUT_SEC + 30)) \
         xvfb-run -a -s "-screen 0 1024x768x24" \
-        ./uplink -graphics_fullscreen \
+        ./uplink -graphics_fullscreen "${LOCALE_ARGS[@]}" \
         "--smoketest=$mode" "--smoketest-out=$out" "--smoketest-timeout=$TIMEOUT_SEC" \
         > "$out/console.log" 2>&1 )
     rc=$?
