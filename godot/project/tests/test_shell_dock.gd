@@ -358,7 +358,7 @@ func test_bot_hover_scales_bounce() -> void:
 	assert_str(r).starts_with("hover=mail\nx=")
 	assert_str(r).ends_with("label=Mail\n")
 	var lines: PackedStringArray = d.bot("scales").split("\n", false)
-	assert_int(lines.size()).is_equal(11)
+	assert_int(lines.size()).is_equal(d.ids().size())
 	assert_str(lines[4]).is_equal("mail|1.50")
 	assert_str(lines[0]).is_equal("monitor|1.00")
 	assert_str(d.bot("state")).ends_with("magnify=1\nhover=mail\nbouncing=\n")
