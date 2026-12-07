@@ -170,9 +170,9 @@ int BurnedStage ( int stage, std::string &shot, std::string &error )
         RiEgHallEntry e = RiEndgameArchiveRetired ();          // the archive half of Retire (the real one leaves the game)
         RiEgProfile prof;
         NEEDI ( RiEgProfileRead ( std::string ( app->userpath ) + "endgame.txt", prof ), "endgame.txt is missing" );
-        NEEDI ( prof.hall.size () == 2 && prof.hall [1].handle == p->handle && prof.hall [1].cause == "retired" && prof.hall [1].score == 2600, "the retired agent is not in the Hall" );
+        NEEDI ( prof.hall.size () == 2 && prof.hall [1].handle == p->handle.str () && prof.hall [1].cause == "retired" && prof.hall [1].score == 2600, "the retired agent is not in the Hall" );
         NEEDI ( prof.hall [1].variant == "burned" && prof.hall [1].difficulty == "veteran" && prof.hall [1].ngLevel == 1, "the Hall entry lost the rules it was played under" );
-        NEEDI ( prof.legacyAvailable && prof.legacyFrom == p->handle && prof.lastScore == 2600, "retiring at 2600 did not leave a legacy" );
+        NEEDI ( prof.legacyAvailable && prof.legacyFrom == p->handle.str () && prof.lastScore == 2600, "retiring at 2600 did not leave a legacy" );
         NEEDI ( RiStatGet ( "e5.retired" ) == 1 && e.score == 2600, "the retirement was not counted" );
         return 0;
     }

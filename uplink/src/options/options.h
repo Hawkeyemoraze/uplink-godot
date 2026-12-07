@@ -18,6 +18,7 @@
 #include "app/globals.h"
 #include "app/uplinkobject.h"
 #include <string>		// ReImagined
+#include "reimagined/text/ristring.h"	// ReImagined
 
 
 class Option;
@@ -33,10 +34,10 @@ protected:
 	BTree <Option *> options;
     LList <OptionChange *> shutdownChanges;
 
-    char themeName[128];
-    char themeAuthor[128];
-    char themeTitle[128];
-    char themeDescription[1024];
+    RiString themeName;			// ReImagined: was char [128]
+    RiString themeAuthor;		// ReImagined: was char [128]
+    RiString themeTitle;		// ReImagined: was char [128]
+    RiString themeDescription;	// ReImagined: was char [1024]
     BTree <ColourOption *> colours;
 
 public:
@@ -51,20 +52,20 @@ public:
 	int     GetOptionValue ( char *name );											// asserts existence of name
 	bool    IsOptionEqualTo ( char *name, int value );
 	
-	void    SetOptionValue ( char *name, int newvalue );							// Does not create new 
+	void    SetOptionValue ( const char *name, int newvalue );						// Does not create new 	// ReImagined: const
 	void	SetOptionValue ( char *name, int newvalue, char *tooltip, 
 							 bool yesorno = false, bool visible = true );			// Creates new if neccisary
 
 	LList <Option *> *GetAllOptions ( char *searchstring, bool returnhidden );		// String can be NULL - will return ALL
 
-    void SetThemeName ( char *newThemeName );
-    char *GetThemeName ();
-    char *GetThemeTitle ();
-    char *GetThemeDescription ();
+    void SetThemeName ( const char *newThemeName );		// ReImagined: const
+    const char *GetThemeName ();						// ReImagined: const
+    const char *GetThemeTitle ();						// ReImagined: const
+    const char *GetThemeDescription ();					// ReImagined: const
     
     ColourOption *GetColour     ( char *colourName );                                   // Always safe - returns BLACK if not found
 
-    char *ThemeFilename ( char *filename );
+    char *ThemeFilename ( const char *filename );		// ReImagined: const
     bool HasColour ( char *colourName );                // ReImagined (GW-3): like GetColour, without the warning
 
     void RequestShutdownChange ( char *optionName, int newValue );
@@ -84,6 +85,7 @@ public:
 
 
 #define SIZE_OPTION_NAME		64
+#define OPTION_NAME_LONG		'\x01'	// ReImagined: first byte of an options-file name slot whose full name follows as a dynamic string
 #define SIZE_OPTION_TOOLTIP		128		// ReImagined: on-disk slot size only; tooltip text in memory is unlimited
 
 
@@ -92,7 +94,7 @@ class Option : public UplinkObject
 
 public:
 
-	char name [SIZE_OPTION_NAME];
+	RiString name;										// ReImagined: was char [SIZE_OPTION_NAME]; short names keep the old slot on disk (Option::Save)
 	std::string tooltip;								// ReImagined: was char [128]; saved padded/truncated to SIZE_OPTION_TOOLTIP
 
 	bool yesorno;										// Is this a boolean option
@@ -104,7 +106,7 @@ public:
 	Option();
 	virtual ~Option();
 
-	void SetName    ( char *newname );
+	void SetName    ( const char *newname );			// ReImagined: const
 	void SetTooltip ( char *newtooltip );
 	void SetYesOrNo	( bool newyesorno );
 	void SetVisible ( bool newvisible );
@@ -128,7 +130,7 @@ class OptionChange
 public:
     OptionChange () {};
 
-    char name [SIZE_OPTION_NAME];
+    RiString name;		// ReImagined: was char [SIZE_OPTION_NAME]
     int value;
 };
 

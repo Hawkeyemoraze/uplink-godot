@@ -62,7 +62,7 @@ void OpReplacePcWithMessageScreen ( const RiJson &a, RiPlotCtx &ctx )
     std::string name = RiPlotComputerName ( a.Get ( "computer" ), ctx );
     Computer *old = name.empty () ? NULL : game->GetWorld ()->GetComputer ( (char *) name.c_str () );
     if ( !old ) { std::string m = "no computer \"" + name + "\""; RiPlotFail ( ctx, m.c_str () ); return; }
-    std::string ip = old->ip;
+    std::string ip = old->ip.str ();
     game->GetWorld ()->computers.RemoveData ( (char *) name.c_str () );
 
     std::string company = RiPlotText ( a.Get ( "company" ), ctx );

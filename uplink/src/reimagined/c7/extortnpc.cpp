@@ -138,7 +138,7 @@ Mission *RiExtPostIrContract ( const char *company, bool ownVictim )
     int fee = t.irFeeBase + t.irFeePerSize * employer->size;
 
     char contact [SIZE_PERSON_NAME], description [128], details [512], full [1024];
-    UplinkSnprintf ( contact, sizeof ( contact ), "internal@%s.net", employer->name );
+    UplinkSnprintf ( contact, sizeof ( contact ), "internal@%s.net", employer->name.c_str () );		// ReImagined: RiString
     UtFormat ( description, sizeof ( description ), UT ( "reimagined.c7x.ir_description", "Contain the ransomware attack on {1}" ), employer->name );
     UtFormat ( details, sizeof ( details ),
                UT ( "reimagined.c7x.ir_details", "Payment for this job is {1} credits.\nOne of our systems was locked by a ransomware group and we need outside help getting it back.\n\n" ),

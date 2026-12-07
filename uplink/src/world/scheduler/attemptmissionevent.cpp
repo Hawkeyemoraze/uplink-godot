@@ -21,7 +21,7 @@
 AttemptMissionEvent::AttemptMissionEvent ()
 {
 
-	memset ( agentname, 0, sizeof ( agentname ) );
+	agentname = "";				// ReImagined: RiString
 
 }
 
@@ -45,11 +45,10 @@ void AttemptMissionEvent::Run ()
 
 }
 
-void AttemptMissionEvent::SetAgentName ( char *newagentname )
+void AttemptMissionEvent::SetAgentName ( const char *newagentname )		// ReImagined: const
 {
 
-	UplinkTextFits ( newagentname, SIZE_PERSON_NAME );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( agentname, newagentname, sizeof ( agentname ) );
+	agentname = newagentname;		// ReImagined: RiString, any length
 
 }
 
@@ -58,7 +57,7 @@ char *AttemptMissionEvent::GetShortString ()
 
 	size_t shortstringsize = strlen(agentname) + 32;
 	char *shortstring = new char [shortstringsize];
-	UplinkSnprintf ( shortstring, shortstringsize, "Attempt Mission for %s", agentname );
+	UplinkSnprintf ( shortstring, shortstringsize, "Attempt Mission for %s", agentname.c_str () );
 	return shortstring;
 
 }
@@ -90,16 +89,8 @@ bool AttemptMissionEvent::Load ( FILE *file )
 
 	if ( !UplinkEvent::Load ( file ) ) return false;
 
-	if ( strcmp( game->GetLoadedSavefileVer(), "SAV59" ) >= 0 ) {
-		if ( !LoadDynamicStringStatic ( agentname, sizeof(agentname), file ) ) return false;
-	}
-	else {
-		if ( !FileReadData ( agentname, sizeof(agentname), 1, file ) ) {
-			agentname [ sizeof(agentname) - 1 ] = '\0';
-			return false;
-		}
-		agentname [ sizeof(agentname) - 1 ] = '\0';
-	}
+	// ReImagined: RiString; saves older than SAV59 (fixed-size fields) are no longer read.
+	if ( !LoadDynamicStringPtr ( agentname, file ) ) return false;
 
 	LoadID_END ( file );
 
@@ -114,7 +105,7 @@ void AttemptMissionEvent::Save ( FILE *file )
 
 	UplinkEvent::Save ( file );
 
-	SaveDynamicString ( agentname, sizeof(agentname), file );
+	SaveDynamicString ( agentname, file );		// ReImagined: RiString, no length limit
 
 	SaveID_END ( file );
 
@@ -123,7 +114,7 @@ void AttemptMissionEvent::Save ( FILE *file )
 void AttemptMissionEvent::Print ()
 {
 
-	printf ( "AttemptMissionEvent : agentname=%s\n", agentname );
+	printf ( "AttemptMissionEvent : agentname=%s\n", agentname.c_str () );
 
 	UplinkEvent::Print ();
 

@@ -503,7 +503,7 @@ void LinksScreenInterface::FilterClick ( Button *button )
 
 }
 
-void LinksScreenInterface::ScrollChange ( char *scrollname, int newValue )
+void LinksScreenInterface::ScrollChange ( const char *scrollname, int newValue )		// ReImagined: const
 {
 
     baseoffset = newValue;
@@ -553,7 +553,7 @@ void LinksScreenInterface::SetFullList ( LList <char *> *newfulllist )
 
     for ( int i = 0; i < newfulllist->Size (); ++i ) {
 
-		size_t copydatasize = SIZE_VLOCATION_IP;
+		size_t copydatasize = strlen ( newfulllist->GetData (i) ) + 1;		// ReImagined: was SIZE_VLOCATION_IP (cut long text)
         char *copydata = new char [copydatasize];
         UplinkStrncpy ( copydata, newfulllist->GetData (i), copydatasize );
         fulllist.PutData ( copydata );
@@ -561,6 +561,25 @@ void LinksScreenInterface::SetFullList ( LList <char *> *newfulllist )
     }
 	
 	ApplyFilter ( NULL );
+
+}
+
+// ReImagined: the same for a list of const text (VLocation::ip is an RiString)
+void LinksScreenInterface::SetFullList ( LList <const char *> *newfulllist )
+{
+
+	UplinkAssert (newfulllist);
+
+	LList <char *> copies;
+	for ( int i = 0; i < newfulllist->Size (); ++i ) {
+		const char *text = newfulllist->GetData (i);
+		char *copy = new char [strlen (text) + 1];
+		memcpy ( copy, text, strlen (text) + 1 );
+		copies.PutData ( copy );
+	}
+
+	SetFullList ( &copies );
+	DeleteLListData ( &copies );
 
 }
 
@@ -572,7 +591,7 @@ void LinksScreenInterface::SetFullList ()
 
     for ( int i = 0; i < filteredlist.Size (); ++i ) {
 
-		size_t copydatasize = SIZE_VLOCATION_IP;
+		size_t copydatasize = strlen ( filteredlist.GetData (i) ) + 1;		// ReImagined: was SIZE_VLOCATION_IP (cut long text)
         char *copydata = new char [copydatasize];
         UplinkStrncpy ( copydata, filteredlist.GetData (i), copydatasize );
 		fulllist.PutData ( copydata );
@@ -583,7 +602,7 @@ void LinksScreenInterface::SetFullList ()
 
 }
 
-void LinksScreenInterface::ApplyFilter ( char *filter )
+void LinksScreenInterface::ApplyFilter ( const char *filter )		// ReImagined: const
 {
 
 	//
@@ -605,7 +624,7 @@ void LinksScreenInterface::ApplyFilter ( char *filter )
 				UplinkAbortArgs ( "Cannot find location for ip %s", fulllist.GetData (i) );
 			}
 
-			char *computername = vl->computer;
+			const char *computername = vl->computer;		// ReImagined: const
 			char *lowercasename = LowerCaseString ( computername );
 
             if ( strstr ( lowercasename, lowercasefilter ) != NULL) {
@@ -773,7 +792,7 @@ void LinksScreenInterface::Create ( ComputerScreen *newcs )
 		}
 		else if ( GetComputerScreen ()->SCREENTYPE == LINKSSCREENTYPE_ALLLINKS ) {
 
-			LList <char *> alllinks;
+			LList <const char *> alllinks;		// ReImagined: const: VLocation::ip is an RiString
 			DArray <VLocation *> *locs = game->GetWorld ()->locations.ConvertToDArray ();
 
 			for ( int i = 0; i < locs->Size (); ++i )
@@ -788,9 +807,9 @@ void LinksScreenInterface::Create ( ComputerScreen *newcs )
 		}
 		else if ( GetComputerScreen ()->SCREENTYPE == LINKSSCREENTYPE_LOCALLINKS ) {
 
-			char *companyname = GetComputerScreen ()->GetComputer ()->companyname;
+			const char *companyname = GetComputerScreen ()->GetComputer ()->companyname;		// ReImagined: const
 
-			LList <char *> alllinks;
+			LList <const char *> alllinks;		// ReImagined: const: VLocation::ip is an RiString
 			DArray <VLocation *> *locs = game->GetWorld ()->locations.ConvertToDArray ();
 
 			for ( int i = 0; i < locs->Size (); ++i )

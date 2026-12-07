@@ -127,7 +127,7 @@ void AccountScreenInterface::Create ( ComputerScreen *newcs )
 		if ( account ) {
 
 			// Account name
-			EclGetButton ( "accountscreen_accountname" )->SetCaption ( account->name );
+			EclGetButton ( "accountscreen_accountname" )->SetCaption ( const_cast<char *> ( account->name.c_str () ) );		// ReImagined: RiString; SetCaption only reads it
 
 			// Account number
 			char accno [16];

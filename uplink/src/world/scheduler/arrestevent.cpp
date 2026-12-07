@@ -25,7 +25,7 @@ ArrestEvent::ArrestEvent ()
 
 	reason = NULL;
 	ip = NULL;
-	memset ( name, 0, sizeof ( name ) );
+	name = "";				// ReImagined: RiString
 
 }
 
@@ -37,11 +37,10 @@ ArrestEvent::~ArrestEvent ()
 
 }
 
-void ArrestEvent::SetName ( char *newname )
+void ArrestEvent::SetName ( const char *newname )		// ReImagined: const
 {
 
-	UplinkTextFits ( newname, SIZE_PERSON_NAME );		// ReImagined: warn instead of assert
-	UplinkStrncpy ( name, newname, sizeof ( name ) );
+	name = newname;		// ReImagined: RiString, any length
 
 }
 
@@ -55,7 +54,7 @@ void ArrestEvent::SetReason ( char *newreason )
 
 }
 
-void ArrestEvent::SetIP ( char *newip )
+void ArrestEvent::SetIP ( const char *newip )		// ReImagined: const
 {
 
 	if ( ip )
@@ -93,7 +92,7 @@ char *ArrestEvent::GetShortString ()
 
 	size_t shortstringsize = strlen(name) + 16;
 	char *shortstring = new char [shortstringsize];
-	UplinkSnprintf ( shortstring, shortstringsize, "Arrest for %s", name );
+	UplinkSnprintf ( shortstring, shortstringsize, "Arrest for %s", name.c_str () );
 	return shortstring;
 }
 
@@ -118,16 +117,8 @@ bool ArrestEvent::Load  ( FILE *file )
 
 	if ( !UplinkEvent::Load ( file ) ) return false;
 
-	if ( strcmp( game->GetLoadedSavefileVer(), "SAV59" ) >= 0 ) {
-		if ( !LoadDynamicStringStatic ( name, sizeof(name), file ) ) return false;
-	}
-	else {
-		if ( !FileReadData ( name, sizeof(name), 1, file ) ) {
-			name [ sizeof(name) - 1 ] = '\0';
-			return false;
-		}
-		name [ sizeof(name) - 1 ] = '\0';
-	}
+	// ReImagined: RiString; saves older than SAV59 (fixed-size fields) are no longer read.
+	if ( !LoadDynamicStringPtr ( name, file ) ) return false;
 
 	if ( !LoadDynamicStringPtr ( &reason, file ) ) return false;
 	if ( !LoadDynamicStringPtr ( &ip, file) ) return false;
@@ -145,7 +136,7 @@ void ArrestEvent::Save  ( FILE *file )
 
 	UplinkEvent::Save ( file );
 
-	SaveDynamicString ( name, sizeof(name), file );
+	SaveDynamicString ( name, file );		// ReImagined: RiString, no length limit
 
 	SaveDynamicString ( reason, file );
 	SaveDynamicString ( ip, file );
@@ -157,7 +148,7 @@ void ArrestEvent::Save  ( FILE *file )
 void ArrestEvent::Print ()
 {
 
-	printf ( "Arrest Event for %s:\n", name );
+	printf ( "Arrest Event for %s:\n", name.c_str () );
 	UplinkEvent::Print ();
 
 	printf ( "%s\n", reason );

@@ -92,7 +92,7 @@ void ConsoleScreenInterface::PostClick ( Button *button )
 	thisint->PutText ( 1, actualcommand );
 
 	char newcaption [16];
-	UplinkSnprintf ( newcaption, sizeof ( newcaption ), "%s:>", thisint->currentdir );
+	UplinkSnprintf ( newcaption, sizeof ( newcaption ), "%s:>", thisint->currentdir.c_str () );		// ReImagined: c_str
 	EclRegisterCaptionChange ( "console_typehere", newcaption, 1 );
 
 	if ( actualcommand )	thisint->RunCommand ( actualcommand );
@@ -129,7 +129,7 @@ void ConsoleScreenInterface::WaitingCallback ()
 
 }
 
-void ConsoleScreenInterface::AddUser ( char *name )
+void ConsoleScreenInterface::AddUser ( const char *name )		// ReImagined: const
 {
 
 	users.PutDataAtEnd ( name );
@@ -164,12 +164,12 @@ void ConsoleScreenInterface::SetCurrentDir ( char *newcurrentdir )
 		 strcmp ( lcdir, "sys" ) == 0 ||
 		 strcmp ( lcdir, "/"   ) == 0 ) {
 
-		UplinkStrncpy ( currentdir, lcdir, sizeof ( currentdir ) );
+		currentdir = lcdir;		// ReImagined: RiString
 
 	} else if ( strcmp ( lcdir, "." ) == 0 ||
 		strcmp ( lcdir, ".." ) == 0 ) {
 
-		UplinkStrncpy ( currentdir, "/", sizeof ( currentdir ) );
+		currentdir = "/";		// ReImagined: RiString
 
 	} else {
 
@@ -181,7 +181,7 @@ void ConsoleScreenInterface::SetCurrentDir ( char *newcurrentdir )
 	delete [] lcdir;
 
 	char newcaption [16];
-	UplinkSnprintf ( newcaption, sizeof ( newcaption ), "%s:>", currentdir );
+	UplinkSnprintf ( newcaption, sizeof ( newcaption ), "%s:>", currentdir.c_str () );		// ReImagined: c_str
 	EclRegisterCaptionChange ( "console_typehere", newcaption );
 
 }
@@ -197,7 +197,7 @@ void ConsoleScreenInterface::PutText ( int userid, char *text )
 	else if ( userid == 1 ) {
 
 		char msg [256];
-		UplinkSnprintf ( msg, sizeof ( msg ), "%s:>%s", currentdir, text );
+		UplinkSnprintf ( msg, sizeof ( msg ), "%s:>%s", currentdir.c_str (), text );		// ReImagined: c_str
 		queue.PutDataAtEnd ( new ConsoleCommand ( CMDTYPE_TEXT, msg, 0 ) );
 
 	}
@@ -215,7 +215,7 @@ void ConsoleScreenInterface::PutTextAtStart ( int userid, char *text )
 	else if ( userid == 1 ) {
 
 		char msg [256];
-		UplinkSnprintf ( msg, sizeof ( msg ), "%s:>%s", currentdir, text );
+		UplinkSnprintf ( msg, sizeof ( msg ), "%s:>%s", currentdir.c_str (), text );		// ReImagined: c_str
 		queue.PutDataAtStart ( new ConsoleCommand ( CMDTYPE_TEXT, msg, 0 ) );
 
 	}
@@ -829,7 +829,7 @@ void ConsoleScreenInterface::Create ( ComputerScreen *newcs )
 		SetCurrentDir ( "/" );
 
 		char newcaption [16];
-		UplinkSnprintf ( newcaption, sizeof ( newcaption ), "%s:>", currentdir );
+		UplinkSnprintf ( newcaption, sizeof ( newcaption ), "%s:>", currentdir.c_str () );		// ReImagined: c_str
 
 		int ybottom = 50 + NUMLINES * 15 + 6;
 

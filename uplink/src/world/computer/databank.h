@@ -13,6 +13,7 @@
 
 
 #include "app/uplinkobject.h"
+#include "reimagined/text/ristring.h"		// ReImagined: UTF-8 text fields
 
 class Data;
 
@@ -53,7 +54,7 @@ public:
 
 	Data *GetData     ( int memoryindex );
 	Data *GetDataFile ( int dataindex );
-	Data *GetData     ( char *title );
+	Data *GetData     ( const char *title );		// ReImagined: const
 	bool ContainsData ( char *title, float version = -1.0f );
 
 	int GetDataIndex ( int memoryindex );						// Returns index of data in this memory block
@@ -105,7 +106,7 @@ class Data : public UplinkObject
 
 public:
 
-	char title [SIZE_DATA_TITLE];
+	RiString title; 	// ReImagined: was char [SIZE_DATA_TITLE]
 	int TYPE;
 	int size;
 	int encrypted;						// 0 = not encrypted, >=1 = encrypted
@@ -120,7 +121,7 @@ public:
 	Data ( Data *copyme );
 	~Data ();
 
-	void SetTitle ( char *newtitle );
+	void SetTitle ( const char *newtitle );		// ReImagined: const
 	void SetDetails ( int newTYPE, int newsize, 
 					  int newencrypted = 0, int newcompressed = 0, 
 					  float newversion = 1.0, int newsoftwareTYPE = SOFTWARETYPE_NONE );

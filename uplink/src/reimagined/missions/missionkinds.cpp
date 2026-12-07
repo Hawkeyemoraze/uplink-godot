@@ -318,7 +318,7 @@ static Mission *GenInvestigation ( const RiMissionGenContext &c )
                wiped > 0 ? UT ( "missions.b6.investigation.wiped", "Some of those logs have been wiped; deleted logs can often be recovered. " ) : "" );
     RiMissionAddNote ( m, note, fullnote );
 
-    printf ( "ReImagined missions: investigation for %s, %d hops (%d wiped), hacker %s\n", employer->name, hops, wiped, hacker->name );
+    printf ( "ReImagined missions: investigation for %s, %d hops (%d wiped), hacker %s\n", employer->name.c_str (), hops, wiped, hacker->name.c_str () );
     return m;
 }
 

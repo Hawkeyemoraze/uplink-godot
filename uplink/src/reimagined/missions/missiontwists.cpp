@@ -128,7 +128,7 @@ static void Fingerprint ( Tracked &t )
 
 static bool FingerprintOk ( const Tracked &t )
 {
-    return t.desc == t.m->description && t.employer == t.m->employer;
+    return t.desc == t.m->description.str () && t.employer == t.m->employer.str ();
 }
 
 static Chain *FindChain ( int uid )
@@ -179,20 +179,13 @@ static void SendMail ( const char *from, const char *subject, const char *body )
 void RiMissionSetDescription ( Mission *m, const char *text )
 {
     if ( !m || !text ) return;
-    std::string s = text;
-    size_t max = SIZE_MISSION_DESCRIPTION - 1;
-    if ( s.size () > max ) {
-        size_t cut = max;
-        while ( cut > 0 && ( (unsigned char) s [cut] & 0xC0 ) == 0x80 ) --cut;     // don't split a UTF-8 character
-        s.resize ( cut );
-    }
-    m->SetDescription ( (char *) s.c_str () );
+    m->SetDescription ( text );                             // Mission::description is an RiString: never cut
 }
 
 void RiMissionPrefixDescription ( Mission *m, const char *prefix )
 {
     if ( !m || !prefix ) return;
-    RiMissionSetDescription ( m, ( std::string ( prefix ) + m->description ).c_str () );
+    RiMissionSetDescription ( m, ( std::string ( prefix ) + m->description.str () ).c_str () );
 }
 
 void RiMissionAddNote ( Mission *m, const char *bbsnote, const char *fullnote )
@@ -722,11 +715,11 @@ static Mission *Resolve ( LList <Mission *> *list, int index, const std::string 
     if ( !list ) return NULL;
     if ( index >= 0 && index < list->Size () ) {
         Mission *m = list->GetData ( index );
-        if ( m && desc == m->description && employer == m->employer ) return m;
+        if ( m && desc == m->description.str () && employer == m->employer.str () ) return m;
     }
     for ( int i = 0; i < list->Size (); ++i ) {
         Mission *m = list->GetData ( i );
-        if ( m && desc == m->description && employer == m->employer ) return m;
+        if ( m && desc == m->description.str () && employer == m->employer.str () ) return m;
     }
     return NULL;
 }

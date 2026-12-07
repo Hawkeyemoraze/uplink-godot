@@ -123,7 +123,7 @@ void BBSScreenInterface::DrawBBSButton ( Button *button, bool highlighted, bool 
 
 		}
 
-		char date [64], subject [256];
+		char date [64]; std::string subject;		// ReImagined: subject was char [256], never cut
 		bool encrypted = ( game->GetWorld ()->GetPlayer ()->rating.uplinkrating < mission->minuplinkrating );
 
 		if ( !encrypted ) {
@@ -131,7 +131,7 @@ void BBSScreenInterface::DrawBBSButton ( Button *button, bool highlighted, bool 
 			float ratingdif = (float)(game->GetWorld ()->GetPlayer ()->rating.uplinkrating - mission->minuplinkrating);
 			if ( ratingdif > 5.0f ) ratingdif = 5.0f;
 			
-			UplinkStrncpy ( subject, mission->description, sizeof ( subject ) );
+			subject = mission->description.str ();		// ReImagined: std::string
 			UplinkStrncpy ( date, mission->createdate.GetShortString (), sizeof ( date ) );
 
 #ifdef DEMOGAME
@@ -143,14 +143,14 @@ void BBSScreenInterface::DrawBBSButton ( Button *button, bool highlighted, bool 
 		}
 		else {
 
-			UplinkStrncpy ( subject, "Encrypted (Insufficient Uplink Rating)", sizeof ( subject ) );
+			subject = "Encrypted (Insufficient Uplink Rating)";		// ReImagined: std::string
 			UplinkStrncpy ( date, "Unknown", sizeof ( date ) );
 
 			glColor4f ( 0.2f, 0.2f, 0.2f, 1.0f );		
 
 		}
 
-		GciDrawText ( button->x + 110, button->y + 10, subject );
+		GciDrawText ( button->x + 110, button->y + 10, const_cast<char *> ( subject.c_str () ) );		// ReImagined: const_cast: Gucci only reads the text
 		GciDrawText ( button->x + 5, button->y + 10, date );
 
 	}
@@ -330,7 +330,7 @@ void BBSScreenInterface::ContactClick ( Button *button )
 
 }
 
-void BBSScreenInterface::ScrollChange ( char *scrollname, int newValue )
+void BBSScreenInterface::ScrollChange ( const char *scrollname, int newValue )		// ReImagined: const
 {
 
     baseoffset = newValue;

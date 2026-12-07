@@ -16,6 +16,7 @@
 
 #include "world/computer/lancomputer.h"
 #include "interface/localinterface/localinterfacescreen.h"
+#include "reimagined/text/ristring.h"		// ReImagined: UTF-8 text fields
 
 
 struct LanInterfaceObject
@@ -37,14 +38,14 @@ struct LanInterfaceObject
 class LanInterfaceHighlight
 {
 public:
-    LanInterfaceHighlight ( int _systemIndex, char *_text ) 
+    LanInterfaceHighlight ( int _systemIndex, const char *_text ) 	// ReImagined: const
         : systemIndex(_systemIndex) 
         {
-            UplinkStrncpy ( text, _text, sizeof ( text ) );
+            text = _text;		// ReImagined: RiString
         }
     
     int systemIndex;
-    char text[64];
+    RiString text;		// ReImagined: was char [64]
 };
 
 
@@ -89,7 +90,7 @@ protected:
 
 protected:
 
-    char ip[SIZE_VLOCATION_IP];
+    RiString ip;	// ReImagined: was char [SIZE_VLOCATION_IP]
     LList <LanInterfaceHighlight *> highlights;
 
     static int offsetX;

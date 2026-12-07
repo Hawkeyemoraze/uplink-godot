@@ -13,6 +13,7 @@
 #define _included_genericoptionsinterface_h
 
 #include "eclipse.h"
+#include "reimagined/text/ristring.h"	// ReImagined
 
 #include "mainmenu/mainmenuscreen.h"
 
@@ -24,7 +25,7 @@ class GenericOptionsInterface : public MainMenuScreen
 
 protected:
 
-	char optionTYPE [16];
+	RiString optionTYPE;	// ReImagined: was char [16]
 
 protected:
 

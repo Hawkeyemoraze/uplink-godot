@@ -12,6 +12,7 @@
 
 
 #include "network/interfaces/networkscreen.h"
+#include "reimagined/text/ristring.h"	// ReImagined
 
 
 
@@ -30,13 +31,13 @@ protected:
 
 protected:
 
-	char hardware	 [256];					// 
-	char hudupgrades [256];					// Gateway data
-	char connection  [128];					//
+	RiString hardware;						// 				// ReImagined: was char [256]
+	RiString hudupgrades;					// Gateway data	// ReImagined: was char [256]
+	RiString connection;					//				// ReImagined: was char [128]
+	RiString ratings;						//				// ReImagined: was char [256]
+	RiString criminal;						// Personal data	// ReImagined: was char [256]
+	RiString financial;						//				// ReImagined: was char [256]
 
-	char ratings	 [256];					//
-	char criminal	 [256];					// Personal data
-	char financial	 [256];					//
 
 	LList <char *> news;					// World data
 

@@ -17,6 +17,7 @@
 
 #include "world/rating.h"
 #include "world/date.h"
+#include "reimagined/text/ristring.h"	// ReImagined
 
 
 class ClientConnection : public UplinkObject  
@@ -33,11 +34,11 @@ protected:
 	Rating rating;						// Specific to CLIENT_STATUS
 	int balance;						// Specific to CLIENT_STATUS
 	int numaccounts;					// Specific to CLIENT_STATUS
-	char convictions [256];				// Specific to CLIENT_STATUS
+	RiString convictions;				// Specific to CLIENT_STATUS	// ReImagined: was char [256]
 	char hudupgrades;					// Specific to CLIENT_STATUS
 	int cpumodemmemory;					// Specific to CLIENT_STATUS
 	int numhwitems;						// Specific to CLIENT_STATUS
-	char ip [128];						// Specific to CLIENT_STATUS
+	RiString ip;						// Specific to CLIENT_STATUS	// ReImagined: was char [128]
 
 public:
 

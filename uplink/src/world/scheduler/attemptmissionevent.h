@@ -12,6 +12,7 @@
 
 
 #include "world/person.h"
+#include "reimagined/text/ristring.h"		// ReImagined: UTF-8 text fields
 #include "world/scheduler/uplinkevent.h"
 
 
@@ -20,7 +21,7 @@ class AttemptMissionEvent : public UplinkEvent
 
 public:
 
-	char agentname [SIZE_PERSON_NAME];
+	RiString agentname;					// ReImagined: was char [SIZE_PERSON_NAME]
 
 public:
 
@@ -29,7 +30,7 @@ public:
 
 	void Run ();
 
-	void SetAgentName ( char *newagentname );
+	void SetAgentName ( const char *newagentname );		// ReImagined: const
 
 	char *GetShortString ();
 	char *GetLongString ();

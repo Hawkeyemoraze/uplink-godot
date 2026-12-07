@@ -233,7 +233,7 @@ void ContactScreenInterface::SetMission ( Mission *newmission )
 
 }
 
-void ContactScreenInterface::AddUser ( char *name )
+void ContactScreenInterface::AddUser ( const char *name )		// ReImagined: const
 {
 
 	users.PutDataAtEnd ( name );
