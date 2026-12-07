@@ -216,7 +216,8 @@ std::string RiWorldDescribeComputer ( Computer *comp )
         Data *d = comp->databank.GetDataFile ( i );
         if ( !d ) continue;
         Line ( out, Idx ( k + ".file", files++ ), Esc ( d->title ) + " type " + std::to_string ( d->TYPE ) + " size " + std::to_string ( d->size ) +
-               " enc " + std::to_string ( d->encrypted ) + " comp " + std::to_string ( d->compressed ) );
+               " enc " + std::to_string ( d->encrypted ) + " comp " + std::to_string ( d->compressed ) +
+               " version " + std::to_string ( (int) ( d->version * 10 ) ) + " swtype " + std::to_string ( d->softwareTYPE ) );
     }
     Line ( out, k + ".databank_size", comp->databank.GetSize () );
     int logs = 0;

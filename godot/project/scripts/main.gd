@@ -13,19 +13,24 @@ extends Control
 ## Environment: UPLINK_GODOT_BOT_DIR=<folder> polls <folder>/cmd.txt and writes reply.txt, like the classic bot.
 
 const Desktop := preload("res://shell/desktop.gd")
+const Tokens := preload("res://shell/theme/tokens.gd")
 const ModelViewer := preload("res://shell/model/model_viewer.gd")
 const GAME_WINDOW_POS := Vector2(40, 52)
 const MODEL_WINDOW_POS := Vector2(910, 52)
 const MODEL_ID := "rack"
+const CoreClient := preload("res://scripts/core_client.gd")
 
 var core: Node = null
 var core_running := false
+var client: Node = null       # CoreClient: commands and events (docs/reimagined/COMMANDS.md)
 var opts := {}
 
 var desktop: Control          # shell/desktop.gd: window manager, dock, notifications, theme
 var game_view: TextureRect
 var frame_tex: ImageTexture
 var model_view: SubViewportContainer
+var status_agent: Label
+var status_balance: Label
 var last_click := ""
 ## The built-in windows (null once closed; the dock opens them again).
 var game_window: Control:
@@ -79,6 +84,13 @@ func _start_core() -> void:
 	core = ClassDB.instantiate("UplinkCore")
 	core.name = "UplinkCore"
 	add_child(core)
+	client = CoreClient.new()
+	client.name = "CoreClient"
+	add_child(client)
+	client.attach(core)
+	desktop.client = client      # apps reach the command layer through the desktop
+	client.event.connect(_on_core_event)
+	client.resync.connect(func(_dropped: int) -> void: _refresh_status())
 	OS.set_environment("UPLINK_HIDDEN_WINDOW", "1")   # Godot shows the frames itself
 	core_running = core.start(_game_dir(), PackedStringArray(["-graphics_fullscreen"]))
 	if core_running:
@@ -90,6 +102,7 @@ func _start_core() -> void:
 func _process(delta: float) -> void:
 	if core_running and not core.is_finished():
 		core.step(1)
+		client.poll()
 		var img: Image = core.get_frame()
 		if img != null:
 			if frame_tex == null or frame_tex.get_size() != Vector2(img.get_size()):
@@ -115,6 +128,20 @@ func _build_desktop() -> void:
 	desktop.register_content("classic", _make_game_view)
 	desktop.register_content("hardware", _make_model_view)
 	desktop.dock.app_pressed.connect(func(id: String) -> void: last_click = "dock_" + id)
+	# menu bar status (agent and balance), kept up to date by core events
+	var bell: Node = desktop.menu_row.get_node("btn_notifications")
+	status_agent = Label.new()
+	status_agent.name = "status_agent"
+	status_agent.add_theme_color_override("font_color", Tokens.TEXT)
+	desktop.menu_row.add_child(status_agent)
+	desktop.menu_row.move_child(status_agent, bell.get_index())
+	status_balance = Label.new()
+	status_balance.name = "status_balance"
+	status_balance.custom_minimum_size = Vector2(130, 0)
+	status_balance.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	status_balance.add_theme_color_override("font_color", Tokens.SUCCESS)
+	desktop.menu_row.add_child(status_balance)
+	desktop.menu_row.move_child(status_balance, bell.get_index())
 	desktop.open_app("classic", {"pos": GAME_WINDOW_POS})
 	desktop.open_app("hardware", {"pos": MODEL_WINDOW_POS})
 	desktop.wm.focus("classic")
@@ -142,6 +169,27 @@ func _make_model_view() -> Control:
 		push_error("could not load model '%s'" % MODEL_ID)
 	model_view.set_spin(0.4)
 	return model_view
+
+
+## Menu bar status, kept up to date by the core's events only (no per-frame polling).
+func _on_core_event(ev: Dictionary) -> void:
+	var data: Dictionary = ev.get("data", {})
+	match str(ev.get("type", "")):
+		"session.started":
+			status_agent.text = str(data.get("handle", ""))
+		"session.ended":
+			status_agent.text = ""
+			status_balance.text = ""
+		"agent.balance":
+			status_balance.text = "%d c" % int(data.get("balance", 0))
+
+
+## Re-reads the status after missed events.
+func _refresh_status() -> void:
+	var st: Dictionary = client.result("game.state")
+	var running: bool = st.get("running", false)
+	status_agent.text = str(st.get("handle", "")) if running else ""
+	status_balance.text = ("%d c" % int(st.get("balance", 0))) if running else ""
 
 
 # ---- input to the classic game -------------------------------------------------------
@@ -225,6 +273,26 @@ func _bot_ui(args: String) -> String:
 			if rest == "":
 				return "error: ui click <dock_id|id>\n"
 			return desktop.dock.bot("click " + rest.trim_prefix("dock_"))
+		"events":
+			# the last events Godot received, one JSON object per line ("ui events agent." filters)
+			var out := "received=%d cursor=%d\n" % [client.received, client.cursor]
+			for ev in client.seen(parts[1] if parts.size() > 1 else ""):
+				out += JSON.stringify(ev) + "\n"
+			return out
+		"cmd":
+			# a command through the same Godot path the UI uses: ui cmd <name> [json args]
+			if parts.size() < 2:
+				return "error: ui cmd <name> [json args]\n"
+			var cp := parts[1].split(" ", false, 1)
+			var cmd_args := {}
+			if cp.size() > 1:
+				var v = JSON.parse_string(cp[1])
+				if typeof(v) != TYPE_DICTIONARY:
+					return "error: args must be a JSON object\n"
+				cmd_args = v
+			return JSON.stringify(client.run(cp[0], cmd_args)) + "\n"
+		"status":
+			return "agent=%s\nbalance=%s\n" % [status_agent.text, status_balance.text]
 		"state":
 			var fs := frame_tex.get_size() if frame_tex != null else Vector2.ZERO
 			return "core=%d\ngame_window=%d\nmodel_window=%d\nframe=%dx%d\nmeshes=%d\nlast_click=%s\nwindows=%d\nfocused=%s\n" % [
@@ -303,6 +371,16 @@ func _run_bot_smoke() -> void:
 			await _frames(1)
 		_check(r.contains("handle=godotbot"), "core state names the agent", r)
 		_check(bot("nosuch").contains("unknown command"), "unknown core command reported")
+		# the command layer, through the same Godot client the UI uses
+		var gs: Dictionary = client.result("game.state")
+		_check(str(gs.get("handle", "")) == "godotbot", "game.state through the client", JSON.stringify(gs))
+		await _frames(2)
+		var want := "%d c" % int(gs.get("balance", -1))
+		_check(status_balance.text == want and status_agent.text == "godotbot",
+				"menu bar status follows core events", bot("ui status"))
+		_check(bot("ui events session.").contains("\"session.started\""), "Godot received session.started")
+		_check(bot("ui cmd no.such").contains("unknown_command"), "unknown command through the client reported")
+		_check(bot("ui cmd game.state").contains("\"ok\":true"), "ui cmd reaches the core")
 		var st := bot("ui state")
 		_check(frame_tex != null and frame_tex.get_width() >= 640 and frame_tex.get_height() >= 480,
 				"classic frames reach Godot", st.replace("\n", " "))

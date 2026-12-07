@@ -37,6 +37,20 @@ int main ( int argc, char **argv )
 	reply = uc_execute ( "nosuchcommand" );
 	Check ( reply.find ( "unknown command" ) != std::string::npos, "unknown command is reported", reply );
 
+	// the command layer (docs/reimagined/COMMANDS.md)
+	reply = uc_command ( "{\"cmd\":\"game.state\",\"id\":7}" );
+	Check ( reply.find ( "\"ok\":true" ) != std::string::npos && reply.find ( "\"handle\":\"coretest\"" ) != std::string::npos
+	        && reply.find ( "\"id\":7" ) != std::string::npos, "uc_command game.state", reply );
+	reply = uc_command ( "{\"cmd\":\"cmd.list\"}" );
+	Check ( reply.find ( "\"name\":\"events.since\"" ) != std::string::npos, "uc_command cmd.list", reply.substr ( 0, 300 ) );
+	reply = uc_command ( "{\"cmd\":\"no.such\"}" );
+	Check ( reply.find ( "\"code\":\"unknown_command\"" ) != std::string::npos, "uc_command unknown command", reply );
+	reply = uc_command ( "{oops" );
+	Check ( reply.find ( "\"code\":\"bad_request\"" ) != std::string::npos, "uc_command bad JSON", reply );
+	reply = uc_events ( 0, 0 );
+	Check ( reply.find ( "\"type\":\"session.started\"" ) != std::string::npos && reply.find ( "coretest" ) != std::string::npos,
+	        "uc_events has session.started", reply.substr ( 0, 400 ) );
+
 	uc_set_capture ( 1 );
 	Steps ( 5 );
 	int w = 0, h = 0;
