@@ -23,6 +23,8 @@
 #include "world/computer/recordbank.h"
 #include "world/computer/securitysystem.h"
 #include "interface/interface.h"
+#include "interface/remoteinterface/remoteinterface.h"
+#include "world/computer/computerscreen/genericscreen.h"
 #include "interface/localinterface/localinterface.h"
 
 #include "reimagined/bot/bot.h"
@@ -243,6 +245,25 @@ static void SecurityScreen ( std::string &r )
                                                    : UT ( "reimagined.cheats.r_secscreen_none", "This computer has no security screen." );
 }
 
+// Links only the computers the console and LAN tests need (every LAN and the Uplink Test Machine), so a
+// test does not make every server known for the suites that share its game ("links" does that).
+static void LinkLans ( std::string &r )
+{
+    DArray<VLocation *> *locs = game->GetWorld ()->locations.ConvertToDArray ();
+    int n = 0;
+    for ( int i = 0; locs && i < locs->Size (); ++i ) {
+        Computer *c = locs->ValidIndex ( i ) && locs->GetData ( i ) ? locs->GetData ( i )->GetComputer () : NULL;
+        if ( !c || !c->isrunning || c->TYPE != COMPUTER_TYPE_LAN || ThePlayer ()->HasLink ( (char *) c->ip.c_str () ) ) continue;
+        ThePlayer ()->GiveLink ( (char *) c->ip.c_str () );
+        ++n;
+    }
+    delete locs;
+    if ( !ThePlayer ()->HasLink ( (char *) IP_UPLINKTESTMACHINE ) ) { ThePlayer ()->GiveLink ( (char *) IP_UPLINKTESTMACHINE ); ++n; }
+    char b [160];
+    snprintf ( b, sizeof ( b ), UT ( "reimagined.cheats.r_lanlinks", "%d LAN and test computers added to your links." ), n );
+    r = b;
+}
+
 static void SpawnMissions ( std::string &r )
 {
     int made = 0;
@@ -308,6 +329,7 @@ static const RiCheatAction kActions [] = {
     { "mainframe",   3, "Link a mainframe",     "Add a company central mainframe (closed to the outside) to your links", LinkMainframe },
     { "gatewaymap",  3, "Gateway map",          "Uplink Public Access Server: open its local gateway picker (registration only)", GatewayMap },
     { "secscreen",   3, "Security screen",      "Connected computer: open its security systems screen", SecurityScreen },
+    { "lanlinks",    3, "Link LANs",            "Add every LAN and the Uplink Test Machine to your links", LinkLans },
     { "missions",    3, "Spawn 5 contracts",    "Generate five random contracts on the BBS",              SpawnMissions },
     { "fillinbox",   3, "Fill inbox",           "Send ten filler mails to your inbox (the first carries a link and a code)",                    FillInbox },
     { "clearinbox",  3, "Clear inbox",          "Delete every mail in your inbox",                        ClearInbox },

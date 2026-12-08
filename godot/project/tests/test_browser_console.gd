@@ -107,7 +107,7 @@ func test_console_panel_types_and_reads() -> void:
 	assert_object(_browser()).is_not_null()
 	desk.client.run("game.speed", {"speed": 1})
 	if _connect_to("Uplink Test Machine") == "":
-		desk.bot("cheat links")
+		desk.bot("cheat lanlinks")
 		assert_str(_connect_to("Uplink Test Machine")).is_not_empty()
 	assert_bool(await _admin_login()).override_failure_message(desk.bot("ui app browser state")).is_true()
 	var opened: String = desk.bot("ui app browser open Console")
@@ -143,9 +143,9 @@ func test_console_panel_types_and_reads() -> void:
 	OS.set_environment("RI_CHEATS", "0")
 
 
-## Connects to a LAN (cheat links makes every LAN known) and opens it with opencomp.
+## Connects to a LAN (cheat lanlinks makes every LAN known) and opens it with opencomp.
 func _connect_lan() -> String:
-	desk.bot("cheat links")
+	desk.bot("cheat lanlinks")
 	for l: Dictionary in desk.client.result("links.list").get("links", []):
 		if not str(l["computer"]).contains("Local Area Network"):
 			continue
