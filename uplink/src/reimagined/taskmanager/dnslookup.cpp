@@ -46,6 +46,15 @@ static char *Resolve ( const char *rootname, const char *query )
     return NULL;
 }
 
+std::string RiDnsResolve ( const char *text, float version )
+{
+    char query [256];
+    RiDnsNormalise ( text, query, sizeof ( query ) );
+    char *address = Resolve ( RI_DNS_ROOT_A, query );
+    if ( !address && RiDnsRootCount ( version ) >= 2 ) address = Resolve ( RI_DNS_ROOT_B, query );
+    return address ? address : "";
+}
+
 DNSLookup::DNSLookup () : IPLookup ()
 {
 }
@@ -77,17 +86,13 @@ void DNSLookup::Tick ( int n )
         Button *button = EclGetButton ( name_display );
         UplinkAssert ( button );
         char *text = StripCarriageReturns ( button->caption );
-        char query [256];
-        RiDnsNormalise ( text, query, sizeof ( query ) );
+        std::string address = RiDnsResolve ( text, version );
         delete [] text;
 
-        char *address = Resolve ( RI_DNS_ROOT_A, query );
-        if ( !address && RiDnsRootCount ( version ) >= 2 ) address = Resolve ( RI_DNS_ROOT_B, query );
-
-        VLocation *vl = address ? game->GetWorld ()->GetVLocation ( address ) : NULL;
+        VLocation *vl = address.empty () ? NULL : game->GetWorld ()->GetVLocation ( (char *) address.c_str () );
         if ( vl ) {
             EclRegisterCaptionChange ( name_display, const_cast<char *> ( vl->computer.c_str () ) );		// ReImagined: const_cast: the library only reads it
-            game->GetWorld ()->GetPlayer ()->GiveLink ( address );
+            game->GetWorld ()->GetPlayer ()->GiveLink ( (char *) address.c_str () );
         }
         else
             EclRegisterCaptionChange ( name_display, UT ( "reimagined.b8.dns_notfound", "Host not found" ) );
