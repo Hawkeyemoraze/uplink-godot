@@ -40,6 +40,7 @@ var connected := false
 var game_speed := 1
 var running := false
 var last_toast := ""             # title of the last toast this bar sent (bot)
+var _last_toast_id := -1         # the last toast this bar sent (a repeat replaces it)
 var _trace_toast := -1           # the "being traced" toast, dismissed when the trace stops
 var _poll := 0.0
 var _tools_poll := 0.0
@@ -182,15 +183,19 @@ func _on_event(ev: Dictionary) -> void:
 			if str(data.get("reason", "")) == "traced":
 				_toast("Traced: %s cut the connection" % comp,
 					"The trace reached your gateway before you disconnected. Expect consequences: a criminal record, a fine or worse.",
-					"danger", 0.0)
+					"danger", 20.0)      # not sticky: it stays in the notification list (playtest replay R48)
 			else:
 				_toast("Disconnected by %s" % comp,
 					"The remote computer ended your connection. An administrator may have noticed you.", "danger", 12.0)
 
 
 func _toast(title: String, body: String, level: String, seconds: float) -> int:
+	# the same alarm twice in a row (a second trace on the same computer) replaces the first
+	if _last_toast_id >= 0 and last_toast == title:
+		desktop.notify.dismiss(_last_toast_id)
 	last_toast = title
-	return desktop.notify.notify(title, body, level, {"app": "connection", "seconds": seconds})
+	_last_toast_id = desktop.notify.notify(title, body, level, {"app": "connection", "seconds": seconds})
+	return _last_toast_id
 
 
 func _show() -> void:

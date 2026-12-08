@@ -101,11 +101,28 @@ struct GameWorld : RiCondWorld
         return false;
     }
 
+    // A login typed by hand gives the player no access code, so also count the computer the player is logged in
+    // to right now (remote security level below 10 = guest), and remember it for this agent: the story checks every
+    // few seconds, the player may log out before the other half of a contract is done (playtest s2 #18).
+    std::map <std::string, int> manuallogins;          // handle + ip -> best level seen this run
+
     int AccountLevel ( const std::string &server )
     {
         Player *p = ThePlayer ();
         Computer *c = RiCondFindComputer ( server );
-        return p && c ? p->HasAccount ( c->ip ) : -1;
+        if ( !p || !c ) return -1;
+        int level = p->HasAccount ( c->ip );
+        std::string key = std::string ( p->handle ) + "|" + c->ip;
+        if ( game && game->IsRunning () && p->IsConnected () && strcmp ( p->GetRemoteHost ()->ip, c->ip ) == 0 ) {
+            int now = game->GetInterface ()->GetRemoteInterface ()->security_level;
+            if ( now < 10 ) {
+                std::map <std::string, int>::iterator it = manuallogins.find ( key );
+                if ( it == manuallogins.end () || now < it->second ) manuallogins [key] = now;
+            }
+        }
+        std::map <std::string, int>::iterator it = manuallogins.find ( key );
+        if ( it != manuallogins.end () && ( level < 0 || it->second < level ) ) level = it->second;
+        return level;
     }
 
     bool FileOn ( const std::string &server, const std::string &title, bool prefix )
