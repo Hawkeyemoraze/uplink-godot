@@ -25,6 +25,7 @@
 #include "reimagined/core/registrar.h"
 #include "reimagined/security/puzzlelogic.h"
 #include "reimagined/security/securitydefs.h"
+#include "reimagined/data/rijson.h"
 
 class Computer;
 class SecurityPuzzleScreen;
@@ -71,6 +72,11 @@ public:
 	// register...). Steps must lead to Solved().
 	virtual int  ToolStepsLeft () const = 0;
 	virtual void ToolStep () = 0;
+
+	// What the player sees, for the commands (puzzle.view board) and a front end that draws it itself:
+	// the cells, rows or choices and the control (button name) that plays each. Nothing the player
+	// can't see on screen (no answers, no solution).
+	virtual void Board ( RiJson &out ) const { (void) out; }
 };
 
 typedef RiPuzzle *(*RiPuzzleFactory) ();
