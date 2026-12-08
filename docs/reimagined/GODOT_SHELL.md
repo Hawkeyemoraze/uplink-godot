@@ -145,7 +145,7 @@ move(id, pos: Vector2) / resize(id, size: Vector2)   # clamped to the desktop an
 zoom(id) -> bool                    # toggle: zoom area <-> the rect before (false: not resizable)
 snap(id, "left"|"right"|"max"|"restore") -> bool / is_zoomed(id) / zoom_mode(id) -> "", "zoom", "left", ...
 zoom_area() -> Rect2 / snap_rect(mode) -> Rect2   # between top_inset (menu bar) and bottom_inset (dock), WIN_SNAP_GAP inside
-merge(a, b) -> bool / detach(id) -> bool / tabs_of(id) -> PackedStringArray
+merge(a, b) -> bool / detach(id) -> bool / tabs_of(id) -> PackedStringArray / tab_move(id, index) -> bool
 ids() -> PackedStringArray          # bottom to top
 focused() -> String                 # "" when no visible window
 cycle() -> String                   # focus the lowest visible unfocused window (alt-tab)
@@ -155,6 +155,7 @@ instant / edge_snap / drag_merge / merge_dwell; running_animations(), finish_ani
 signals: window_opened(id), window_closed(id), window_focused(id), window_minimized(id), window_restored(id)
 bot: list | open <id> [title...] | close <id> | focus <id> | min <id> | restore <id> | move <id> <x> <y> | resize <id> <w> <h> | drag <id> <dx> <dy> | cycle | state
      | zoom <id> | snap <id> <left|right|max|restore> | merge <a> <b> | detach <id> | tabs [id] | anim [finish]
+     | tab_move <id> <index> | fx <id>
 ```
 - Windows are children named `win_<id>`; child order is z-order. The manager has `mouse_filter`
   IGNORE (the desktop below gets clicks) and focuses a window on any left click inside it (`_input`).
@@ -181,11 +182,25 @@ bot: list | open <id> [title...] | close <id> | focus <id> | min <id> | restore 
   title bar for `merge_dwell` (`ANIM_WINDOW_MERGE_DWELL`) shows a merge preview, and dropping merges;
   passing over a title bar never merges. Dragging a tab `WIN_DETACH_DIST` out of the strip detaches it.
   The bot list keeps one line per id (tabs share the window's rect; only the selected tab is visible).
-- Animations (visual only, state changes at once): open (scale `WIN_OPEN_SCALE` -> 1 and fade,
-  `ANIM_WINDOW_OPEN`), close (a ghost picture fades and shrinks, then is freed), minimise (a ghost
-  flies and shrinks into the dock icon; the window is hidden at once) and restore (grows back out of
-  the icon), zoom/snap (scale from the old rect). Skipped under `Tokens.reduce_motion` or `instant`;
-  `finish_animations()` / `ui wm anim finish` jumps to the end.
+  Tabs are equal width and fill the strip; the selected tab is drawn by a `tab_pill` that slides to
+  the new tab while the new page fades in (`ANIM_WINDOW_TAB`). Hovering a tab shows its close
+  button (`tab_<id>/close`, closes that tab). Dragging a tab sideways past `WIN_TAB_REORDER` of a
+  slot swaps it with its neighbour (`tab_move(id, index)`, bot `tab_move`, answers the `tabs` line).
+- Animations (visual only, state changes at once; macOS-crisp ease-out quint/expo, no overshoot):
+  open (scale `WIN_OPEN_SCALE` -> 1 and fade, `ANIM_WINDOW_OPEN`), close (a ghost picture fades and
+  shrinks, quicker, `ANIM_WINDOW_CLOSE`), minimise (genie: the ghost gets narrower first, then
+  shorter, travelling into the dock icon; a snapshot ghost also bends with the curved warp of
+  `window_ghost.gdshader`, headless uses a plain glass card; the window is hidden at once), restore
+  (the genie backwards on the window), zoom/snap (scale from the old rect), merge (the merged
+  window's ghost shrinks into its tab, `ANIM_WINDOW_MERGE`), detach (the new window grows out of
+  the tab, `ANIM_WINDOW_DETACH`). Focus changes crossfade the shadow, title tint and traffic lights
+  over `ANIM_WINDOW_FOCUS` (the border and title text switch at once). Ghosts stay above windows.
+  Skipped under `Tokens.reduce_motion` or `instant`; `finish_animations()` / `ui wm anim finish`
+  jumps to the end (window-level fades too). `ui wm fx <id>` answers `focus_mix=`, `pill=x,y,w,h`
+  (or `-`), `scale=`, `alpha=`, `running=` for that window.
+- Shadow (`window_shadow.gdshader`): two Gaussian layers, a large faint ambient one and a tight
+  contact one (`WIN_SHADOW_*`, `WIN_CONTACT_*`; alphas per light/dark palette), lighter on inactive
+  windows; no hard band below the window.
 - Bot replies: `list` gives one `id|visible|focused|x,y,w,h|title` line per window, visible and focused as 0/1 (bottom to top,
   empty when none); `open`, `focus`, `min`, `restore`, `move`, `resize`, `drag`, `detach` answer that window's
   line; `zoom` and `snap` add `zoom=<mode>` (`-` when not zoomed); `merge` and `tabs <id>` answer `host|a,b|selected`

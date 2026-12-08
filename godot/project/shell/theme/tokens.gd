@@ -312,14 +312,52 @@ const WIN_CORNER := 16                 # resize corner square
 const WIN_SNAP_EDGE := 6               # pointer this close to a screen edge snaps (px)
 const WIN_SNAP_GAP := 6                # gap around zoomed and snapped windows
 const WIN_DETACH_DIST := 26            # drag a tab this far out of the strip to detach it
-const WIN_OPEN_SCALE := 0.92           # open animation starts at this scale
-const WIN_CLOSE_SCALE := 0.9           # close animation ends at this scale
+const WIN_OPEN_SCALE := 0.94           # open animation starts at this scale
+const WIN_CLOSE_SCALE := 0.94          # close animation ends at this scale
 const WIN_MIN_SCALE := 0.06            # minimise animation ends at this scale (at the dock icon)
-const ANIM_WINDOW_OPEN := 0.18
-const ANIM_WINDOW_CLOSE := 0.15
-const ANIM_WINDOW_MIN := 0.32
-const ANIM_WINDOW_ZOOM := 0.22
+const ANIM_WINDOW_OPEN := 0.3          # ease-out quint: most of the motion in the first third
+const ANIM_WINDOW_CLOSE := 0.16        # closing is quicker than opening (ease in)
+const ANIM_WINDOW_MIN := 0.46          # genie into the dock icon (restore plays it backwards)
+const ANIM_WINDOW_ZOOM := 0.3          # ease-out expo
 const ANIM_WINDOW_MERGE_DWELL := 0.5  # rest a dragged title on another title this long to merge
+
+# ---- window motion and tabs (polish pass, slice "window motion and tabs") ----------------
+# Transitions: macOS windows are crisp, never bouncy, so everything eases out without overshoot.
+const ANIM_WINDOW_OPEN_TRANS := Tween.TRANS_QUINT
+const ANIM_WINDOW_CLOSE_TRANS := Tween.TRANS_CUBIC
+const ANIM_WINDOW_ZOOM_TRANS := Tween.TRANS_EXPO
+const ANIM_WINDOW_FOCUS := ANIM_FAST   # shadow, title tint and traffic lights crossfade on focus change
+const ANIM_WINDOW_TAB := 0.22          # tab switch: page fade and selected-pill slide
+const ANIM_WINDOW_MERGE := 0.3         # a merged window shrinks into its tab
+const ANIM_WINDOW_DETACH := 0.32       # a detached tab grows out into its own window
+const WIN_GENIE_X_END := 0.7           # minimise: the width has reached the icon at this fraction
+const WIN_GENIE_Y_START := 0.22        # ... the height starts shrinking at this fraction
+const WIN_GENIE_FADE := 0.72           # ... the ghost fades out after this fraction
+const WIN_GENIE_WARP := 0.8            # strength of the curved genie warp (snapshot ghosts only)
+const WIN_DETACH_FADE := 0.4           # detach: the new window starts at this opacity
+const WIN_MERGE_FADE := 0.15           # merge: the ghost ends at this opacity, inside the tab
+# Shadow: two layers like macOS, a large faint ambient one and a tight contact one under the edge.
+# Sigma in px; alpha replaces the palette "shadow" colour's alpha (light / dark palettes differ:
+# a dark desktop needs more to read, but never a black slab); inactive windows are lighter.
+const WIN_SHADOW_SIGMA := 24.0
+const WIN_SHADOW_SIGMA_IDLE := 14.0
+const WIN_SHADOW_DROP := 20.0
+const WIN_SHADOW_DROP_IDLE := 9.0
+const WIN_SHADOW_ALPHA := 0.4
+const WIN_SHADOW_ALPHA_IDLE := 0.2
+const WIN_SHADOW_ALPHA_DARK := 0.65
+const WIN_SHADOW_ALPHA_DARK_IDLE := 0.32
+const WIN_CONTACT_SIGMA := 2.5
+const WIN_CONTACT_SIGMA_IDLE := 1.6
+const WIN_CONTACT_DROP := 1.5
+const WIN_CONTACT_DROP_IDLE := 1.0
+const WIN_CONTACT_ALPHA := 0.24
+const WIN_CONTACT_ALPHA_IDLE := 0.14
+const WIN_CONTACT_ALPHA_DARK := 0.5
+const WIN_CONTACT_ALPHA_DARK_IDLE := 0.32
+# Tabs: equal-width tabs filling the strip, a selected pill that slides, close "x" on hover.
+const WIN_TAB_CLOSE := 16              # hover close button square in a tab
+const WIN_TAB_REORDER := 0.5           # drag a tab this fraction of a slot sideways to swap it
 
 
 # ---- dock (macOS-style shelf, shell/dock/dock.gd; docs/reimagined/GODOT_SHELL.md "Dock") ------
