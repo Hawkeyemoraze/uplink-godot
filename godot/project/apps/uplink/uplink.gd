@@ -330,7 +330,7 @@ const WHY_TEXT := {
 
 
 func _contract_key(m: Dictionary) -> String:
-	return "" if m.is_empty() else "%s|%s" % [m.get("employer", ""), m.get("description", "")]
+	return "" if m.is_empty() else "%s|%s|%s" % [m.get("employer", ""), m.get("description", ""), m.get("pay", m.get("payment", ""))]
 
 
 func _selected_contract() -> Dictionary:
@@ -368,7 +368,20 @@ func _accept_contract() -> void:
 	var m := _selected_contract()
 	if m.is_empty() or client == null:
 		return
-	var r: Dictionary = client.run("mission.accept", {"index": int(m.get("index", 0))})
+	# The board changes under the list (new contracts go on top), so the cached row index can name another
+	# contract: read the board again and accept the one that matches what the player selected.
+	var want := _contract_key(m)
+	var index := -1
+	for now: Dictionary in _items(client.result("missions.available")):
+		if _contract_key(now) == want:
+			index = int(now.get("index", -1))
+			break
+	if index < 0:
+		status.text = "That contract is no longer on the board."
+		status.set_meta("code", "gone")
+		_fill_contracts()
+		return
+	var r: Dictionary = client.run("mission.accept", {"index": index})
 	if r.get("ok", false):
 		status.text = "Accepted: %s. It is in the Missions app." % str(m.get("description", "")).strip_edges()
 		status.set_meta("code", "ok")
