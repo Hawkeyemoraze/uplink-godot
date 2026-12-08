@@ -55,7 +55,9 @@ func test_dock_toggles_the_app_windows() -> void:
 		assert_str(desk.bot("ui wm list")).contains(app + "|1|1|")
 		assert_str(desk.bot("ui state")).contains(app + "_window=1")
 		assert_str(desk.bot("ui list")).contains("dock_%s|1|1|" % app)
-		desk.bot("ui click dock_" + app)           # focused: minimise
+		desk.bot("ui click dock_" + app)           # focused: stays open (macOS)
+		assert_str(desk.bot("ui state")).contains(app + "_window=1")
+		desk.bot("ui wm min " + app)
 		assert_str(desk.bot("ui state")).contains(app + "_window=0")
 		assert_str(desk.bot("ui wm list")).contains(app + "|0|")
 		desk.bot("ui click dock_" + app)           # restore
@@ -71,9 +73,11 @@ func test_apps_get_the_core_client() -> void:
 func test_mail_rows_match_messages_list() -> void:
 	var items := _items("messages.list")
 	assert_int(desk.mail_app.rows.size()).is_equal(items.size())
-	for i in items.size():
-		assert_str(str(desk.mail_app.rows[i]["subject"])).is_equal(str(items[i]["subject"]))
-		assert_str(desk.mail_app.tree.get_root().get_child(i).get_text(0)).is_equal(str(items[i]["from"]))
+	var n := items.size()
+	for i in n:      # newest first (R21): row i is messages.list item n-1-i, and says its index
+		assert_str(str(desk.mail_app.rows[i]["subject"])).is_equal(str(items[n - 1 - i]["subject"]))
+		assert_int(int(desk.mail_app.rows[i]["index"])).is_equal(int(items[n - 1 - i]["index"]))
+		assert_str(desk.mail_app.tree.get_root().get_child(i).get_text(0)).is_equal(str(items[n - 1 - i]["from"]))
 	assert_str(desk.bot("ui mail")).starts_with("rows=%d " % items.size())
 	assert_str(desk.bot("ui app mail rows")).is_equal(desk.bot("ui mail"))
 
@@ -81,8 +85,8 @@ func test_mail_rows_match_messages_list() -> void:
 func test_open_mail_shows_its_body() -> void:
 	var items := _items("messages.list")
 	assert_int(items.size()).is_greater(0)     # a new agent has the welcome mail
-	var last := items.size() - 1
-	var want := str(desk.client.result("message.read", {"index": int(items[last]["index"])})["body"])
+	var last := items.size() - 1      # the oldest mail: the list is newest first
+	var want := str(desk.client.result("message.read", {"index": int(items[0]["index"])})["body"])
 	assert_str(desk.mail_app.open(last)).is_equal(want)
 	assert_str(desk.mail_app.body.text).is_equal(want)
 	assert_object(desk.mail_app.tree.get_selected()).is_equal(desk.mail_app.tree.get_root().get_child(last))
@@ -145,7 +149,7 @@ func test_game_mail_and_mission_show_up_after_their_events() -> void:
 	# the employer's reply is among the new rows (suites share the game: another mail, e.g. from
 	# Uplink Corporation after a plot suite, can land in the same frames)
 	var replied := false
-	for i in range(mails_before, desk.mail_app.rows.size()):
+	for i in desk.mail_app.rows.size() - mails_before:      # newest first: the new mail is on top
 		if str(desk.mail_app.rows[i]["from"]) == str(mission["contact"]):
 			replied = true
 	assert_bool(replied).override_failure_message("no new mail from %s" % str(mission["contact"])).is_true()
@@ -174,7 +178,8 @@ func test_removed_and_new_mail_follow_events() -> void:
 	assert_str(desk.bot("cheat fillinbox")).not_contains("error")
 	await _frames(2)
 	assert_int(desk.mail_app.rows.size()).is_equal(10)      # message.received x10
-	assert_str(desk.mail_app.open(9)).contains("Filler mail 10")
+	assert_str(desk.mail_app.open(0)).contains("Filler mail 10")       # newest first
+	assert_str(desk.mail_app.open(9)).contains("Filler mail 1")
 	OS.set_environment("RI_CHEATS", "0")
 
 
@@ -231,10 +236,11 @@ func test_mail_links_open_in_connection() -> void:
 	desk.bot("cheat fillinbox")                 # the first filler mail carries the InterNIC link and a code
 	await _frames(2)
 	OS.set_environment("RI_CHEATS", "0")
-	var read: Dictionary = desk.client.result("message.read", {"index": int(desk.mail_app.rows[0]["index"])})
+	var first: int = desk.mail_app.rows.size() - 1     # newest first: the first filler is the bottom row
+	var read: Dictionary = desk.client.result("message.read", {"index": int(desk.mail_app.rows[first]["index"])})
 	assert_array(read.get("links", [])).has_size(1)
 	var ip := str(read["links"][0])
-	var body: String = desk.bot("ui app mail open 0")
+	var body: String = desk.bot("ui app mail open %d" % first)
 	assert_str(body).contains("Codes included:")
 	assert_str(body).contains("[InterNIC")
 	assert_str(body).contains("- cheat-code")
@@ -246,7 +252,7 @@ func test_mail_links_open_in_connection() -> void:
 	assert_str(desk.bot("ui app mail link 0")).contains("target=%s" % ip)
 	assert_object(desk.desktop.wm.window("connection")).is_not_null()
 	assert_str(desk.bot("ui app connection state")).contains("target=%s\n" % ip)
-	desk.bot("ui app mail open 1")                 # a mail without links hides the bar
+	desk.bot("ui app mail open 0")                 # a mail without links hides the bar
 	assert_str(desk.bot("ui app mail links")).starts_with("links=0\n")
 	assert_bool(desk.mail_app.links_bar.visible).is_false()
 	assert_str(desk.bot("ui theme check")).contains("violations=0")
@@ -278,12 +284,13 @@ func test_mail_compose_and_reply_send_through_message_send() -> void:
 	assert_str(st).contains("code=bounced\n")
 	assert_str(st).contains("there is no nobody@nowhere-at-all.net")
 	# Reply fills To and "Re: ..." from the open mail; Cancel leaves without sending
-	desk.mail_app.open(0)
+	var oldest: int = desk.mail_app.rows.size() - 1     # newest first: test mail 1 is the bottom row
+	desk.mail_app.open(oldest)
 	assert_str(desk.bot("ui app mail state")).contains("reply_enabled=1\n")
 	st = desk.bot("ui app mail reply")
 	assert_str(st).contains("composing=1\n")
 	assert_str(st).contains("to=Cheat Menu\n")
 	assert_str(st).contains("subject=Re: Cheat menu test mail 1\n")
-	assert_str(st).contains("reply_to=%d\n" % int(desk.mail_app.rows[0]["index"]))
+	assert_str(st).contains("reply_to=%d\n" % int(desk.mail_app.rows[oldest]["index"]))
 	assert_str(desk.bot("ui theme check")).contains("violations=0")
 	assert_str(desk.bot("ui app mail cancel")).contains("composing=0\n")

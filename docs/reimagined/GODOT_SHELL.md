@@ -62,6 +62,11 @@ The shell owns the desktop; each app is a scene that the shell puts in a window.
    accessible name. Make the first control that should take typing `FOCUS_ALL`: focusing the
    window gives it keyboard focus.
 
+An app entry may add `"floating": true` (Trace Tracker): its window stays above normal windows
+(`wm.open` option `floating`, `wm.is_floating(id)`), like a macOS utility panel. Adding an app id
+changes the lists in `tests/test_shell_apps.gd` (and the dock counts in `test_shell_dock.gd` /
+`test_shell_icons.gd` when it is docked); its icon is drawn by `tools/art/zephyr_icons.py`.
+
 Stable API for apps: `open_app`, `toggle_app`, `register_content`, `wm.window/focus/close`,
 `notify.notify`, `dock.set_badge`, `assets.resolve/load_icon`, the model viewer, `tokens.gd`.
 Changing these is a breaking change: update this file and tell the app threads.
@@ -78,19 +83,21 @@ the classic game view included; modifiers must match exactly (Ctrl+Shift+W is no
 | `close` | Ctrl+W | close the focused window |
 | `minimise` | Ctrl+M | minimise the focused window |
 | `notifications` | Ctrl+N | show or hide the notification panel |
-| `dock` | Ctrl+D | keyboard focus to the dock: Left/Right move (wrapping), Enter/Space open, Esc leaves |
+| `dock` | Ctrl+F3 | keyboard focus to the dock (the macOS key): Left/Right move (wrapping), Enter/Space open, Esc leaves |
 | `settings` | Ctrl+, | open the `settings` app; an error (and the key passes on) while no such app exists |
+| `disconnect` | Ctrl+D | (main.gd, with the game) drop the connection, as in the classic game; an error (and the key passes on) while not connected |
 
 - API: `ACTIONS` (name, keys, desc), `actions()`, `has_action(name)`, `run(name) -> String`
   (`action=<name>` plus what it did, or `error: ...`), `action_for_event(InputEventKey)`, static
   `parse_combo("ctrl+w")` / `combo_text(event)`, `last_action`, `signal action_run(action, result)`.
-  Shortcuts are caught in `_input`; `dock` and `settings` wait for `_shortcut_input` while a
-  `TextEdit` has focus, so the editor's own Ctrl+D wins there.
+  `register(name, keys, desc, fn)` adds an action from outside the shell (fn returns the reply).
+  Shortcuts are caught in `_input`; `settings` waits for `_shortcut_input` while a
+  `TextEdit` has focus, so the editor's own binding wins there.
 - Focus: when a window becomes focused, `wm.focus_content(id)` gives keyboard focus to its first
   visible, enabled `FOCUS_ALL` control (unless focus is already inside it), so typing follows the
   focused window and returns to the next window's content when one closes. Title bar buttons are
   `FOCUS_ALL` (Tab-reachable, theme focus ring). Dock buttons stay `FOCUS_NONE` for the mouse (a
-  click must not take keys from the game view) and become focusable only between Ctrl+D and
+  click must not take keys from the game view) and become focusable only between Ctrl+F3 and
   leaving (`dock.focus_keyboard()`, `keyboard_focus()`, `is_keyboard_active()`,
   `leave_keyboard()`, `signal keyboard_left(activated)`).
 - Names: every interactive shell control has text of two or more characters or a tooltip

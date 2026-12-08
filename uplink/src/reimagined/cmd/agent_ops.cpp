@@ -200,16 +200,27 @@ RiBuyResult RiShopBuy ( const std::string &title, int &version, int &cost, std::
     return RI_BUY_OK;
 }
 
-static Data *GatewayFile ( Player *p, const std::string &title )
+// The gateway file to attach: data index 'file' when given (its title must match a non-empty
+// 'title'), else the copy titled 'title' with the least encryption (an encrypted and a decrypted
+// copy share the title; the employer wants it decrypted and uncompressed), first in memory on a tie.
+static Data *GatewayFile ( Player *p, const std::string &title, int file = -1 )
 {
     DataBank *db = &p->gateway.databank;
-    for ( int i = 0; i < db->GetDataSize (); ++i )
-        if ( db->GetDataFile ( i ) && title == db->GetDataFile ( i )->title ) return db->GetDataFile ( i );
-    return NULL;
+    if ( file >= 0 ) {
+        Data *d = file < db->GetDataSize () ? db->GetDataFile ( file ) : NULL;
+        return d && ( title.empty () || title == d->title ) ? d : NULL;
+    }
+    Data *best = NULL;
+    for ( int i = 0; i < db->GetDataSize (); ++i ) {
+        Data *d = db->GetDataFile ( i );
+        if ( d && title == d->title && ( !best || d->encrypted < best->encrypted
+                                         || ( d->encrypted == best->encrypted && d->compressed < best->compressed ) ) ) best = d;
+    }
+    return best;
 }
 
 RiMailResult RiMailSend ( const std::string &toIn, const std::string &subjectIn, const std::string &bodyIn,
-                          const std::string &attach, RiMailOutcome &out )
+                          const std::string &attach, RiMailOutcome &out, int fileIndex )
 {
     out = RiMailOutcome ();
     Player *p = ThePlayer ();
@@ -218,7 +229,7 @@ RiMailResult RiMailSend ( const std::string &toIn, const std::string &subjectIn,
     if ( to.size () >= SIZE_PERSON_NAME ) to.resize ( SIZE_PERSON_NAME - 1 );     // as SendClick cuts the To box
     if ( to.empty () ) return RI_MAIL_NO_TO;
     Data *file = NULL;
-    if ( !attach.empty () && !( file = GatewayFile ( p, attach ) ) ) return RI_MAIL_NOT_OWNED;
+    if ( ( !attach.empty () || fileIndex >= 0 ) && !( file = GatewayFile ( p, attach, fileIndex ) ) ) return RI_MAIL_NOT_OWNED;
 
     std::vector<Message *> inbox;
     for ( int i = 0; i < p->messages.Size (); ++i ) inbox.push_back ( p->messages.ValidIndex ( i ) ? p->messages.GetData ( i ) : NULL );
@@ -265,7 +276,7 @@ RiMailResult RiMailSend ( const std::string &toIn, const std::string &subjectIn,
     return RI_MAIL_OK;
 }
 
-RiReplyResult RiMissionReply ( int index, const std::string &attach, int &paid, std::string &employer, const std::string &text )
+RiReplyResult RiMissionReply ( int index, const std::string &attach, int &paid, std::string &employer, const std::string &text, int file )
 {
     paid = 0;
     Player *p = ThePlayer ();
@@ -274,13 +285,13 @@ RiReplyResult RiMissionReply ( int index, const std::string &attach, int &paid, 
     Mission *m = p->missions.GetData ( index );
     employer = m->employer;
     if ( !game->GetWorld ()->GetPerson ( m->contact ) ) return RI_REPLY_NO_CONTACT;
-    if ( !attach.empty () && !GatewayFile ( p, attach ) ) return RI_REPLY_NOT_OWNED;
+    if ( ( !attach.empty () || file >= 0 ) && !GatewayFile ( p, attach, file ) ) return RI_REPLY_NOT_OWNED;
 
     // The employer recognises the job by its description in the body (Person::Update).
     std::string description = m->description.str (), body = description;
     if ( !text.empty () ) body = text.find ( description ) != std::string::npos ? text : description + "\n\n" + text;
     RiMailOutcome out;
-    if ( RiMailSend ( m->contact.str (), "Re: " + description, body, attach, out ) != RI_MAIL_OK ) return RI_REPLY_NO_GAME;
+    if ( RiMailSend ( m->contact.str (), "Re: " + description, body, attach, out, file ) != RI_MAIL_OK ) return RI_REPLY_NO_GAME;
     paid = out.paid;
     // Done = the mission left the list.
     for ( size_t k = 0; k < out.missionsDone.size (); ++k ) if ( out.missionsDone [k] == index ) return RI_REPLY_OK;

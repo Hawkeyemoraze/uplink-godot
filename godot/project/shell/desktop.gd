@@ -68,6 +68,8 @@ var settings: RefCounted          # shell/settings/settings_store.gd, loaded in 
 var settings_path := ""           # "" = env UPLINK_SHELL_SETTINGS, else user://shell_settings.json; set before add_child
 var _settings_loaded := false
 var _save_in := -1.0              # seconds until a pending settings/layout save; < 0 = none
+var _extra_menu := {}             # action -> {run: Callable -> String, state: Callable -> {checked, disabled}}
+var _extra_menu_ids := 1000       # popup item ids for add_menu_item (above the MENUS indexes)
 
 
 func _init() -> void:
@@ -480,12 +482,37 @@ func _draw_logo(mb: Control) -> void:
 		mb.draw_polyline(pts, cols[i], maxf(2.0, h * 0.14), true)
 
 
+## Adds an item to a menu bar menu for content the shell does not know (main.gd adds the game
+## speed to View). run() returns the bot reply; state() returns {checked, disabled} before the
+## menu opens. radio makes it a radio item; separator_before starts a new group.
+func add_menu_item(menu_id: String, text: String, action: String, run: Callable, state: Callable = Callable(),
+		radio := false, separator_before := false) -> void:
+	if not menus.has(menu_id):
+		return
+	var pop := (menus[menu_id] as MenuButton).get_popup()
+	if separator_before:
+		pop.add_separator()
+	if radio:
+		pop.add_radio_check_item(text, _extra_menu_ids)
+	else:
+		pop.add_item(text, _extra_menu_ids)
+	pop.set_item_metadata(pop.get_item_index(_extra_menu_ids), action)
+	_extra_menu_ids += 1
+	_extra_menu[action] = {"run": run, "state": state}
+
+
 ## Enables, checks and labels the items of a menu for the current state (before it opens).
 func _refresh_menu(id: String) -> void:
 	var pop := (menus[id] as MenuButton).get_popup()
 	var has_win: bool = wm.focused() != ""
 	for idx in pop.item_count:
 		var act := str(pop.get_item_metadata(idx))
+		if _extra_menu.has(act):
+			var st: Callable = _extra_menu[act]["state"]
+			var d: Dictionary = st.call() if st.is_valid() else {}
+			pop.set_item_checked(idx, bool(d.get("checked", false)))
+			pop.set_item_disabled(idx, bool(d.get("disabled", false)))
+			continue
 		match act:
 			"minimise", "zoom", "close":
 				pop.set_item_disabled(idx, not has_win)
@@ -512,6 +539,11 @@ func _menu_action(menu_id: String, item_id: int) -> void:
 ## Runs one menu action by name; returns a short key=value result (or "error: ...").
 func run_menu_action(act: String) -> String:
 	var f: String = wm.focused()
+	if _extra_menu.has(act):
+		var st: Callable = _extra_menu[act]["state"]
+		if st.is_valid() and bool((st.call() as Dictionary).get("disabled", false)):
+			return "error: '%s' is not available now" % act
+		return str((_extra_menu[act]["run"] as Callable).call())
 	match act:
 		"about":
 			notify.notify(DEFAULT_APP_NAME, "A desktop for Uplink. Original art, made with Godot.", "info")
@@ -730,6 +762,8 @@ func open_app(id: String, opts: Dictionary = {}) -> Control:
 		o["size"] = saved["size"]
 	if not o.has("size"):
 		o["size"] = Vector2(app.get("size", Tokens.WINDOW_MIN * 3))
+	if bool(app.get("floating", false)):
+		o["floating"] = true
 	win = wm.open(id, str(app.get("title", id)), content, o)
 	dock.bounce(id)   # launch bounce (visual only; a no-op for apps not in the dock)
 	if content.has_method("shell_ready"):
@@ -738,13 +772,15 @@ func open_app(id: String, opts: Dictionary = {}) -> Control:
 	return win
 
 
-## What a dock click does: open a closed app, raise a background one, minimise the focused one.
+## What a dock click does (macOS): open a closed app, restore a minimised one, raise a background
+## one. Clicking the frontmost app's icon leaves it where it is (playtests s2 #45, s3 F19 found
+## minimising it there surprising); Ctrl+M / the yellow light minimise.
 func toggle_app(id: String) -> void:
 	var win: Control = wm.window(id)
 	if win == null:
 		open_app(id)
 	elif win.visible and wm.focused() == id:
-		wm.minimize(id)
+		return
 	else:
 		wm.focus(id)
 

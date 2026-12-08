@@ -62,9 +62,11 @@ enum RiReplyResult { RI_REPLY_OK, RI_REPLY_NO_GAME, RI_REPLY_NO_MISSION, RI_REPL
 // away, the same code the world runs every tick, so the result is known on return: the employer
 // pays, replies and the mission is removed, or replies why not. 'paid' = balance change.
 // 'text' (optional) is the agent's own words, e.g. an answer the job asks for; the description is
-// put in front of it unless it already holds it.
+// put in front of it unless it already holds it. 'file' (optional) is the gateway data index
+// (software.list "index") of the copy to attach, for two files with the same title (an encrypted
+// and a decrypted copy); with only a title, an unencrypted copy wins over an encrypted one.
 RiReplyResult RiMissionReply ( int index, const std::string &attach, int &paid, std::string &employer,
-                               const std::string &text = std::string () );
+                               const std::string &text = std::string (), int file = -1 );
 
 // ---- mail ----
 
@@ -82,7 +84,9 @@ struct RiMailOutcome
 // employers and the feature hooks in Message::Send all see it as the screen's mail. The recipient
 // then reads it through Person::Update right away (the code World::Update runs each tick), so the
 // replies, payment and mission changes are known on return.
+// 'file' >= 0: that gateway data index (software.list "index"), whose title must be 'attach'
+// when one is given; otherwise the copy titled 'attach', unencrypted first.
 RiMailResult RiMailSend ( const std::string &to, const std::string &subject, const std::string &body,
-                          const std::string &attach, RiMailOutcome &out );
+                          const std::string &attach, RiMailOutcome &out, int file = -1 );
 
 #endif

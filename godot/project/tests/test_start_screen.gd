@@ -76,3 +76,27 @@ func test_register_log_out_and_continue() -> void:
 	assert_str(_state()["shown"]).is_equal("0")
 	assert_str(str(desk.client.result("game.state").get("handle", ""))).is_equal(handle)
 	assert_str(desk.bot("ui start fly")).starts_with("error: unknown start command")
+
+
+# Playtests s2 #2 (stale "must be identical" after fixing Confirm) and s4 #22 (card jumps when
+# switching tabs). A standalone screen: no core needed for the form.
+func test_card_keeps_its_size_and_input_errors_clear() -> void:
+	var sc: Control = load("res://apps/start/start_screen.gd").new()
+	Engine.get_main_loop().root.add_child(sc)
+	await _settle(3)
+	sc.tabs.current_tab = 0
+	await _settle(3)
+	var h0: float = sc.card.size.y
+	sc.tabs.current_tab = 1
+	await _settle(3)
+	assert_float(sc.card.size.y).is_equal_approx(h0, 0.5)
+	assert_float((sc.card.get_theme_stylebox("panel") as StyleBoxFlat).bg_color.a).is_equal(1.0)
+	sc.password_edit.text = "a"
+	sc.confirm_edit.text = "b"
+	sc.start_new()
+	assert_str(str(sc.status.get_meta("code", ""))).is_equal("mismatch")
+	sc.confirm_edit.text = "a"
+	sc.confirm_edit.text_changed.emit("a")
+	assert_str(str(sc.status.get_meta("code", ""))).is_equal("")
+	assert_str(sc.status.text).is_equal("")
+	sc.queue_free()

@@ -313,6 +313,18 @@ def glyph_irc(d, deep):
         circle(d, 0.29 + 0.12 * k, 0.54, 0.032, fill=deep + (255,))
 
 
+def glyph_tracetracker(d, deep):
+    # a trace radar: two rings and a crosshair, a sweep wedge and the blip it found
+    circle(d, 0.5, 0.5, 0.30, outline=WHITE, width=0.035)
+    circle(d, 0.5, 0.5, 0.17, outline=(255, 255, 255, 190), width=0.028)
+    thick_line(d, [(0.5, 0.22), (0.5, 0.78)], 0.018, (255, 255, 255, 150))
+    thick_line(d, [(0.22, 0.5), (0.78, 0.5)], 0.018, (255, 255, 255, 150))
+    d.pieslice([P(0.20), P(0.20), P(0.80), P(0.80)], 280, 340, fill=(255, 255, 255, 120))
+    thick_line(d, [(0.5, 0.5), (0.70, 0.29)], 0.03, WHITE)
+    circle(d, 0.5, 0.5, 0.035, fill=WHITE)
+    circle(d, 0.64, 0.36, 0.045, fill=WHITE)
+
+
 GLYPHS = {
     "settings": glyph_settings,
     "gateway": glyph_gateway, "terminal": glyph_terminal, "browser": glyph_browser,
@@ -320,6 +332,7 @@ GLYPHS = {
     "tools": glyph_tools, "monitor": glyph_monitor, "market": glyph_market,
     "connection": glyph_connection, "hardware": glyph_hardware, "finance": glyph_finance,
     "status": glyph_status, "analyser": glyph_analyser, "irc": glyph_irc,
+    "tracetracker": glyph_tracetracker,
 }
 
 
@@ -475,7 +488,7 @@ GODOT_ICONS = [
     ("monitor", "monitor"), ("network", "network"), ("connection", "connection"),
     ("tools", "tools"), ("mail", "mail"), ("missions", "missions"), ("browser", "browser"),
     ("gateway", "gateway"), ("market", "market"), ("finance", "finance"), ("terminal", None), ("hardware", None),
-    ("status", "status"), ("analyser", "analyser"), ("irc", "irc"),
+    ("status", "status"), ("analyser", "analyser"), ("irc", "irc"), ("tracetracker", "tracetracker"),
 ]
 
 
@@ -505,6 +518,7 @@ MAC_COLOURS = {
     "hardware": (0x9AA6FF, 0x4B3FD0), "settings": (0xD3D8E0, 0x6B7382),
     "logo": (0x2EE6A8, 0x7C5CFF), "finance": (0xF7D774, 0xB8790F),
     "status": (0x4FE0D2, 0x007C80), "analyser": (0xFF9E7A, 0xD93A12), "irc": (0xE7A6F0, 0x9B3DB8),
+    "tracetracker": (0xFF6F91, 0xB0103A),
 }
 MAC_BOX = (0.085, 0.065, 0.915, 0.895)   # tile rectangle in the canvas (x0, y0, x1, y1)
 MAC_N = 5.0                              # superellipse exponent (squircle)
@@ -578,7 +592,7 @@ def logo_glyph(d, deep):
 
 
 GODOT_MAC_ICONS = ["monitor", "network", "connection", "tools", "mail", "missions", "browser",
-                   "gateway", "market", "finance", "status", "analyser", "irc", "terminal", "hardware", "settings"]
+                   "gateway", "market", "finance", "status", "analyser", "irc", "terminal", "hardware", "settings", "tracetracker"]
 
 
 def write_godot_pngs(out_dir, size, tokens, style="mac"):

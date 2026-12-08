@@ -5,7 +5,8 @@ extends VBoxContainer
 ## hands over desktop.client. The list and the details pane come from `missions.list`, re-read
 ## when a `mission.*` or `session.*` event arrives (or after a resync), never per frame.
 ## Complete hands a mission in (mission.complete: mails the contact, with a gateway file attached
-## when the job asks for one; the Attach list offers the files in gateway memory).
+## when the job asks for one; the Attach list offers the files in gateway memory, marked "(encrypted)" /
+## "(compressed)", and Complete hands in exactly the copy chosen: mission.complete "file", playtest R41).
 ## Bot: `ui app missions [rows | open <row> | answer <text> | complete [attachment title] | state]` (bot()),
 ## `ui missions [open <row>]` in main.gd.
 
@@ -15,6 +16,7 @@ var client: Node = null
 var desktop: Control = null
 var rows: Array[Dictionary] = []   # what the list shows, in order: missions.list items
 var selected := -1                 # row shown in the details pane, -1 = none
+var _selected_key := ""            # which mission that row was, to follow it when the list changes
 var details_text := ""             # the text the details pane shows
 var refreshes := 0                 # list re-reads so far (tests check there is no polling)
 
@@ -77,6 +79,9 @@ func _init() -> void:
 	attach.tooltip_text = "A file from your gateway memory to send with the mission (stolen data, a copy...)"
 	attach.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	attach.clip_text = true
+	# Re-read gateway memory just before the list opens: a file copied a moment ago is offered
+	# even when no event told us (playtest s3 F22: it showed only after reopening the window).
+	attach.button_down.connect(func() -> void: _fill_attachments())
 	bar.add_child(attach)
 	answer = LineEdit.new()
 	answer.name = "mission_answer"
@@ -132,7 +137,8 @@ func _disconnect() -> void:
 
 func _on_event(ev: Dictionary) -> void:
 	var t := str(ev.get("type", ""))
-	if t.begins_with("mission.") or t.begins_with("session.") or t.begins_with("software.") or t == "tool.ended":
+	if t.begins_with("mission.") or t.begins_with("session.") or t.begins_with("software.") \
+			or t in ["tool.ended", "tool.finished", "shop.bought", "connection.changed"]:
 		refresh()
 
 
@@ -143,7 +149,26 @@ func _on_resync(_dropped: int) -> void:
 func _on_item_selected() -> void:
 	var it := tree.get_selected()
 	if it != null:
-		_show(int(it.get_metadata(0)))
+		_select(int(it.get_metadata(0)))
+
+
+## The player picked a row: show it, forget the last mission's result line and attachment
+## choice (s3 F28), re-read gateway memory and enable Complete (s3 F22).
+func _select(row: int) -> void:
+	var changed := row != selected
+	_show(row)
+	if changed:
+		_note("", "")
+		answer.text = ""
+	_fill_attachments(not changed)
+
+
+static func _key(r: Dictionary) -> String:
+	return "%s|%s|%s|%d" % [r.get("index", -1), r.get("employer", ""), r.get("description", ""), int(r.get("pay", 0))]
+
+
+static func _same_mission(a: String, b: String) -> bool:
+	return a.get_slice("|", 1) == b.get_slice("|", 1) and a.get_slice("|", 2) == b.get_slice("|", 2) and a.get_slice("|", 3) == b.get_slice("|", 3)
 
 
 ## Re-reads missions.list and rebuilds the list; keeps the open row when it still exists.
@@ -162,9 +187,22 @@ func refresh() -> void:
 		item.set_text(1, "%d c" % int(r.get("pay", 0)))
 		item.set_text(2, str(r.get("description", "")))
 		item.set_metadata(0, i)
-	if selected >= 0 and selected < rows.size():
-		_show(selected)
+	# follow the mission that was open, not its row number: when another mission leaves the list the
+	# rows move up, and the old result line ("Not accepted: ...") must not sit under a different one (R43)
+	var follow := -1
+	if selected >= 0 and _selected_key != "":
+		for i in rows.size():
+			if _same_mission(_key(rows[i]), _selected_key):
+				follow = i
+				break
+	if follow >= 0:
+		_show(follow)
+		tree.set_block_signals(true)
+		tree.set_selected(root.get_child(follow), 0)
+		tree.set_block_signals(false)
 	else:
+		if selected >= 0 and str(status.get_meta("code", "")) != "":
+			_note("", "")
 		_clear()
 	_fill_attachments()
 
@@ -177,13 +215,14 @@ func open(row: int) -> String:
 	tree.set_block_signals(true)
 	tree.set_selected(item, 0)
 	tree.set_block_signals(false)
-	_show(row)
+	_select(row)
 	return details_text
 
 
 func _show(row: int) -> void:
 	selected = row
 	var r: Dictionary = rows[row]
+	_selected_key = _key(r)
 	var t := "%s\nEmployer: %s\nContact: %s\nPay: %d c" % [r.get("description", ""), r.get("employer", ""),
 			r.get("contact", ""), int(r.get("pay", 0))]
 	if r.has("due"):
@@ -194,21 +233,89 @@ func _show(row: int) -> void:
 			t += "\n\n" + s
 	details_text = t
 	details.text = t
+	_update_actions()
 
 
-## The gateway files a mission can carry (software.list data files first, programs after).
-func _fill_attachments() -> void:
-	var keep := attach.get_item_text(attach.selected) if attach.selected > 0 else ""
+## Complete needs a selected mission; recomputed whenever the selection or the list changes.
+func _update_actions() -> void:
+	complete_button.disabled = selected < 0 or selected >= rows.size()
+
+
+## The gateway files a mission can carry (software.list data files first, programs after, each
+## program with its version so two Trace_Trackers can be told apart, an encrypted or compressed copy
+## marked so). The item metadata is {title, index}: mission.complete attaches that exact copy. keep: hold the player's current choice when the file is still
+## there; otherwise suggest a data file the selected mission names, else "No attachment".
+func _fill_attachments(keep_choice: bool = true) -> void:
+	var keep_label := _attach_key(attach.selected) if keep_choice else ""
+	var keep_title := attach_title() if keep_choice else ""
 	attach.clear()
 	attach.add_item("No attachment")
+	attach.set_item_metadata(0, "")
 	var r: Dictionary = client.run("software.list") if client != null else {}
 	var items: Array = r["result"].get("items", []) if r.get("ok", false) else []
-	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("type", "")) == "data" and str(b.get("type", "")) != "data")
+	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ad := str(a.get("type", "")) == "data"
+		var bd := str(b.get("type", "")) == "data"
+		if ad != bd:
+			return ad
+		var c := str(a.get("title", "")).naturalnocasecmp_to(str(b.get("title", "")))
+		if c != 0:
+			return c < 0
+		var ae := int(a.get("encrypted", 0)) + int(a.get("compressed", 0))
+		var be := int(b.get("encrypted", 0)) + int(b.get("compressed", 0))
+		return ae < be if ae != be else int(a.get("index", 0)) < int(b.get("index", 0)))
+	var by_label := 0
+	var by_title := 0
+	var suggested := 0
+	var hint := _mission_text().to_lower()
 	for it: Dictionary in items:
-		attach.add_item(str(it.get("title", "")))
-		if str(it.get("title", "")) == keep:
-			attach.select(attach.item_count - 1)
-	complete_button.disabled = selected < 0
+		var title := str(it.get("title", ""))
+		var label := title
+		if str(it.get("type", "")) != "data" and it.has("version"):
+			label = "%s v%s" % [title, String.num(float(it["version"]), 1)]
+		if int(it.get("encrypted", 0)) > 0:
+			label += " (encrypted)"
+		if int(it.get("compressed", 0)) > 0:
+			label += " (compressed)"
+		attach.add_item(label)
+		var i := attach.item_count - 1
+		attach.set_item_metadata(i, {"title": title, "index": int(it.get("index", -1))})
+		if by_label == 0 and keep_label != "" and label == keep_label:
+			by_label = i
+		if by_title == 0 and keep_title != "" and title == keep_title:
+			by_title = i
+		if suggested == 0 and str(it.get("type", "")) == "data" and title != "" and hint.contains(title.to_lower()):
+			suggested = i
+	if keep_title != "":
+		attach.select(by_label if by_label > 0 else by_title)
+	else:
+		attach.select(suggested)
+	_update_actions()
+
+
+## The file title (what mission.complete attaches) of the chosen Attach entry, "" for none.
+func attach_title() -> String:
+	return _attach_key(attach.selected, true)
+
+
+## The gateway data index (software.list "index") of the chosen copy, -1 for none.
+func attach_index() -> int:
+	if attach.selected <= 0 or attach.selected >= attach.item_count:
+		return -1
+	return int((attach.get_item_metadata(attach.selected) as Dictionary).get("index", -1))
+
+
+func _attach_key(i: int, title: bool = false) -> String:
+	if i <= 0 or i >= attach.item_count:
+		return ""
+	return str((attach.get_item_metadata(i) as Dictionary).get("title", "")) if title else attach.get_item_text(i)
+
+
+func _mission_text() -> String:
+	if selected < 0 or selected >= rows.size():
+		return ""
+	var r: Dictionary = rows[selected]
+	return "%s %s %s" % [r.get("description", ""), r.get("details", ""), r.get("full_details", "")]
 
 
 ## Hands the selected mission in (mission.complete) with the chosen attachment.
@@ -217,8 +324,10 @@ func complete() -> void:
 		return
 	var r0: Dictionary = rows[selected]
 	var args := {"index": int(r0.get("index", selected))}
-	if attach.selected > 0:
-		args["attach"] = attach.get_item_text(attach.selected)
+	if attach_title() != "":
+		args["attach"] = attach_title()
+		if attach_index() >= 0:
+			args["file"] = attach_index()      # this copy, not the first file with the title (R41)
 	if answer.text.strip_edges() != "":
 		args["body"] = answer.text.strip_edges()
 	var r: Dictionary = client.run("mission.complete", args)
@@ -247,8 +356,10 @@ func _note(code: String, text: String) -> void:
 
 func _clear() -> void:
 	selected = -1
+	_selected_key = ""
 	details_text = ""
 	details.text = "No mission selected" if not rows.is_empty() else "No missions"
+	_update_actions()
 
 
 # ---- bot ("ui app missions ..." through the shell, "ui missions ..." in main.gd) ------
@@ -261,19 +372,24 @@ func bot(args: String) -> String:
 	if sub[0] == "open" and sub.size() == 2 and sub[1].is_valid_int():
 		return bot_open(int(sub[1]))
 	if sub[0] == "state":
-		return "selected=%d\nattach=%s\nattachments=%d\ncomplete_enabled=%d\ncode=%s\nstatus=%s\n" % [selected,
-				attach.get_item_text(attach.selected) if attach.selected > 0 else "", attach.item_count - 1,
+		return "selected=%d\nattach=%s\nattach_file=%d\nattach_label=%s\nattachments=%d\ncomplete_enabled=%d\ncode=%s\nstatus=%s\n" % [selected,
+				attach_title(), attach_index(), _attach_key(attach.selected), attach.item_count - 1,
 				int(not complete_button.disabled), str(status.get_meta("code", "")), status.text]
 	if sub[0] == "answer":
 		answer.text = " ".join(sub.slice(1))      # typed into the Answer box; Complete sends it in the mail body
 		return "answer=%s\n" % answer.text
 	if sub[0] == "complete":
 		var want := " ".join(sub.slice(1))
+		_fill_attachments(false)
 		attach.select(0)
 		if want != "":
 			var at := -1
 			for i in range(1, attach.item_count):
+				# the exact label ("x (encrypted)") picks that copy; a bare title the first (decrypted) one
 				if attach.get_item_text(i) == want:
+					at = i
+					break
+				if at < 0 and _attach_key(i, true) == want:
 					at = i
 			if at < 0:
 				return "error: no file '%s' in gateway memory\n" % want

@@ -11,6 +11,8 @@
 #include "game/game.h"
 #include "world/world.h"
 #include "world/player.h"
+#include "world/vlocation.h"
+#include "world/computer/computer.h"
 #include "world/rating.h"
 #include "world/company/companyuplink.h"
 #include "world/company/mission.h"
@@ -72,6 +74,17 @@ RiJson MissionJson ( CompanyUplink *cu, int i, Player *p )
     // the plot's special missions use 99 (nobody auto-accepts them): no rating has that name
     if ( m->acceptrating >= 0 && m->acceptrating < NUM_UPLINKRATINGS )
         j.Set ( "accept_rating_name", RiJson::Str ( Rating::GetUplinkRatingString ( m->acceptrating ) ) );
+    if ( m->minuplinkrating >= 0 && m->minuplinkrating < NUM_UPLINKRATINGS )
+        j.Set ( "min_rating_name", RiJson::Str ( Rating::GetUplinkRatingString ( m->minuplinkrating ) ) );
+    if ( readable ) {
+        // what the BBS screen shows for the selected contract before Accept, and the computer it is about
+        // (completionA is an ip for the computer missions; a name or empty for the others)
+        j.Set ( "details", RiJson::Str ( m->GetDetails () ? std::string ( m->GetDetails () ) : std::string () ) );
+        std::string a = m->completionA.str ();
+        VLocation *vl = a.empty () ? NULL : game->GetWorld ()->GetVLocation ( (char *) a.c_str () );
+        Computer *target = vl ? vl->GetComputer () : NULL;
+        if ( target ) j.Set ( "target", RiJson::Str ( target->name.str () ) );
+    }
     if ( !why.empty () ) j.Set ( "why", RiJson::Str ( why ) );
     return j;
 }
@@ -97,7 +110,7 @@ bool Cmd_MissionsAvailable ( const RiJson &args, RiCmdReply &reply )
     return true;
 }
 RI_REGISTER_COMMAND ( "missions.available", Cmd_MissionsAvailable, "hub:string?", RI_CMD_NEEDS_GAME,
-                      "Contracts on the Uplink BBS: index, hub, employer, pay, difficulty, min_rating, accept_rating, readable, description, can_accept, why" );
+                      "Contracts on the Uplink BBS: index, hub, employer, pay, difficulty, min_rating(_name), accept_rating(_name), readable, description, can_accept, why; readable ones also details, target" );
 
 bool Cmd_MissionAccept ( const RiJson &args, RiCmdReply &reply )
 {

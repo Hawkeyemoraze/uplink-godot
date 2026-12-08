@@ -172,11 +172,12 @@ bool Cmd_MissionComplete ( const RiJson &args, RiCmdReply &reply )
 {
     int index = args.GetInt ( "index", -1 );
     std::string attach = args.GetString ( "attach", "" ), employer;
-    int paid = 0;
-    switch ( RiMissionReply ( index, attach, paid, employer, args.GetString ( "body", "" ) ) ) {
+    int file = args.GetInt ( "file", -1 ), paid = 0;
+    switch ( RiMissionReply ( index, attach, paid, employer, args.GetString ( "body", "" ), file ) ) {
         case RI_REPLY_OK:           break;
         case RI_REPLY_NO_MISSION:   return reply.Fail ( "no_mission", "no mission at that index (see missions.list)" );
-        case RI_REPLY_NOT_OWNED:    return reply.Fail ( "not_owned", "no file '" + attach + "' in gateway memory to attach" );
+        case RI_REPLY_NOT_OWNED:    return reply.Fail ( "not_owned", file >= 0 ? "no gateway file " + std::to_string ( file ) + ( attach.empty () ? "" : " titled '" + attach + "'" ) + " to attach (see software.list)"
+                                                                       : "no file '" + attach + "' in gateway memory to attach" );
         case RI_REPLY_NO_CONTACT:   return reply.Fail ( "no_contact", "the mission's contact does not exist" );
         case RI_REPLY_NOT_ACCEPTED: return reply.Fail ( "not_accepted", "the employer did not accept it; their reply is in the mail" );
         default:                    return reply.Fail ( "no_game", "no agent" );
@@ -184,8 +185,8 @@ bool Cmd_MissionComplete ( const RiJson &args, RiCmdReply &reply )
     reply.result.Set ( "completed", RiJson::Bool ( true ) ).Set ( "employer", RiJson::Str ( employer ) ).Set ( "paid", RiJson::Num ( paid ) );
     return true;
 }
-RI_REGISTER_COMMAND ( "mission.complete", Cmd_MissionComplete, "index:int,attach:string?,body:string?", RI_CMD_NEEDS_GAME | RI_CMD_ACTION,
-                      "Mail the employer that the mission is done (attach = a gateway file, body = your answer), as Send Mail does; they check and pay" );
+RI_REGISTER_COMMAND ( "mission.complete", Cmd_MissionComplete, "index:int,attach:string?,file:int?,body:string?", RI_CMD_NEEDS_GAME | RI_CMD_ACTION,
+                      "Mail the employer that the mission is done (attach = a gateway file title, file = its software.list index, body = your answer), as Send Mail does; they check and pay" );
 
 // ---- send mail ----
 
@@ -428,11 +429,28 @@ int Smoke_Stage ( int stage, std::string &, std::string &error )
         FAILIF ( Code ( r ) != "not_accepted", "mission.complete without the file: %s", W ( r ).c_str () );
         r = RiCmdRun ( "mission.complete", RiJson::Object ().Set ( "index", RiJson::Num ( mindex ) ).Set ( "attach", RiJson::Str ( PROOF ) ) );
         FAILIF ( Code ( r ) != "not_owned", "mission.complete attaching a file we lack: %s", W ( r ).c_str () );
+        // an encrypted copy first, then the decrypted one under the same title (R41): "file" picks the copy
+        Data *locked = new Data ();
+        locked->SetTitle ( file );
+        locked->SetDetails ( DATATYPE_DATA, 1, 2, 0 );
+        FAILIF ( !p->gateway.databank.PutData ( locked ), "no gateway room for the encrypted proof file" );
         Data *proof = new Data ();
         proof->SetTitle ( file );
         proof->SetDetails ( DATATYPE_DATA, 1, 0, 0 );
         FAILIF ( !p->gateway.databank.PutData ( proof ), "no gateway room for the proof file" );
-        r = RiCmdRun ( "mission.complete", RiJson::Object ().Set ( "index", RiJson::Num ( mindex ) ).Set ( "attach", RiJson::Str ( PROOF ) ) );
+        int lockedAt = -1, proofAt = -1;
+        RiJson copies = RiCmdRun ( "software.list", RiJson::Object () );
+        const RiJson *swi = copies.GetBool ( "ok", false ) ? copies.Get ( "result" )->Get ( "items" ) : NULL;
+        for ( size_t i = 0; swi && i < swi->items.size (); ++i ) {
+            if ( swi->items [i].GetString ( "title", "" ) != PROOF ) continue;
+            ( swi->items [i].GetInt ( "encrypted", 0 ) > 0 ? lockedAt : proofAt ) = swi->items [i].GetInt ( "index", -1 );
+        }
+        FAILIF ( lockedAt < 0 || proofAt < 0 || lockedAt > proofAt, "software.list: both proof copies, encrypted first: %s", W ( copies ).c_str () );
+        r = RiCmdRun ( "mission.complete", RiJson::Object ().Set ( "index", RiJson::Num ( mindex ) ).Set ( "attach", RiJson::Str ( "nope" ) ).Set ( "file", RiJson::Num ( proofAt ) ) );
+        FAILIF ( Code ( r ) != "not_owned", "mission.complete file %d titled 'nope': %s", proofAt, W ( r ).c_str () );
+        r = RiCmdRun ( "mission.complete", RiJson::Object ().Set ( "index", RiJson::Num ( mindex ) ).Set ( "file", RiJson::Num ( 9999 ) ) );
+        FAILIF ( Code ( r ) != "not_owned", "mission.complete file 9999: %s", W ( r ).c_str () );
+        r = RiCmdRun ( "mission.complete", RiJson::Object ().Set ( "index", RiJson::Num ( mindex ) ).Set ( "attach", RiJson::Str ( PROOF ) ).Set ( "file", RiJson::Num ( proofAt ) ) );
         FAILIF ( !r.GetBool ( "ok", false ) || r.Get ( "result" )->GetInt ( "paid", 0 ) != 1200, "mission.complete: %s", W ( r ).c_str () );
         s_pay = 1200;
         return 300;

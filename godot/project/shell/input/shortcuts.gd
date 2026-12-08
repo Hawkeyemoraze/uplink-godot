@@ -4,7 +4,8 @@ extends Node
 ## Enter, Backspace) still reaches the focused window, the classic game view included.
 ## Combos are caught in _input (before the focused control eats them); while a TextEdit has
 ## focus, actions marked "defer_in_text" wait for _shortcut_input so the editor's own binding
-## (Ctrl+D: select next occurrence) wins. Each action is callable by name: run(action).
+## wins. Each action is callable by name: run(action); register() adds actions from outside
+## the shell (main.gd: Ctrl+D disconnects, as in the classic game).
 
 signal action_run(action: String, result: String)
 
@@ -14,8 +15,7 @@ const ACTIONS := [
 	{"name": "close", "keys": ["ctrl+w"], "desc": "Close the focused window"},
 	{"name": "minimise", "keys": ["ctrl+m"], "desc": "Minimise the focused window"},
 	{"name": "notifications", "keys": ["ctrl+n"], "desc": "Show or hide the notification panel"},
-	{"name": "dock", "keys": ["ctrl+d"], "desc": "Focus the dock (arrows move, Enter opens, Esc leaves)",
-		"defer_in_text": true},
+	{"name": "dock", "keys": ["ctrl+f3"], "desc": "Focus the dock (arrows move, Enter opens, Esc leaves)"},
 	{"name": "settings", "keys": ["ctrl+comma"], "desc": "Open Settings (when a settings app exists)",
 		"defer_in_text": true},
 ]
@@ -25,6 +25,8 @@ const SYMBOLS := {",": "comma", "`": "quoteleft", ".": "period", "/": "slash", "
 
 var desktop: Control = null     # the shell desktop (wm, dock, notify, apps, open_app)
 var last_action := ""           # the last action run, by key or by name ("" before any)
+## Actions the shell does not know, added with register() (main.gd: Ctrl+D disconnects).
+var _extra: Array[Dictionary] = []
 
 
 func _init(desk: Control = null) -> void:
@@ -64,9 +66,19 @@ func _focus_is_text_edit() -> bool:
 
 # ---- table ---------------------------------------------------------------------------
 
+## Adds an action: fn() returns the reply ("error: ..." when it did nothing, so the key passes on).
+func register(action: String, keys: Array, desc: String, fn: Callable) -> void:
+	_extra = _extra.filter(func(a: Dictionary) -> bool: return a["name"] != action)
+	_extra.append({"name": action, "keys": keys, "desc": desc, "fn": fn})
+
+
+func _all() -> Array:
+	return ACTIONS + _extra
+
+
 func actions() -> PackedStringArray:
 	var out := PackedStringArray()
-	for a in ACTIONS:
+	for a in _all():
 		out.append(a["name"])
 	return out
 
@@ -76,7 +88,7 @@ func has_action(action: String) -> bool:
 
 
 func _entry(action: String) -> Dictionary:
-	for a in ACTIONS:
+	for a in _all():
 		if a["name"] == action:
 			return a
 	return {}
@@ -88,7 +100,7 @@ func action_for_event(k: InputEventKey) -> String:
 	if not (k.ctrl_pressed or k.alt_pressed):
 		return ""
 	var code := k.keycode if k.keycode != KEY_NONE else k.physical_keycode
-	for a in ACTIONS:
+	for a in _all():
 		for combo: String in a["keys"]:
 			var want := parse_combo(combo)
 			if want != null and want.keycode == code and want.ctrl_pressed == k.ctrl_pressed \
@@ -170,6 +182,9 @@ func _run(action: String) -> String:
 	if desktop == null:
 		return "error: no desktop"
 	var wm: Control = desktop.wm
+	var extra := _entry(action)
+	if extra.has("fn"):
+		return str((extra["fn"] as Callable).call())
 	match action:
 		"cycle":
 			var before: String = wm.focused()
@@ -207,7 +222,7 @@ func _run(action: String) -> String:
 ## `ui keys`: one action|combos|description line per action.
 func list_text() -> String:
 	var out := ""
-	for a in ACTIONS:
+	for a in _all():
 		out += "%s|%s|%s\n" % [a["name"], ",".join(a["keys"]), a["desc"]]
 	return out
 

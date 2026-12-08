@@ -181,9 +181,15 @@ func test_lan_panel_draws_selects_probes_and_moves() -> void:
 	assert_str(_connect_lan()).is_not_empty()
 	if not _lan().get("lan_view", false):
 		var v: Dictionary = desk.client.run("shop.buy", {"title": "HUD_LANView"})
+		if str(v.get("error", {}).get("code", "")) == "no_memory":
+			desk.bot("cheat hardware")
+			v = desk.client.run("shop.buy", {"title": "HUD_LANView"})
 		assert_bool(v.get("ok", false)).override_failure_message(str(v)).is_true()
 	if not _owns("LAN_Probe"):
 		var b: Dictionary = desk.client.run("shop.buy", {"title": "LAN_Probe"})
+		if str(b.get("error", {}).get("code", "")) == "no_memory":
+			desk.bot("cheat hardware")          # earlier suites filled this agent's gateway memory
+			b = desk.client.run("shop.buy", {"title": "LAN_Probe"})
 		assert_bool(b.get("ok", false)).override_failure_message(str(b)).is_true()
 	# connected to a LAN, the Browser shows the LAN view above the system's own screen
 	desk.bot("ui app browser refresh")

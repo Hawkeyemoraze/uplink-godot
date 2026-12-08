@@ -43,10 +43,22 @@ func test_gateway_shows_what_the_core_reports() -> void:
 	var st := _state()
 	assert_str(st["code"]).is_equal("")
 	assert_str(st["model"]).is_equal(str(g["model"]["name"]).strip_edges())
-	assert_str(st["cpu"]).starts_with("%d x " % int(g["cpu"]["count"]))
-	assert_str(st["modem"]).contains(str(g["modem"]["type"]).strip_edges())
+	# CPU as a rating, not "60 Ghz"; modem name once, speed in the shop's Gq/s (s3 F7, F12)
+	assert_str(st["cpu"]).starts_with("Rating %d" % roundi(float(g["cpu"]["rating"])))
+	assert_str(st["cpu"]).not_contains("Ghz")
+	assert_str(st["modem"]).is_equal("%s, %d Gq/s" % [str(g["modem"]["type"]).get_slice(" (", 0).strip_edges(), int(g["modem"]["speed"])])
+	assert_str(st["model"]).is_equal(st["model"].strip_edges())
 	assert_int(int(st["parts"])).is_equal(g["hardware"].size())
-	assert_int(int(st["memory_pct"])).is_equal(int(float(g["memory"]["used"]) * 100.0 / float(g["memory"]["size"])))
+	# memory in Gq from software.list, not the file count gateway.state calls "used" (s3 F12, F33)
+	var sw: Dictionary = desk.client.result("software.list")
+	assert_int(int(st["memory_pct"])).is_equal(int(float(sw["used"]) * 100.0 / float(sw["memory"])))
+	assert_str(st["memory"]).starts_with("%d / %d Gq used" % [int(sw["used"]), int(sw["memory"])])
+	# parts bought but not fitted yet are listed (hardware.list pending)
+	var pend: Array = desk.client.result("hardware.list").get("pending", [])
+	if pend.is_empty():
+		assert_str(st["pending"]).is_equal("-")
+	else:
+		assert_str(st["pending"]).contains(str(pend[0]["title"]).strip_edges().replace("( ", "(").replace(" )", ")"))
 	var listed: String = desk.bot("ui app gateway parts")
 	for h: Dictionary in g["hardware"]:
 		assert_str(listed).contains(str(h["name"]))
@@ -68,6 +80,9 @@ func test_refresh_button_and_purchase_event() -> void:
 	desk.client.poll()
 	await Engine.get_main_loop().process_frame
 	assert_int(int(_state()["refreshes"])).is_greater(before + 1)
+	if not desk.client.result("hardware.list").get("pending", []).is_empty():
+		assert_str(_state()["pending"]).is_not_equal("-")
+		assert_str(_state()["status"]).contains("waiting to be fitted")
 
 
 func test_upgrade_opens_the_shop_and_bad_command_is_reported() -> void:

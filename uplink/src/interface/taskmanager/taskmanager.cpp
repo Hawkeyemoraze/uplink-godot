@@ -312,9 +312,17 @@ void TaskManager::Update ()
 		
 		SvbSetLimitControls ( RiTaskTierInfo ( GetTier () ).limitcontrols );		// ReImagined (A7)
 
-		SvbCycle ( cpuspeed );
+		// ReImagined: run every cycle that fell due since the last update, so tools keep real-time speed when
+		// frames come slower than 10 a second (a slow machine, the Godot front end under load) while the trace,
+		// which runs on game time, does not slow down with them. Capped so a long stall cannot finish a crack at once.
+		int duecycles = timesincelastcycle / ( 1000 / numcyclespersecond );
+		if ( duecycles < 1 || lastcycle == 0 ) duecycles = 1;
+		if ( duecycles > numcyclespersecond ) duecycles = numcyclespersecond;
+		for ( int c = 0; c < duecycles; ++c ) SvbCycle ( cpuspeed );
 
-		lastcycle = (int) EclGetAccurateTime ();
+		// keep the remainder, unless the cap dropped cycles (then start over from now)
+		if ( lastcycle != 0 && duecycles < numcyclespersecond ) lastcycle += duecycles * ( 1000 / numcyclespersecond );
+		else                                                     lastcycle = (int) EclGetAccurateTime ();
 
 	}
 	

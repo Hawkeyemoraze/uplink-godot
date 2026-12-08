@@ -11,8 +11,8 @@ const STYLEBOXES := {
 	"Panel": ["panel"],
 	"LineEdit": ["normal", "focus", "read_only"],
 	"TextEdit": ["normal", "focus", "read_only"],
-	"ItemList": ["panel", "focus", "selected", "selected_focus", "hovered", "cursor"],
-	"Tree": ["panel", "focus", "selected", "selected_focus", "cursor"],
+	"ItemList": ["panel", "focus", "selected", "selected_focus", "hovered", "hovered_selected", "hovered_selected_focus", "cursor"],
+	"Tree": ["panel", "focus", "selected", "selected_focus", "hovered_selected", "hovered_selected_focus", "cursor"],
 	"ScrollContainer": ["panel"],
 	"VScrollBar": ["scroll", "grabber", "grabber_highlight", "grabber_pressed"],
 	"HScrollBar": ["scroll", "grabber", "grabber_highlight", "grabber_pressed"],
@@ -227,3 +227,21 @@ func test_scrollbar_thumb_thickens_on_hover() -> void:
 	assert_float(bar_w + idle.expand_margin_left + idle.expand_margin_right).is_equal(float(Tokens.SCROLL_THUMB_IDLE))
 	assert_bool(-hot.expand_margin_left < -idle.expand_margin_left).is_true()
 	assert_object(hot.bg_color).is_equal(Tokens.widget("scroll_thumb_hover"))
+
+
+# Playtest s2 #6 / s3 F1: a just-clicked row (pointer still on it) drew white text on the
+# engine's faint default "hovered_selected" fill, so it looked blank. Every selected state of a
+# list must use an opaque accent fill that the selected text colour reads on.
+func test_selected_list_rows_are_readable_in_every_state() -> void:
+	for n: String in Tokens.THEMES:
+		var t: Theme = ShellTheme.build_with({"theme": n})
+		for type: String in ["ItemList", "Tree"]:
+			for state: String in ["selected", "selected_focus", "hovered_selected", "hovered_selected_focus"]:
+				var fill := ShellTheme.fill_of(t.get_stylebox(state, type))
+				var fonts := ["font_selected_color", "font_hovered_selected_color"]
+				for f: String in fonts:
+					var fg := t.get_color(f, type)
+					var msg := "%s %s %s on %s" % [n, type, f, state]
+					assert_float(fill.a).override_failure_message(msg + " fill not opaque").is_greater(0.9)
+					var lum := func(c: Color) -> float: return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
+					assert_float(absf(lum.call(fill) - lum.call(fg))).override_failure_message(msg + " low contrast").is_greater(0.2)

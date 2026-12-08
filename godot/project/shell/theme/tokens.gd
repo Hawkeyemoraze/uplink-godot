@@ -86,7 +86,8 @@ const BORDER_STRONG := Color(1, 1, 1, 0.22)
 const HIGHLIGHT := Color(1, 1, 1, 0.10)
 const FOCUS := Color("#2b8cff")
 const FOCUS_GLOW := Color(0.17, 0.55, 1.0, 0.38)
-const SELECTION := Color(0.17, 0.55, 1.0, 0.36)          # selected rows, text selection
+const SELECTION := Color(0.17, 0.55, 1.0, 0.36)          # text selection
+const SELECTION_IDLE := Color("#35598a")                 # selected row in an unfocused list (opaque, white text)
 const SCRIM := Color(0, 0, 0, 0.42)                      # drop shadows
 const SHADOW_COLOR := Color(0, 0, 0, 0.5)
 const WALL_BASE := Color("#0e0c22")
@@ -113,6 +114,7 @@ const ACCENTS := {
 	"tools": Color("#a55eea"), "mail": Color("#ff4d4f"), "missions": Color("#ffc928"),
 	"browser": Color("#1fc0e6"), "gateway": Color("#6c63ff"), "market": Color("#ff4f8b"),
 	"finance": Color("#e0a526"), "status": Color("#00a3a3"), "analyser": Color("#ff6b3d"), "irc": Color("#c86dd7"),
+	"tracetracker": Color("#e8335f"),
 }
 const ACCENT_DEFAULT := Color("#8e8e99")
 
@@ -152,7 +154,7 @@ const DARK := {
 	"menu_bar": MENU_BAR, "dock": DOCK, "text": TEXT, "text_dim": TEXT_DIM,
 	"text_disabled": TEXT_DISABLED, "text_inverse": TEXT_INVERSE, "border": BORDER,
 	"border_strong": BORDER_STRONG, "highlight": HIGHLIGHT, "focus": FOCUS, "focus_glow": FOCUS_GLOW,
-	"selection": SELECTION, "selection_idle": SELECTION, "scrim": SCRIM, "shadow": SHADOW_COLOR, "info": INFO, "success": SUCCESS,
+	"selection": SELECTION, "selection_idle": SELECTION_IDLE, "scrim": SCRIM, "shadow": SHADOW_COLOR, "info": INFO, "success": SUCCESS,
 	"warning": WARNING, "danger": DANGER, "close": WIN_CLOSE, "minimise": WIN_MINIMISE,
 	"zoom": WIN_ZOOM, "wall_base": WALL_BASE, "wall_a": WALL_A, "wall_b": WALL_B, "wall_c": WALL_C,
 	"wall_d": WALL_D,

@@ -467,18 +467,39 @@ static func _list_like(t: Theme, type: String, p: Dictionary, hc: bool) -> void:
 	t.set_stylebox("panel", type, _box(p["field"], p["border"], Tokens.RADIUS_M, Tokens.BORDER_W,
 			Tokens.SPACE_XS, Tokens.SPACE_XS))
 	t.set_stylebox("focus", type, _focus_ring(p, Tokens.RADIUS_M, hc))
-	# unfocused selection: the list keeps one selected-text colour (white), so the fill must carry it
+	# Selected rows: an opaque accent fill with light text in every theme (macOS). Unfocused lists
+	# use the quieter selection_idle fill. High contrast keeps its dark selection fill when focused
+	# too (white text on the yellow focus colour was unreadable) and marks focus with a yellow rim.
+	var sel_text: Color = _lighter(p["text"], p["text_inverse"])
+	var sel_focus: Color = p["selection_idle"] if hc else p["focus"]
+	var rim: Color = p["focus"] if hc else _clear()
+	var rim_w := Tokens.BORDER_W * 2 if hc else 0
 	t.set_stylebox("selected", type, _box(p["selection_idle"], _clear(), Tokens.RADIUS_S))
-	t.set_stylebox("selected_focus", type, _box(p["focus"], _clear(), Tokens.RADIUS_S))
+	t.set_stylebox("selected_focus", type, _box(sel_focus, rim, Tokens.RADIUS_S, rim_w))
 	t.set_stylebox("hovered", type, _box(p["surface_hover"], _clear(), Tokens.RADIUS_S))
+	# Godot 4.4 draws these when the pointer rests on the selected row (just clicked). Left
+	# unset they fall back to the engine's faint default fill, so the row showed white text on
+	# white: the "blank selected row" playtest bug (s2 #6, s3 F1, s4 #33).
+	t.set_stylebox("hovered_selected", type, _box(p["selection_idle"], _clear(), Tokens.RADIUS_S))
+	t.set_stylebox("hovered_selected_focus", type, _box(sel_focus, rim, Tokens.RADIUS_S, rim_w))
+	t.set_stylebox("hovered_dimmed", type, _box(p["surface_hover"], _clear(), Tokens.RADIUS_S))
 	t.set_stylebox("cursor", type, _box(_clear(), p["focus"], Tokens.RADIUS_S))
 	t.set_stylebox("cursor_unfocused", type, _box(_clear(), p["border"], Tokens.RADIUS_S))
 	t.set_color("font_color", type, p["text"])
 	t.set_color("font_hovered_color", type, p["text"])
-	t.set_color("font_selected_color", type, p["text_inverse"] if not hc else p["text"])
+	t.set_color("font_selected_color", type, sel_text)
+	t.set_color("font_hovered_selected_color", type, sel_text)
 	t.set_color("font_outline_color", type, p["text_inverse"])
 	t.set_color("guide_color", type, p["border"])
 	t.set_constant("v_separation", type, Tokens.SPACE_XS)
+
+
+static func _opaque(c: Color) -> Color:
+	return Color(c.r, c.g, c.b, 1.0)
+
+
+static func _lighter(a: Color, b: Color) -> Color:
+	return a if a.get_luminance() >= b.get_luminance() else b
 
 
 static func build() -> Theme:
@@ -622,9 +643,12 @@ static func _build(theme_name: String, p: Dictionary) -> Theme:
 	# Lists.
 	_list_like(t, "ItemList", p, hc)
 	_list_like(t, "Tree", p, hc)
-	t.set_stylebox("title_button_normal", "Tree", _box(p["surface_raised"], p["border"], 0))
-	t.set_stylebox("title_button_hover", "Tree", _box(p["surface_hover"], p["border"], 0))
-	t.set_stylebox("title_button_pressed", "Tree", _box(p["surface_pressed"], p["border"], 0))
+	# Column titles are opaque: a list scrolled under them showed its rows through (playtest R21).
+	t.set_stylebox("title_button_normal", "Tree", _box(_opaque(p["surface_raised"]), p["border"], 0))
+	t.set_stylebox("title_button_hover", "Tree", _box(_opaque(p["surface_hover"]), p["border"], 0))
+	t.set_stylebox("title_button_pressed", "Tree", _box(_opaque(p["surface_pressed"]), p["border"], 0))
+	for st in ["title_button_normal", "title_button_hover", "title_button_pressed"]:
+		(t.get_stylebox(st, "Tree") as StyleBoxFlat).expand_margin_bottom = 3   # covers the sliver above the first row
 	t.set_color("title_button_color", "Tree", p["text_dim"])
 	t.set_color("relationship_line_color", "Tree", p["border"])
 

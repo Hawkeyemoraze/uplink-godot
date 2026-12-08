@@ -4,6 +4,8 @@ extends Control
 ## (session.load) or register a new one (session.new, with difficulty, background, starting city
 ## and the guided opening day). It fades out on session.started and back in on session.ended.
 ## Talks to the game only through the CoreClient (docs/reimagined/COMMANDS.md).
+## When the game is lost (game.over: disavowed, gateway seized, a story ending) it first shows a
+## sheet with the reason and one "Start a new agent" button, and marks that agent in Continue.
 ## main.gd adds it over the desktop; bot: "ui start <args>", see bot().
 
 const Tokens := preload("res://shell/theme/tokens.gd")
@@ -25,6 +27,13 @@ var city: OptionButton
 var opening: CheckBox
 var start_button: Button
 var status: Label
+var over_card: PanelContainer     # the game-over sheet (instead of the login card)
+var over_title: Label
+var over_text: Label
+var over_message: Label
+var new_agent_button: Button
+var game_over := {}               # the last game.over event's data while its sheet is up
+var lost := {}                    # handle -> game.over data, for agents lost while the game ran
 
 var choices := {}          # last session.list result
 var shown := true          # whether the screen is up (it stays up until a session starts)
@@ -53,6 +62,7 @@ func _init() -> void:
 	card.name = "Card"
 	card.custom_minimum_size = Vector2(560, 0)
 	center.add_child(card)
+	_build_game_over(center)
 	_style_card()
 
 	var box := VBoxContainer.new()
@@ -83,6 +93,9 @@ func _init() -> void:
 
 	tabs = TabContainer.new()
 	tabs.name = "Tabs"
+	# Both tabs size the card, so switching tabs does not resize and re-centre it (s4 #22: jump).
+	tabs.use_hidden_tabs_for_min_size = true
+	tabs.tab_changed.connect(func(_t: int) -> void: _clear_input_error())
 	box.add_child(tabs)
 
 	# ---- continue ----
@@ -93,6 +106,7 @@ func _init() -> void:
 	agents_list.name = "Agents"
 	agents_list.tooltip_text = "Saved agents"
 	agents_list.custom_minimum_size = Vector2(0, 180)
+	agents_list.size_flags_vertical = Control.SIZE_EXPAND_FILL     # fills the tab (sized by New agent)
 	agents_list.item_selected.connect(func(_i: int) -> void: _update_buttons())
 	agents_list.item_activated.connect(func(_i: int) -> void: continue_selected())
 	cont.add_child(agents_list)
@@ -118,6 +132,9 @@ func _init() -> void:
 	password_edit.secret = true
 	confirm_edit = _edit(grid, "Confirm", "The password again")
 	confirm_edit.secret = true
+	# A fixed field clears its stale error at once (s2 #2: "must be identical" stayed shown).
+	for e: LineEdit in [handle_edit, password_edit, confirm_edit]:
+		e.text_changed.connect(func(_t: String) -> void: _clear_input_error())
 	difficulty = _option(grid, "Difficulty", "How hard the world pushes back")
 	background = _option(grid, "Background", "Your starting background: a tool, some money and a storyline")
 	city = _option(grid, "Gateway city", "Where your gateway is")
@@ -145,10 +162,76 @@ func _init() -> void:
 	_set_status("", "")
 
 
+func _build_game_over(center: Control) -> void:
+	over_card = PanelContainer.new()
+	over_card.name = "GameOver"
+	over_card.custom_minimum_size = Vector2(520, 0)
+	over_card.visible = false
+	center.add_child(over_card)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", Tokens.SPACE_M)
+	over_card.add_child(box)
+	over_title = Label.new()
+	over_title.name = "Title"
+	over_title.theme_type_variation = "HeaderLabel"
+	over_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(over_title)
+	over_text = Label.new()
+	over_text.name = "Reason"
+	over_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	over_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(over_text)
+	over_message = Label.new()
+	over_message.name = "Message"
+	over_message.theme_type_variation = "DimLabel"
+	over_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(over_message)
+	new_agent_button = Button.new()
+	new_agent_button.name = "NewAgentButton"
+	new_agent_button.text = "Start a new agent"
+	new_agent_button.theme_type_variation = "AccentButton"
+	new_agent_button.tooltip_text = "Register a new agent in a new world"
+	new_agent_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	new_agent_button.custom_minimum_size = Vector2(220, 0)
+	new_agent_button.pressed.connect(start_new_agent)
+	box.add_child(new_agent_button)
+
+
+## The game is lost: the sheet replaces the login card until "Start a new agent".
+func show_game_over(data: Dictionary) -> void:
+	game_over = data
+	var h := str(data.get("handle", ""))
+	if h != "":
+		lost[h] = data
+	over_title.text = str(data.get("title", "Game over"))
+	over_title.add_theme_color_override("font_color", Tokens.c("danger"))
+	over_text.text = str(data.get("text", "")).strip_edges()
+	over_text.visible = over_text.text != ""
+	over_message.text = str(data.get("message", "")).strip_edges()
+	over_message.visible = over_message.text != ""
+	over_card.visible = true
+	card.visible = false
+	_style_card()
+
+
+## "Start a new agent": the login card on its New agent tab.
+func start_new_agent() -> void:
+	game_over = {}
+	over_card.visible = false
+	card.visible = true
+	tabs.current_tab = 1
+	if lost.has(handle_edit.text.strip_edges()):
+		handle_edit.text = ""         # that handle is taken by the lost agent
+	if handle_edit.is_inside_tree():
+		handle_edit.grab_focus()
+
+
 ## The card follows the active palette (light or dark, set in Settings); re-applied each time it shows.
 func _style_card() -> void:
+	_style_card_of(over_card)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Tokens.window_bg()
+	sb.bg_color.a = 1.0      # solid, like a window body: the game behind must not show through
 	sb.border_color = Tokens.c("border_strong")
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(Tokens.RADIUS_WINDOW)
@@ -156,6 +239,20 @@ func _style_card() -> void:
 	sb.shadow_size = 24
 	sb.set_content_margin_all(Tokens.SPACE_XL)
 	card.add_theme_stylebox_override("panel", sb)
+
+
+func _style_card_of(c: PanelContainer) -> void:
+	if c == null:
+		return
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Tokens.c("surface_raised")     # nearly opaque: the reason must read over anything
+	sb.border_color = Tokens.c("danger")
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(Tokens.RADIUS_WINDOW)
+	sb.shadow_color = Tokens.shadow()
+	sb.shadow_size = 24
+	sb.set_content_margin_all(Tokens.SPACE_XL)
+	c.add_theme_stylebox_override("panel", sb)
 
 
 func _edit(grid: GridContainer, label: String, tip: String) -> LineEdit:
@@ -207,6 +304,11 @@ func _on_event(ev: Dictionary) -> void:
 			refresh()
 			if bool(choices.get("running", false)):
 				_set_shown(false, true)
+				game_over = {}          # a new session: the next time the card shows, it is the login card
+				over_card.visible = false
+				card.visible = true
+		"game.over":
+			show_game_over(ev.get("data", {}))
 		"session.ended":
 			refresh()
 			_set_shown(true, true)
@@ -218,7 +320,16 @@ func refresh() -> void:
 	var keep := _selected_agent()
 	agents_list.clear()
 	for h: Variant in choices.get("agents", []):
-		agents_list.add_item(str(h))
+		var d: Dictionary = lost.get(str(h), {})
+		var mark := ""
+		if not d.is_empty():
+			mark = "   (%s%s)" % [str(d.get("reason", "lost")).replace("_", " "),
+				", resumes from the last save" if d.get("soft", false) else ""]
+		agents_list.add_item(str(h) + mark)
+		agents_list.set_item_metadata(agents_list.item_count - 1, str(h))
+		if not d.is_empty():
+			agents_list.set_item_custom_fg_color(agents_list.item_count - 1, Tokens.c("danger"))
+			agents_list.set_item_tooltip(agents_list.item_count - 1, str(d.get("text", "")).strip_edges())
 		if str(h) == keep:
 			agents_list.select(agents_list.item_count - 1)
 	if agents_list.get_selected_items().is_empty() and agents_list.item_count > 0:
@@ -244,7 +355,7 @@ func _fill(o: OptionButton, items: Array, dflt: String) -> void:
 
 func _selected_agent() -> String:
 	var sel := agents_list.get_selected_items()
-	return agents_list.get_item_text(sel[0]) if not sel.is_empty() else ""
+	return str(agents_list.get_item_metadata(sel[0])) if not sel.is_empty() else ""
 
 
 func _update_buttons() -> void:
@@ -303,17 +414,25 @@ func _set_shown(on: bool, animate: bool) -> void:
 	if on:
 		_style_card()
 		visible = true
+	var c: Control = over_card if over_card.visible else card
 	if not animate or not is_inside_tree():
 		modulate.a = 1.0 if on else 0.0
 		visible = on
-		card.scale = Vector2.ONE
+		c.scale = Vector2.ONE
 		return
-	card.pivot_offset = card.size / 2.0
+	c.pivot_offset = c.size / 2.0
 	_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_tween.tween_property(self, "modulate:a", 1.0 if on else 0.0, FADE)
-	_tween.tween_property(card, "scale", Vector2.ONE if on else Vector2(0.96, 0.96), FADE)
+	_tween.tween_property(c, "scale", Vector2.ONE if on else Vector2(0.96, 0.96), FADE)
 	if not on:
 		_tween.chain().tween_callback(func() -> void: visible = false)
+
+
+## Clears a shown error once the player edits the form or switches tab: it was about the old input.
+func _clear_input_error() -> void:
+	var code := str(status.get_meta("code", ""))
+	if code != "" and code != "no_core":
+		_set_status("", "")
 
 
 func _set_status(code: String, text: String) -> void:
@@ -330,14 +449,25 @@ func bot(args: String) -> String:
 	var cmd := words[0] if words.size() > 0 else "state"
 	match cmd:
 		"state":
-			return "shown=%d\nvisible=%d\nagents=%d\nselected=%s\nbusy=%d\ncode=%s\nstatus=%s\n" % [
+			return "shown=%d\nvisible=%d\nagents=%d\nselected=%s\nbusy=%d\ncode=%s\nstatus=%s\ngame_over=%s\nlogin_card=%d\ntab=%s\n" % [
 				int(shown), int(visible), agents_list.item_count, _selected_agent(), int(busy),
-				str(status.get_meta("code", "")), status.text]
+				str(status.get_meta("code", "")), status.text, str(game_over.get("reason", "")),
+				int(card.visible), tabs.get_tab_title(tabs.current_tab)]
 		"agents":
 			var out := ""
 			for i in agents_list.item_count:
 				out += agents_list.get_item_text(i) + "\n"
 			return out
+		"gameover":
+			if game_over.is_empty():
+				return "error: no game over sheet\n"
+			return "reason=%s\ntitle=%s\ntext=%s\nmessage=%s\nbutton=%s\n" % [str(game_over.get("reason", "")),
+				over_title.text, over_text.text.replace("\n", " | "), over_message.text.replace("\n", " | "), new_agent_button.text]
+		"newagent":
+			if not over_card.visible:
+				return "error: no game over sheet\n"
+			new_agent_button.pressed.emit()
+			return bot("state")
 		"choices":
 			return "difficulties=%s\nbackgrounds=%s\ncities=%d\n" % [",".join(PackedStringArray(choices.get("difficulties", []))),
 				",".join(PackedStringArray(choices.get("backgrounds", []))), choices.get("cities", []).size()]
@@ -382,7 +512,7 @@ func bot(args: String) -> String:
 		"refresh":
 			refresh()
 			return bot("state")
-	return "error: unknown start command '%s' (state|agents|choices|select|continue|new|refresh)\n" % cmd
+	return "error: unknown start command '%s' (state|agents|choices|select|continue|new|refresh|gameover|newagent)\n" % cmd
 
 
 func _pick(o: OptionButton, text: String) -> bool:

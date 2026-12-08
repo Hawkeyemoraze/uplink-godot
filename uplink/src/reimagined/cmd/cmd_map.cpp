@@ -1,6 +1,8 @@
 // ReImagined: world map commands for the sim/UI command layer (docs/reimagined/COMMANDS.md).
 //   map.locations   what the world map draws: the gateway, every known link it shows (displayed,
-//                   or part of the current route), map coordinates, highlight, and the route
+//                   or part of the current route), map coordinates, highlight, and the route;
+//                   all:true also lists the known links the map hides (displayed false: a finished
+//                   mission's target, or one switched off on the links screen)
 // Coordinates are the map's virtual ones (VLocation x, y; width VIRTUAL_WIDTH, height VIRTUAL_HEIGHT),
 // so a front end scales them to whatever size it draws the map at.
 // Connecting and disconnecting are connection.connect / connection.disconnect.
@@ -43,7 +45,7 @@ RiJson LocationJson ( VLocation *vl, bool inRoute )
 
 // The same set the world map registers buttons for (WorldMapInterface: known links that are
 // displayed or in the connection), in link order.
-RiJson Locations ( Player *p )
+RiJson Locations ( Player *p, bool all )
 {
     World *w = game->GetWorld ();
     RiJson out = RiJson::Object ();
@@ -56,7 +58,7 @@ RiJson Locations ( Player *p )
         VLocation *vl = ip ? w->GetVLocation ( ip ) : NULL;
         if ( !vl ) continue;
         bool inRoute = p->connection.LocationIncluded ( vl->ip );
-        if ( !vl->displayed && !inRoute ) continue;
+        if ( !vl->displayed && !inRoute && !all ) continue;
         list.Push ( LocationJson ( vl, inRoute ) );
     }
     out.Set ( "locations", list );
@@ -69,15 +71,15 @@ RiJson Locations ( Player *p )
     return out;
 }
 
-bool Cmd_Locations ( const RiJson &, RiCmdReply &reply )
+bool Cmd_Locations ( const RiJson &args, RiCmdReply &reply )
 {
     Player *p = ThePlayer ();
     if ( !p ) return reply.Fail ( "no_game", "No agent is logged in." );
-    reply.result = Locations ( p );
+    reply.result = Locations ( p, args.GetBool ( "all", false ) );
     return true;
 }
 
-RI_REGISTER_COMMAND ( "map.locations", Cmd_Locations, "", RI_CMD_NEEDS_GAME, "What the world map shows: gateway, known links with map coordinates, the route" );
+RI_REGISTER_COMMAND ( "map.locations", Cmd_Locations, "all:bool?", RI_CMD_NEEDS_GAME, "What the world map shows: gateway, known links with map coordinates, the route (all: hidden links too)" );
 
 // ---- smoke mode "mapcmds" ----
 
@@ -117,8 +119,14 @@ int Smoke_Stage ( int stage, std::string &, std::string &error )
         first->SetDisplayed ( false );
         RiJson hidden = RiCmdRun ( "map.locations", RiJson::Object () );
         int n = (int) hidden.Get ( "result" )->Get ( "locations" )->items.size ();
+        RiJson every = RiCmdRun ( "map.locations", RiJson::Object ().Set ( "all", RiJson::Bool ( true ) ) );
+        const RiJson *el = every.Get ( "result" )->Get ( "locations" );
+        bool listedHidden = false;
+        for ( size_t i = 0; el && i < el->items.size (); ++i )
+            if ( el->items [i].GetString ( "ip", "" ) == first->ip ) listedHidden = !el->items [i].GetBool ( "displayed", true );
         first->SetDisplayed ( true );
         FAILIF ( n != displayed - 1, "hidden link still listed (%d of %d)", n, displayed );
+        FAILIF ( !listedHidden, "all:true does not list the hidden link as displayed false: %s", RiJsonWrite ( every ).c_str () );
     }
     RiSmokeLog ( "mapcmds: %d locations on a %dx%d map", displayed, VIRTUAL_WIDTH, VIRTUAL_HEIGHT );
     return 0;

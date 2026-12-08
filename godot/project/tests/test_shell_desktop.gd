@@ -77,9 +77,11 @@ func test_app_route_errors() -> void:
 func test_dock_click_cycle() -> void:
 	desk.toggle_app("monitor")
 	assert_str(desk.wm.focused()).is_equal("monitor")
-	desk.toggle_app("monitor")
-	assert_bool(desk.wm.window("monitor").visible).is_false()
-	desk.toggle_app("monitor")
+	desk.toggle_app("monitor")                       # frontmost: stays (macOS), not minimised
+	assert_bool(desk.wm.window("monitor").visible).is_true()
+	assert_str(desk.wm.focused()).is_equal("monitor")
+	desk.wm.minimize("monitor")
+	desk.toggle_app("monitor")                       # minimised: restored
 	assert_bool(desk.wm.window("monitor").visible).is_true()
 	assert_bool(desk.dock.is_running("monitor")).is_true()
 	desk.wm.close("monitor")

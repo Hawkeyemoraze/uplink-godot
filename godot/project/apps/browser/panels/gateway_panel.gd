@@ -7,6 +7,7 @@ extends "res://apps/browser/panels/panel_base.gd"
 ##   with their price after part exchange (changegateway.list); a row shows it (changegateway.select);
 ##   Upgrade asks to confirm (changegateway.upgrade); Proceed pays and orders it, Cancel goes back
 ##   (changegateway.confirm).
+## When Upgrade is disabled the line above the buttons says why (no gateway picked, it is yours, not enough credits).
 ## Bot (ui app browser <word>): cities | city <index|name> | gateways | gateway <index|name> | upgrade | order (Proceed) | dontorder (Cancel). Not proceed/cancel: the Browser's high-security gate uses those words.
 ## State: gateway_mode (nearest|change), cities / gateway_current_city, or gateways, gateway_selected,
 ## gateway_price, gateway_confirming, gateway_pending.
@@ -17,6 +18,7 @@ var info: Label
 var items: ItemList
 var rows: Array = []         # cities or gateways as listed
 var details: Label           # the shown gateway's stats and description / the confirm text
+var why: Label               # why Upgrade is disabled
 var buttons: HBoxContainer
 var use_button: Button       # nearest: Use this city
 var upgrade_button: Button
@@ -47,6 +49,10 @@ func _init() -> void:
 	details = label("")
 	details.name = "GatewayDetails"
 	add_child(details)
+	why = label("")
+	why.name = "UpgradeWhy"
+	why.visible = false
+	add_child(why)
 	buttons = HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", Tokens.SPACE_S)
 	use_button = button("Use this city", "Make the selected city your local gateway (as clicking it on the map does)", use_city)
@@ -62,6 +68,16 @@ func _init() -> void:
 	cancel_button = button("Cancel", "Keep your gateway", func() -> void: confirm(false))
 	buttons.add_child(cancel_button)
 	add_child(buttons)
+	_restyle()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_THEME_CHANGED and why != null:
+		_restyle()
+
+
+func _restyle() -> void:
+	why.add_theme_color_override("font_color", Tokens.c("warning"))
 
 
 func kinds() -> PackedStringArray:
@@ -146,8 +162,23 @@ func _update_buttons() -> void:
 	upgrade_button.visible = mode == "change" and not confirming
 	var g := _shown()
 	upgrade_button.disabled = g.is_empty() or not g.get("affordable", false)
+	why.text = upgrade_reason(g, data) if upgrade_button.visible and upgrade_button.disabled else ""
+	why.visible = why.text != ""
 	proceed_button.visible = confirming
 	cancel_button.visible = confirming
+
+
+## Why Upgrade cannot be pressed for gateway g (changegateway.list row) with the list's data.
+static func upgrade_reason(g: Dictionary, d: Dictionary) -> String:
+	if g.is_empty():
+		return "Select a gateway to see its price after part exchange."
+	if g.get("current", false):
+		return "This is the gateway you have."
+	if not g.get("affordable", false):
+		var price := int(g.get("price", 0))
+		var bal := int(d.get("balance", 0))
+		return "Not enough credits: this exchange costs %d c and you have %d c (%d c short)." % [price, bal, maxi(price - bal, 0)]
+	return ""
 
 
 func _on_selected(i: int) -> void:
@@ -211,9 +242,9 @@ func state() -> String:
 		return out + "cities=%d\ngateway_current_city=%s\ngateway_city_selected=%s\n" % [rows.size(), cur,
 				str(rows[sel[0]].get("city", "")) if sel.size() > 0 else ""]
 	var pending: Dictionary = data.get("pending", {})
-	return out + "gateways=%d\ngateway_selected=%s\ngateway_price=%d\ngateway_confirming=%d\ngateway_pending=%s\ngateway_upgrade_enabled=%d\n" % [
+	return out + "gateways=%d\ngateway_selected=%s\ngateway_price=%d\ngateway_confirming=%d\ngateway_pending=%s\ngateway_upgrade_enabled=%d\ngateway_why=%s\n" % [
 			rows.size(), str(_shown().get("name", "")).strip_edges(), int(data.get("price", 0)), int(data.get("confirming", false)),
-			str(pending.get("name", "")).strip_edges(), int(upgrade_button.visible and not upgrade_button.disabled)]
+			str(pending.get("name", "")).strip_edges(), int(upgrade_button.visible and not upgrade_button.disabled), why.text]
 
 
 func bot(words: PackedStringArray) -> String:

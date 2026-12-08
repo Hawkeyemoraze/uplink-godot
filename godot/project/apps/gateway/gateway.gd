@@ -9,6 +9,7 @@ extends VBoxContainer
 
 const Tokens := preload("res://shell/theme/tokens.gd")
 
+const LABELS := {"pending": "Being fitted", "cpu": "CPU", "ram": "RAM", "hud": "HUD upgrades", "task_manager": "Task manager"}
 const ROWS := ["model", "pending", "cpu", "ram", "memory", "modem", "power", "security", "threat", "hud", "task_manager"]
 
 var client: Node = null
@@ -29,6 +30,9 @@ var status: Label
 var refresh_button: Button
 var upgrade_button: Button
 var gateway := {}           # last gateway.state result
+var mem_used := -1.0        # Gq in use and memory size from software.list (-1: not read)
+var mem_size := -1.0
+var pending_parts: Array = []   # hardware.list "pending": bought parts waiting to be fitted ({title, due})
 var refreshes := 0
 
 
@@ -67,7 +71,7 @@ func _init() -> void:
 	grid.add_theme_constant_override("v_separation", Tokens.SPACE_XS)
 	for key: String in ROWS:
 		var k := Label.new()
-		k.text = key.capitalize()
+		k.text = LABELS.get(key, key.capitalize())
 		k.theme_type_variation = "DimLabel"
 		grid.add_child(k)
 		var v := Label.new()
@@ -161,6 +165,9 @@ func refresh() -> void:
 		_show("no core")
 		return
 	_show_files()
+	# Parts bought in the shop are fitted later; hardware.list lists them (s3 F12: not shown here).
+	var hw: Dictionary = client.run("hardware.list")
+	pending_parts = hw["result"].get("pending", []) if hw.get("ok", false) else []
 	var r: Dictionary = client.run("gateway.state")
 	if r.get("ok", false):
 		gateway = r["result"]
@@ -184,20 +191,36 @@ func _show(code: String) -> void:
 	rows["model"].text = str(model.get("name", "?")).strip_edges()
 	rows["model"].tooltip_text = str(model.get("description", ""))
 	var pending := str(gateway.get("pending_model", "")).strip_edges()
-	rows["pending"].text = "Exchange to %s booked" % pending if pending != "" else "-"
+	var waiting := PackedStringArray()
+	if pending != "":
+		waiting.append("Exchange to %s booked" % pending)
+	for p: Variant in pending_parts:
+		var d: Dictionary = _dict(p)
+		var due := str(d.get("due", "")).strip_edges()
+		var title := str(d.get("title", "")).strip_edges().replace("( ", "(").replace(" )", ")")
+		waiting.append("%s%s" % [title, ", fitted %s" % due if due != "" else ""])
+	rows["pending"].text = "; ".join(waiting) if not waiting.is_empty() else "-"
+	rows["pending"].tooltip_text = "\n".join(waiting)
+	# CPU: the core's "speed" is a rating (60 for the stock K3), not a clock: say so (s3 F12).
 	var cpu: Dictionary = _dict(gateway.get("cpu"))
-	rows["cpu"].text = "%d x %s Ghz  (max %d)%s" % [int(cpu.get("count", 0)), _num(cpu.get("speed", 0)), int(model.get("max_cpus", 0)),
-			"  " + str(cpu.get("line", "")) if str(cpu.get("line", "")) != "" else ""]
+	var cores := int(cpu.get("cores", 0))
+	var threads := int(cpu.get("threads", 0))
+	rows["cpu"].text = "Rating %s%s, %d of %d socket(s) used" % [_num(roundf(float(cpu.get("rating", cpu.get("speed", 0))))),
+			" (%d cores, %d threads)" % [cores, threads] if cores > 0 else "", int(cpu.get("count", 0)), int(model.get("max_cpus", 0))]
 	var ram: Dictionary = _dict(gateway.get("ram"))
 	rows["ram"].text = "%s GB in %d sticks" % [_num(ram.get("gb", 0)), int(ram.get("sticks", 0))] if ram.has("gb") else "-"
 	var mem: Dictionary = _dict(gateway.get("memory"))
-	var size := float(mem.get("size", 0))
-	var used := float(mem.get("used", 0))
-	rows["memory"].text = "%s / %s Gq  (%d files)" % [_num(used), _num(size), int(mem.get("files", 0))]
+	# Gq in use comes from software.list (file sizes); gateway.state's "used" counts files (s3 F12, F33).
+	var size := mem_size if mem_size >= 0.0 else float(mem.get("size", 0))
+	var used := mem_used if mem_used >= 0.0 else float(mem.get("used", 0))
+	var nfiles := memory_files.size() if mem_used >= 0.0 else int(mem.get("files", 0))
+	rows["memory"].text = "%s / %s Gq used  (%d file%s)" % [_num(used), _num(size), nfiles, "" if nfiles == 1 else "s"]
 	memory_bar.value = used * 100.0 / size if size > 0 else 0.0
 	memory_bar.modulate = Tokens.c("warning") if memory_bar.value >= 90.0 else Color.WHITE
 	var modem: Dictionary = _dict(gateway.get("modem"))
-	rows["modem"].text = "%s  (%s Ghz)" % [str(modem.get("type", "")).strip_edges(), _num(modem.get("speed", 0))]
+	# The engine's name already carries a speed in "Ghz" ("Modem (1 Ghz)"): show the name once and
+	# the speed in the shop's unit, Gq/s (s3 F7, F12).
+	rows["modem"].text = "%s, %s Gq/s" % [_clean_name(str(modem.get("type", "Modem"))), _num(modem.get("speed", 0))]
 	var power: Dictionary = _dict(gateway.get("power"))
 	rows["power"].text = "%s W of %s W supply, cooling %s%s" % [_num(power.get("draw", 0)), _num(power.get("supply", 0)), _num(power.get("cooling", 0)),
 			"  (throttled to %d%%)" % int(float(power.get("throttle", 1)) * 100) if float(power.get("throttle", 1)) < 1.0 else ""] if power.has("draw") else "-"
@@ -214,7 +237,10 @@ func _show(code: String) -> void:
 		var d: Dictionary = _dict(h)
 		parts.add_item("%s   [%s]" % [str(d.get("name", "")), str(d.get("type", ""))])
 		parts.set_item_metadata(parts.item_count - 1, str(d.get("name", "")))
-	status.text = "Nuked" if gateway.get("nuked", false) else (file_note if file_note != "" else "%d part(s) installed" % parts.item_count)
+	var parts_note := "%d part%s installed" % [parts.item_count, "" if parts.item_count == 1 else "s"]
+	if not pending_parts.is_empty():
+		parts_note += ", %d waiting to be fitted" % pending_parts.size()
+	status.text = "Nuked" if gateway.get("nuked", false) else (file_note if file_note != "" else parts_note)
 	status.add_theme_color_override("font_color", Tokens.c("danger") if gateway.get("nuked", false) else Tokens.c("text_dim"))
 
 
@@ -235,6 +261,15 @@ func _process(_delta: float) -> void:
 	refresh()
 
 
+## A part name without the engine's trailing padding or its "(1 Ghz)" style suffix.
+static func _clean_name(n: String) -> String:
+	var t := n.strip_edges()
+	var at := t.find(" (")
+	if at > 0 and t.ends_with(")"):
+		t = t.substr(0, at).strip_edges()
+	return t
+
+
 func _show_files() -> void:
 	var keep := ""
 	var sel := files.get_selected_items()
@@ -242,9 +277,15 @@ func _show_files() -> void:
 		keep = "%s|%s" % [str(memory_files[sel[0]].get("title", "")), str(memory_files[sel[0]].get("slot", ""))]
 	files.clear()
 	memory_files = []
+	mem_used = -1.0
+	mem_size = -1.0
 	var r: Dictionary = client.run("software.list") if client != null else {}
 	if r.get("ok", false):
 		memory_files = r["result"].get("items", [])
+		if r["result"].has("used"):
+			mem_used = float(r["result"]["used"])
+		if r["result"].has("memory"):
+			mem_size = float(r["result"]["memory"])
 	for it: Dictionary in memory_files:
 		var program := str(it.get("type", "")) == "program"
 		files.add_item("%s%s   %s Gq%s" % [str(it.get("title", "")), "  v%s" % _num(it.get("version", 0)) if program else "",

@@ -23,6 +23,7 @@ const MODEL_ID := "rack"
 const CoreClient := preload("res://scripts/core_client.gd")
 const StartScreen := preload("res://apps/start/start_screen.gd")
 const Playthrough := preload("res://scripts/playthrough.gd")
+const GameBar := preload("res://scripts/game_bar.gd")
 ## Native apps on CoreClient (scripts/apps/, scenes set in shell/apps/apps.json) with the
 ## `ui <id> [open <row>]` bot words.
 const NATIVE_APPS := ["mail", "missions"]
@@ -39,6 +40,7 @@ var frame_tex: ImageTexture
 var model_view: SubViewportContainer
 var status_agent: Label
 var status_balance: Label
+var game_bar: Node            # scripts/game_bar.gd: trace alarm, speed control, Ctrl+D (menu bar)
 var last_click := ""
 var mail_unread := 0          # mail received while the Mail window was not focused (dock badge)
 ## The built-in windows (null once closed; the dock opens them again).
@@ -115,6 +117,8 @@ func _start_core() -> void:
 		core.set_capture(true)
 	else:
 		push_error("UplinkCore failed to start from " + _game_dir())
+	game_bar = GameBar.new(desktop, client)
+	add_child(game_bar)
 	start_screen = StartScreen.new()
 	desktop.add_child(start_screen)      # inside the desktop, so it takes the shell theme (light, dark, high contrast)
 	start_screen.open(client)
@@ -367,7 +371,16 @@ func _bot_ui(args: String) -> String:
 				cmd_args = v
 			return JSON.stringify(client.run(cp[0], cmd_args)) + "\n"
 		"status":
-			return "agent=%s\nbalance=%s\n" % [status_agent.text, status_balance.text]
+			var gb: String = game_bar.bot("status") if is_instance_valid(game_bar) else ""
+			return "agent=%s\nbalance=%s\n%s" % [status_agent.text, status_balance.text, gb]
+		"trace", "speed" when not is_instance_valid(game_bar):
+			return "error: no game bar (core not loaded)\n"
+		"trace":
+			# ui trace [click]: the menu bar trace pill (click raises Connection)
+			return game_bar.bot("click" if rest.strip_edges() == "click" else "status")
+		"speed":
+			# ui speed [0-3]: the menu bar speed control, pressed like a click
+			return game_bar.bot(("speed " + rest).strip_edges())
 		"state":
 			var fs := frame_tex.get_size() if frame_tex != null else Vector2.ZERO
 			return "core=%d\ngame_window=%d\nmodel_window=%d\nmail_window=%d\nmissions_window=%d\nframe=%dx%d\nmeshes=%d\nlast_click=%s\nwindows=%d\nfocused=%s\n" % [
@@ -441,11 +454,12 @@ func _smoke_apps() -> void:
 	_check(mail_app.rows.size() == mails.size() and bot("ui mail").begins_with("rows=%d " % mails.size())
 			and bot("ui app mail rows") == bot("ui mail"), "Mail shows every messages.list row", bot("ui mail"))
 	if mails.size() > 0:
-		var want := str(client.result("message.read", {"index": int(mails[0]["index"])}).get("body", ""))
+		var want := str(client.result("message.read", {"index": int(mails[mails.size() - 1]["index"])}).get("body", ""))   # row 0 = the newest
 		_check(want != "" and bot("ui mail open 0").contains(want), "Mail opens a row and shows its body")
 	_check(bot("ui mail open 9999").begins_with("error"), "Mail reports a missing row")
 	bot("ui click dock_mail")
-	_check(bot("ui state").contains("mail_window=0"), "dock minimises the focused Mail window")
+	_check(bot("ui state").contains("mail_window=1") and bot("ui state").contains("focused=mail"),
+			"dock click on the focused Mail window keeps it open (macOS)")
 	bot("ui wm close mail")
 
 	if client.result("missions.list").get("items", []).is_empty():
@@ -527,6 +541,19 @@ func _run_bot_smoke() -> void:
 		_check(status_balance.text == want and status_agent.text == "godotbot",
 				"menu bar status follows core events", bot("ui status"))
 		_check(bot("ui events session.").contains("\"session.started\""), "Godot received session.started")
+		# the game menu bar (scripts/game_bar.gd): speed control, no trace pill while idle
+		var sp := bot("ui speed 2")
+		await _frames(2)
+		_check(sp.contains("speed=2") and int(client.result("game.speed").get("speed", -1)) == 2
+				and bot("ui status").contains("trace=0\n"), "menu bar speed control sets game.speed", sp)
+		bot("ui speed 1")
+		# the Trace Tracker (apps/tracetracker): Window > Trace Tracker opens it; idle, it says no trace
+		# or where to buy Trace_Tracker
+		bot("ui menu choose window Trace Tracker")
+		var tt := bot("ui app tracetracker state")
+		_check(tt.begins_with("version=") and (tt.contains("status=No trace\n") or tt.contains("status=Trace_Tracker not installed\n")),
+				"Window > Trace Tracker opens the Trace Tracker", tt)
+		bot("ui wm close tracetracker")
 		_check(bot("ui cmd no.such").contains("unknown_command"), "unknown command through the client reported")
 		_check(bot("ui cmd game.state").contains("\"ok\":true"), "ui cmd reaches the core")
 		await _smoke_apps()
@@ -544,7 +571,9 @@ func _run_bot_smoke() -> void:
 	bot("ui click dock_hardware")
 	_check(bot("ui state").contains("focused=hardware"), "dock raises the 3D window", bot("ui wm state"))
 	bot("ui click dock_hardware")
-	_check(bot("ui state").contains("model_window=0"), "dock minimises the focused 3D window")
+	_check(bot("ui state").contains("model_window=1"), "dock click keeps the focused 3D window open")
+	bot("ui wm min hardware")
+	_check(bot("ui state").contains("model_window=0"), "the 3D window minimises")
 	bot("ui click dock_hardware")
 	_check(bot("ui state").contains("model_window=1"), "dock restores the 3D window")
 	_check(bot("ui click nosuch").begins_with("error"), "unknown ui button reported")

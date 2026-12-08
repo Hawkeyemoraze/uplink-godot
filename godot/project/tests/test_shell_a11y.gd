@@ -127,7 +127,7 @@ func test_ctrl_shift_w_is_not_close() -> void:
 
 func test_dock_focus_arrows_and_enter_open_an_app() -> void:
 	var ids: PackedStringArray = desk.dock.ids()
-	_key("ctrl+d")
+	_key("ctrl+f3")
 	assert_bool(desk.dock.is_keyboard_active()).is_true()
 	assert_str(desk.dock.keyboard_focus()).is_equal(ids[0])
 	_key("right")
@@ -146,7 +146,7 @@ func test_dock_focus_arrows_and_enter_open_an_app() -> void:
 
 func test_dock_escape_returns_focus_to_window() -> void:
 	desk.open_app("tools")
-	_key("ctrl+d")
+	_key("ctrl+f3")
 	assert_str(desk.dock.keyboard_focus()).is_equal("tools")   # starts on the focused app
 	_key("escape")
 	await get_tree().process_frame
@@ -178,7 +178,7 @@ func test_shell_buttons_take_keyboard_focus_with_a_ring() -> void:
 		var b: Button = win.find_child(n, true, false)
 		assert_int(b.focus_mode).is_equal(Control.FOCUS_ALL)
 		assert_object(b.get_theme_stylebox("focus")).is_not_null()
-	_key("ctrl+d")
+	_key("ctrl+f3")
 	var db: Button = desk.dock.get_button(desk.dock.keyboard_focus())
 	assert_int(db.focus_mode).is_equal(Control.FOCUS_ALL)
 	assert_bool(db.has_focus()).is_true()
