@@ -318,6 +318,9 @@ void PuzzleJson ( SecurityPuzzleScreenInterface *si, RiJson &out )
        .Set ( "state", RiJson::Str ( state ) ).Set ( "solved", RiJson::Bool ( pz && pz->Solved () ) )
        .Set ( "status", RiJson::Str ( line ) ).Set ( "controls", controls ).Set ( "software", software ).Set ( "help", help )
        .Set ( "can_cancel", RiJson::Bool ( EclGetButton ( (char *) "ri_b2_cancel" ) != NULL ) );
+    RiJson board = RiJson::Object ();                           // the kind's cells / registers / choices, each with its control
+    if ( pz && st == PuzzlePeek::Playing () ) pz->Board ( board );
+    out.Set ( "board", board );
 }
 
 bool Cmd_PuzzleView ( const RiJson &, RiCmdReply &reply )
@@ -328,7 +331,7 @@ bool Cmd_PuzzleView ( const RiJson &, RiCmdReply &reply )
     return true;
 }
 RI_REGISTER_COMMAND ( "puzzle.view", Cmd_PuzzleView, "", RI_CMD_NEEDS_GAME,
-                      "The Security v2 puzzle shown: system, name, kind, difficulty, state playing/granted/offline/done, solved, status (its status line), controls (its buttons), software (crackers that beat it), help, can_cancel" );
+                      "The Security v2 puzzle shown: system, name, kind, difficulty, state playing/granted/offline/done, solved, status (its status line), controls (its buttons), software (crackers that beat it), help, can_cancel, board (lightsout: size, cells [{control, x, y, lit}], moves, move_limit; progression: registers [{control, index, shown, solved, active, answer once solved}], choices [{control, index, value}], active, errors, max_errors)" );
 
 bool Cmd_PuzzlePress ( const RiJson &args, RiCmdReply &reply )
 {
