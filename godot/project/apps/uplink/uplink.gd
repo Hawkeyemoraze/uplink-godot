@@ -1026,8 +1026,8 @@ func _open_tab(tab_name: String) -> void:
 ##   | list software|hardware | rows software|contracts (the list as shown) | filter [text] | versions
 ##   | select software <title> [version] | select hardware <title> | buy | details
 ## "contract <n>" selects contract n in board order (as "contracts" prints them; the list itself shows
-## takeable ones first). "buy" presses the Purchase button of the open tab; software from 3000 c asks for a
-## second press (code=confirm). The result is in "state" (status, code).
+## takeable ones first). "buy" presses the Purchase button of the open tab, twice when software from 3000 c
+## asks for confirmation; "press" presses it once (code=confirm until the second press). The result is in "state" (status, code).
 func bot(args: String) -> String:
 	var words := args.strip_edges().split(" ", false)
 	var cmd := words[0] if words.size() > 0 else "state"
@@ -1160,10 +1160,13 @@ func bot(args: String) -> String:
 				"hardware":
 					return hw_details.text + "\n"
 			return sw_details.text + "\n"
-		"buy":
+		"buy", "press":
 			var button := hw_buy if _tab_name() == "hardware" else sw_buy
 			if button.disabled:
 				return "error: Purchase is disabled\n" + bot("state")
 			button.pressed.emit()
+			# "buy" means the player's whole purchase: answer the confirm step too; "press" is one press
+			if cmd == "buy" and str(status.get_meta("code", "")) == "confirm" and not button.disabled:
+				button.pressed.emit()
 			return bot("state")
 	return "error: unknown shop command '%s'\n" % cmd

@@ -480,7 +480,7 @@ func test_expensive_purchase_asks_to_confirm_and_selection_clears_status() -> vo
 		return
 	desk.bot("ui app uplink select software %s %d" % [pick["title"], pick["version"]])
 	var before := _balance()
-	var st := _parse(desk.bot("ui app uplink buy"))
+	var st := _parse(desk.bot("ui app uplink press"))
 	assert_str(st["code"]).is_equal("confirm")
 	assert_str(st["confirm"]).is_equal("1")
 	assert_str(st["buy_text"]).is_equal("Confirm: pay %d c" % pick["cost"])
