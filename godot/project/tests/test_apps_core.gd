@@ -102,11 +102,21 @@ func test_ui_words_open_a_closed_app() -> void:
 
 
 func test_lists_are_not_polled() -> void:
-	var m: int = desk.mail_app.refreshes
-	var k: int = desk.missions_app.refreshes
-	await _frames(30)
-	assert_int(desk.mail_app.refreshes).is_equal(m)
-	assert_int(desk.missions_app.refreshes).is_equal(k)
+	# A refresh is only allowed for an event. Other suites share the game and can leave mail or a
+	# contract on its way (a plot screen's news, a gateway order): a window in which the game's own
+	# lists changed does not count, so try a quiet one (up to 5 times).
+	for attempt in 5:
+		var m: int = desk.mail_app.refreshes
+		var k: int = desk.missions_app.refreshes
+		var mails := _items("messages.list").size()
+		var missions := _items("missions.list").size()
+		await _frames(30)
+		if _items("messages.list").size() != mails or _items("missions.list").size() != missions:
+			continue
+		assert_int(desk.mail_app.refreshes).is_equal(m)
+		assert_int(desk.missions_app.refreshes).is_equal(k)
+		return
+	fail("the game's mail or missions changed in every window")
 
 
 func test_game_mail_and_mission_show_up_after_their_events() -> void:
