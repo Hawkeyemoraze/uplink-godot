@@ -1,6 +1,6 @@
 // ReImagined: the file and log tools as commands (docs/reimagined/COMMANDS.md).
 //   tool.run, tool.deliver, tools.list; event tool.ended
-//   - smoke mode "cmdtools"
+//   - smoke mode "cmdtools" (file and log tools), "cmdcrack" (password crackers on a login screen)
 //
 // Files and logs on a remote computer only change through the gateway's tools, over game time:
 // File_Copier downloads, then waits for a memory slot; File_Deleter and Log_Deleter work on
@@ -9,8 +9,12 @@
 // "Accessed file" log), scrolling the screen to the row first. tool.deliver is the click on a
 // gateway memory slot that a finished download waits for.
 //
-// Nothing is kept between calls except the pids tool.run started, which the watcher only
-// compares (never dereferences) to report tool.ended.
+// tool.run {login:true} aims Password_Breaker or Dictionary_Hacker at the login screen's code box
+// the way clicking it does; the tool fills the box and gives the agent the access code when it
+// is done, and tool.ended reports what it found.
+//
+// Nothing is kept between calls except the pids tool.run started (and, for the crackers, the
+// code they are after), which the watcher only compares (never dereferences) to report tool.ended.
 
 #include <stdio.h>
 #include <string.h>
@@ -26,9 +30,11 @@
 #include "interface/scrollbox.h"
 #include "interface/remoteinterface/remoteinterface.h"
 #include "interface/remoteinterface/remoteinterfacescreen.h"
+#include "interface/taskmanager/dictionaryhacker.h"
 #include "interface/taskmanager/filecopier.h"
 #include "interface/taskmanager/filedeleter.h"
 #include "interface/taskmanager/logdeleter.h"
+#include "interface/taskmanager/passwordbreaker.h"
 #include "interface/taskmanager/uplinktask.h"
 #include "world/world.h"
 #include "world/player.h"
@@ -94,6 +100,21 @@ struct LogDeleterPeek : LogDeleter
     static int Needed   ( LogDeleter *t ) { return t->*( &LogDeleterPeek::numticksrequired ); }
 };
 
+struct BreakerPeek : PasswordBreaker
+{
+    static const char *Password ( PasswordBreaker *t ) { return t->*( &BreakerPeek::password ); }
+    static const char *User     ( PasswordBreaker *t ) { return t->*( &BreakerPeek::username ); }
+    static int Found  ( PasswordBreaker *t ) { return t->*( &BreakerPeek::currentchar ); }
+    static int Length ( PasswordBreaker *t ) { return t->*( &BreakerPeek::length ); }
+};
+struct DictPeek : DictionaryHacker
+{
+    static const char *Password ( DictionaryHacker *t ) { return t->*( &DictPeek::password ); }
+    static const char *User     ( DictionaryHacker *t ) { return t->*( &DictPeek::username ); }
+    static int Status ( DictionaryHacker *t ) { return t->*( &DictPeek::status ); }
+    static int Tried  ( DictionaryHacker *t ) { return t->*( &DictPeek::currentindex ); }
+};
+
 // One task as JSON: pid, name, and for the file and log tools their state and progress.
 RiJson TaskJson ( TaskWrapper *w )
 {
@@ -122,6 +143,18 @@ RiJson TaskJson ( TaskWrapper *w )
         int s = LogDeleterPeek::Status ( t );
         state = s >= 0 && s <= 3 ? kStates [s] : "unknown";
         progress = LogDeleterPeek::Progress ( t ); needed = LogDeleterPeek::Needed ( t );
+    }
+    else if ( name == "Password_Breaker" ) {
+        PasswordBreaker *t = (PasswordBreaker *) w->task;
+        needed = BreakerPeek::Length ( t ); progress = BreakerPeek::Found ( t );         // letters found of the password's length
+        state = needed <= 0 ? "idle" : progress >= needed ? "finished" : "working";
+    }
+    else if ( name == "Dictionary_Hacker" ) {
+        DictionaryHacker *t = (DictionaryHacker *) w->task;
+        static const char *kStates [] = { "idle", "working", "failed" };
+        int s = DictPeek::Status ( t );
+        state = s >= 0 && s <= 2 ? kStates [s] : "unknown";
+        progress = DictPeek::Tried ( t ); needed = game->GetWorld ()->passwords.Size ();   // words tried of the dictionary
     }
     if ( *state ) {
         j.Set ( "state", RiJson::Str ( state ) ).Set ( "progress", RiJson::Num ( progress ) ).Set ( "needed", RiJson::Num ( needed ) );
@@ -185,17 +218,100 @@ int LastLog ( LogBank *bank )
 std::vector<int> s_started;     // pids from tool.run, to report tool.ended
 void Watch ();
 
+// A cracker aimed by tool.run {login:true}: what it is after, to tell on tool.ended whether it
+// got there. It succeeded when the agent now holds the access code it gives on success.
+struct Crack
+{
+    int pid;
+    std::string ip, user, password, code;
+    bool knownBefore, closed;
+};
+std::vector<Crack> s_cracks;
+
+// The agent can hold several codes for one computer (one per user), so look through all of them.
+bool HasCode ( Player *p, const std::string &ip, const std::string &code )
+{
+    if ( !p ) return false;
+    DArray <char *> *ips = p->codes.ConvertIndexToDArray ();
+    DArray <char *> *codes = p->codes.ConvertToDArray ();
+    bool found = false;
+    for ( int i = 0; ips && codes && i < ips->Size () && !found; ++i )
+        if ( ips->ValidIndex ( i ) && codes->ValidIndex ( i ) && ips->GetData ( i ) && codes->GetData ( i ) )
+            found = ip == ips->GetData ( i ) && code == codes->GetData ( i );
+    delete ips;
+    delete codes;
+    return found;
+}
+
+bool RunCracker ( const RiJson &args, RiCmdReply &reply, Player *p, Computer *comp, RemoteInterfaceScreen *ui, const std::string &title )
+{
+    if ( title != "Password_Breaker" && title != "Dictionary_Hacker" ) return reply.Fail ( "wrong_tool", "login takes Password_Breaker or Dictionary_Hacker" );
+    int screen = ui->ScreenID ();
+    if ( screen != SCREEN_USERIDSCREEN && screen != SCREEN_PASSWORDSCREEN ) return reply.Fail ( "wrong_screen", "open a login (user ID or password) screen first" );
+    const char *box = screen == SCREEN_USERIDSCREEN ? "useridscreen_code" : "passwordscreen_password";
+    if ( !EclGetButton ( (char *) box ) ) return reply.Fail ( "not_ready", "the login screen is not drawn" );
+    std::string user = args.GetString ( "user", "" );
+    if ( !user.empty () ) {
+        if ( screen != SCREEN_USERIDSCREEN ) return reply.Fail ( "bad_args", "this screen asks for a password only; leave user out" );
+        Button *name = EclGetButton ( (char *) "useridscreen_name" );
+        if ( !name ) return reply.Fail ( "not_ready", "the login screen is not drawn" );
+        name->SetCaption ( user.c_str () );                     // what typing the name does
+    }
+
+    float ran = 0;
+    int pid = -1;
+    RiRunResult rr = RiAgentRunSoftware ( title, (float) args.GetInt ( "version", 0 ), ran, &pid );
+    if ( rr == RI_RUN_NOT_OWNED )   return reply.Fail ( "not_owned", "you do not own " + title );
+    if ( rr == RI_RUN_NOT_PROGRAM ) return reply.Fail ( "not_program", title + " is not a program" );
+    if ( rr != RI_RUN_OK || pid < 0 ) return reply.Fail ( "refused", "the task manager did not start " + title );
+
+    // The crackers size their window while aiming and only work while it is shown, but a task only
+    // gets one when the task manager is on screen (the HUD's; not under the Godot front end).
+    TaskWrapper *started = SvbGetTaskWrapper ( pid );
+    if ( started && started->task && !started->task->IsInterfaceVisible () ) SvbShowTask ( pid );
+    if ( !started || !started->task || !started->task->IsInterfaceVisible () ) {
+        SvbRemoveTask ( pid );
+        return reply.Fail ( "not_ready", title + " could not open its window" );
+    }
+    // The new task is the task manager's target program; clicking the code box aims it (an empty
+    // user name becomes admin, an unknown one makes the tool close itself).
+    Button *b = EclGetButton ( (char *) box );
+    if ( b ) b->MouseUp ();
+    TaskWrapper *w = SvbGetTaskWrapper ( pid );
+    if ( !w || !w->task ) return reply.Fail ( "unknown_user", "no such user on this computer" );
+    const char *pw = title == "Password_Breaker" ? BreakerPeek::Password ( (PasswordBreaker *) w->task ) : DictPeek::Password ( (DictionaryHacker *) w->task );
+    const char *un = title == "Password_Breaker" ? BreakerPeek::User ( (PasswordBreaker *) w->task ) : DictPeek::User ( (DictionaryHacker *) w->task );
+    if ( !pw ) {
+        SvbRemoveTask ( pid );
+        return reply.Fail ( "not_ready", title + " could not aim at the code box" );
+    }
+    Crack c;
+    c.pid = pid; c.ip = comp->ip.str (); c.user = Str ( un ); c.password = pw; c.closed = false;
+    char code [256];
+    if ( un ) Computer::GenerateAccessCode ( un, pw, code, sizeof ( code ) );
+    else      Computer::GenerateAccessCode ( pw, code, sizeof ( code ) );
+    c.code = code;
+    c.knownBefore = HasCode ( p, c.ip, c.code );
+    s_cracks.push_back ( c );
+    s_started.push_back ( pid );
+    reply.result = TaskJson ( w );
+    reply.result.Set ( "version", RiJson::Num ( ran ) ).Set ( "target", RiJson::Str ( box ) );
+    if ( un ) reply.result.Set ( "user", RiJson::Str ( un ) );
+    return true;
+}
+
 bool Cmd_ToolRun ( const RiJson &args, RiCmdReply &reply )
 {
     Player *p = ThePlayer ();
     std::string title = args.GetString ( "title", "" );
-    bool hasFile = args.Has ( "file" ), hasLog = args.Has ( "log" );
-    if ( hasFile == hasLog ) return reply.Fail ( "bad_args", "give file (a remote.files row) or log (a remote.logs index)" );
+    bool hasFile = args.Has ( "file" ), hasLog = args.Has ( "log" ), login = args.GetBool ( "login", false );
+    if ( (int) hasFile + (int) hasLog + (int) login != 1 ) return reply.Fail ( "bad_args", "give one of file (a remote.files row), log (a remote.logs index) or login:true" );
     if ( !p->IsConnected () ) return reply.Fail ( "not_connected", "not connected to a computer" );
     VLocation *vl = p->GetRemoteHost ();
     Computer *comp = vl ? vl->GetComputer () : NULL;
     RemoteInterfaceScreen *ui = ScreenPeek::Of ( Remote () );
     if ( !comp || !ui || !ui->IsVisible () ) return reply.Fail ( "not_ready", "no remote screen is shown" );
+    if ( login ) return RunCracker ( args, reply, p, comp, ui, title );
     int target = hasFile ? args.GetInt ( "file", -1 ) : args.GetInt ( "log", -1 );
     int last = -1;
 
@@ -221,6 +337,10 @@ bool Cmd_ToolRun ( const RiJson &args, RiCmdReply &reply )
     if ( rr == RI_RUN_NOT_OWNED )   return reply.Fail ( "not_owned", "you do not own " + title );
     if ( rr == RI_RUN_NOT_PROGRAM ) return reply.Fail ( "not_program", title + " is not a program" );
     if ( rr != RI_RUN_OK || pid < 0 ) return reply.Fail ( "refused", "the task manager did not start " + title );
+    // The tools only work while their window is shown; without the HUD's task manager (the Godot
+    // front end) a new task has none.
+    TaskWrapper *started = SvbGetTaskWrapper ( pid );
+    if ( started && started->task && !started->task->IsInterfaceVisible () ) SvbShowTask ( pid );
 
     std::string button;
     if ( !AimButton ( hasFile, target, last, button ) ) {
@@ -237,8 +357,8 @@ bool Cmd_ToolRun ( const RiJson &args, RiCmdReply &reply )
     reply.result.Set ( "version", RiJson::Num ( ran ) ).Set ( "target", RiJson::Num ( target ) );
     return true;
 }
-RI_REGISTER_COMMAND ( "tool.run", Cmd_ToolRun, "title:string,version:number?,file:int?,log:int?", RI_CMD_NEEDS_GAME | RI_CMD_ACTION,
-                      "Start an owned tool (File_Copier, File_Deleter, Log_Deleter) and aim it at a remote.files row or a remote.logs index" );
+RI_REGISTER_COMMAND ( "tool.run", Cmd_ToolRun, "title:string,version:number?,file:int?,log:int?,login:bool?,user:string?", RI_CMD_NEEDS_GAME | RI_CMD_ACTION,
+                      "Start an owned tool and aim it: File_Copier/File_Deleter at a remote.files row, Log_Deleter at a remote.logs index, Password_Breaker/Dictionary_Hacker at the login screen (login:true, user = the name to crack, admin if empty)" );
 
 // ---- tool.deliver ----
 
@@ -268,6 +388,7 @@ bool Cmd_ToolClose ( const RiJson &args, RiCmdReply &reply )
 {
     int pid = args.GetInt ( "pid", -1 );
     if ( !SvbGetTaskWrapper ( pid ) ) return reply.Fail ( "no_task", "no running program with that pid" );
+    for ( size_t i = 0; i < s_cracks.size (); ++i ) if ( s_cracks [i].pid == pid ) s_cracks [i].closed = true;
     SvbRemoveTask ( pid );                                       // what the program's own close button does
     Watch ();
     reply.result.Set ( "pid", RiJson::Num ( pid ) ).Set ( "closed", RiJson::Bool ( SvbGetTaskWrapper ( pid ) == NULL ) );
@@ -282,13 +403,26 @@ void Watch ()
 {
     for ( size_t i = 0; i < s_started.size (); ) {
         if ( SvbGetTaskWrapper ( s_started [i] ) ) { ++i; continue; }
-        RiEventEmit ( "tool.ended", RiJson::Object ().Set ( "pid", RiJson::Num ( s_started [i] ) ) );
+        RiJson data = RiJson::Object ().Set ( "pid", RiJson::Num ( s_started [i] ) );
+        for ( size_t k = 0; k < s_cracks.size (); ++k ) {
+            if ( s_cracks [k].pid != s_started [i] ) continue;
+            const Crack &c = s_cracks [k];
+            // Done when the agent holds the code the tool gives on success, and it was not already
+            // known before or the tool was not closed early.
+            bool cracked = !c.closed && HasCode ( ThePlayer (), c.ip, c.code ) && ( !c.knownBefore || EclGetButton ( (char *) "useridscreen_code" ) || EclGetButton ( (char *) "passwordscreen_password" ) );
+            data.Set ( "login", RiJson::Bool ( true ) ).Set ( "ip", RiJson::Str ( c.ip ) ).Set ( "cracked", RiJson::Bool ( cracked ) );
+            if ( !c.user.empty () ) data.Set ( "user", RiJson::Str ( c.user ) );
+            if ( cracked ) data.Set ( "password", RiJson::Str ( c.password ) );
+            s_cracks.erase ( s_cracks.begin () + k );
+            break;
+        }
+        RiEventEmit ( "tool.ended", data );
         s_started.erase ( s_started.begin () + i );
     }
 }
 void Watch_Tick () { Watch (); }
 RI_REGISTER_TICK ( Watch_Tick );
-void Watch_Reset () { s_started.clear (); }
+void Watch_Reset () { s_started.clear (); s_cracks.clear (); }
 struct Install { Install () { RiEventAddPollHook ( Watch ); RiAddGameResetListener ( Watch_Reset ); } } s_install;
 
 // ---- smoke mode "cmdtools" ----
@@ -441,6 +575,7 @@ int Smoke_Stage ( int, std::string &, std::string &error )
         }
         RiJson r = Run ( "connection.connect", "{\"ip\":\"" + s_paths.ip + "\",\"hops\":0}" );
         FAILIF ( !r.GetBool ( "ok", false ), "connect: %s", W ( r ).c_str () );
+        SvbRemoveInterface ();                  // as under the Godot front end: no task manager on screen
         s_cursor = RiEventLastSeq ();
         s_phase = 1;
         return 500;
@@ -551,6 +686,7 @@ int Smoke_Stage ( int, std::string &, std::string &error )
         int ended = 0;
         for ( size_t i = 0; ev.Get ( "events" ) && i < ev.Get ( "events" )->items.size (); ++i )
             if ( ev.Get ( "events" )->items [i].GetString ( "type", "" ) == "tool.ended" ) ++ended;
+        SvbCreateInterface ( 335, 15 );        // the HUD's task manager back, as the harness had it
         RiSmokeLog ( "cmdtools: %s, copied, deleted a file and log %d; %d tool.ended", TargetComputer ()->name.c_str (), s_logIndex, ended );
         FAILIF ( ended != 3, "%d tool.ended events, want 3", ended );
         return 0;

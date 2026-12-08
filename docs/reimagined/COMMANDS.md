@@ -16,6 +16,7 @@ interface screen by screen, and each Godot screen reads and acts only through th
 | Events | `reimagined/cmd/events.h`, `events.cpp` | `RiEventEmit`, a bounded ring (2048) read with a cursor. No game headers |
 | Game side | `reimagined/cmd/cmd_game.cpp` | Logged-in check, date stamp, the session watcher, `game.state`, `events.since`, bot bridge, smoke mode `commands` |
 | Agent commands | `reimagined/cmd/cmd_agent.cpp`, `agent_ops.h` | software, mail, missions, shop, heat; `agent_ops` is the one game path shared with the text bot `run`, `shop`, `buy`; smoke mode `cmdagent`, scenario `cmdagent.ps1` |
+| Mission board | `reimagined/cmd/cmd_bbs.cpp` | `missions.available`, `mission.accept`, event `bbs.changed`; smoke mode `cmdbbs`, scenario `cmdbbs.ps1` |
 | World commands | `reimagined/cmd/cmd_world.cpp` | game speed and save, gateway, economy and stocks, rivals, trace; reads and trades share their path with the text bot `econ`, `stock` (`worldecon_game.h`), `rivals` (`rivalgoals_game.h`), `trace` (`pursuit_game.h`); smoke mode `cmdworld`, scenario `cmdworld.ps1` |
 | C API | `reimagined/coreapi/uplink_core.h` | `uc_command ( json )`, `uc_events ( since, max )` |
 | Godot | `godot/src/uplink_core_node.*`, `godot/project/scripts/core_client.gd` | `UplinkCore.command(name, args)`, `events(since, max)`; `CoreClient.run()`, signal `event` |
@@ -77,6 +78,8 @@ RI_REGISTER_COMMAND ( "connection.connect", Cmd_Connect, "ip:string,hops:int?,ro
 | `message.read` | `index:int` | one mail: index, from, to, subject, date, body, attachment?, links. Code `no_message` |
 | `missions.list` | | `items` [{index, employer, contact, pay, description, details, full_details, due?}] |
 | `mission.complete` | `index:int,attach:string?` | action: mails the contact as Send Mail does (from PLAYER, the description in the body, a copy of gateway file `attach`); the contact reads it at once with `Person::Update` -> completed, employer, paid. Codes `no_mission`, `not_owned` (no such gateway file), `no_contact`, `not_accepted` (the employer's reason arrives as mail) |
+| `missions.available` | `hub:string?` | contracts on the Uplink BBS (`all`, `legal` or `black_market`; the black market only once unlocked): rating, hubs, black_market, `items` [{index, hub, employer, pay, difficulty, min_rating, accept_rating, accept_rating_name?, readable, description (empty when not readable), can_accept, why?}]. `index` is the board position `mission.accept` takes; `why` is a refusal code below |
+| `mission.accept` | `index:int` | action: the BBS Accept button's rules (`BBSScreenInterface::AcceptClick`); the contract moves to `missions.list` -> accepted, employer, pay, description, mission_index. Codes `no_mission`, `hidden` (rating below min_rating), `contact_employer` (accept_rating -1), `refused` (trace-the-player contracts), `rating_too_low`, `locked` |
 | `shop.list` | | Uplink software for sale: `items` [{title, software_type, owned, versions [{version, cost, size}]}] (cost after the starting-city bonus) |
 | `shop.buy` | `title:string,version:number?` | action: the Purchase button's path (HUD upgrades, bypassers, LAN tools too; first version unless given) -> title, version, cost, balance. Codes `not_for_sale` (title or version), `no_money`, `no_memory`, `needs_upgrade` (bypasser / LAN tool without its HUD upgrade) |
 | `agent.heat` | `top:int?` | `total` and `top` [{key, heat}] hottest first (default 20) |
@@ -97,8 +100,8 @@ RI_REGISTER_COMMAND ( "connection.connect", Cmd_Connect, "ip:string,hops:int?,ro
 | `remote.options` | | the menu shown: options [{option, caption, security, allowed}], security_level. Code `wrong_screen` |
 | `remote.menu` | `option:int` | action: picks a menu option as clicking it does (refused when your security level is above the option's, the rule that dims it) -> the new screen. Codes `wrong_screen`, `no_option`, `denied`, `no_screen` |
 | `remote.back` | | action: the Close / Continue / OK of the screen shown (message with a button, file server and other generic screens, logs, links, BBS, disconnected). Codes `wrong_screen`, `no_screen` |
-| `tools.list` | | running programs: `tasks` [{pid, name}]; File_Copier, File_Deleter and Log_Deleter add state (idle/working/waiting_for_target/replacing/finished), progress, needed, percent |
-| `tool.run` | `title:string,version:number?,file:int?,log:int?` | action: starts an owned program (`software.run`) and aims it the way the player does, by clicking the row on the screen shown: `file` = a `remote.files` row on the file server screen, `log` = a `remote.logs` index on the log screen (the screen scrolls there first; the click leaves the screen's own access log). -> the task, version, target. Codes `bad_args` (neither or both of file/log), `not_connected`, `not_ready`, `wrong_screen`, `no_file`, `no_log`, `blocked` (firewall for files, proxy for logs), `not_owned`, `not_program`, `refused` |
+| `tools.list` | | running programs: `tasks` [{pid, name}]; File_Copier, File_Deleter and Log_Deleter add state (idle/working/waiting_for_target/replacing/finished), progress, needed, percent; Password_Breaker adds them as letters found of the length, Dictionary_Hacker as words tried of the dictionary (state failed: not in the dictionary) |
+| `tool.run` | `title:string,version:number?,file:int?,log:int?,login:bool?,user:string?` | action: starts an owned program (`software.run`) and aims it the way the player does, by clicking on the screen shown: `file` = a `remote.files` row on the file server screen, `log` = a `remote.logs` index on the log screen (the screen scrolls there first; the click leaves the screen's own access log), `login:true` = the code box of a user ID or password screen for Password_Breaker or Dictionary_Hacker (`user` types the name first; empty means admin, as in the game). The cracker runs over game time, fills the box and gives the agent the access code; `tool.ended` then carries `cracked`, `user` and `password`. -> the task, version, target (and user). Codes `bad_args` (not exactly one of file/log/login, or `user` on a password-only screen), `not_connected`, `not_ready`, `wrong_screen`, `wrong_tool` (login with another program), `unknown_user` (the computer has no such user: the tool closed itself), `no_file`, `no_log`, `blocked` (firewall for files, proxy for logs), `not_owned`, `not_program`, `refused` |
 | `tool.deliver` | `pid:int,slot:int?` | action: puts a File_Copier download that is `waiting_for_target` into gateway memory (`slot`, or the first place it fits), as clicking a memory slot does. Codes `no_task`, `wrong_tool`, `not_ready`, `bad_slot`, `no_memory` |
 | `tool.close` | `pid:int` | action: closes a running program as its close button does -> pid, closed. Code `no_task` |
 | `bank.accounts` | | the player's accounts: `items` [{ip, bank, account, name, balance, loan}], `total`, `connected_bank` (ip of the bank connected to, else empty) (`cmd_bank.cpp`) |
@@ -126,6 +129,7 @@ already sees its effects.
 | `message.removed` | count | mail was deleted |
 | `mission.added` | index, employer, pay, description | a mission was accepted or given |
 | `mission.removed` | count | a mission ended (done, failed, abandoned) |
+| `bbs.changed` | count, change | contracts were posted on or taken off the Uplink BBS |
 | `connection.changed` | ip, computer, connected, hops | the remote host or the link state changed |
 | `screen.changed` | screen, title, subtitle, computer | the remote screen changed |
 | `trace.started`, `trace.progress`, `trace.ended` | hops, progress | an active trace started, moved a hop, stopped |
@@ -135,7 +139,7 @@ already sees its effects.
 | `stock.trade` | company, qty (signed), price (fill per share), fee, owned, balance | a share trade went through, from any screen, standing order or command (`RiTradeShares`) |
 | `world.news` | headline, type, subject, news_date | a news story was posted (any source; stories a loaded save already held are not reported) |
 | `shop.bought` | kind (hardware), title, type, type_name, cost, balance, message | `hardware.buy` bought a part |
-| `tool.ended` | pid | a program started by `tool.run` stopped (closed, or it closed itself) |
+| `tool.ended` | pid; for a login crack also login, ip, cracked, user?, password (only when cracked) | a program started by `tool.run` stopped (closed, or it closed itself). A crack counts when the agent now holds the access code the tool gives on success |
 | `bank.opened` | ip, account | `bank.open` opened an account |
 | `bank.transfer` | from_ip, from_account, to_ip, to_account, amount | `bank.transfer` moved money |
 
@@ -157,7 +161,7 @@ status that is driven by `session.*` and `agent.balance` events.
 
 Scenario: `tools\bot\scenarios\commands.ps1`. Smoke mode: `commands` (`SMOKE_TESTS.md`).
 Connection and remote commands: scenario `tools\bot\scenarios\cmdconnection.ps1`, smoke mode `cmdconnection`.
-Remote screens (login, menus, back): smoke mode `cmdremote`, scenario `cmdremote.ps1`. Files and logs change only through tools that run over game time (File_Copier, File_Deleter, Log_Deleter); their commands are `tools.*` / `tool.*` (smoke mode `cmdtools`, scenario `cmdtools.ps1`).
+Remote screens (login, menus, back): smoke mode `cmdremote`, scenario `cmdremote.ps1`. Files and logs change only through tools that run over game time (File_Copier, File_Deleter, Log_Deleter); their commands are `tools.*` / `tool.*` (smoke mode `cmdtools`, scenario `cmdtools.ps1`); the password crackers use `tool.run {login:true}` (smoke mode `cmdcrack`, scenario `cmdcrack.ps1`).
 
 World commands (speed, save, gateway, economy, stocks, rivals, trace): scenario `tools\bot\scenarios\cmdworld.ps1`, smoke mode `cmdworld`.
 
