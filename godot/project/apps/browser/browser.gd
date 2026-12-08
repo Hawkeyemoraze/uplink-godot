@@ -67,6 +67,9 @@ var proceed_button: Button    # the gate's or the screen's Proceed / Access
 var cancel_button: Button     # a puzzle's Cancel
 var gate := {}                # highsec.systems, cypher.view, voice.view or puzzle.view
 var gate_kind := ""           # highsecurity, cypher, voice, puzzle
+var board_box: VBoxContainer  # a Security v2 puzzle's board: lights-out cells or progression registers + choices
+var board_info: Label
+var board_key := ""           # the board last drawn (rebuilt only when it changes, so a click is never lost)
 
 var screen := {}            # remote.screen
 var rows: Array = []        # menu options, files or logs as listed
@@ -261,6 +264,14 @@ func _build_gate() -> void:
 	gate_bar.min_value = 0
 	gate_bar.max_value = 100
 	gate_box.add_child(gate_bar)
+	board_info = Label.new()
+	board_info.name = "BoardInfo"
+	board_info.add_theme_color_override("font_color", Tokens.c("text_dim"))
+	gate_box.add_child(board_info)
+	board_box = VBoxContainer.new()
+	board_box.name = "Board"
+	board_box.add_theme_constant_override("separation", Tokens.SPACE_S)
+	gate_box.add_child(board_box)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", Tokens.SPACE_S)
 	gate_tools = HBoxContainer.new()
@@ -483,6 +494,8 @@ func _show_gate() -> void:
 	cancel_button.visible = false
 	proceed_button.visible = true
 	proceed_button.text = "Proceed"
+	if gate_kind != "puzzle":
+		_show_board({}, "")
 	match gate_kind:
 		"highsecurity":
 			var n := int(gate.get("passed", 0))
@@ -518,7 +531,100 @@ func _show_gate() -> void:
 				_tool_button("Run " + str(t).replace("_", " "), str(t), {"title": str(t), "screen": true})
 			cancel_button.visible = gate.get("can_cancel", false)
 			proceed_button.visible = str(gate.get("state", "")) == "offline"
+			_show_board(gate.get("board", {}) if str(gate.get("state", "")) == "playing" else {}, str(gate.get("kind", "")))
 	_update_buttons()
+
+
+## Draws a puzzle board: every part the player presses is a button carrying its puzzle.press control.
+func _show_board(board: Dictionary, puzzle_kind: String) -> void:
+	var key := "" if board.is_empty() else puzzle_kind + JSON.stringify(board)
+	if key == board_key:
+		return
+	board_key = key
+	for c in board_box.get_children():
+		board_box.remove_child(c)
+		c.queue_free()
+	board_box.visible = not board.is_empty()
+	board_info.visible = board_box.visible
+	if board.is_empty():
+		board_info.text = ""
+		return
+	if puzzle_kind == "lightsout":
+		var n := int(board.get("size", 0))
+		board_info.text = "Turn every light off. A press flips that cell and its four neighbours. %d lit, move %d of %d." % [
+				int(board.get("lit", 0)), int(board.get("moves", 0)), int(board.get("move_limit", 0))]
+		var grid := GridContainer.new()
+		grid.name = "Cells"
+		grid.columns = maxi(n, 1)
+		grid.add_theme_constant_override("h_separation", Tokens.SPACE_XS)
+		grid.add_theme_constant_override("v_separation", Tokens.SPACE_XS)
+		var cells: Array = board.get("cells", [])
+		cells.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			return int(a.get("y", 0)) * 100 + int(a.get("x", 0)) < int(b.get("y", 0)) * 100 + int(b.get("x", 0)))
+		for c: Dictionary in cells:
+			var lit: bool = c.get("lit", false)
+			var b := _board_button("" , str(c.get("control", "")), "Lit: press to flip it and its neighbours" if lit else "Dark")
+			b.custom_minimum_size = Vector2(34, 34)
+			if lit:
+				b.theme_type_variation = "AccentButton"
+			b.set_meta("lit", lit)
+			grid.add_child(b)
+		board_box.add_child(grid)
+	elif puzzle_kind == "progression":
+		board_info.text = "Pick a register, then the number that continues its sequence. Errors %d of %d." % [
+				int(board.get("errors", 0)), int(board.get("max_errors", 0))]
+		for r: Dictionary in board.get("registers", []):
+			var line := HBoxContainer.new()
+			line.add_theme_constant_override("separation", Tokens.SPACE_S)
+			var solved: bool = r.get("solved", false)
+			var b := _board_button("Register %d" % (int(r.get("index", 0)) + 1), str(r.get("control", "")),
+					"Solved" if solved else "Select this register")
+			if r.get("active", false):
+				b.theme_type_variation = "AccentButton"
+			line.add_child(b)
+			var shown := PackedStringArray()
+			for v: Variant in r.get("shown", []):
+				shown.append(str(int(v)) if (v is float or v is int) else str(v))
+			var seq := Label.new()
+			seq.text = "  ".join(shown) + ("  %s  (solved)" % str(r.get("answer", "")) if solved else "  ?")
+			seq.add_theme_color_override("font_color", Tokens.c("success") if solved else Tokens.c("text"))
+			line.add_child(seq)
+			board_box.add_child(line)
+		var choices := HFlowContainer.new()
+		choices.name = "Choices"
+		for c: Dictionary in board.get("choices", []):
+			var v: Variant = c.get("value", "")
+			choices.add_child(_board_button(str(int(v)) if (v is float or v is int) else str(v), str(c.get("control", "")), "Enter this number"))
+		board_box.add_child(choices)
+
+
+func _board_button(text: String, control: String, tip: String) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.tooltip_text = tip
+	b.name = "Ctl_" + control.validate_node_name()
+	b.set_meta("control", control)
+	b.pressed.connect(func() -> void: _gate_action("puzzle.press", {"control": control}))
+	return b
+
+
+func _board_text() -> String:
+	if not board_box.visible:
+		return "board=none\n"
+	var out := "board=%s\ninfo=%s\n" % [str(gate.get("kind", "")), board_info.text]
+	var grid := board_box.get_node_or_null("Cells")
+	if grid != null:
+		var n: int = (grid as GridContainer).columns
+		var line := ""
+		for i in grid.get_child_count():
+			var b: Button = grid.get_child(i)
+			line += "#" if b.get_meta("lit", false) else "."
+			if (i + 1) % n == 0:
+				out += line + "\n"
+				line = ""
+	for b in board_box.find_children("Ctl_*", "Button", true, false):
+		out += "control=%s|%s\n" % [b.get_meta("control"), (b as Button).text]
+	return out
 
 
 func _tool_button(text: String, title: String, args: Dictionary) -> void:
@@ -872,7 +978,8 @@ func _press(b: Button, what: String) -> String:
 ## continue (a message screen's own button) | refresh | search <name> | record (fields as k=v) |
 ## set <Field>=<value> (types it, \n for a new line, and presses Save changes) | convict <text> | clearhistory | arrest |
 ## prev | next | goto <row> (records screen) | filter [text] | link <ip> (Add to my links / Delete link) |
-## gate (high-security gate, cypher, voice print, puzzle) | proceed | cancel | tool <Decypher|Play recording|cracker>
+## gate (high-security gate, cypher, voice print, puzzle) | proceed | cancel | tool <Decypher|Play recording|cracker> |
+## board (a puzzle's board: lights-out grid, # lit, and control=<name>|<caption> per button) | press <control>
 ## (on a gate, "open <n|system name>" opens a system)
 ## "crack" presses Crack; when the tool ends the boxes are filled in (state: user, password, cracking).
 func bot(args: String) -> String:
@@ -985,6 +1092,17 @@ func bot(args: String) -> String:
 			return _press(proceed_button, proceed_button.text)
 		"cancel":
 			return _press(cancel_button, "cancel")
+		"board":
+			return _board_text()
+		"press":
+			# press <control>: a lights-out cell, a register or a choice on the puzzle board
+			if words.size() < 2:
+				return "error: press <control>\n"
+			var ctl := " ".join(words.slice(1))     # control names can hold spaces ("ri_b2_lo 0 1")
+			for b in board_box.find_children("Ctl_*", "Button", true, false):
+				if str(b.get_meta("control")) == ctl:
+					return _press(b as Button, ctl)
+			return "error: no control '%s' on the board\n" % ctl
 		"tool":
 			var want := " ".join(words.slice(1)).replace("_", " ").to_lower()
 			for b: Button in gate_tools.get_children():

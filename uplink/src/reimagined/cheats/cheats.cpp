@@ -32,6 +32,7 @@
 #include "reimagined/cheats/cheats_ids.h"
 #include "reimagined/defense/defense_game.h"
 #include "reimagined/heat/heat.h"
+#include "reimagined/security/securityv2.h"
 #include "reimagined/localization/localization.h"
 #include "reimagined/market/market.h"
 
@@ -184,6 +185,20 @@ static void OpenComputer ( std::string &r )
     r = b;
 }
 
+// Puts both Security v2 puzzles (lights-out "vdpin", progression "patternlock") on the connected
+// computer's high-security gate at the easiest difficulty, so a tester can play them anywhere.
+static void AddPuzzles ( std::string &r )
+{
+    Player *p = ThePlayer ();
+    VLocation *vl = p->IsConnected () ? p->GetRemoteHost () : NULL;
+    Computer *c = vl ? vl->GetComputer () : NULL;
+    if ( !c ) { r = UT ( "reimagined.cheats.r_open_none", "Not connected to a computer." ); return; }
+    int n = RiSecurityV2InstallSystem ( c, "vdpin", 1 ) + RiSecurityV2InstallSystem ( c, "patternlock", 1 );
+    char b [160];
+    snprintf ( b, sizeof ( b ), UT ( "reimagined.cheats.r_puzzles", "%d puzzle systems added to the gate of %s." ), n, c->name.c_str () );
+    r = b;
+}
+
 static void LinkMainframe ( std::string &r )
 {
     // a computer closed to the outside (a company's central mainframe): only reachable through its own company
@@ -262,6 +277,7 @@ static const RiCheatAction kActions [] = {
     { "strike",      2, "Defence strike",       "Start the next C1 strike type against you (intrusion, backtrace, flood, frame, bounty, raid)", Strike },
 
     { "opencomp",    3, "Open this computer",   "Connected computer: security and trace off, shows the admin password", OpenComputer },
+    { "puzzles",     3, "Add gate puzzles",     "Put both Security v2 puzzles on the connected computer's high-security gate", AddPuzzles },
     { "mainframe",   3, "Link a mainframe",     "Add a company central mainframe (closed to the outside) to your links", LinkMainframe },
     { "missions",    3, "Spawn 5 contracts",    "Generate five random contracts on the BBS",              SpawnMissions },
     { "fillinbox",   3, "Fill inbox",           "Send ten filler mails to your inbox (the first carries a link and a code)",                    FillInbox },
