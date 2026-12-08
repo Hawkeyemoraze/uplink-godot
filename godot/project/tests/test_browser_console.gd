@@ -175,7 +175,7 @@ func test_lan_panel_draws_selects_probes_and_moves() -> void:
 	OS.set_environment("RI_CHEATS", "1")
 	var browser := _browser()
 	assert_object(browser).is_not_null()
-	assert_bool(browser.panels.has("lan")).is_true()          # the Browser loaded it (pseudo kind "lan")
+	assert_int(browser.overlays.size()).is_greater(0)          # the Browser loaded it as an overlay (wants_screen)
 	desk.client.run("game.speed", {"speed": 1})
 	desk.bot("cheat credits100k")
 	assert_str(_connect_lan()).is_not_empty()
@@ -185,13 +185,14 @@ func test_lan_panel_draws_selects_probes_and_moves() -> void:
 	if not _owns("LAN_Probe"):
 		var b: Dictionary = desk.client.run("shop.buy", {"title": "LAN_Probe"})
 		assert_bool(b.get("ok", false)).override_failure_message(str(b)).is_true()
-	var panel: Control = load("res://apps/browser/panels/lan_panel.gd").new()
-	panel.setup(browser)
-	add_child(panel)
-	panel.size = Vector2(640, 420)
-	panel.visible = true
+	# connected to a LAN, the Browser shows the LAN view above the system's own screen
+	desk.bot("ui app browser refresh")
+	var bst := _parse(desk.bot("ui app browser state"))
+	assert_str(bst["overlay"]).is_equal("lan")
+	assert_str(bst["lan_ok"]).is_equal("1")
+	var panel: Control = browser.overlay
+	assert_bool(panel.is_visible_in_tree()).is_true()
 	assert_bool(panel.wants_screen({})).is_true()
-	panel.show_screen({}, true)
 	var lan := _lan()
 	var router := int(lan["current"])
 	var st := _parse(panel.state())
@@ -246,6 +247,8 @@ func test_lan_panel_draws_selects_probes_and_moves() -> void:
 			var reset := _parse(panel.bot(PackedStringArray(["reset"])))
 			assert_str(reset["lan_current"]).is_equal(str(router))
 	assert_str(panel.bot(PackedStringArray(["fly"]))).starts_with("error:")
-	panel.queue_free()
+	assert_str(desk.bot("ui app browser lan systems")).not_contains("error")   # the overlay's words through the Browser
 	desk.client.run("connection.disconnect")
+	desk.bot("ui app browser refresh")
+	assert_str(_parse(desk.bot("ui app browser state"))["overlay"]).is_equal("")
 	OS.set_environment("RI_CHEATS", "0")

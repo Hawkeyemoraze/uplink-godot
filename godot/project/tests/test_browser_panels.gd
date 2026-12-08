@@ -14,6 +14,10 @@ func test_every_panel_file_is_loaded_once_per_kind() -> void:
 		if not f.ends_with("_panel.gd"):
 			continue
 		var p: Object = load("res://apps/browser/panels/" + f).new()
+		if p.has_method("wants_screen"):   # an overlay (the LAN view): its own list, not a screen kind
+			assert_int(b.overlays.filter(func(o: Object) -> bool: return o.get_script() == p.get_script()).size()).is_equal(1)
+			p.free()
+			continue
 		for k: String in p.kinds():
 			assert_bool(seen.has(k)).override_failure_message("%s also drawn by %s" % [k, seen.get(k, "")]).is_false()
 			assert_bool(BUILT_IN.has(k)).override_failure_message("%s is drawn by the Browser itself" % k).is_false()
