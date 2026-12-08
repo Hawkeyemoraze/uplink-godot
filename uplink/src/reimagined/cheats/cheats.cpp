@@ -10,6 +10,7 @@
 
 #include "app/app.h"
 #include "game/game.h"
+#include "game/data/data.h"
 #include "options/options.h"
 #include "world/world.h"
 #include "world/player.h"
@@ -17,6 +18,10 @@
 #include "world/generator/worldgenerator.h"
 #include "world/generator/missiongenerator.h"
 #include "world/company/company.h"
+#include "world/vlocation.h"
+#include "world/computer/computer.h"
+#include "world/computer/recordbank.h"
+#include "world/computer/securitysystem.h"
 #include "interface/interface.h"
 #include "interface/localinterface/localinterface.h"
 
@@ -27,6 +32,7 @@
 #include "reimagined/cheats/cheats_ids.h"
 #include "reimagined/defense/defense_game.h"
 #include "reimagined/heat/heat.h"
+#include "reimagined/security/securityv2.h"
 #include "reimagined/localization/localization.h"
 #include "reimagined/market/market.h"
 
@@ -160,6 +166,56 @@ static void Strike ( std::string &r )
     r = b;
 }
 
+// The computer the agent is connected to: every security system off, no trace, and its admin password
+// (for testers and the Godot bot tests, which reach record databases without cracking them first).
+// Security re-arms on the computer's own update, so run it again right before a change a proxy would refuse.
+static void OpenComputer ( std::string &r )
+{
+    Player *p = ThePlayer ();
+    VLocation *vl = p->IsConnected () ? p->GetRemoteHost () : NULL;
+    Computer *c = vl ? vl->GetComputer () : NULL;
+    if ( !c ) { r = UT ( "reimagined.cheats.r_open_none", "Not connected to a computer." ); return; }
+    for ( int i = 0; i < c->security.NumSystems (); ++i )
+        if ( c->security.GetSystem ( i ) ) c->security.GetSystem ( i )->Disable ();
+    c->SetTraceSpeed ( -1 );
+    Record *admin = c->recordbank.GetRecordFromName ( RECORDBANK_ADMIN );
+    const char *pw = admin ? admin->GetField ( RECORDBANK_PASSWORD ) : NULL;
+    char b [160];
+    snprintf ( b, sizeof ( b ), UT ( "reimagined.cheats.r_open", "%s is open. admin password: %s" ), c->name.c_str (), pw ? pw : "(none)" );
+    r = b;
+}
+
+// Puts both Security v2 puzzles (lights-out "vdpin", progression "patternlock") on the connected
+// computer's high-security gate at the easiest difficulty, so a tester can play them anywhere.
+static void AddPuzzles ( std::string &r )
+{
+    Player *p = ThePlayer ();
+    VLocation *vl = p->IsConnected () ? p->GetRemoteHost () : NULL;
+    Computer *c = vl ? vl->GetComputer () : NULL;
+    if ( !c ) { r = UT ( "reimagined.cheats.r_open_none", "Not connected to a computer." ); return; }
+    int n = RiSecurityV2InstallSystem ( c, "vdpin", 1 ) + RiSecurityV2InstallSystem ( c, "patternlock", 1 );
+    char b [160];
+    snprintf ( b, sizeof ( b ), UT ( "reimagined.cheats.r_puzzles", "%d puzzle systems added to the gate of %s." ), n, c->name.c_str () );
+    r = b;
+}
+
+static void LinkMainframe ( std::string &r )
+{
+    // a computer closed to the outside (a company's central mainframe): only reachable through its own company
+    DArray<VLocation *> *locs = game->GetWorld ()->locations.ConvertToDArray ();
+    Computer *found = NULL;
+    for ( int i = 0; locs && i < locs->Size () && !found; ++i ) {
+        Computer *c = locs->ValidIndex ( i ) && locs->GetData ( i ) ? locs->GetData ( i )->GetComputer () : NULL;
+        if ( c && c->isrunning && !c->isexternallyopen && c->TYPE == COMPUTER_TYPE_CENTRALMAINFRAME ) found = c;
+    }
+    delete locs;
+    if ( !found ) { r = UT ( "reimagined.cheats.r_nomainframe", "No central mainframe in this world." ); return; }
+    ThePlayer ()->GiveLink ( (char *) found->ip.c_str () );
+    char b [160];
+    snprintf ( b, sizeof ( b ), UT ( "reimagined.cheats.r_mainframe", "%s (%s) is on your links." ), found->name.c_str (), found->ip.c_str () );
+    r = b;
+}
+
 static void SpawnMissions ( std::string &r )
 {
     int made = 0;
@@ -177,6 +233,11 @@ static void FillInbox ( std::string &r )
         msg->SetFrom ( (char *) "Cheat Menu" );
         msg->SetSubject ( subject );
         msg->SetBody ( body );
+        if ( i == 0 ) {                       // one mail carries a link and an access code, as story mails do
+            char code [] = "cheat-code";
+            msg->GiveLink ( IP_INTERNIC );
+            msg->GiveCode ( IP_INTERNIC, code );
+        }
         msg->Send ();
     }
     r = UT ( "reimagined.cheats.r_fill", "Ten mails sent." );
@@ -215,8 +276,11 @@ static const RiCheatAction kActions [] = {
     { "boom",        2, "Market calm / lift",   "Clear panic and lift every sector",                      MarketCalm },
     { "strike",      2, "Defence strike",       "Start the next C1 strike type against you (intrusion, backtrace, flood, frame, bounty, raid)", Strike },
 
+    { "opencomp",    3, "Open this computer",   "Connected computer: security and trace off, shows the admin password", OpenComputer },
+    { "puzzles",     3, "Add gate puzzles",     "Put both Security v2 puzzles on the connected computer's high-security gate", AddPuzzles },
+    { "mainframe",   3, "Link a mainframe",     "Add a company central mainframe (closed to the outside) to your links", LinkMainframe },
     { "missions",    3, "Spawn 5 contracts",    "Generate five random contracts on the BBS",              SpawnMissions },
-    { "fillinbox",   3, "Fill inbox",           "Send ten filler mails to your inbox",                    FillInbox },
+    { "fillinbox",   3, "Fill inbox",           "Send ten filler mails to your inbox (the first carries a link and a code)",                    FillInbox },
     { "clearinbox",  3, "Clear inbox",          "Delete every mail in your inbox",                        ClearInbox },
 };
 

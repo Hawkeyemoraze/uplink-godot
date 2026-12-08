@@ -304,6 +304,18 @@ int RiSecurityV2Install ( Computer *comp, bool force )
 	return added;
 }
 
+int RiSecurityV2InstallSystem ( Computer *comp, const char *id, int difficulty )
+{
+	if ( !comp || !id ) return 0;
+	RiSecurityV2EnsureLoaded ();
+	for ( int d = 0; d < RiSecDefCount (); ++d ) {
+		const RiSecSystemDef &def = *RiSecDefAt ( d );
+		if ( def.id != id || !RiHasPuzzleKind ( def.kind.c_str () ) || HasSystem ( comp, id ) ) continue;
+		return InstallHighSecurity ( comp, def, difficulty );
+	}
+	return 0;
+}
+
 void RiSecurityV2OnPlayerConnect ( Computer *comp )
 {
 	RiSecurityV2Install ( comp, false );

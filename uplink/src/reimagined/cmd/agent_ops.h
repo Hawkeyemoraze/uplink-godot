@@ -61,6 +61,28 @@ enum RiReplyResult { RI_REPLY_OK, RI_REPLY_NO_GAME, RI_REPLY_NO_MISSION, RI_REPL
 // 'attach' attached when given. The contact then reads the mail through Person::Update right
 // away, the same code the world runs every tick, so the result is known on return: the employer
 // pays, replies and the mission is removed, or replies why not. 'paid' = balance change.
-RiReplyResult RiMissionReply ( int index, const std::string &attach, int &paid, std::string &employer );
+// 'text' (optional) is the agent's own words, e.g. an answer the job asks for; the description is
+// put in front of it unless it already holds it.
+RiReplyResult RiMissionReply ( int index, const std::string &attach, int &paid, std::string &employer,
+                               const std::string &text = std::string () );
+
+// ---- mail ----
+
+enum RiMailResult { RI_MAIL_OK, RI_MAIL_NO_GAME, RI_MAIL_NO_TO, RI_MAIL_NOT_OWNED };
+struct RiMailOutcome
+{
+    bool             delivered = false;     // false: the mail server bounced it (unknown recipient)
+    int              paid = 0;              // balance change
+    std::vector<int> replies;               // indexes of new mail in the agent's inbox
+    std::vector<int> missionsDone;          // indexes (before sending) of missions that left the list
+    std::vector<int> missionsNew;           // indexes of missions that arrived (e.g. a story job)
+};
+// Sends a mail from the agent the way the Send Mail screen does (SendClick: To cut to the box size,
+// from PLAYER, a copy of gateway file 'attach' attached). Story addresses (internal@ARC.net, ...),
+// employers and the feature hooks in Message::Send all see it as the screen's mail. The recipient
+// then reads it through Person::Update right away (the code World::Update runs each tick), so the
+// replies, payment and mission changes are known on return.
+RiMailResult RiMailSend ( const std::string &to, const std::string &subject, const std::string &body,
+                          const std::string &attach, RiMailOutcome &out );
 
 #endif

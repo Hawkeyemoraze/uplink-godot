@@ -28,6 +28,7 @@
 #include "world/computer/logbank.h"
 #include "world/computer/computerscreen/computerscreen.h"
 #include "world/computer/computerscreen/messagescreen.h"
+#include "world/computer/computerscreen/dialogscreen.h"
 
 #include "reimagined/bot/bot.h"
 #include "reimagined/bot/filerows.h"
@@ -220,7 +221,22 @@ bool Cmd_Connect ( const RiJson &args, RiCmdReply &reply )
         WorldMapInterface::CreateWorldMapInterface ( WORLDMAP_SMALL );
     c->Connect ();
     if ( Remote () ) Remote ()->RunNewLocation ();
-    if ( !p->IsConnected () ) return reply.Fail ( "connect_failed", "could not connect to " + ip );
+    if ( !p->IsConnected () ) {
+        // the reasons RemoteInterface::RunNewLocation turns a connection away, so the player knows what to change
+        VLocation *vl = game->GetWorld ()->GetVLocation ( (char *) ip.c_str () );
+        Computer *target = vl ? vl->GetComputer () : NULL;
+        if ( target && !target->isrunning )
+            return reply.Fail ( "not_running", target->name.str () + " is not running" );
+        if ( target && !target->isexternallyopen ) {
+            std::string from = relays.empty () ? std::string ( p->localhost ) : relays.back ();
+            VLocation *vf = game->GetWorld ()->GetVLocation ( (char *) from.c_str () );
+            Computer *cf = vf ? vf->GetComputer () : NULL;
+            if ( !cf || strcmp ( cf->companyname.c_str (), target->companyname.c_str () ) != 0 )
+                return reply.Fail ( "internal_only", target->name.str () + " only accepts connections from " + target->companyname.str () +
+                                    "'s own computers: make one of them (its Internal Services Machine) the last bounce" );
+        }
+        return reply.Fail ( "connect_failed", "could not connect to " + ip );
+    }
     StateInto ( p, reply.result );
     return true;
 }
@@ -273,6 +289,14 @@ bool Cmd_RemoteScreen ( const RiJson &, RiCmdReply &reply )
     if ( MessageScreen *m = dynamic_cast<MessageScreen *> ( cs ) )      // the text and the button a message screen shows
         reply.result.Set ( "text", RiJson::Str ( m->textmessage ? Str ( m->textmessage ) : std::string () ) )
                     .Set ( "button", RiJson::Str ( m->buttonmessage ? Str ( m->buttonmessage ) : std::string () ) );
+    if ( DialogScreen *d = dynamic_cast<DialogScreen *> ( cs ) ) {     // a record database's search dialog (scripts 15-17): record.search
+        bool search = false;
+        for ( int w = 0; w < d->widgets.Size (); ++w ) {
+            DialogScreenWidget *dw = d->widgets.ValidIndex ( w ) ? d->widgets.GetData ( w ) : NULL;
+            if ( dw && dw->WIDGETTYPE == WIDGET_SCRIPTBUTTON && dw->data1 >= 15 && dw->data1 <= 17 ) search = true;
+        }
+        reply.result.Set ( "search", RiJson::Bool ( search ) );
+    }
     return true;
 }
 RI_REGISTER_COMMAND ( "remote.screen", Cmd_RemoteScreen, "", RI_CMD_NEEDS_GAME,
@@ -420,6 +444,22 @@ int Smoke_Stage ( int stage, std::string &, std::string &error )
         snprintf ( buf, sizeof ( buf ), "{\"ip\":\"%s\"}", unknown.c_str () );
         RiJson nk = Run ( "connection.connect", buf );
         FAILIF ( Code ( nk ) != "not_known", "unknown link not refused: %s", RiJsonWrite ( nk ).c_str () );
+
+        // a computer closed to the outside (a central mainframe) says why it turned the connection away
+        {
+            DArray<VLocation *> *locs = game->GetWorld ()->locations.ConvertToDArray ();
+            std::string closed;
+            for ( int i = 0; locs && i < locs->Size () && closed.empty (); ++i ) {
+                Computer *cc = locs->ValidIndex ( i ) && locs->GetData ( i ) ? locs->GetData ( i )->GetComputer () : NULL;
+                if ( cc && !cc->isexternallyopen && cc->isrunning ) closed = locs->GetData ( i )->ip;
+            }
+            delete locs;
+            FAILIF ( closed.empty (), "no computer closed to the outside" );
+            p->GiveLink ( (char *) closed.c_str () );
+            snprintf ( buf, sizeof ( buf ), "{\"ip\":\"%s\",\"hops\":0}", closed.c_str () );
+            RiJson io = Run ( "connection.connect", buf );
+            FAILIF ( Code ( io ) != "internal_only" || p->IsConnected (), "closed computer: %s", RiJsonWrite ( io ).c_str () );
+        }
 
         // force what the connect needs: the target and one bounce in the links
         p->GiveLink ( (char *) IP_INTERNIC );
