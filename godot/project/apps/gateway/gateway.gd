@@ -146,7 +146,7 @@ func _show(code: String) -> void:
 			rows[key].text = ""
 		memory_bar.value = 0
 		status.text = "No agent logged in" if code == "no_game" or code == "no_session" else ("Gateway unavailable: " + code if code != "" else "")
-		status.modulate = Tokens.TEXT_DIM
+		status.add_theme_color_override("font_color", Tokens.c("text_dim"))
 		return
 	var model: Dictionary = _dict(gateway.get("model"))
 	rows["model"].text = str(model.get("name", "?")).strip_edges()
@@ -163,7 +163,7 @@ func _show(code: String) -> void:
 	var used := float(mem.get("used", 0))
 	rows["memory"].text = "%s / %s Gq  (%d files)" % [_num(used), _num(size), int(mem.get("files", 0))]
 	memory_bar.value = used * 100.0 / size if size > 0 else 0.0
-	memory_bar.modulate = Tokens.WARNING if memory_bar.value >= 90.0 else Tokens.TEXT
+	memory_bar.modulate = Tokens.c("warning") if memory_bar.value >= 90.0 else Color.WHITE
 	var modem: Dictionary = _dict(gateway.get("modem"))
 	rows["modem"].text = "%s  (%s Ghz)" % [str(modem.get("type", "")).strip_edges(), _num(modem.get("speed", 0))]
 	var power: Dictionary = _dict(gateway.get("power"))
@@ -174,7 +174,7 @@ func _show(code: String) -> void:
 	rows["security"].text = "%d device(s), firewall tier %d%s" % [devices.size(), int(sec.get("firewall_tier", 0)),
 			", intrusion monitor" if sec.get("intrusion_monitor", false) else ""]
 	rows["threat"].text = str(sec.get("threat", "-")) + ("  UNDER ATTACK" if sec.get("under_attack", false) else "")
-	rows["threat"].modulate = Tokens.DANGER if sec.get("under_attack", false) else Tokens.TEXT
+	rows["threat"].add_theme_color_override("font_color", Tokens.c("danger") if sec.get("under_attack", false) else Tokens.c("text"))
 	var hud: Array = gateway.get("hud_upgrades", [])
 	rows["hud"].text = ", ".join(PackedStringArray(hud.map(func(x: Variant) -> String: return str(x).capitalize()))) if not hud.is_empty() else "none"
 	rows["task_manager"].text = "tier %d" % int(gateway.get("task_manager_tier", 0))
@@ -183,7 +183,7 @@ func _show(code: String) -> void:
 		parts.add_item("%s   [%s]" % [str(d.get("name", "")), str(d.get("type", ""))])
 		parts.set_item_metadata(parts.item_count - 1, str(d.get("name", "")))
 	status.text = "Nuked" if gateway.get("nuked", false) else "%d part(s) installed" % parts.item_count
-	status.modulate = Tokens.DANGER if gateway.get("nuked", false) else Tokens.TEXT_DIM
+	status.add_theme_color_override("font_color", Tokens.c("danger") if gateway.get("nuked", false) else Tokens.c("text_dim"))
 
 
 ## Opens the Uplink services app on its Hardware tab (if the shell has it).

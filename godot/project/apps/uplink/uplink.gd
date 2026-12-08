@@ -261,7 +261,7 @@ func refresh() -> void:
 		hw_list.add_item("%s   %d c" % [item["title"], int(item["cost"])])
 		hw_list.set_item_metadata(hw_list.item_count - 1, str(item["title"]))
 		if not item.get("can_buy", false):
-			hw_list.set_item_custom_fg_color(hw_list.item_count - 1, Tokens.TEXT_DISABLED)
+			hw_list.set_item_custom_fg_color(hw_list.item_count - 1, Tokens.c("text_disabled"))
 	_select_title(sw_list, sw_sel)
 	_select_title(hw_list, hw_sel)
 	var lines := PackedStringArray()
@@ -302,15 +302,31 @@ func _fill_contracts() -> void:
 	contracts = _items(client.result("missions.available")) if client != null else []
 	bbs_list.clear()
 	for m: Dictionary in contracts:
-		bbs_list.add_item("%s   %d c" % [str(m.get("description", "")).strip_edges(), int(m.get("pay", m.get("payment", 0)))])
+		bbs_list.add_item("%s   %d c" % [_contract_title(m), int(m.get("pay", m.get("payment", 0)))])
 		var i := bbs_list.item_count - 1
 		if not m.get("can_accept", true):
-			bbs_list.set_item_custom_fg_color(i, Tokens.TEXT_DISABLED)
+			bbs_list.set_item_custom_fg_color(i, Tokens.c("text_disabled"))
 		if _contract_key(m) == keep:
 			bbs_list.select(i)
 	if bbs_list.get_selected_items().is_empty() and bbs_list.item_count > 0:
 		bbs_list.select(0)
 	_show_contract()
+
+
+## What the board shows as the contract's name; a contract above the agent's rating cannot be read.
+func _contract_title(m: Dictionary) -> String:
+	var d := str(m.get("description", "")).strip_edges()
+	if d != "":
+		return d
+	return "Contract from %s (rating too low to read)" % str(m.get("employer", "an unknown employer"))
+
+
+const WHY_TEXT := {
+	"hidden": "Your Uplink rating is too low to read this contract.",
+	"contact_employer": "This contract can't be accepted from the board: contact the employer.",
+	"refused": "The employer won't take you on for this one.",
+	"rating_too_low": "Your Uplink rating is too low to accept this contract from the board.",
+}
 
 
 func _contract_key(m: Dictionary) -> String:
@@ -331,7 +347,7 @@ func _show_contract() -> void:
 		bbs_details.text = "No contracts on the board right now."
 		return
 	var lines := PackedStringArray()
-	lines.append(str(m.get("description", "")).strip_edges())
+	lines.append(_contract_title(m))
 	lines.append("Employer: %s" % m.get("employer", ""))
 	lines.append("Payment: %d c" % int(m.get("pay", m.get("payment", 0))))
 	lines.append("Difficulty: %d    Minimum rating: %s" % [int(m.get("difficulty", 0)), str(m.get("min_rating_name", m.get("min_rating", 0)))])
@@ -343,7 +359,8 @@ func _show_contract() -> void:
 		lines.append(more)
 	if not m.get("can_accept", true) and str(m.get("why", m.get("reason", ""))) != "":
 		lines.append("")
-		lines.append(str(m.get("why", m.get("reason", ""))))
+		var why := str(m.get("why", m.get("reason", "")))
+		lines.append(WHY_TEXT.get(why, why))
 	bbs_details.text = "\n".join(lines)
 
 
@@ -372,9 +389,9 @@ func _fill_rankings() -> void:
 			"" if a.get("status", "active") == "active" else "(%s)" % str(a["status"]).replace("_", " ")])
 		var i := rank_list.item_count - 1
 		if a.get("player", false):
-			rank_list.set_item_custom_fg_color(i, Tokens.FOCUS)
+			rank_list.set_item_custom_fg_color(i, Tokens.c("focus"))
 		elif a.get("status", "active") != "active":
-			rank_list.set_item_custom_fg_color(i, Tokens.TEXT_DISABLED)
+			rank_list.set_item_custom_fg_color(i, Tokens.c("text_disabled"))
 	var me: Dictionary = rankings.get("player", {})
 	rank_player.text = "Your rank: %d of %d  (%s)" % [int(me.get("rank", 0)), int(rankings.get("count", 0)), me.get("rating_name", "")] if not me.is_empty() else ""
 
