@@ -150,14 +150,14 @@ func test_gateway_exchange_confirms_and_cancels() -> void:
 	var shown: String = desk.bot("ui app browser gateway %d" % int(pick["index"]))
 	assert_str(shown).contains("gateway_selected=%s\n" % str(pick["name"]).strip_edges())
 	assert_int(int(desk.client.result("changegateway.list")["selected"])).is_equal(int(pick["index"]))
-	assert_str(desk.bot("ui app browser proceed")).starts_with("error:")       # nothing to confirm yet
+	assert_str(desk.bot("ui app browser order")).starts_with("error:")       # nothing to confirm yet
 	desk.bot("ui app browser refresh")
 	var asked: String = desk.bot("ui app browser upgrade")
 	assert_str(asked).contains("code=\n")
 	assert_str(asked).contains("gateway_confirming=1\n")
 	assert_bool(desk.client.result("changegateway.list").get("confirming", false)).is_true()
 	# Cancel: back to the list, nothing ordered (the scheduler holds no new exchange)
-	var cancelled: String = desk.bot("ui app browser cancel")
+	var cancelled: String = desk.bot("ui app browser dontorder")
 	assert_str(cancelled).contains("gateway_confirming=0\n")
 	assert_str(cancelled).contains("status=Exchange cancelled.\n")
 	assert_str(str(desk.client.result("changegateway.list").get("pending", {}).get("name", ""))).is_equal(pending_before)

@@ -7,7 +7,7 @@ extends "res://apps/browser/panels/panel_base.gd"
 ##   with their price after part exchange (changegateway.list); a row shows it (changegateway.select);
 ##   Upgrade asks to confirm (changegateway.upgrade); Proceed pays and orders it, Cancel goes back
 ##   (changegateway.confirm).
-## Bot (ui app browser <word>): cities | city <index|name> | gateways | gateway <index|name> | upgrade | proceed | cancel.
+## Bot (ui app browser <word>): cities | city <index|name> | gateways | gateway <index|name> | upgrade | order (Proceed) | dontorder (Cancel). Not proceed/cancel: the Browser's high-security gate uses those words.
 ## State: gateway_mode (nearest|change), cities / gateway_current_city, or gateways, gateway_selected,
 ## gateway_price, gateway_confirming, gateway_pending.
 
@@ -240,8 +240,8 @@ func bot(words: PackedStringArray) -> String:
 			return browser.bot("state")
 		"upgrade":
 			return press(upgrade_button, "upgrade")
-		"proceed":
+		"order":
 			return press(proceed_button, "proceed")
-		"cancel":
+		"dontorder":
 			return press(cancel_button, "cancel")
 	return super.bot(words)
