@@ -32,12 +32,14 @@
 #include "interface/localinterface/hud_interface.h"
 #include "interface/remoteinterface/remoteinterface.h"
 #include "interface/remoteinterface/remoteinterfacescreen.h"
+#include "interface/taskmanager/decypher.h"
 #include "interface/taskmanager/dictionaryhacker.h"
 #include "interface/taskmanager/filecopier.h"
 #include "interface/taskmanager/filedeleter.h"
 #include "interface/taskmanager/logdeleter.h"
 #include "interface/taskmanager/passwordbreaker.h"
 #include "interface/taskmanager/uplinktask.h"
+#include "interface/taskmanager/voiceanalyser.h"
 #include "world/world.h"
 #include "world/player.h"
 #include "world/vlocation.h"
@@ -58,6 +60,7 @@
 #include "reimagined/cmd/events.h"
 #include "reimagined/core/hooks.h"
 #include "reimagined/core/saveext.h"
+#include "reimagined/security/puzzlescreen_interface.h"
 #include "reimagined/security/securityv2.h"
 #include "reimagined/smoketest/smoketest.h"
 
@@ -117,6 +120,18 @@ struct DictPeek : DictionaryHacker
     static int Tried  ( DictionaryHacker *t ) { return t->*( &DictPeek::currentindex ); }
 };
 
+struct DecypherPeek : Decypher
+{
+    static int Status   ( Decypher *t ) { return t->*( &DecypherPeek::status ); }
+    static int Progress ( Decypher *t ) { return t->*( &DecypherPeek::progress ); }
+    static int Needed   ( Decypher *t ) { return t->*( &DecypherPeek::numticksrequired ); }
+};
+struct AnalyserPeek : VoiceAnalyser
+{
+    static int Status ( VoiceAnalyser *t ) { return t->*( &AnalyserPeek::STATUS ); }
+    static const RiString &Person ( VoiceAnalyser *t ) { return t->*( &AnalyserPeek::personname ); }
+};
+
 // One task as JSON: pid, name, and for the file and log tools their state and progress.
 RiJson TaskJson ( TaskWrapper *w )
 {
@@ -157,6 +172,21 @@ RiJson TaskJson ( TaskWrapper *w )
         int s = DictPeek::Status ( t );
         state = s >= 0 && s <= 2 ? kStates [s] : "unknown";
         progress = DictPeek::Tried ( t ); needed = game->GetWorld ()->passwords.Size ();   // words tried of the dictionary
+    }
+    else if ( name == "Decypher" ) {
+        Decypher *t = (Decypher *) w->task;
+        static const char *kStates [] = { "idle", "working", "finished" };
+        int s = DecypherPeek::Status ( t );
+        state = s >= 0 && s <= 2 ? kStates [s] : "unknown";
+        progress = DecypherPeek::Progress ( t ); needed = DecypherPeek::Needed ( t );
+    }
+    else if ( name == "Voice_Analyser" ) {
+        // No progress: the steps run on the screen's own clock (waiting for a voice phone call, recording
+        // until the caller hangs up, analysing, ready to play, playing).
+        VoiceAnalyser *t = (VoiceAnalyser *) w->task;
+        static const char *kStates [] = { "idle", "waiting", "recording", "analysing", "ready", "playing", "loading", "loading", "ready" };
+        int s = AnalyserPeek::Status ( t );
+        j.Set ( "state", RiJson::Str ( s >= 0 && s <= 8 ? kStates [s] : "unknown" ) ).Set ( "voice", RiJson::Str ( AnalyserPeek::Person ( t ).str () ) );
     }
     if ( *state ) {
         j.Set ( "state", RiJson::Str ( state ) ).Set ( "progress", RiJson::Num ( progress ) ).Set ( "needed", RiJson::Num ( needed ) );
@@ -347,14 +377,60 @@ bool RunOnMemory ( const RiJson &args, RiCmdReply &reply, Player *p, const std::
     return true;
 }
 
+// Started for the screen shown (screen:true): Decypher is aimed at the cypher screen by clicking the
+// cypher, as the player does; Voice_Analyser needs no target: it records the next voice phone call it
+// hears and plays it back with tool.play.
+bool RunOnScreen ( const RiJson &args, RiCmdReply &reply, Player *p, const std::string &title )
+{
+    bool decypher = title == "Decypher", analyser = title == "Voice_Analyser";
+    std::string control;                                        // the Security v2 puzzle button the cracker is aimed with
+    SecurityPuzzleScreenInterface *si = SecurityPuzzleScreenInterface::Current ();
+    if ( !decypher && !analyser ) {
+        const RiSecSystemDef *def = si ? si->GetDef () : NULL;
+        if ( !si || !def ) return reply.Fail ( "wrong_tool", "screen:true is for Decypher (cypher screen), Voice_Analyser and the Security v2 crackers (puzzle screen)" );
+        if ( !def->AcceptsSoftware ( title.c_str () ) ) return reply.Fail ( "wrong_tool", title + " does not beat this system (see puzzle.view software)" );
+        if ( !si->IsPlaying () ) return reply.Fail ( "not_ready", "the puzzle is not being played" );
+        for ( int i = 0; i < EclGetNumButtons () && control.empty (); ++i ) {
+            Button *b = EclGetButtonAtIndex ( i );
+            if ( b && strncmp ( b->name, "ri_b2_", 6 ) == 0 && strchr ( b->name, ' ' ) ) control = b->name;
+        }
+        if ( control.empty () ) return reply.Fail ( "not_ready", "the puzzle has no controls on screen" );
+    }
+    if ( decypher ) {
+        if ( !p->IsConnected () ) return reply.Fail ( "not_connected", "not connected to a computer" );
+        RemoteInterfaceScreen *ui = ScreenPeek::Of ( Remote () );
+        if ( !ui || !ui->IsVisible () || ui->ScreenID () != SCREEN_CYPHERSCREEN ) return reply.Fail ( "wrong_screen", "open the cypher screen first (highsec.open)" );
+        if ( !EclGetButton ( (char *) "cypherscreen_cypher" ) ) return reply.Fail ( "not_ready", "the cypher is not on screen" );
+    }
+    float ran = 0;
+    int pid = -1;
+    RiRunResult rr = RiAgentRunSoftware ( title, (float) args.GetInt ( "version", 0 ), ran, &pid );
+    if ( rr == RI_RUN_NOT_OWNED )   return reply.Fail ( "not_owned", "you do not own " + title );
+    if ( rr == RI_RUN_NOT_PROGRAM ) return reply.Fail ( "not_program", title + " is not a program" );
+    if ( rr != RI_RUN_OK || pid < 0 ) return reply.Fail ( "refused", "the task manager did not start " + title );
+    TaskWrapper *started = SvbGetTaskWrapper ( pid );
+    if ( started && started->task && !started->task->IsInterfaceVisible () ) SvbShowTask ( pid );
+    if ( decypher ) EclGetButton ( (char *) "cypherscreen_cypher" )->MouseUp ();     // ClickCypher aims the new task
+    else if ( !control.empty () && EclGetButton ( (char *) control.c_str () ) )
+        EclGetButton ( (char *) control.c_str () )->MouseUp ();   // OfferToTool hands the puzzle to the cracker
+    s_started.push_back ( pid );
+    TaskWrapper *w = SvbGetTaskWrapper ( pid );
+    if ( !w ) return reply.Fail ( "refused", title + " stopped at once" );
+    reply.result = TaskJson ( w );
+    reply.result.Set ( "version", RiJson::Num ( ran ) );
+    return true;
+}
+
 bool Cmd_ToolRun ( const RiJson &args, RiCmdReply &reply )
 {
     Player *p = ThePlayer ();
     std::string title = args.GetString ( "title", "" );
     bool hasFile = args.Has ( "file" ), hasLog = args.Has ( "log" ), login = args.GetBool ( "login", false ), memory = args.Has ( "memory" );
-    if ( (int) hasFile + (int) hasLog + (int) login + (int) memory != 1 )
-        return reply.Fail ( "bad_args", "give one of file (a remote.files row), log (a remote.logs index), login:true or memory (a gateway memory slot)" );
+    bool screen = args.GetBool ( "screen", false );
+    if ( (int) hasFile + (int) hasLog + (int) login + (int) memory + (int) screen != 1 )
+        return reply.Fail ( "bad_args", "give one of file (a remote.files row), log (a remote.logs index), login:true, memory (a gateway memory slot) or screen:true" );
     if ( memory ) return RunOnMemory ( args, reply, p, title );
+    if ( screen ) return RunOnScreen ( args, reply, p, title );
     if ( !p->IsConnected () ) return reply.Fail ( "not_connected", "not connected to a computer" );
     VLocation *vl = p->GetRemoteHost ();
     Computer *comp = vl ? vl->GetComputer () : NULL;
@@ -406,8 +482,28 @@ bool Cmd_ToolRun ( const RiJson &args, RiCmdReply &reply )
     reply.result.Set ( "version", RiJson::Num ( ran ) ).Set ( "target", RiJson::Num ( target ) );
     return true;
 }
-RI_REGISTER_COMMAND ( "tool.run", Cmd_ToolRun, "title:string,version:number?,file:int?,log:int?,login:bool?,user:string?,memory:int?", RI_CMD_NEEDS_GAME | RI_CMD_ACTION,
-                      "Start an owned tool and aim it: File_Copier/File_Deleter at a remote.files row, Log_Deleter at a remote.logs index, Password_Breaker/Dictionary_Hacker at the login screen (login:true, user = the name to crack, admin if empty), File_Deleter and the like at a gateway memory slot (memory)" );
+RI_REGISTER_COMMAND ( "tool.run", Cmd_ToolRun, "title:string,version:number?,file:int?,log:int?,login:bool?,user:string?,memory:int?,screen:bool?", RI_CMD_NEEDS_GAME | RI_CMD_ACTION,
+                      "Start an owned tool and aim it: File_Copier/File_Deleter at a remote.files row, Log_Deleter at a remote.logs index, Password_Breaker/Dictionary_Hacker at the login screen (login:true, user = the name to crack, admin if empty), File_Deleter and the like at a gateway memory slot (memory), Decypher at the cypher screen, VDPIN_Breaker/Sequence_Analyser at a Security v2 puzzle, Voice_Analyser listening (screen:true)" );
+
+// ---- tool.play ----
+
+bool Cmd_ToolPlay ( const RiJson &args, RiCmdReply &reply )
+{
+    int pid = args.GetInt ( "pid", -1 );
+    TaskWrapper *w = SvbGetTaskWrapper ( pid );
+    if ( !w || !w->task ) return reply.Fail ( "no_task", "no running program with that pid" );
+    if ( Str ( w->name ) != "Voice_Analyser" ) return reply.Fail ( "wrong_tool", "only Voice_Analyser plays back" );
+    if ( AnalyserPeek::Status ( (VoiceAnalyser *) w->task ) != VOICEANALYSER_STATUS_READY ) return reply.Fail ( "not_ready", "no voice recorded yet, or it is playing" );
+    char name [64];
+    snprintf ( name, sizeof ( name ), "analyser_play %d", pid );
+    Button *b = EclGetButton ( name );
+    if ( !b ) return reply.Fail ( "not_ready", "the analyser has no Play button" );
+    b->MouseUp ();                                              // PlayClick: plays into a voice analysis screen shown
+    reply.result = TaskJson ( w );
+    return true;
+}
+RI_REGISTER_COMMAND ( "tool.play", Cmd_ToolPlay, "pid:int", RI_CMD_NEEDS_GAME | RI_CMD_ACTION,
+                      "Voice_Analyser's Play: plays the recorded voice (into the voice analysis screen if one is shown)" );
 
 // ---- tool.deliver ----
 
