@@ -91,6 +91,10 @@ func test_memory_tab_lists_and_deletes_a_file() -> void:
 		return            # no money or no room in this shared game: nothing to check
 	desk.bot("ui app gateway refresh")
 	assert_str(desk.bot("ui app gateway files")).contains("Trace_Tracker")
+	# another suite may have bought one too: count the copies
+	var copies := func() -> int:
+		return desk.client.result("software.list").get("items", []).filter(func(it: Dictionary) -> bool: return str(it["title"]) == "Trace_Tracker").size()
+	var before: int = copies.call()
 	var st: String = desk.bot("ui app gateway delete Trace_Tracker")
 	assert_str(st).contains("deleting=1\n")
 	assert_str(st).contains("status=Deleting Trace_Tracker...\n")
@@ -105,7 +109,6 @@ func test_memory_tab_lists_and_deletes_a_file() -> void:
 			JSON.stringify(desk.client.result("software.list")), JSON.stringify(desk.client.result("remote.screen"))]).contains("deleting=0\n")
 	assert_str(st).contains("status=Deleted Trace_Tracker.\n")
 	# what File_Deleter records: the file is gone from gateway memory, and its task was closed
-	var titles: Array = desk.client.result("software.list").get("items", []).map(func(it: Dictionary) -> String: return str(it["title"]))
-	assert_bool(titles.has("Trace_Tracker")).is_false()
-	assert_str(desk.bot("ui app gateway files")).not_contains("Trace_Tracker")
+	assert_int(copies.call()).is_equal(before - 1)
+	assert_int(desk.bot("ui app gateway files").count("Trace_Tracker")).is_equal(before - 1)
 	assert_str(desk.bot("ui app gateway delete Nothing_Here")).starts_with("error:")
