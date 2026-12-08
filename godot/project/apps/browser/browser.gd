@@ -60,6 +60,8 @@ var links_type := ""         # remote.links type: all, local, player
 # screens drawn by panel scripts (apps/browser/panels/*_panel.gd, see panels/README.md)
 var panels := {}             # kind -> panel Control
 var panel: Control = null    # the panel shown for this screen, null when none
+var overlays: Array = []     # panels with wants_screen(): shown above any screen while they want it (the LAN view)
+var overlay: Control = null  # the overlay shown now, null when none
 
 var screen := {}            # remote.screen
 var rows: Array = []        # menu options, files or logs as listed
@@ -191,6 +193,10 @@ func _build_panels() -> void:
 		add_child(p)
 		if p.has_method("setup"):
 			p.setup(self)
+		if p.has_method("wants_screen"):
+			overlays.append(p)
+			move_child(p, subtitle_label.get_index() + 1)   # over the system's own screen, as the classic view sits
+			continue
 		for k: String in p.kinds():
 			panels[k] = p
 
@@ -441,6 +447,16 @@ func refresh() -> void:
 	if panel != null:
 		panel.visible = true
 		panel.show_screen(screen, panel != was)
+	var was_overlay := overlay
+	overlay = null
+	for o: Control in overlays:
+		if overlay == null and k != "not_connected" and o.wants_screen(screen):
+			overlay = o
+		else:
+			o.visible = false
+	if overlay != null:
+		overlay.visible = true
+		overlay.show_screen(screen, overlay != was_overlay)
 	list.visible = k == "menu" or k == "fileserver" or k == "log" or k == "record" or _is_links(k)
 	list.tooltip_text = "Double-click a record to show it" if k == "record" else \
 			("Computers on this links screen" if _is_links(k) else "What the screen lists; double-click a menu option to open it")
@@ -747,6 +763,7 @@ func _press(b: Button, what: String) -> String:
 ## prev | next | goto <row> (records screen) | filter [text] | link <ip> (Add to my links / Delete link)
 ## "crack" presses Crack; when the tool ends the boxes are filled in (state: user, password, cracking).
 ## A screen drawn by a panel (state: panel=<kind> plus the panel's own lines) takes the panel's words too.
+## An overlay panel (state: overlay=<kind>, e.g. lan) takes "<kind> <its words>", e.g. "lan select 3".
 func bot(args: String) -> String:
 	var words := args.strip_edges().split(" ", false)
 	var cmd := words[0] if words.size() > 0 else "state"
@@ -758,7 +775,8 @@ func bot(args: String) -> String:
 					int(cracking_pid >= 0), user_edit.text, password_edit.text, int(continue_button.visible), continue_button.text, str(status.get_meta("code", "")), status.text, refreshes] \
 					+ "search_shown=%d\nrecord_shown=%d\nsearching=%d\nlinks_type=%s\nlink_action=%s\n" % [int(search_box.visible), int(record_box.visible),
 					int(record.get("searching", false)), links_type, link_button.text if link_button.visible else ""] \
-					+ "panel=%s\n" % k_panel() + (panel.state() if panel != null else "")
+					+ "panel=%s\n" % k_panel() + (panel.state() if panel != null else "") \
+					+ "overlay=%s\n" % (",".join(overlay.kinds()) if overlay != null else "") + (overlay.state() if overlay != null else "")
 		"rows":
 			var out := ""
 			for i in list.item_count:
@@ -858,6 +876,8 @@ func bot(args: String) -> String:
 			list.select(at)
 			list.item_selected.emit(at)
 			return _press(link_button, link_button.text)
+	if overlay != null and words.size() > 0 and overlay.kinds().has(cmd):   # "lan <words>": the overlay's own words
+		return overlay.bot(words.slice(1))
 	if panel != null:   # the shown screen's panel: its own words (see the panel's bot())
 		return panel.bot(words)
 	return "error: unknown browser command '%s' (state|rows|message|login|crack|open|back|continue|refresh|search|record|set|convict|clearhistory|arrest|prev|next|goto|filter|link)\n" % cmd

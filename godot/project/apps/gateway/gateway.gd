@@ -23,7 +23,7 @@ var delete_button: Button
 var memory_files: Array = []    # software.list items, in list order
 var deleting_pid := -1
 var deleting_title := ""
-var deleting_slot := -1
+var deleting_copies := 0       # files with that title when the delete started (memory defragments: slots move)
 var file_note := ""             # what the last delete did, kept on the status line until the next one
 var status: Label
 var refresh_button: Button
@@ -226,9 +226,9 @@ func _process(_delta: float) -> void:
 	var r: Dictionary = client.run("software.list")
 	if not r.get("ok", false):
 		return
-	for it: Dictionary in r["result"].get("items", []):
-		if str(it.get("title", "")) == deleting_title and int(it.get("slot", -1)) == deleting_slot:
-			return
+	var left: int = r["result"].get("items", []).filter(func(f: Dictionary) -> bool: return str(f.get("title", "")) == deleting_title).size()
+	if left >= deleting_copies:
+		return
 	client.run("tool.close", {"pid": deleting_pid})
 	deleting_pid = -1
 	file_note = "Deleted %s." % deleting_title
@@ -269,7 +269,7 @@ func delete_selected() -> void:
 	if r.get("ok", false):
 		deleting_pid = int(r["result"].get("pid", -1))
 		deleting_title = str(it.get("title", ""))
-		deleting_slot = int(it.get("slot", -1))
+		deleting_copies = memory_files.filter(func(f: Dictionary) -> bool: return str(f.get("title", "")) == deleting_title).size()
 		file_note = "Deleting %s..." % deleting_title
 		_note("", file_note)
 	else:

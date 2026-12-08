@@ -23,6 +23,8 @@
 #include "world/computer/securitysystem.h"
 #include "interface/interface.h"
 #include "interface/localinterface/localinterface.h"
+#include "interface/remoteinterface/remoteinterface.h"
+#include "world/computer/computerscreen/genericscreen.h"
 
 #include "reimagined/bot/bot.h"
 #include "reimagined/core/saveext.h"
@@ -183,6 +185,33 @@ static void OpenComputer ( std::string &r )
     r = b;
 }
 
+// Screens a test cannot reach in play: the local-gateway map (shown only while registering, on the Uplink Public
+// Access Server) and a security screen (behind a cypher or high-security screen). On the connected computer,
+// open its first screen of that type (cmd_security.cpp, tests/test_browser_security.gd).
+static bool OpenScreenOfType ( int type )
+{
+    Player *p = ThePlayer ();
+    VLocation *vl = p->IsConnected () ? p->GetRemoteHost () : NULL;
+    Computer *c = vl ? vl->GetComputer () : NULL;
+    for ( int i = 0; c && i < c->screens.Size (); ++i ) {
+        GenericScreen *g = dynamic_cast<GenericScreen *> ( c->GetComputerScreen ( i ) );
+        if ( !g || g->SCREEN_TYPE != type ) continue;
+        game->GetInterface ()->GetRemoteInterface ()->RunScreen ( i, c );
+        return true;
+    }
+    return false;
+}
+static void GatewayMap ( std::string &r )
+{
+    r = OpenScreenOfType ( SCREEN_NEARESTGATEWAY ) ? UT ( "reimagined.cheats.r_gatewaymap", "Local gateway map open." )
+                                                   : UT ( "reimagined.cheats.r_gatewaymap_none", "No gateway map here (connect to the Uplink Public Access Server)." );
+}
+static void SecurityScreen ( std::string &r )
+{
+    r = OpenScreenOfType ( SCREEN_SECURITYSCREEN ) ? UT ( "reimagined.cheats.r_secscreen", "Security screen open." )
+                                                   : UT ( "reimagined.cheats.r_secscreen_none", "This computer has no security screen." );
+}
+
 static void SpawnMissions ( std::string &r )
 {
     int made = 0;
@@ -239,6 +268,8 @@ static const RiCheatAction kActions [] = {
     { "strike",      2, "Defence strike",       "Start the next C1 strike type against you (intrusion, backtrace, flood, frame, bounty, raid)", Strike },
 
     { "opencomp",    3, "Open this computer",   "Connected computer: security and trace off, shows the admin password", OpenComputer },
+    { "gatewaymap",  3, "Gateway map",          "Uplink Public Access Server: open its local gateway picker (registration only)", GatewayMap },
+    { "secscreen",   3, "Security screen",      "Connected computer: open its security systems screen", SecurityScreen },
     { "missions",    3, "Spawn 5 contracts",    "Generate five random contracts on the BBS",              SpawnMissions },
     { "fillinbox",   3, "Fill inbox",           "Send ten filler mails to your inbox",                    FillInbox },
     { "clearinbox",  3, "Clear inbox",          "Delete every mail in your inbox",                        ClearInbox },

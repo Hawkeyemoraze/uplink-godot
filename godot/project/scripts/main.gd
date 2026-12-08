@@ -11,6 +11,7 @@ extends Control
 ##   --bot-smoke                                   run the smoke checks, print the result, quit (0 = pass)
 ##   --shot=<file.png>                             with --bot-smoke and a real window: save a screenshot
 ##   --playthrough                                 play the opening through the native apps, quit (0 = pass); scripts/playthrough.gd
+##   --playtest=<name>                             run scripts/playtests/<name>.gd the same way (later contracts, tools, story)
 ## Environment: UPLINK_GODOT_BOT_DIR=<folder> polls <folder>/cmd.txt and writes reply.txt, like the classic bot.
 
 const Desktop := preload("res://shell/desktop.gd")
@@ -67,6 +68,8 @@ func _ready() -> void:
 		_run_bot_smoke.call_deferred()
 	elif opts.has("playthrough"):
 		_run_playthrough.call_deferred()
+	elif opts.has("playtest"):
+		_run_playtest.call_deferred(str(opts["playtest"]))
 
 
 func _parse_args() -> Dictionary:
@@ -479,6 +482,21 @@ func _run_playthrough() -> void:
 		fails = await Playthrough.new(self).run()
 	else:
 		print("FAIL  core did not start\nGODOT PLAYTHROUGH FAILED")
+	get_tree().quit(0 if fails == 0 else 1)
+
+
+## Runs scripts/playtests/<name>.gd (extends playtests/base.gd) and quits with 0 when it passes.
+func _run_playtest(name: String) -> void:
+	var fails := 1
+	var path := "res://scripts/playtests/%s.gd" % name
+	if not core_running:
+		print("FAIL  core did not start")
+	elif name == "" or name == "base" or not ResourceLoader.exists(path):
+		print("FAIL  no playtest " + path)
+	else:
+		fails = await load(path).new(self).run()
+	if fails != 0:
+		print("GODOT PLAYTEST %s FAILED" % name)
 	get_tree().quit(0 if fails == 0 else 1)
 
 
