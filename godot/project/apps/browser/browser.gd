@@ -81,6 +81,8 @@ var screen := {}            # remote.screen
 var rows: Array = []        # menu options, files or logs as listed
 var refreshes := 0
 var _shown_key := ""
+var _cut_code := ""      # "traced" or "cut"
+var _cut_text := ""      # why the last link was cut by the remote end (connection.lost), until the next link
 
 
 func _init() -> void:
@@ -373,8 +375,20 @@ func _exit_tree() -> void:
 
 func _on_event(ev: Dictionary) -> void:
 	var t := str(ev.get("type", ""))
+	var data: Dictionary = ev.get("data", {})
+	if t == "connection.lost":
+		var comp := str(data.get("computer", data.get("ip", "")))
+		if str(data.get("reason", "")) == "traced":
+			_cut_code = "traced"
+			_cut_text = "Traced: %s traced you back to your gateway and cut the connection." % comp
+		else:
+			_cut_code = "cut"
+			_cut_text = "%s cut the connection: the remote host disconnected you." % comp
+		_set_status(_cut_code, _cut_text)
+	elif t == "connection.changed" and data.get("connected", false):
+		_cut_text = ""
 	if t == "tool.ended":
-		_cracker_ended(ev.get("data", {}))
+		_cracker_ended(data)
 	if t.begins_with("connection.") or t.begins_with("session.") or t.begins_with("tool.") or t == "record.found":
 		refresh()
 
@@ -421,11 +435,18 @@ func refresh() -> void:
 	refreshes += 1
 	var r := _run("remote.screen")
 	var was_ip := str(screen.get("ip", ""))
+	var was_connected: bool = screen.get("connected", false)
 	screen = r["result"] if r.get("ok", false) else {}
 	if str(screen.get("ip", "")) != was_ip:
 		# another computer: a name and password typed (or cracked) for the last one do not belong here
 		user_edit.text = ""
 		password_edit.text = ""
+	if str(screen.get("ip", "")) != was_ip or screen.get("connected", false) != was_connected:
+		# nor do the last computer's crack result, errors or "Logged in"; a cut link says why
+		if not screen.get("connected", false) and _cut_text != "":
+			_set_status(_cut_code, _cut_text)
+		else:
+			_set_status("", "")
 	_shown_key = _key(screen)
 	rows = []
 	list.clear()
@@ -882,6 +903,12 @@ func _cracker_ended(data: Dictionary) -> void:
 			user_edit.text = str(data["user"])
 		password_edit.text = str(data.get("password", ""))
 		_set_status("", "Cracked: %s / %s. Press Log in." % [user_edit.text, password_edit.text])
+	elif not client.result("connection.state").get("connected", false):
+		# the link went down under the cracker: say why, not that the cracker gave up
+		if _cut_text != "":
+			_set_status(_cut_code, _cut_text)
+		else:
+			_set_status("disconnected", "The connection dropped before the cracker found the password.")
 	else:
 		_set_status("not_cracked", "The cracker stopped before it found the password.")
 	_update_buttons()

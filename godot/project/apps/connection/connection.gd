@@ -48,7 +48,7 @@ func _init() -> void:
 	trace_bar.name = "Trace"
 	trace_bar.min_value = 0
 	trace_bar.max_value = 100
-	trace_bar.show_percentage = true
+	trace_bar.show_percentage = false     # the percentage is in trace_info: text on a full red bar was unreadable
 	add_child(trace_bar)
 	trace_info = Label.new()
 	trace_info.name = "TraceInfo"
@@ -176,6 +176,17 @@ func _exit_tree() -> void:
 
 func _on_event(ev: Dictionary) -> void:
 	var t := str(ev.get("type", ""))
+	var data: Dictionary = ev.get("data", {})
+	if t == "connection.changed" and not data.get("connected", false) and str(status.get_meta("code", "")) == "":
+		_set_status("", "Disconnected")       # never keep "Connected to ..." after the link went down
+	elif t == "connection.changed" and data.get("connected", false) and str(status.get_meta("code", "")) in ["traced", "cut"]:
+		_set_status("", "")                   # a new link: the last cut is old news
+	elif t == "connection.lost":
+		var comp := str(data.get("computer", data.get("ip", "")))
+		if str(data.get("reason", "")) == "traced":
+			_set_status("traced", "Traced: %s traced you back and cut the connection." % comp)
+		else:
+			_set_status("cut", "%s cut the connection (the remote host disconnected you)." % comp)
 	# links arrive with mail, missions, InterNIC and the links screens (no event of their own for every path)
 	if t.begins_with("connection.") or t.begins_with("trace.") or t.begins_with("session.") or t.begins_with("links.") \
 			or t.begins_with("link.") or t.begins_with("message.") or t.begins_with("mission."):
@@ -269,10 +280,13 @@ func _show_connection() -> void:
 	var ct: Dictionary = conn.get("trace", {})
 	var active: bool = ct.get("active", false)
 	trace_bar.value = float(ct.get("percent", 0)) if active else 0.0
-	trace_bar.modulate = Tokens.c("danger") if active else Color.WHITE
+	_style_trace_bar(active)
 	if active:
-		trace_info.text = "Trace in progress: %d s left%s" % [int(trace.get("remaining_seconds", 0)),
-				", " + str(trace.get("response", "")) if str(trace.get("response", "")) != "" else ""]
+		var left := int(trace.get("remaining_seconds", -1))
+		var resp := str(trace.get("response", ""))
+		trace_info.text = "Trace in progress: %d%%%s%s" % [int(trace_bar.value),
+				" · %d s left" % left if left >= 0 else "",
+				" · target response: " + resp if resp != "" and resp != "none" else ""]
 		trace_info.add_theme_color_override("font_color", Tokens.c("danger"))
 	elif connected:
 		trace_info.text = "No trace"
@@ -281,6 +295,20 @@ func _show_connection() -> void:
 		trace_info.text = ""
 	_show_route()
 	_update_buttons()
+
+
+## The bar fills in the danger colour while a trace runs (a fill style, not a modulate that also
+## darkened the track).
+func _style_trace_bar(active: bool) -> void:
+	if not active:
+		trace_bar.remove_theme_stylebox_override("fill")
+		return
+	var base := trace_bar.get_theme_stylebox("fill")
+	var sb: StyleBoxFlat = base.duplicate() if base is StyleBoxFlat else StyleBoxFlat.new()
+	sb.bg_color = Tokens.c("danger")
+	if not base is StyleBoxFlat:
+		sb.set_corner_radius_all(Tokens.RADIUS_S)
+	trace_bar.add_theme_stylebox_override("fill", sb)
 
 
 func _selected_link() -> String:
