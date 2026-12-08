@@ -55,7 +55,9 @@ func test_dock_toggles_the_app_windows() -> void:
 		assert_str(desk.bot("ui wm list")).contains(app + "|1|1|")
 		assert_str(desk.bot("ui state")).contains(app + "_window=1")
 		assert_str(desk.bot("ui list")).contains("dock_%s|1|1|" % app)
-		desk.bot("ui click dock_" + app)           # focused: minimise
+		desk.bot("ui click dock_" + app)           # focused: stays open (macOS)
+		assert_str(desk.bot("ui state")).contains(app + "_window=1")
+		desk.bot("ui wm min " + app)
 		assert_str(desk.bot("ui state")).contains(app + "_window=0")
 		assert_str(desk.bot("ui wm list")).contains(app + "|0|")
 		desk.bot("ui click dock_" + app)           # restore

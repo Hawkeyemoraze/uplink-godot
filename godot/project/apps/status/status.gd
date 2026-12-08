@@ -16,6 +16,7 @@ var awards_list: ItemList
 var refresh_button: Button
 var status := {}            # last agent.status result
 var refreshes := 0
+const LINE_H := 22          # one value line: labels centre on the first line of their value
 
 
 func _init() -> void:
@@ -44,14 +45,21 @@ func _init() -> void:
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", Tokens.SPACE_L)
 	grid.add_theme_constant_override("v_separation", Tokens.SPACE_XS)
-	for pair: Array in [["grade", "Uplink grade"], ["uplink", "Uplink rating"], ["neuromancer", "Neuromancer (unofficial)"],
+	# Label/value grid: each label sits on the first line of its value (top-aligned), so a
+	# multi-line criminal record no longer looks like part of the row above (s4 #17, #24).
+	for pair: Array in [["uplink", "Uplink rating"], ["grade", "Uplink grade"], ["neuromancer", "Neuromancer (unofficial)"],
 			["credit", "Credit rating"], ["criminal", "Criminal record"], ["background", "Background"]]:
 		var k := Label.new()
 		k.text = pair[1]
+		k.name = "Label_" + pair[0]
 		k.theme_type_variation = "DimLabel"
+		k.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		k.custom_minimum_size = Vector2(0, LINE_H)
+		k.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		grid.add_child(k)
 		var v := Label.new()
 		v.name = "Value_" + pair[0]
+		v.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		v.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(v)
@@ -113,12 +121,18 @@ func _show() -> void:
 	header.text = "Agent status: %s" % str(status.get("handle", ""))
 	var up: Dictionary = status.get("uplink", {})
 	var nm: Dictionary = status.get("neuromancer", {})
-	rows["grade"].text = "Grade %d Uplink Agent" % int(up.get("grade", 0))
+	# Grade counts down as the rating rises (a new agent is grade 16): say which way is up.
+	rows["grade"].text = "Grade %d (grade 1 is the top)" % int(up.get("grade", 0))
 	rows["uplink"].text = str(up.get("name", ""))
 	rows["neuromancer"].text = str(nm.get("name", ""))
 	rows["credit"].text = str(int(status.get("credit_rating", 0)))
 	var crim: Dictionary = status.get("criminal", {})
-	var conv := str(crim.get("convictions", "None")).strip_edges()
+	# one conviction per line, without the blank lines the classic text puts between them
+	var lines := PackedStringArray()
+	for l in str(crim.get("convictions", "None")).split("\n"):
+		if l.strip_edges() != "":
+			lines.append(l.strip_edges())
+	var conv := "\n".join(lines)
 	rows["criminal"].text = conv
 	rows["criminal"].add_theme_color_override("font_color", Tokens.c("text") if conv == "None" or conv == "" else Tokens.c("danger"))
 	rows["background"].text = str(status.get("background", ""))

@@ -93,6 +93,9 @@ func _init() -> void:
 
 	tabs = TabContainer.new()
 	tabs.name = "Tabs"
+	# Both tabs size the card, so switching tabs does not resize and re-centre it (s4 #22: jump).
+	tabs.use_hidden_tabs_for_min_size = true
+	tabs.tab_changed.connect(func(_t: int) -> void: _clear_input_error())
 	box.add_child(tabs)
 
 	# ---- continue ----
@@ -103,6 +106,7 @@ func _init() -> void:
 	agents_list.name = "Agents"
 	agents_list.tooltip_text = "Saved agents"
 	agents_list.custom_minimum_size = Vector2(0, 180)
+	agents_list.size_flags_vertical = Control.SIZE_EXPAND_FILL     # fills the tab (sized by New agent)
 	agents_list.item_selected.connect(func(_i: int) -> void: _update_buttons())
 	agents_list.item_activated.connect(func(_i: int) -> void: continue_selected())
 	cont.add_child(agents_list)
@@ -128,6 +132,9 @@ func _init() -> void:
 	password_edit.secret = true
 	confirm_edit = _edit(grid, "Confirm", "The password again")
 	confirm_edit.secret = true
+	# A fixed field clears its stale error at once (s2 #2: "must be identical" stayed shown).
+	for e: LineEdit in [handle_edit, password_edit, confirm_edit]:
+		e.text_changed.connect(func(_t: String) -> void: _clear_input_error())
 	difficulty = _option(grid, "Difficulty", "How hard the world pushes back")
 	background = _option(grid, "Background", "Your starting background: a tool, some money and a storyline")
 	city = _option(grid, "Gateway city", "Where your gateway is")
@@ -224,6 +231,7 @@ func _style_card() -> void:
 	_style_card_of(over_card)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Tokens.window_bg()
+	sb.bg_color.a = 1.0      # solid, like a window body: the game behind must not show through
 	sb.border_color = Tokens.c("border_strong")
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(Tokens.RADIUS_WINDOW)
@@ -418,6 +426,13 @@ func _set_shown(on: bool, animate: bool) -> void:
 	_tween.tween_property(c, "scale", Vector2.ONE if on else Vector2(0.96, 0.96), FADE)
 	if not on:
 		_tween.chain().tween_callback(func() -> void: visible = false)
+
+
+## Clears a shown error once the player edits the form or switches tab: it was about the old input.
+func _clear_input_error() -> void:
+	var code := str(status.get_meta("code", ""))
+	if code != "" and code != "no_core":
+		_set_status("", "")
 
 
 func _set_status(code: String, text: String) -> void:

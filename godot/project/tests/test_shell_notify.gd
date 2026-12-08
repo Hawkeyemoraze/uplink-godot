@@ -344,3 +344,19 @@ func test_restyle_follows_the_palette() -> void:
 	assert_object(sb.bg_color).is_equal(Tokens.surface())
 	assert_object((_toast(id).find_child("toast_body", true, false) as Label).get_theme_color("font_color")).is_equal(Tokens.text_dim())
 	Tokens.set_theme(Tokens.DEFAULT_THEME)
+
+
+# Playtests s2 #13, s4 #11: at a low frame rate the engine caps each frame's delta, so toasts
+# counted down far slower than the clock and stayed for over a minute. Expiry follows wall time.
+func test_expiry_follows_the_wall_clock_not_capped_delta() -> void:
+	nc.auto_advance = true
+	nc.auto_animate = false
+	var id: int = nc.notify("slow frames", "", "info", {"seconds": 5.0})
+	nc._process(0.016)                                        # first frame: starts the clock
+	nc._last_usec = Time.get_ticks_usec() - 900000             # 0.9 s of wall time in one capped frame
+	nc._process(0.1)
+	assert_float(nc.remaining(id)).is_less(4.2)
+	for i in 5:
+		nc._last_usec = Time.get_ticks_usec() - 900000
+		nc._process(0.1)
+	assert_array(Array(nc.visible_ids())).not_contains([id])

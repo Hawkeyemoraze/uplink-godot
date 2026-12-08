@@ -131,11 +131,18 @@ func _make_layer(layer_name: String) -> Control:
 	return layer
 
 
+var _last_usec := 0
+
 func _process(delta: float) -> void:
+	# Expiry follows the wall clock, not delta: the engine caps one frame's delta, so on a slow
+	# frame rate toasts outlived their duration several times over (playtests s2 #13, s4 #11).
+	var now := Time.get_ticks_usec()
+	var wall := float(now - _last_usec) / 1000000.0 if _last_usec > 0 else delta
+	_last_usec = now
 	if auto_advance and not _toasts.is_empty():
-		advance(delta)
+		advance(maxf(delta, minf(wall, 1.0)))
 	if auto_animate and not is_settled():
-		animate(delta)
+		animate(maxf(delta, minf(wall, 0.25)))      # slides finish on time too, not half off-screen
 
 
 # ---- public API ----------------------------------------------------------------------
