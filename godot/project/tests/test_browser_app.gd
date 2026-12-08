@@ -37,13 +37,13 @@ func _state() -> Dictionary:
 	return out
 
 
-func _connect_to(name_part: String) -> String:
+func _connect_to(name_part: String, hops := 0) -> String:
 	var c: Dictionary = desk.client.result("connection.state")
 	if c.get("connected", false):
 		desk.client.run("connection.disconnect")
 	for l: Dictionary in desk.client.result("links.list").get("links", []):
 		if str(l["computer"]).contains(name_part):
-			var r: Dictionary = desk.client.run("connection.connect", {"ip": l["ip"], "hops": 0})
+			var r: Dictionary = desk.client.run("connection.connect", {"ip": l["ip"], "hops": hops})
 			if r.get("ok", false):
 				return str(l["ip"])
 	return ""
@@ -102,6 +102,73 @@ func test_log_in_open_an_option_and_go_back() -> void:
 	var opened: String = desk.bot("ui app browser open %d" % pick)
 	assert_str(opened).contains("code=\n")
 	assert_int(int(desk.client.result("remote.screen")["screen"])).is_not_equal(menu_screen)
+	desk.client.run("connection.disconnect")
+
+
+func test_crack_fills_the_login_and_logs_in() -> void:
+	desk.bot("ui open browser")
+	var has := false
+	for it: Dictionary in desk.client.result("software.list").get("items", []):
+		if str(it.get("title", "")) in ["Password_Breaker", "Dictionary_Hacker"]:
+			has = true
+	if not has:
+		var b: Dictionary = desk.client.run("shop.buy", {"title": "Password_Breaker"})
+		assert_bool(b.get("ok", false)).override_failure_message(JSON.stringify(b)).is_true()
+	# the game's practice target: a slow trace (30) behind a long bounce route, so the cracker
+	# finishes first on a slow machine too; admin's password is "rosebud"
+	var ip := _connect_to("Uplink Test Machine", 16)
+	if ip == "":
+		return
+	var st := {}
+	for i in 30:
+		await _wait_frames(10)
+		desk.bot("ui app browser refresh")
+		st = _state()
+		if st["kind"] == "message" and st["continue_shown"] == "1":
+			desk.bot("ui app browser continue")
+		elif st["kind"] == "userid" or st["kind"] == "password":
+			break
+	assert_str(st["crack_enabled"]).override_failure_message(str(st)).is_equal("1")
+	var r: String = desk.bot("ui app browser crack")
+	assert_str(r).contains("code=\n")
+	assert_str(r).contains("cracking=1\n")
+	# normal speed, real time: fast speeds jump the clock ahead days at a time and the connection
+	# does not survive that
+	desk.client.run("game.speed", {"speed": 1})
+	var until := Time.get_ticks_msec() + 60000
+	while Time.get_ticks_msec() < until:
+		await Engine.get_main_loop().process_frame
+		if _state()["cracking"] == "0":
+			break
+	st = _state()
+	assert_str(st["cracking"]).override_failure_message(desk.bot("ui app browser state")).is_equal("0")
+	assert_str(st["code"]).override_failure_message(st["status"]).is_equal("")
+	assert_str(st["password"]).is_equal("rosebud")
+	var ok: String = desk.bot("ui app browser login")
+	if st["kind"] == "userid":
+		ok = desk.bot("ui app browser login %s %s" % [st["user"], st["password"]])
+	else:
+		ok = desk.bot("ui app browser login %s" % st["password"])
+	assert_str(ok).contains("code=\n")
+	desk.client.run("connection.disconnect")
+
+
+func test_message_screen_shows_its_text_and_continue() -> void:
+	desk.bot("ui open browser")
+	var ip := _connect_to("Public Access")
+	if ip == "":
+		return
+	await _wait_frames(20)
+	desk.bot("ui app browser refresh")
+	var st := _state()
+	assert_str(st["kind"]).is_equal("message")
+	assert_str(st["continue_shown"]).is_equal("1")
+	assert_str(st["continue_text"]).is_equal("OK")
+	assert_str(desk.bot("ui app browser message")).contains("Welcome to the Uplink Public Access Server")
+	var r: String = desk.bot("ui app browser continue")
+	assert_str(r).contains("kind=menu\n")
+	assert_str(r).contains("continue_shown=0\n")
+	assert_str(desk.bot("ui app browser continue")).starts_with("error:")
 	desk.client.run("connection.disconnect")
 
 

@@ -101,3 +101,22 @@ func test_file_tools_need_a_file_target() -> void:
 	assert_str(desk.bot("ui app tools run")).starts_with("error: run is disabled")
 	assert_str(desk.bot("ui app tools target 0")).starts_with("error: no target")
 	assert_str(desk.bot("ui app tools fly")).starts_with("error: unknown tools command")
+
+
+func test_a_download_that_finishes_is_selected_for_deliver() -> void:
+	desk.bot("ui open tools")
+	var app: Control = desk._app("tools")
+	assert_object(app).is_not_null()
+	var idle := {"pid": 91, "name": "File_Copier", "state": "idle", "percent": 0}
+	app._show_tasks([idle, {"pid": 92, "name": "File_Copier", "state": "working", "percent": 50}])
+	app.tasks_list.select(0)                    # the player picked the idle copier
+	app._update_buttons()
+	assert_str(_state()["deliver_enabled"]).is_equal("0")
+	var done := {"pid": 92, "name": "File_Copier", "state": "waiting_for_target", "percent": 100}
+	app._show_tasks([idle, done])               # 92 has just finished: it is selected, Deliver lights up
+	assert_int(app._selected_pid()).is_equal(92)
+	assert_str(_state()["deliver_enabled"]).is_equal("1")
+	app.tasks_list.select(0)                    # the player goes back to 91: a later refresh keeps that
+	app._show_tasks([idle, done])
+	assert_int(app._selected_pid()).is_equal(91)
+	app._read_tasks(true)                       # back to what the core runs
