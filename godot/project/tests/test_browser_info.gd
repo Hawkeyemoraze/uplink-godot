@@ -325,3 +325,86 @@ func test_company_info_adds_a_number() -> void:
 	for l: Dictionary in desk.client.result("links.list").get("links", []):
 		known = known or str(l["ip"]) == ip
 	assert_bool(known).is_false()
+
+
+## Software upgrades screen: A to Z, a filter box, a description per program, "owned" only on owned versions,
+## a second press for purchases from 3000c, and the list opens at the top (s3 F2, F3, F4, F6, F26). Buys nothing.
+func test_software_screen_sorted_filtered_and_confirms() -> void:
+	OS.set_environment("RI_CHEATS", "1")
+	desk.bot("ui open browser")
+	desk.bot("cheat credits10k")
+	assert_bool(await _uplink_services()).is_true()
+	var st := _open("Software upgrades", "swsales")
+	var panel: Node = desk.desktop.wm.window("browser").find_child("ShopPanel", true, false)
+	assert_float(panel.list.get_v_scroll_bar().value).is_equal(0.0)
+	var prev := ""
+	for r: Dictionary in panel.rows:
+		assert_bool(prev.naturalnocasecmp_to(str(r["title"])) <= 0).override_failure_message("%s before %s" % [prev, r["title"]]).is_true()
+		prev = str(r["title"])
+	# File_Copier v1 is on every gateway: owned there, newer versions are not
+	for i in panel.rows.size():
+		var r: Dictionary = panel.rows[i]
+		if r["title"] == "File_Copier":
+			assert_bool(r["owned"]).is_equal(float(r["version"]) <= float(r["own"]))
+			if not r["owned"]:
+				assert_str(panel.list.get_item_text(i)).not_contains("(owned)")
+	st = _parse(desk.bot("ui app browser narrow log"))
+	assert_int(int(st["items"])).is_greater(0)
+	for r: Dictionary in panel.rows:
+		var t := str(r["title"]).to_lower()
+		assert_bool(t.contains("log") or str(r["info"]).to_lower().contains("log") or str(r["type"]).contains("log")).override_failure_message(str(r)).is_true()
+	desk.bot("ui app browser narrow")
+	# a program from 3000c asks for a second press, and another row drops it and the status line
+	var at := -1
+	for i in panel.rows.size():
+		if int(panel.rows[i]["cost"]) >= 3000 and int(panel.rows[i]["cost"]) <= int(desk.client.result("game.state")["balance"]) and not panel.rows[i]["owned"]:
+			at = i
+			break
+	assert_int(at).is_greater_equal(0)
+	if at >= 0:
+		var before := int(desk.client.result("game.state")["balance"])
+		var asked := _parse(desk.bot("ui app browser buy %d" % at))
+		assert_str(asked["shop_buy_text"]).is_equal("Confirm: pay %dc" % int(panel.rows[at]["cost"]))
+		assert_str(asked["status"]).contains("Press Buy again")
+		assert_int(int(desk.client.result("game.state")["balance"])).is_equal(before)
+		desk.bot("ui app browser pick %d" % (0 if at != 0 else 1))
+		st = _state()
+		assert_str(st["status"]).is_equal("")
+		assert_str(st["shop_buy_text"]).not_contains("Confirm")
+	# Hardware opens at the top too, not where the software list was scrolled
+	panel.list.get_v_scroll_bar().value = panel.list.get_v_scroll_bar().max_value
+	_back_to_menu()
+	_open("Hardware upgrades", "hwsales")
+	assert_float(panel.list.get_v_scroll_bar().value).is_equal(0.0)
+	desk.client.run("connection.disconnect")
+	OS.set_environment("RI_CHEATS", "0")
+
+
+## Mission list: contracts the agent can read come first, locked ones after one header row (s3 F14), and
+## a selected contract says why Accept is off (s3 F24).
+func test_mission_board_readable_first_with_reasons() -> void:
+	desk.bot("ui open browser")
+	assert_bool(await _uplink_services()).is_true()
+	var st := _open("Mission list", "bbs")
+	var panel: Node = desk.desktop.wm.window("browser").find_child("ShopPanel", true, false)
+	var items: Array = desk.client.result("bbs.view").get("items", [])
+	assert_int(int(st["items"])).is_equal(items.size())
+	var locked_seen := false
+	var readable := 0
+	for row in panel.order.size():
+		var i: int = panel.order[row]
+		if i < 0:
+			continue
+		var can_read: bool = items[i].get("readable", false)
+		readable += int(can_read)
+		if locked_seen:
+			assert_bool(can_read).override_failure_message("readable contract below the locked ones").is_false()
+		locked_seen = locked_seen or not can_read
+	if readable == 0 and items.size() > 0:
+		assert_str(st["shop_hint"]).contains("every contract here needs")
+	for i in items.size():
+		if not items[i].get("can_accept", false):
+			desk.bot("ui app browser pick %d" % i)
+			assert_str(_state()["shop_why"]).is_not_empty()
+			break
+	desk.client.run("connection.disconnect")
