@@ -43,6 +43,8 @@ Check ($h1 -gt $h0) "a tip-off raised feds heat ($h0 -> $h1)"
 $null = Bot "trace respond lockout"
 Check ((Bot "trace") -match "response=lockout" -and (Bot "trace") -match "lockout_in=[1-9]") "a lockout countdown is running"
 
-if ($self) { $null = Bot "disconnect" }
+# Leave quietly: dropping a line while a trace runs is logged as suspicious, the sysadmins trace it back and the
+# gateway is seized a game day later, which ended the shared bot game for the scenarios that step time after this one.
+if ($self) { $null = Bot "trace end"; $null = Bot "disconnect" }
 if ($failed) { exit 1 }
 Write-Host "pursuit scenario passed"

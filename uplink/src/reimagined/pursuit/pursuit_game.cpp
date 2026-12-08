@@ -279,6 +279,7 @@ std::string RiPursuitReport ()
 // trace                      the pursuit state
 // trace compromise <ip>      compromise a hop
 // trace respond <name>       force a target response (tipoff, reroute, lockout)
+// trace end                  stop the trace on the current connection (a test cleaning up)
 // trace begin                start the trace now
 static std::string CmdTrace ( const std::string &args )
 {
@@ -296,7 +297,12 @@ static std::string CmdTrace ( const std::string &args )
         ThePlayer ()->GetConnection ()->BeginTrace ();
         return "ok\n";
     }
-    return "error: trace [compromise <ip> | respond <name> | begin]\n";
+    if ( args == "end" ) {          // stop a trace a test started, so leaving is not logged as suspicious (sysadmins trace those back)
+        if ( !ThePlayer ()->IsConnected () ) return "error: not connected\n";
+        ThePlayer ()->GetConnection ()->EndTrace ();
+        return "ok\n";
+    }
+    return "error: trace [compromise <ip> | respond <name> | begin | end]\n";
 }
 
 void RiPursuit_RegisterBot () { RiBotRegisterCommand ( "trace", CmdTrace ); }
