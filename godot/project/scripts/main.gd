@@ -598,6 +598,22 @@ func _run_bot_smoke() -> void:
 	_check(fn_open.begins_with("finance|") and not fn_state.contains("accounts=0\n") and fn_state.contains("code=\n"),
 			"Finance app lists the agent's accounts", fn_state)
 	bot("ui wm close finance")
+	# the Status, Analyser and IRC apps (apps/status, apps/analyser, apps/irc): the classic local screens
+	var st_open := bot("ui open status")
+	var st_state := bot("ui app status state")
+	_check(st_open.begins_with("status|") and st_state.contains("grade=Grade ") and not st_state.contains("uplink=\n"),
+			"Status app shows the agent's ratings", st_state)
+	bot("ui wm close status")
+	var an_open := bot("ui open analyser")
+	var an_state := bot("ui app analyser state")
+	_check(an_open.begins_with("analyser|") and an_state.contains("code=\n") and not an_state.contains("route=\n"),
+			"Analyser app shows the connection", an_state)
+	bot("ui wm close analyser")
+	var irc_open := bot("ui open irc")
+	var irc_state := bot("ui app irc state")
+	_check(irc_open.begins_with("irc|") and irc_state.contains("connected=0\n") and not irc_state.contains("server=\n"),
+			"IRC app shows the connect form", irc_state)
+	bot("ui wm close irc")
 	# the Connection app (apps/connection): links, route builder, trace
 	var cn_open := bot("ui open connection")
 	var cn_state := bot("ui app connection state")

@@ -280,12 +280,46 @@ def glyph_settings(d, deep):
     circle(d, cx, cy, 0.115, fill=deep + (255,))
 
 
+def glyph_status(d, deep):
+    # an agent ID card: photo (head and shoulders) on the left, three text lines and a grade star
+    rrect(d, (0.16, 0.26, 0.84, 0.74), 0.06, fill=WHITE)
+    rrect(d, (0.22, 0.33, 0.44, 0.67), 0.03, fill=deep + (255,))
+    circle(d, 0.33, 0.45, 0.055, fill=WHITE)
+    d.pieslice([P(0.25), P(0.52), P(0.41), P(0.72)], 180, 360, fill=WHITE)
+    rrect(d, (0.22, 0.33, 0.44, 0.67), 0.03, outline=deep + (255,), width=0.012)
+    for i, w in enumerate((0.28, 0.22, 0.26)):
+        y = 0.38 + 0.11 * i
+        rrect(d, (0.50, y, 0.50 + w, y + 0.045), 0.02, fill=deep + (200,))
+
+
+def glyph_analyser(d, deep):
+    # localhost and the remote host joined by a dashed line through a shield (a security system)
+    rrect(d, (0.14, 0.40, 0.30, 0.60), 0.03, fill=WHITE)
+    rrect(d, (0.70, 0.40, 0.86, 0.60), 0.03, fill=WHITE)
+    for x in (0.32, 0.38, 0.58, 0.64):
+        rrect(d, (x, 0.485, x + 0.035, 0.515), 0.01, fill=WHITE)
+    sh = [(0.50, 0.24), (0.64, 0.30), (0.62, 0.56), (0.50, 0.74), (0.38, 0.56), (0.36, 0.30)]
+    d.polygon([(P(x), P(y)) for x, y in sh], fill=WHITE)
+    thick_line(d, [(0.44, 0.47), (0.49, 0.54), (0.57, 0.41)], 0.035, deep + (255,))
+
+
+def glyph_irc(d, deep):
+    # two speech bubbles, the front one with three dots
+    rrect(d, (0.36, 0.20, 0.84, 0.50), 0.08, fill=(255, 255, 255, 150))
+    d.polygon([(P(0.70), P(0.49)), (P(0.78), P(0.60)), (P(0.62), P(0.49))], fill=(255, 255, 255, 150))
+    rrect(d, (0.16, 0.38, 0.66, 0.70), 0.08, fill=WHITE)
+    d.polygon([(P(0.26), P(0.69)), (P(0.22), P(0.82)), (P(0.38), P(0.69))], fill=WHITE)
+    for k in range(3):
+        circle(d, 0.29 + 0.12 * k, 0.54, 0.032, fill=deep + (255,))
+
+
 GLYPHS = {
     "settings": glyph_settings,
     "gateway": glyph_gateway, "terminal": glyph_terminal, "browser": glyph_browser,
     "mail": glyph_mail, "network": glyph_network, "missions": glyph_missions,
     "tools": glyph_tools, "monitor": glyph_monitor, "market": glyph_market,
     "connection": glyph_connection, "hardware": glyph_hardware, "finance": glyph_finance,
+    "status": glyph_status, "analyser": glyph_analyser, "irc": glyph_irc,
 }
 
 
@@ -441,6 +475,7 @@ GODOT_ICONS = [
     ("monitor", "monitor"), ("network", "network"), ("connection", "connection"),
     ("tools", "tools"), ("mail", "mail"), ("missions", "missions"), ("browser", "browser"),
     ("gateway", "gateway"), ("market", "market"), ("finance", "finance"), ("terminal", None), ("hardware", None),
+    ("status", "status"), ("analyser", "analyser"), ("irc", "irc"),
 ]
 
 
@@ -469,6 +504,7 @@ MAC_COLOURS = {
     "market": (0xFF86BE, 0xD81B72), "terminal": (0x5A6070, 0x16181E),
     "hardware": (0x9AA6FF, 0x4B3FD0), "settings": (0xD3D8E0, 0x6B7382),
     "logo": (0x2EE6A8, 0x7C5CFF), "finance": (0xF7D774, 0xB8790F),
+    "status": (0x4FE0D2, 0x007C80), "analyser": (0xFF9E7A, 0xD93A12), "irc": (0xE7A6F0, 0x9B3DB8),
 }
 MAC_BOX = (0.085, 0.065, 0.915, 0.895)   # tile rectangle in the canvas (x0, y0, x1, y1)
 MAC_N = 5.0                              # superellipse exponent (squircle)
@@ -542,7 +578,7 @@ def logo_glyph(d, deep):
 
 
 GODOT_MAC_ICONS = ["monitor", "network", "connection", "tools", "mail", "missions", "browser",
-                   "gateway", "market", "finance", "terminal", "hardware", "settings"]
+                   "gateway", "market", "finance", "status", "analyser", "irc", "terminal", "hardware", "settings"]
 
 
 def write_godot_pngs(out_dir, size, tokens, style="mac"):
