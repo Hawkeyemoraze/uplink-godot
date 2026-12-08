@@ -15,7 +15,7 @@ const THEMES: PackedStringArray = ["light", "dark", "high_contrast"]   # Tokens.
 
 ## Key order for list/bot. Each spec: type, default, and min/max (floats) or options (strings).
 const KEYS: PackedStringArray = ["ui_scale", "font_scale", "theme", "reduce_motion", "toast_seconds",
-	"remember_layout", "dock_magnify"]
+	"remember_layout", "dock_magnify", "ui_scale_auto"]
 const SPEC := {
 	"ui_scale": {"type": TYPE_FLOAT, "default": 1.0, "min": 0.75, "max": 2.0},
 	"font_scale": {"type": TYPE_FLOAT, "default": 1.0, "min": 0.8, "max": 1.6},
@@ -24,6 +24,8 @@ const SPEC := {
 	"toast_seconds": {"type": TYPE_FLOAT, "default": Tokens.TOAST_SECONDS, "min": 0.0, "max": 30.0},
 	"remember_layout": {"type": TYPE_BOOL, "default": true},
 	"dock_magnify": {"type": TYPE_BOOL, "default": true},
+	# Match the screen's scale (Retina, Windows 150-200%); ui_scale multiplies on top. display_scale.gd
+	"ui_scale_auto": {"type": TYPE_BOOL, "default": true},
 }
 const FLOAT_STEP := 0.01
 

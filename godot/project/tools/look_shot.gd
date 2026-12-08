@@ -29,10 +29,13 @@ func _init() -> void:
 		elif arg.begins_with("--scale="):
 			_scale = arg.substr(8).to_float()
 	if _scale > 1.0:
-		root.size = Vector2i(roundi(1440 * _scale), roundi(900 * _scale))
-		root.content_scale_size = Vector2i(1440, 900)
-		root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
-		root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
+		# A hiDPI screen: the screen reports _scale (settings ui_scale_auto follows it) and the
+		# window has that many device pixels per point. Run with a big enough xvfb screen and
+		# --resolution (e.g. 2880x1800 for --scale=2); window_set_size is a fallback.
+		OS.set_environment("UPLINK_SCREEN_SCALE", str(_scale))
+		var want := Vector2i(roundi(1440 * _scale), roundi(900 * _scale))
+		if DisplayServer.window_get_size() != want:
+			DisplayServer.window_set_size(want)
 	_desk = Desktop.new()
 	_desk.settings_path = OS.get_cache_dir().path_join("look_shot_settings.json")
 	DirAccess.remove_absolute(_desk.settings_path)
@@ -44,8 +47,8 @@ func _setup() -> void:
 	_desk.settings.set_value("theme", _theme)
 	_desk.settings.set_value("remember_layout", false)
 	_desk.wm.open("gallery", "Controls", _gallery(), {"pos": Vector2(60, 70), "size": Vector2(560, 470), "accent": "tools"})
-	_desk.open_app("settings", {"pos": Vector2(660, 90), "size": Vector2(520, 380)})
-	_desk.open_app("mail", {"pos": Vector2(820, 420), "size": Vector2(480, 300)})
+	_desk.open_app("mail", {"pos": Vector2(880, 470), "size": Vector2(480, 300)})
+	_desk.open_app("settings", {"pos": Vector2(660, 70), "size": Vector2(500, 640)})
 	_desk.wm.focus("gallery")
 	_desk.notify.notify("Connection established", "Bounced through 4 servers.", "success", {"seconds": 0.0, "app": "connection"})
 
@@ -57,16 +60,25 @@ func _gallery() -> Control:
 	var bar := PanelContainer.new()
 	bar.name = "toolbar"
 	bar.theme_type_variation = "Toolbar"
+	var seg := PanelContainer.new()
+	seg.name = "segmented"
+	seg.theme_type_variation = "Segmented"
+	seg.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", Tokens.SPACE_XS)
+	row.add_theme_constant_override("separation", 0)
+	var group := ButtonGroup.new()
 	for id in ["monitor", "network", "mail", "tools", "market"]:
 		var b := Button.new()
 		b.name = "tb_" + id
 		b.text = id.capitalize()
-		b.theme_type_variation = "ToolbarButton"
-		b.add_theme_color_override("font_color", Tokens.accent(id))
+		b.theme_type_variation = "SegmentButton"
+		b.toggle_mode = true
+		b.button_group = group
+		b.button_pressed = id == "network"
 		row.add_child(b)
-	bar.add_child(row)
+		b.ready.connect(ShellTheme.tint_segment.bind(b, Tokens.accent(id)))
+	seg.add_child(row)
+	bar.add_child(seg)
 	root_box.add_child(bar)
 	var h := Label.new()
 	h.text = "Gateway controls"

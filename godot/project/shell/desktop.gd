@@ -15,6 +15,7 @@ const AppRegistry := preload("res://shell/apps/app_registry.gd")
 const AssetRegistry := preload("res://assets/asset_registry.gd")
 const SettingsStore := preload("res://shell/settings/settings_store.gd")
 const SettingsPanel := preload("res://shell/settings/settings_panel.gd")
+const DisplayScale := preload("res://shell/settings/display_scale.gd")   # hiDPI (polish-widgets)
 const SETTINGS_ENV := "UPLINK_SHELL_SETTINGS"
 const LAYOUT_SAVE_DELAY := 0.5    # seconds after the last move/resize before the layout is written
 const Scene3DLayer := preload("res://shell/model/scene3d_layer.gd")
@@ -141,6 +142,11 @@ func _ready() -> void:
 			p = SettingsStore.DEFAULT_PATH
 		if settings.load(p) != OK or not settings.errors.is_empty():
 			push_warning("shell settings %s: %s" % [p, ", ".join(settings.errors)])
+	# hiDPI: grow a default-sized window on a Retina / 150-200% screen, follow window resizes.
+	if bool(settings.get_value("ui_scale_auto")):
+		DisplayScale.fit_window(get_window(), DisplayScale.screen_scale())
+	if not get_window().size_changed.is_connected(_apply_scale):
+		get_window().size_changed.connect(_apply_scale)
 	apply_settings()
 
 
@@ -154,17 +160,27 @@ func _exit_tree() -> void:
 func apply_settings() -> void:
 	Tokens.reduce_motion = bool(settings.get_value("reduce_motion"))
 	Tokens.set_theme(str(settings.get_value("theme")))
+	if is_inside_tree():
+		ShellTheme.set_display_scale(DisplayScale.info(get_window(), settings)["effective"])
 	theme = ShellTheme.build_with({"font_scale": settings.get_value("font_scale"),
 		"theme": Tokens.theme_name})
 	_apply_palette()
 	notify.default_seconds = float(settings.get_value("toast_seconds"))
 	dock.magnify = bool(settings.get_value("dock_magnify"))
-	if is_inside_tree():
-		get_window().content_scale_factor = float(settings.get_value("ui_scale"))
+	_apply_scale()
+
+
+## Window content scale from ui_scale and ui_scale_auto (shell/settings/display_scale.gd).
+func _apply_scale() -> void:
+	if not is_inside_tree():
+		return
+	var info := DisplayScale.info(get_window(), settings)
+	get_window().content_scale_factor = float(info["factor"])
+	ShellTheme.set_display_scale(float(info["effective"]))
 
 
 func _on_setting_changed(key: String) -> void:
-	if key in ["font_scale", "theme", "reduce_motion", "toast_seconds", "ui_scale", "dock_magnify"]:
+	if key in ["font_scale", "theme", "reduce_motion", "toast_seconds", "ui_scale", "dock_magnify", "ui_scale_auto"]:
 		apply_settings()
 	if _settings_loaded:
 		_save_in = LAYOUT_SAVE_DELAY
@@ -770,6 +786,8 @@ func _bot(component: String, args: String) -> String:
 		"theme":
 			return ShellTheme.bot(args, self)
 		"settings":
+			if args.strip_edges() == "scale":   # effective display scale (hiDPI)
+				return "\n".join(DisplayScale.lines(DisplayScale.info(get_window(), settings)))
 			return settings.bot(args)
 		"scene3d":
 			return scene3d.bot(args)
