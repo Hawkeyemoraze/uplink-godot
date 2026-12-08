@@ -202,17 +202,26 @@ func copy_home(title: String) -> bool:
 	if not check(row >= 0, "%s is on the file server" % title, targets):
 		return false
 	ui("app tools target %d" % row)
+	var before := int(parse(ui("app tools state")).get("delivered", "0"))
 	st = parse(ui("app tools run"))
 	if not check(st.get("code", "x") == "", "File_Copier started on " + title, str(st)):
 		return false
 	# normal speed: fast speeds skip the clock ahead to the next scheduled event, days at a time,
 	# and the connection does not survive that
+	return await tools_delivered(before, "delivered %s into gateway memory" % title)
+
+
+## Waits for Tools to deliver a finished copy (it does so by itself; press Deliver if it could not).
+func tools_delivered(before: int, what: String) -> bool:
 	var ready := await wait_for(func() -> bool:
 		ui("app tools refresh")
-		return parse(ui("app tools state")).get("deliver_enabled", "") == "1", 3000)
-	if not check(ready, "the download finished", ui("app tools state") + ui("app tools tasks") + ui("cmd tools.list") + ui("cmd game.state")):
+		var s := parse(ui("app tools state"))
+		return int(s.get("delivered", "0")) > before or s.get("deliver_enabled", "") == "1", 3000)
+	if not check(ready, "the copy finished", ui("app tools state") + ui("app tools tasks") + ui("cmd tools.list") + ui("cmd game.state")):
 		return false
-	st = parse(ui("app tools deliver"))
-	return check(st.get("code", "x") == "", "delivered %s into gateway memory" % title, str(st))
+	var st := parse(ui("app tools state"))
+	if int(st.get("delivered", "0")) <= before:
+		st = parse(ui("app tools deliver"))
+	return check(int(st.get("delivered", "0")) > before, what, str(st))
 
 
