@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "eclipse.h"
 #include "game/game.h"
 #include "world/world.h"
 #include "world/date.h"
@@ -71,6 +72,18 @@ static int Stage ( int stage, std::string &, std::string &error )
     switch ( stage ) {
 
     case 0: {
+        {   // stepping the world while paused (bot "econ step" / "rivals step") must not abort on the speed
+            Date before;
+            before.SetDate ( &game->GetWorld ()->date );
+            int speed = game->GameSpeed ();
+            game->SetGameSpeed ( GAMESPEED_PAUSED );
+            int t0 = (int) EclGetAccurateTime ();
+            while ( (int) EclGetAccurateTime () - t0 < 250 ) {}      // past Date::Update's 150 ms step
+            game->GetWorld ()->Update ();
+            bool moved = !before.Equal ( &game->GetWorld ()->date );
+            game->SetGameSpeed ( speed );
+            FAILIF ( moved, "the clock moved while paused" );
+        }
         RunHours ( 2 );
         FAILIF ( !m.IsSeeded () || m.NumTrading () < 5, "market not running (%d trading)", m.NumTrading () );
         FAILIF ( e.NumAccounts () < m.NumCompanies () - 2, "accounts %d for %d companies", e.NumAccounts (), m.NumCompanies () );

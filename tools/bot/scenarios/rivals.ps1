@@ -45,8 +45,11 @@ Check ($heat -match "corp") "the frame shows in corporate heat"
 
 # 3. Scrub it like a Log Deleter would; heat is given back.
 $idx = if ($t -match "(?m)^(\d+)\|[^|]+\|[^|]+\|day=\d+\|strength=\d+\|framed=1\|logged=1") { $Matches[1] } else { "0" }
-$s = Bot "rivals scrub $idx"
-Check ($s -match "scrubbed=1") "the forged log was deleted and the frame scrubbed ($s)"
+# Earlier frames on the same company leave more forged logs on its server, and they all look alike:
+# the frame counts as scrubbed only once none is left, so delete them one by one like a player would.
+$s = ""
+for ($n = 0; $n -lt 20 -and $s -notmatch "scrubbed=1|^error"; $n++) { $s = Bot "rivals scrub $idx" }
+Check ($s -match "scrubbed=1") "the forged logs were deleted and the frame scrubbed ($s)"
 
 # 4. Follow a trace to the rival's gateway.
 $f = Bot "rivals follow $idx"

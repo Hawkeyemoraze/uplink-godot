@@ -20,7 +20,9 @@ on:
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Pull requests: a new push cancels the older run. Main: never cancel, or merges that land minutes apart cancel each other's
+  # Windows build and the playable-build artifact (uplink-windows-x64) is never published.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -152,7 +154,7 @@ jobs:
       # B1: the base game's data-defined servers exist in a new world and their screens draw.
       - name: Smoke test (B1 servers)
         env:
-          UPLINK_SMOKE_SERVERS: "IBI Case Files Database:0,1,4,5|Central Medical Database:0,2,3|DNS Root Server B:0,3|Meridian Telecom Call Records:0,1,5|Night Owl Exchange:0,1,2,3|HALCYON-7 Simulation Cluster:0,1,2,3,6|Perihelion Cold Store:0,2,3|Protovision Game Server:0,1,3|Introversion Software:0,1,2,8|OCP remote monitoring system:0|Steve Jackson Games Server:0|Global Criminal Database:0,1,4,7|International Social Security Database:0,2,5|International Academic Database:0,2,5|InterNIC:0,1,2,3|International Stock Market System:0,1,2,4,7,11|Uplink Public Access Server:0,1,2,3,5,10|Uplink Internal Services System:0,1,2,4,6,20,22|Uplink Test Machine:0,1,2|Uplink Credits Machine:0"
+          UPLINK_SMOKE_SERVERS: "IBI Case Files Database:0,1,4,5|Central Medical Database:0,2,3|DNS Root Server B:0,3|Meridian Telecom Call Records:0,1,5|Night Owl Exchange:0,1,2,3|HALCYON-7 Simulation Cluster:0,1,2,3,6|Perihelion Cold Store:0,2,3|Protovision Game Server:0,1,3|Introversion Software:0,1,2,8|OCP remote monitoring system:0|Steve Jackson Games Server:0|Global Criminal Database:0,1,4,7|International Social Security Database:0,2,5|International Academic Database:0,2,5|InterNIC:0,1,2,3|International Stock Market System:0,1,2,4,7,11|Uplink Public Access Server:0,1,2,3,5,10|Uplink Internal Services System:0,1,2,4,5,6,20,22|Uplink Test Machine:0,1,2|Uplink Credits Machine:0"
         run: tools/ci/smoke-linux.sh build/linux/bin build/smoke servers
 
       # Random-world crashes (story companies as employers, companies without a contact
@@ -358,7 +360,14 @@ jobs:
           cmake --build --preset linux-asan
           ccache --show-stats
 
-      - name: Smoke tests under ASan/UBSan
+      # Pull requests run every mode except the four longest ones (timetrial, botplay, demo, tutorial: about a third of the
+      # suite, and they already run without ASan in the Linux job). Pushes to main and manual runs run all modes.
+      - name: Smoke tests under ASan/UBSan (pull request subset)
+        if: github.event_name == 'pull_request'
+        run: tools/ci/smoke-linux.sh build/linux-asan/bin build/smoke-asan menu saveload security features missions pacing story b3 ngplus puzzles difficulty manual ui underground c7 ransom opening hardware bounce pursuit economy worldecon rivalgoals rivalsui missiontemplates savefixtures endgame endgame_nameless coverup swbalance playtest zephyr startscreen disconnect
+
+      - name: Smoke tests under ASan/UBSan (all modes)
+        if: github.event_name != 'pull_request'
         run: tools/ci/smoke-linux.sh build/linux-asan/bin build/smoke-asan
 
       - name: Upload logs
@@ -429,6 +438,21 @@ jobs:
         shell: pwsh
         run: tools/ci/smoke-windows.ps1 -BinDir build\windows-x64\bin\RelWithDebInfo -OutDir build\smoke-gl -Renderer gl -Modes menu,saveload,features,ui
 
+      # The seeds the laptop playtests use: seed 3 is the time trial compare seed, 728014 is the world where the Windows build
+      # crashed right after a mission completed. Advisory (continue-on-error) so a world-specific failure shows without blocking.
+      - name: Smoke tests (Windows, laptop seeds)
+        continue-on-error: true
+        timeout-minutes: 15
+        shell: pwsh
+        run: |
+          $env:UPLINK_SEED = "3"
+          tools/ci/smoke-windows.ps1 -BinDir build\windows-x64\bin\RelWithDebInfo -OutDir build\smoke-seed-3 -Renderer d3d11 -Modes timetrial
+          $rc3 = $LASTEXITCODE
+          $env:UPLINK_SEED = "728014"
+          tools/ci/smoke-windows.ps1 -BinDir build\windows-x64\bin\RelWithDebInfo -OutDir build\smoke-seed-728014 -Renderer d3d11 -Modes timetrial,botplay,missions
+          $rc7 = $LASTEXITCODE
+          exit ([int]($rc3 -ne 0 -or $rc7 -ne 0))
+
       # Frame time per renderer (perf mode, one simulated day). Advisory: the runner renders in software.
       - name: Frame time (OpenGL vs Direct3D 11)
         continue-on-error: true
@@ -456,7 +480,8 @@ jobs:
         shell: pwsh
         run: |
           $bin = (Resolve-Path build\windows-x64\bin\RelWithDebInfo).Path
-          tools\playtest-all.ps1 -PlayDir $bin -SkipUpdate -Suite quick -Minutes 1
+          # -Mode tutorial: menu, saveload and opening already ran in the Windows smoke step above.
+          tools\playtest-all.ps1 -PlayDir $bin -SkipUpdate -Suite quick -Mode tutorial -Minutes 1
           $LASTEXITCODE | Out-Null
 
       - name: Upload playtest-all report
@@ -504,6 +529,9 @@ jobs:
             build/smoke/**/*.bmp
             build/smoke/**/*.log
             build/smoke-gl/**/*.log
+            build/smoke-seed-*/**/*.log
+            build/smoke-seed-*/**/ERRORLOG.TXT
+            build/smoke-seed-*/**/*.dmp
             build/frametime/**/*.log
           retention-days: 7
           if-no-files-found: ignore

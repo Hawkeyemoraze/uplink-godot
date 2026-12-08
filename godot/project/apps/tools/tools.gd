@@ -6,6 +6,9 @@ extends VBoxContainer
 ## Running tasks show their state and progress (tools.list); a finished download goes into memory
 ## with Deliver (tool.deliver) and any task can be closed (tool.close). Talks to the game only
 ## through the CoreClient (docs/reimagined/COMMANDS.md). Bot: "ui app tools <args>", see bot().
+## Upload: pick a file in gateway memory and press Copy from memory (File_Copier aimed at that memory
+## slot, tool.run {memory}); once copied, Deliver puts it on a free row of the file server the Browser
+## shows (tool.deliver {file}).
 
 const Tokens := preload("res://shell/theme/tokens.gd")
 
@@ -23,6 +26,11 @@ var tasks_list: ItemList
 var deliver_button: Button
 var close_button: Button
 var status: Label
+var upload_pick: OptionButton    # files in gateway memory (software.list, with their slot)
+var upload_button: Button
+var memory_files: Array = []     # software.list items in upload_pick order
+var free_rows: Array = []        # remote.files rows of free space on the file server shown
+var upload_pids := {}            # File_Copier tasks copying from gateway memory: Deliver uploads them
 
 var programs: Array = []    # software.list items of type program
 var targets: Array = []     # remote.files rows with a file, or remote.logs entries
@@ -66,6 +74,21 @@ func _init() -> void:
 
 	run_button = _button("Run", "Start the selected program (on the selected target if it needs one)", run_selected)
 	add_child(run_button)
+
+	var up := HBoxContainer.new()
+	up.add_theme_constant_override("separation", Tokens.SPACE_S)
+	up.add_child(_caption("Upload"))
+	upload_pick = OptionButton.new()
+	upload_pick.name = "UploadFile"
+	upload_pick.tooltip_text = "A file in your gateway memory to put on the file server the Browser shows"
+	upload_pick.clip_text = true
+	upload_pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	upload_pick.item_selected.connect(func(_i: int) -> void: _update_buttons())
+	up.add_child(upload_pick)
+	upload_button = _button("Copy from memory", "File_Copier copies the file out of your memory; then Deliver puts it on the server", upload_selected)
+	upload_button.name = "UploadButton"
+	up.add_child(upload_button)
+	add_child(up)
 
 	add_child(_caption("Running"))
 	tasks_list = ItemList.new()
@@ -154,6 +177,14 @@ func refresh() -> void:
 		for it: Dictionary in r["result"].get("items", []):
 			if str(it.get("type", "")) == "program":
 				programs.append(it)
+	var keep_up := upload_pick.get_item_text(upload_pick.selected) if upload_pick.selected >= 0 else ""
+	memory_files = r["result"].get("items", []) if r.get("ok", false) else []
+	memory_files = memory_files.filter(func(it: Dictionary) -> bool: return it.has("slot"))
+	upload_pick.clear()
+	for it: Dictionary in memory_files:
+		upload_pick.add_item(str(it.get("title", "")))
+		if str(it.get("title", "")) == keep_up:
+			upload_pick.select(upload_pick.item_count - 1)
 	programs_list.clear()
 	for it: Dictionary in programs:
 		programs_list.add_item("%s   v%s" % [str(it.get("title", "")), _num(it.get("version", 0))])
@@ -176,12 +207,15 @@ func _read_targets(force: bool = false) -> void:
 		var k := str(s["result"].get("kind", ""))
 		kind = "file" if k == "fileserver" else ("log" if k == "log" else "")
 	var fresh: Array = []
+	free_rows = []
 	if kind == "file":
 		var f := _run("remote.files")
 		if f.get("ok", false):
 			for row: Dictionary in f["result"].get("rows", []):
 				if row.has("title"):
 					fresh.append(row)
+				elif row.get("free", false):
+					free_rows.append(row)
 	elif kind == "log":
 		var l := _run("remote.logs")
 		if l.get("ok", false):
@@ -281,7 +315,10 @@ func _update_buttons() -> void:
 		run_button.disabled = need != "" and (need != target_kind or targets_list.get_selected_items().is_empty())
 	var pid := _selected_pid()
 	close_button.disabled = pid < 0
-	deliver_button.disabled = str(_task(pid).get("state", "")) != "waiting_for_target"
+	deliver_button.disabled = str(_task(pid).get("state", "")) != "waiting_for_target" or (upload_pids.has(pid) and target_kind != "file")
+	deliver_button.text = "Upload" if upload_pids.has(pid) else "Deliver"
+	deliver_button.tooltip_text = "Put the copied file on a free row of this file server" if upload_pids.has(pid) else "Put the finished download into your memory"
+	upload_button.disabled = upload_pick.selected < 0 or _copier() == {}
 
 
 func run_selected() -> void:
@@ -314,8 +351,64 @@ func run_selected() -> void:
 	refresh()
 
 
+## The best File_Copier the agent owns, {} when none.
+func _copier() -> Dictionary:
+	var best := {}
+	for it: Dictionary in programs:
+		if str(it.get("title", "")) == "File_Copier" and float(it.get("version", 0)) >= float(best.get("version", -1)):
+			best = it
+	return best
+
+
+## Starts File_Copier on the chosen gateway memory file (the first half of an upload).
+func upload_selected() -> void:
+	if upload_pick.selected < 0 or upload_pick.selected >= memory_files.size():
+		_set_status("no_selection", "Pick a file in your memory first")
+		return
+	var it: Dictionary = memory_files[upload_pick.selected]
+	var cp := _copier()
+	if cp.is_empty():
+		_set_status("not_owned", "You need File_Copier to upload. Buy it in Uplink services.")
+		return
+	var r := _run("tool.run", {"title": "File_Copier", "version": float(cp.get("version", 1)), "memory": int(it.get("slot", 0))})
+	if r.get("ok", false):
+		var pid := int(r["result"].get("pid", -1))
+		upload_pids[pid] = str(it.get("title", ""))
+		_set_status("", "Copying %s out of memory; press Upload on a file server when it is ready" % str(it.get("title", "")))
+	else:
+		_fail(r)
+	refresh()
+	for i in tasks_list.item_count:
+		if upload_pids.has(int(tasks_list.get_item_metadata(i))):
+			tasks_list.select(i)
+	_update_buttons()
+
+
 func deliver_selected() -> void:
 	var pid := _selected_pid()
+	if upload_pids.has(pid):
+		var title := str(upload_pids[pid])
+		var size := 0
+		for it: Dictionary in memory_files:
+			if str(it.get("title", "")) == title:
+				size = int(it.get("size", 0))
+		var row := -1
+		for f: Dictionary in free_rows:
+			if int(f.get("size", 0)) >= size:
+				row = int(f.get("row", -1))
+				break
+		if row < 0:
+			_set_status("no_memory", "No free space on this file server for %s" % title)
+			return
+		var u := _run("tool.deliver", {"pid": pid, "file": row})
+		if u.get("ok", false):
+			upload_pids.erase(pid)
+			_set_status("", "Uploaded %s to %s" % [title, str(u["result"].get("ip", ""))])
+		else:
+			var err: Dictionary = u.get("error", {})
+			_set_status(str(err.get("code", "error")), "The firewall blocks uploads. Disable it first." if str(err.get("code", "")) == "blocked" else str(err.get("message", "refused")))
+		refresh()
+		return
 	var r := _run("tool.deliver", {"pid": pid})
 	if r.get("ok", false):
 		_set_status("", "Download saved to memory")
@@ -365,9 +458,10 @@ func bot(args: String) -> String:
 	var arg := " ".join(words.slice(1)) if words.size() > 1 else ""
 	match cmd:
 		"state":
-			return "programs=%d\nselected=%s\ntarget_kind=%s\ntargets=%d\ntasks=%d\nrun_enabled=%d\ndeliver_enabled=%d\nclose_enabled=%d\ncode=%s\nstatus=%s\nrefreshes=%d\n" % [
+			return "programs=%d\nselected=%s\ntarget_kind=%s\ntargets=%d\ntasks=%d\nrun_enabled=%d\ndeliver_enabled=%d\nclose_enabled=%d\ncode=%s\nstatus=%s\nrefreshes=%d\ndeliver_text=%s\nfree_rows=%d\nupload_enabled=%d\n" % [
 					programs.size(), _selected_program(), target_kind, targets.size(), tasks.size(), int(not run_button.disabled),
-					int(not deliver_button.disabled), int(not close_button.disabled), str(status.get_meta("code", "")), status.text, refreshes]
+					int(not deliver_button.disabled), int(not close_button.disabled), str(status.get_meta("code", "")), status.text, refreshes,
+					deliver_button.text, free_rows.size(), int(not upload_button.disabled)]
 		"programs", "targets", "tasks":
 			var l: ItemList = programs_list if cmd == "programs" else (targets_list if cmd == "targets" else tasks_list)
 			var out := ""
@@ -402,11 +496,19 @@ func bot(args: String) -> String:
 			return "error: no task %s\n" % arg
 		"run":
 			return _press(run_button, "run")
-		"deliver":
+		"deliver", "upload_send":
 			return _press(deliver_button, "deliver")
+		"upload":
+			# upload <title>: pick the gateway file and press Copy from memory
+			for i in upload_pick.item_count:
+				if upload_pick.get_item_text(i) == arg:
+					upload_pick.select(i)
+					upload_pick.item_selected.emit(i)
+					return _press(upload_button, "upload")
+			return "error: no file '%s' in gateway memory\n" % arg
 		"close":
 			return _press(close_button, "close")
 		"refresh":
 			refresh()
 			return "refreshed=%d\n" % refreshes
-	return "error: unknown tools command '%s' (state|programs|targets|tasks|select|target|task|run|deliver|close|refresh)\n" % cmd
+	return "error: unknown tools command '%s' (state|programs|targets|tasks|select|target|task|run|deliver|upload <title>|close|refresh)\n" % cmd

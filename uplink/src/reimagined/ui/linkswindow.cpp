@@ -11,11 +11,13 @@
 #include "eclipse.h"
 #include "gucci.h"
 
+#include "interface/localinterface/worldmap/worldmap_interface.h"
 #include "reimagined/ui/linkswindow.h"
 #include "reimagined/ui/themedraw.h"
 #include "reimagined/ui/themepalette.h"
 #include "reimagined/ui/themestyle.h"
 #include "reimagined/zephyr/zdraw.h"
+#include "reimagined/ui/windowdrag.h"
 
 #include "mmgr.h"
 
@@ -23,6 +25,9 @@ namespace {
 
 const RiRGB kW = { 1.0f, 1.0f, 1.0f };
 const RiRGB kK = { 0.0f, 0.0f, 0.0f };
+
+// The Network app's large map covers this screen: its panel, delete and show buttons would poke out around it.
+bool MapCovers () { return WorldMapInterface::IsVisibleWorldMapInterface () == WORLDMAP_LARGE; }
 
 void Grow ( bool &any, int &x0, int &y0, int &x1, int &y1, const char *name )
 {
@@ -38,6 +43,7 @@ void Grow ( bool &any, int &x0, int &y0, int &x1, int &y1, const char *name )
 // The window follows the screen: the box around the title, the rows and the resize grips.
 void PanelDraw ( Button *button, bool highlighted, bool clicked )
 {
+    if ( MapCovers () ) return;
     bool any = false;
     int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
     Grow ( any, x0, y0, x1, y1, "linksscreen_maintitle" );
@@ -60,6 +66,8 @@ void PanelDraw ( Button *button, bool highlighted, bool clicked )
     if ( top < ZOS_MENUBAR_H + 6 ) top = ZOS_MENUBAR_H + 6;
     ZRect r = ZRectMake ( left, top, ( x1 + 16 ) - left, ( y1 + 14 ) - top );
     RiDrawGlow ( r.x, r.y, r.w, r.h, kK, 0.35f, 12 );
+    RiRGB base = RiPal ( RI_PAL_BASE );
+    ZFillRound ( r, 12, base, 1.0f, base, 1.0f );              // solid: nothing behind the window shows through
     ZGlass ( r, 12, 1.0f );
     ZOutlineRound ( r, 12, kW, 0.18f );
 }
@@ -73,8 +81,11 @@ bool RiLinksGlass ()
 
 void RiLinksPanelCreate ()
 {
-    if ( !RiThemeGlassButtons () || EclGetButton ( (char *) "linksscreen_panel" ) ) return;
-    EclRegisterButton ( 10, 50, 10, 10, (char *) "", (char *) "", (char *) "linksscreen_panel" );
+    if ( !RiThemeGlassButtons () ) return;
+    WindowLayoutSetRemoteFrame ( 16, 14 );                    // the glass around the buttons (PanelDraw)
+    if ( EclGetButton ( (char *) "linksscreen_panel" ) ) return;
+    // no size: only its drawing matters, so it is not part of the window's box and never moves off screen
+    EclRegisterButton ( 0, 0, 0, 0, (char *) "", (char *) "", (char *) "linksscreen_panel" );
     EclRegisterButtonCallbacks ( (char *) "linksscreen_panel", PanelDraw, NULL, NULL, NULL );
     EclButtonSendToBack ( (char *) "linksscreen_panel" );
 }
@@ -103,6 +114,7 @@ bool RiLinksDrawRow ( Button *button, int index, const char *ip, const char *nam
 bool RiLinksDrawDelete ( Button *button, bool highlighted, bool clicked )
 {
     if ( !RiThemeGlassButtons () ) return false;
+    if ( MapCovers () ) return true;
     float cx = button->x + button->width * 0.5f, cy = button->y + button->height * 0.5f;
     RiRGB red = { 1.0f, 0.37f, 0.34f };
     ZDisc ( cx, cy, 6.5f, highlighted ? red : kW, highlighted ? ( clicked ? 0.95f : 0.80f ) : 0.10f );
@@ -124,6 +136,7 @@ bool RiLinksDrawDelete ( Button *button, bool highlighted, bool clicked )
 bool RiLinksDrawShow ( Button *button, int state, bool highlighted )
 {
     if ( !RiThemeGlassButtons () ) return false;
+    if ( MapCovers () ) return true;
     float cx = button->x + button->width * 0.5f, cy = button->y + button->height * 0.5f;
     RiRGB c = state == 2 ? ZHex ( 0xFFB340 ) : ( state == 1 ? RiPal ( RI_PAL_ACCENT ) : RiPal ( RI_PAL_DIM ) );
     if ( highlighted ) ZDisc ( cx, cy, 7.0f, kW, 0.14f );

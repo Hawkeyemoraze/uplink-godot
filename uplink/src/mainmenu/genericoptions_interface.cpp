@@ -23,6 +23,7 @@
 
 #include "reimagined/localization/localization.h"	// ReImagined (D1-bulk)
 #include "reimagined/ui/menumotion.h"		// ReImagined: options screens appear in place
+#include "reimagined/ui/optionrows.h"		// ReImagined: option rows
 #include "mmgr.h"
 
 
@@ -175,7 +176,7 @@ void GenericOptionsInterface::SetOptionTYPE ( char *newtype )
 	std::string title = UtFormatStr ( UT("mainmenu.genericoptions.options", "{1} options"), optionTYPE );		// ReImagined (D1-bulk; strings phase: std::string, was char [64])
 	EclRegisterButton ( screenw - 210, screenh - 40, 200, 15, title.c_str (), UT("mainmenu.genericoptions.close_this_options_screen_tip", "Close this options screen"), "generic_title" );		// ReImagined (D1-bulk)
 	EclRegisterButtonCallback ( "generic_title", ReturnToMainMenuClick );
-	RiMenuMovement ( "generic_title", screenw - 210, screenh - 100 - options->Size () * 20, 500 );
+	RiMenuMovement ( "generic_title", RiOptionRowAt ( 0, options->Size (), screenw, screenh ).titleX, RiOptionRowAt ( 0, options->Size (), screenw, screenh ).titleY, 500 );	// ReImagined: columns when the list is tall
 
 	//
 	// Create Each option name and text edit box
@@ -192,7 +193,8 @@ void GenericOptionsInterface::SetOptionTYPE ( char *newtype )
 		UplinkSnprintf ( name1, sizeof ( name1 ), "generic_option %d", i );
 		UplinkSnprintf ( name2, sizeof ( name2 ), "generic_value %d", i );
 
-		const char *optionname = strchr ( option->name, '_' ) + 1;		// ReImagined: const
+		char optionname [96];
+		RiOptionCaption ( option->name, optionname, sizeof ( optionname ) );	// ReImagined: human caption, not the raw id
 		
 		char value [8];
 		UplinkSnprintf ( value, sizeof ( value ), "%d", option->value );
@@ -216,8 +218,9 @@ void GenericOptionsInterface::SetOptionTYPE ( char *newtype )
 		}
 
 		int timems = (int) ( 500 * ((float) (i + 1) / (float) options->Size ()) );
-		RiMenuMovement ( name1, screenw - 210, screenh - 90 - i * 20, timems );
-		RiMenuMovement ( name2, screenw - 60, screenh - 90 - i * 20, timems );
+		RiOptionRowPos rp = RiOptionRowAt ( i, options->Size (), screenw, screenh );	// ReImagined
+		RiMenuMovement ( name1, rp.nameX, rp.y, timems );
+		RiMenuMovement ( name2, rp.valueX, rp.y, timems );
 
 	}
 

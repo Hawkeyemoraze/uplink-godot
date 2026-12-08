@@ -34,6 +34,7 @@
 #include "reimagined/rivals/rivals_ids.h"
 #include "reimagined/zephyr/zapps.h"
 #include "reimagined/zephyr/zshell.h"
+#include "reimagined/zephyr/ztools.h"
 
 #include "mmgr.h"
 
@@ -127,8 +128,8 @@ void MissionsMenu ( std::vector<ZMenuEntry> &rows )
 }
 
 // ---- Tools: the run-software menu ----
-bool ToolsRunning () { return SWInterface::IsVisibleSoftwareMenu (); }
-void ToolsOpen    () { SWInterface::ToggleSoftwareMenu (); }
+bool ToolsRunning () { return LI ()->InScreen () == SCREEN_RI_TOOLS; }
+void ToolsOpen    () { Toggle ( SCREEN_RI_TOOLS ); }
 
 // ---- Market: the stock market and your accounts ----
 void MarketMenu ( std::vector<ZMenuEntry> &rows )
@@ -139,11 +140,11 @@ void MarketMenu ( std::vector<ZMenuEntry> &rows )
 
 // ---- Connection: the HUD upgrades (analyser, LAN viewer, IRC) ----
 bool Has ( int upgrade ) { return P ()->gateway.HasHUDUpgrade ( upgrade ); }
-bool ConnectionRunning () { int s = LI ()->InScreen (); return s == SCREEN_ANALYSER || s == SCREEN_LAN || s == SCREEN_IRC; }
+bool ConnectionRunning () { if ( ZosConnectionIsOpen () ) return true; int s = LI ()->InScreen (); return s == SCREEN_ANALYSER || s == SCREEN_LAN || s == SCREEN_IRC; }
 void ConnectionOpen ()
 {
     if ( !Has ( HUDUPGRADE_CONNECTIONANALYSIS ) ) {
-        ZosComingSoon ( UT ( "reimagined.zephyr.app.connection", "Connection" ) );
+        ZosConnectionToggle ();   // ReImagined: own connection window instead of a stub
         return;
     }
     Toggle ( SCREEN_ANALYSER );
