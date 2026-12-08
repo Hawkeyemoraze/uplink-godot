@@ -88,7 +88,7 @@ func _init() -> void:
 	pane.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	header = Label.new()
 	header.name = "mail_header"
-	header.add_theme_color_override("font_color", Tokens.accent("mail"))
+	# Plain text colour: the mail accent is red, so From/Subject/Date read as an error (s2 #9, s3 F23).
 	header.clip_text = true       # one line each for From, Subject and Date: wrapping grew the pane past the window
 	header.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	pane.add_child(header)
@@ -283,6 +283,7 @@ func _on_item_selected() -> void:
 ## Re-reads messages.list and rebuilds the list; keeps the open row when it still exists.
 func refresh() -> void:
 	refreshes += 1
+	var before := rows.size()
 	rows.clear()
 	if client != null:
 		for it in client.result("messages.list").get("items", []):
@@ -300,6 +301,21 @@ func refresh() -> void:
 		_show(selected)
 	else:
 		_clear()
+	# The list is oldest first: show the newest mail when the list first fills or a mail arrives
+	# (s2 #9, s3 F23: new mail was off the bottom). A selected row stays in view otherwise.
+	if rows.size() > 0 and (rows.size() > before or selected < 0):
+		_scroll_to_row.call_deferred(-1)
+	elif selected >= 0 and selected < rows.size():
+		_scroll_to_row.call_deferred(selected)
+
+
+## Scrolls row `row` (-1: the newest, last) into view; looked up when it runs, after rebuilds.
+func _scroll_to_row(row: int) -> void:
+	var root := tree.get_root()
+	if root == null or root.get_child_count() == 0:
+		return
+	var n := root.get_child_count()
+	tree.scroll_to_item(root.get_child(n - 1 if row < 0 or row >= n else row))
 
 
 ## Selects a row and shows its mail. Returns the body shown, or "" when there is no such row.
@@ -324,6 +340,7 @@ func _show(row: int) -> void:
 	if m.has("attachment"):
 		h += "\nAttachment: %s" % m["attachment"]
 	header.text = h
+	header.theme_type_variation = ""
 	reply_button.disabled = compose.visible
 	body_text = str(m.get("body", ""))
 	var names := _link_names()
@@ -392,6 +409,7 @@ func _clear() -> void:
 	selected = -1
 	body_text = ""
 	header.text = "No mail selected" if not rows.is_empty() else "No mail"
+	header.theme_type_variation = "DimLabel"     # an empty state, not an error
 	body.text = ""
 	if reply_button != null:
 		reply_button.disabled = true
