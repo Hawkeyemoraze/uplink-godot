@@ -27,6 +27,7 @@
 #include "world/computer/databank.h"
 #include "world/computer/logbank.h"
 #include "world/computer/computerscreen/computerscreen.h"
+#include "world/computer/computerscreen/messagescreen.h"
 
 #include "reimagined/bot/bot.h"
 #include "reimagined/bot/filerows.h"
@@ -269,10 +270,13 @@ bool Cmd_RemoteScreen ( const RiJson &, RiCmdReply &reply )
                 .Set ( "visible", RiJson::Bool ( screen && screen->IsVisible () ) )
                 .Set ( "title", RiJson::Str ( cs ? Str ( cs->maintitle ) : std::string () ) )
                 .Set ( "subtitle", RiJson::Str ( cs ? Str ( cs->subtitle ) : std::string () ) );
+    if ( MessageScreen *m = dynamic_cast<MessageScreen *> ( cs ) )      // the text and the button a message screen shows
+        reply.result.Set ( "text", RiJson::Str ( m->textmessage ? Str ( m->textmessage ) : std::string () ) )
+                    .Set ( "button", RiJson::Str ( m->buttonmessage ? Str ( m->buttonmessage ) : std::string () ) );
     return true;
 }
 RI_REGISTER_COMMAND ( "remote.screen", Cmd_RemoteScreen, "", RI_CMD_NEEDS_GAME,
-                      "The remote screen shown: index, type (SCREEN_* id) and kind, title, subtitle, computer" );
+                      "The remote screen shown: index, type (SCREEN_* id) and kind, title, subtitle, computer; a message screen adds text and button" );
 
 // ---- remote.files ----
 

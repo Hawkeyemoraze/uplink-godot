@@ -1,7 +1,7 @@
 extends VBoxContainer
-## ReImagined (Godot front end): Uplink Internal Services: the news board, agent rankings,
-## and the software and hardware shops. Missions are the Missions app.
-## Talks to the game only through the CoreClient: news.list, uplink.rankings, shop.list /
+## ReImagined (Godot front end): Uplink Internal Services: the contract board (BBS), the news
+## board, agent rankings, and the software and hardware shops. Accepted missions are the Missions app.
+## Talks to the game only through the CoreClient: missions.available / mission.accept, news.list, uplink.rankings, shop.list /
 ## shop.buy for software, hardware.list / hardware.buy for gateway parts (docs/reimagined/COMMANDS.md).
 ## The window is opened by the shell (shell/apps/apps.json id "uplink"); shell_ready() hands us
 ## the desktop. Bot: "ui app uplink <args>", see bot() below. The bot drives the same controls a
@@ -13,6 +13,9 @@ var client: Node = null
 var desktop: Control = null
 
 var tabs: TabContainer
+var bbs_list: ItemList
+var bbs_details: Label
+var bbs_accept: Button
 var news_list: ItemList
 var news_details: Label
 var rank_list: ItemList
@@ -32,6 +35,7 @@ var software: Array = []      # shop.list items
 var hardware: Array = []      # hardware.list items
 var pending: Array = []
 var news: Array = []          # news.list items
+var contracts: Array = []     # missions.available items
 var rankings := {}            # uplink.rankings result
 var refreshes := 0
 
@@ -58,6 +62,38 @@ func _init() -> void:
 	tabs.name = "Tabs"
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(tabs)
+
+	# ---- contracts (the BBS) ----
+	var bb := HBoxContainer.new()
+	bb.name = "Contracts"
+	bb.add_theme_constant_override("separation", Tokens.SPACE_M)
+	bbs_list = ItemList.new()
+	bbs_list.name = "ContractList"
+	bbs_list.tooltip_text = "Contracts on the Uplink board"
+	bbs_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bbs_list.size_flags_stretch_ratio = 1.4
+	bbs_list.item_selected.connect(func(_i: int) -> void: _show_contract())
+	bb.add_child(bbs_list)
+	var bb_side := VBoxContainer.new()
+	bb_side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var bb_scroll := ScrollContainer.new()
+	bb_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	bb_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	bbs_details = Label.new()
+	bbs_details.name = "ContractDetails"
+	bbs_details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bbs_details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bb_scroll.add_child(bbs_details)
+	bb_side.add_child(bb_scroll)
+	bbs_accept = Button.new()
+	bbs_accept.name = "AcceptContract"
+	bbs_accept.text = "Accept"
+	bbs_accept.theme_type_variation = "AccentButton"
+	bbs_accept.tooltip_text = "Take the selected contract (it moves to the Missions app)"
+	bbs_accept.pressed.connect(_accept_contract)
+	bb_side.add_child(bbs_accept)
+	bb.add_child(bb_side)
+	tabs.add_child(bb)
 
 	# ---- news ----
 	var nw := HBoxContainer.new()
@@ -189,6 +225,8 @@ func _on_event(ev: Dictionary) -> void:
 	match str(ev.get("type", "")):
 		"shop.bought", "agent.transaction", "session.started", "agent.rating":
 			refresh()
+		"bbs.changed", "mission.added", "mission.removed", "world.day":
+			_fill_contracts()
 		"agent.balance":
 			_show_balance()
 			_show_software()
@@ -208,6 +246,7 @@ func refresh() -> void:
 		var hw: Dictionary = client.result("hardware.list")
 		hardware = hw.get("items", [])
 		pending = hw.get("pending", [])
+	_fill_contracts()
 	_fill_news()
 	_fill_rankings()
 	sw_list.clear()
@@ -256,6 +295,73 @@ func _show_news() -> void:
 		return
 	var n: Dictionary = news[sel[0]]
 	news_details.text = "%s\n%s\n\n%s" % [n.get("headline", ""), n.get("date", ""), str(n.get("details", "")).strip_edges()]
+
+
+func _fill_contracts() -> void:
+	var keep := _contract_key(_selected_contract())
+	contracts = _items(client.result("missions.available")) if client != null else []
+	bbs_list.clear()
+	for m: Dictionary in contracts:
+		bbs_list.add_item("%s   %d c" % [str(m.get("description", "")).strip_edges(), int(m.get("pay", m.get("payment", 0)))])
+		var i := bbs_list.item_count - 1
+		if not m.get("can_accept", true):
+			bbs_list.set_item_custom_fg_color(i, Tokens.TEXT_DISABLED)
+		if _contract_key(m) == keep:
+			bbs_list.select(i)
+	if bbs_list.get_selected_items().is_empty() and bbs_list.item_count > 0:
+		bbs_list.select(0)
+	_show_contract()
+
+
+func _contract_key(m: Dictionary) -> String:
+	return "" if m.is_empty() else "%s|%s" % [m.get("employer", ""), m.get("description", "")]
+
+
+func _selected_contract() -> Dictionary:
+	if bbs_list == null:
+		return {}
+	var sel := bbs_list.get_selected_items()
+	return contracts[sel[0]] if not sel.is_empty() and sel[0] < contracts.size() else {}
+
+
+func _show_contract() -> void:
+	var m := _selected_contract()
+	bbs_accept.disabled = m.is_empty() or not m.get("can_accept", true)
+	if m.is_empty():
+		bbs_details.text = "No contracts on the board right now."
+		return
+	var lines := PackedStringArray()
+	lines.append(str(m.get("description", "")).strip_edges())
+	lines.append("Employer: %s" % m.get("employer", ""))
+	lines.append("Payment: %d c" % int(m.get("pay", m.get("payment", 0))))
+	lines.append("Difficulty: %d    Minimum rating: %s" % [int(m.get("difficulty", 0)), str(m.get("min_rating_name", m.get("min_rating", 0)))])
+	if str(m.get("due", "")) != "":
+		lines.append("Due: %s" % m["due"])
+	var more := str(m.get("full_details", m.get("details", ""))).strip_edges()
+	if more != "":
+		lines.append("")
+		lines.append(more)
+	if not m.get("can_accept", true) and str(m.get("why", m.get("reason", ""))) != "":
+		lines.append("")
+		lines.append(str(m.get("why", m.get("reason", ""))))
+	bbs_details.text = "\n".join(lines)
+
+
+func _accept_contract() -> void:
+	var m := _selected_contract()
+	if m.is_empty() or client == null:
+		return
+	var r: Dictionary = client.run("mission.accept", {"index": int(m.get("index", 0))})
+	if r.get("ok", false):
+		status.text = "Accepted: %s. It is in the Missions app." % str(m.get("description", "")).strip_edges()
+		status.set_meta("code", "ok")
+		if desktop != null and desktop.get("notify") != null:
+			desktop.notify.notify("Contract accepted", str(m.get("description", "")).strip_edges(), "success", {"app": "missions"})
+	else:
+		var err: Dictionary = r.get("error", {})
+		status.text = str(err.get("message", err.get("code", "error")))
+		status.set_meta("code", str(err.get("code", "error")))
+	_fill_contracts()
 
 
 func _fill_rankings() -> void:
@@ -413,15 +519,15 @@ func _open_tab(tab_name: String) -> void:
 			tabs.current_tab = i
 
 
-## Bot: state | tab news|rankings|software|hardware | news [n] | rankings | list software|hardware | select software <title> [version] | select hardware <title> | buy
+## Bot: state | tab contracts|news|rankings|software|hardware | contracts | contract <n> | accept | news [n] | rankings | list software|hardware | select software <title> [version] | select hardware <title> | buy
 ## "buy" presses the Purchase button of the open tab; the result is in "state" (status, code).
 func bot(args: String) -> String:
 	var words := args.strip_edges().split(" ", false)
 	var cmd := words[0] if words.size() > 0 else "state"
 	match cmd:
 		"state":
-			return "tab=%s\nnews=%d\nagents=%d\nrank=%d\nsoftware=%d\nhardware=%d\npending=%d\nselected=%s\nbuy_enabled=%d\ncode=%s\nstatus=%s\nbalance=%s\n" % [
-				_tab_name(), news.size(), rankings.get("items", []).size(), int(rankings.get("player", {}).get("rank", 0)), software.size(), hardware.size(), pending.size(),
+			return "tab=%s\ncontracts=%d\naccept_enabled=%d\nnews=%d\nagents=%d\nrank=%d\nsoftware=%d\nhardware=%d\npending=%d\nselected=%s\nbuy_enabled=%d\ncode=%s\nstatus=%s\nbalance=%s\n" % [
+				_tab_name(), contracts.size(), int(not bbs_accept.disabled), news.size(), rankings.get("items", []).size(), int(rankings.get("player", {}).get("rank", 0)), software.size(), hardware.size(), pending.size(),
 				_selected_title(hw_list if _tab_name() == "hardware" else sw_list),
 				int(not (hw_buy if _tab_name() == "hardware" else sw_buy).disabled),
 				str(status.get_meta("code", "")), status.text, balance_label.text]
@@ -442,6 +548,28 @@ func bot(args: String) -> String:
 			for i in news_list.item_count:
 				out += "%d|%s\n" % [i, news_list.get_item_text(i)]
 			return out
+		"contracts":
+			# index|description|employer|pay|difficulty|can_accept, board order
+			var out := ""
+			for m: Dictionary in contracts:
+				out += "%d|%s|%s|%d|%d|%d\n" % [int(m.get("index", 0)), str(m.get("description", "")).strip_edges(), m.get("employer", ""),
+					int(m.get("pay", m.get("payment", 0))), int(m.get("difficulty", 0)), int(m.get("can_accept", true))]
+			return out
+		"contract":
+			# selects row n of the board and prints the details as shown
+			var n := int(words[1]) if words.size() > 1 else 0
+			if n < 0 or n >= bbs_list.item_count:
+				return "error: no contract %d\n" % n
+			_open_tab("Contracts")
+			bbs_list.select(n)
+			bbs_list.item_selected.emit(n)
+			return bbs_details.text + "\n"
+		"accept":
+			_open_tab("Contracts")
+			if bbs_accept.disabled:
+				return "error: Accept is disabled\n" + bot("state")
+			bbs_accept.pressed.emit()
+			return bot("state")
 		"rankings":
 			var out := ""
 			for i in rank_list.item_count:

@@ -48,13 +48,13 @@ run() {   # run <name> <godot args...>
     local home="$OUT_DIR/$name/home"
     rm -rf "$OUT_DIR/$name"; mkdir -p "$home"
     set +e
-    HOME="$home" timeout 240 xvfb-run -a -s "-screen 0 1440x900x24" "$GODOT_BIN" "$@" > "$OUT_DIR/$name/console.log" 2>&1
+    HOME="$home" timeout "${RUN_TIMEOUT:-240}" xvfb-run -a -s "-screen 0 1440x900x24" "$GODOT_BIN" "$@" > "$OUT_DIR/$name/console.log" 2>&1
     local rc=$?
     set -e
     local log; log=$(find "$home" -name debug.log | head -1)
     [ -n "$log" ] && cp "$log" "$OUT_DIR/$name/debug.log"
     echo "== $name (exit $rc)"
-    cat "$OUT_DIR/$name/console.log" "$OUT_DIR/$name/debug.log" 2>/dev/null | grep -E '^(ok|FAIL) |GODOT BOT SMOKE|ERROR|SCRIPT ERROR|PASSED|FAILED|Overall Summary|Exit code' || true
+    cat "$OUT_DIR/$name/console.log" "$OUT_DIR/$name/debug.log" 2>/dev/null | grep -E '^(ok|FAIL) |GODOT BOT SMOKE|GODOT PLAYTHROUGH|ERROR|SCRIPT ERROR|PASSED|FAILED|Overall Summary|Exit code' || true
     if [ $rc -ne 0 ]; then
         echo "--- console.log tail ---"; tail -n 40 "$OUT_DIR/$name/console.log"
         echo "--- debug.log tail ---"; tail -n 30 "$OUT_DIR/$name/debug.log" 2>/dev/null || true
@@ -78,6 +78,8 @@ if grep -qE 'SCRIPT ERROR|Parse Error' "$gd_log" \
 fi
 rm -rf "$OUT_DIR/gdunit/reports"; [ -d project/reports ] && mv project/reports "$OUT_DIR/gdunit/reports"
 run headless --headless --path project -- --bot-smoke --game-dir="$BIN_DIR" || fail=1
+# The bot playthrough: the opening contracts through the native apps only (scripts/playthrough.gd).
+RUN_TIMEOUT=600 run playthrough --headless --path project -- --playthrough --game-dir="$BIN_DIR" || fail=1
 if [ "${GODOT_WINDOWED:-1}" = "1" ]; then
     run windowed --path project --rendering-driver opengl3 -- --bot-smoke --game-dir="$BIN_DIR" \
         --shot="$OUT_DIR/windowed/desktop.png" || fail=1
