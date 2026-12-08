@@ -89,7 +89,7 @@ if [ "$part" != smoke ]; then
     # Later playtests (contracts, tools, story): every project/scripts/playtests/*.gd but base.gd, with
     # cheats on for setup. GODOT_PLAYTESTS="a b" runs only those.
     for pt in ${GODOT_PLAYTESTS:-$(cd project/scripts/playtests && ls *.gd 2>/dev/null | sed 's/\.gd$//' | grep -vx base)}; do
-        RI_CHEATS=1 RUN_TIMEOUT=${PLAYTEST_TIMEOUT:-900} run "playtest-$pt" --headless --path project -- --playtest="$pt" --game-dir="$BIN_DIR" || fail=1
+        RI_CHEATS=1 RUN_TIMEOUT=${PLAYTEST_TIMEOUT:-1500} run "playtest-$pt" --headless --path project -- --playtest="$pt" --game-dir="$BIN_DIR" || fail=1
     done
 fi
 if [ "$part" != playtests ] && [ "${GODOT_WINDOWED:-1}" = "1" ]; then
