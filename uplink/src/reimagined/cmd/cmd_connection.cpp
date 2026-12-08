@@ -399,6 +399,7 @@ bool HasChange ( long long since, const std::string &ip, bool connected, std::st
 
 long long s_cursor = 0;
 std::string s_target;
+int s_traceAction = 0, s_traceSpeed = 0;     // the target's own, put back after the traced cut
 
 int Smoke_Stage ( int stage, std::string &, std::string &error )
 {
@@ -579,6 +580,51 @@ int Smoke_Stage ( int stage, std::string &, std::string &error )
         FAILIF ( !through || r.Get ( "result" )->GetInt ( "hops", 0 ) != 1, "route not used: %s", RiJsonWrite ( r ).c_str () );
         Run ( "connection.disconnect" );
         RiSmokeLog ( "cmdconnection: connect, route, state, screen, files, logs, disconnect and error codes OK" );
+
+        // A trace that completes cuts the link from the remote end: connection.lost {reason traced}
+        // and trace.ended {traced}. Force it: a disconnecting target, the trace one hop from done.
+        Computer *target = ComputerAt ( s_target );
+        FAILIF ( !target, "no computer at %s", s_target.c_str () );
+        snprintf ( buf, sizeof ( buf ), "{\"ip\":\"%s\",\"hops\":1}", s_target.c_str () );
+        FAILIF ( !Run ( "connection.connect", buf ).GetBool ( "ok", false ), "connect for the trace" );
+        s_traceAction = target->traceaction;
+        s_traceSpeed = target->tracespeed;
+        target->traceaction = COMPUTER_TRACEACTION_DISCONNECT;
+        if ( target->tracespeed < 0 ) target->tracespeed = 5;
+        s_cursor = (long long) RiEventsSince ( 0 ).Get ( "next" )->number;
+        p->GetConnection ()->BeginTrace ();
+        RiEventsSince ( s_cursor );                     // the watcher sees the running trace (trace.started)
+        p->GetConnection ()->traceprogress = p->GetConnection ()->GetSize () - 1;    // complete on the next world update (about once a game second)
+        return 2500;
+    }
+    if ( stage == 3 ) {
+        Computer *target = ComputerAt ( s_target );
+        if ( target ) { target->traceaction = s_traceAction; target->tracespeed = s_traceSpeed; }
+        FAILIF ( p->IsConnected (), "a completed trace left the agent connected to %s", Str ( p->remotehost ).c_str () );
+        RiJson r = RiEventsSince ( s_cursor );
+        std::string seen = RiJsonWrite ( r );
+        const RiJson *events = r.Get ( "events" );
+        int started = -1, lost = -1, ended = -1;
+        for ( size_t i = 0; events && i < events->items.size (); ++i ) {
+            const RiJson &e = events->items [i];
+            const RiJson *d = e.Get ( "data" );
+            std::string t = e.GetString ( "type", "" );
+            if ( t == "trace.started" && started < 0 ) started = (int) i;
+            if ( t == "connection.lost" && d && d->GetString ( "reason", "" ) == "traced" && d->GetString ( "ip", "" ) == s_target
+                 && target && d->GetString ( "computer", "" ) == Str ( target->name ) ) lost = (int) i;
+            if ( t == "trace.ended" && d && d->GetBool ( "traced", false ) ) ended = (int) i;
+        }
+        FAILIF ( started < 0, "no trace.started: %s", seen.c_str () );
+        FAILIF ( lost < 0, "no connection.lost {reason traced} for %s: %s", s_target.c_str (), seen.c_str () );
+        FAILIF ( ended < 0, "no trace.ended {traced true}: %s", seen.c_str () );
+        // a disconnect of our own is no cut
+        s_cursor = (long long) RiEventsSince ( 0 ).Get ( "next" )->number;
+        snprintf ( buf, sizeof ( buf ), "{\"ip\":\"%s\",\"hops\":1}", s_target.c_str () );
+        FAILIF ( !Run ( "connection.connect", buf ).GetBool ( "ok", false ), "connect after the trace" );
+        Run ( "connection.disconnect" );
+        r = RiEventsSince ( s_cursor );
+        FAILIF ( RiJsonWrite ( r ).find ( "connection.lost" ) != std::string::npos, "connection.lost after a disconnect of our own: %s", RiJsonWrite ( r ).c_str () );
+        RiSmokeLog ( "cmdconnection: a completed trace cuts the link with connection.lost {traced} and trace.ended {traced}" );
         return 0;
     }
     return 0;

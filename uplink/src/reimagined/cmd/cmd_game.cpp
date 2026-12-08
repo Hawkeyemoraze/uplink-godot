@@ -27,12 +27,18 @@
 #include "world/computer/computer.h"
 #include "world/computer/computerscreen/computerscreen.h"
 #include "world/company/mission.h"
+#include "world/computer/gateway.h"
+#include "world/generator/plotgenerator.h"
+#include "game/gameobituary.h"
 
 #include "reimagined/bot/bot.h"
 #include "reimagined/cmd/cmd.h"
 #include "reimagined/cmd/events.h"
+#include "reimagined/cheats/cheats.h"
 #include "reimagined/core/hooks.h"
 #include "reimagined/core/saveext.h"
+#include "reimagined/localization/localization.h"
+#include "reimagined/saveslots/profile.h"
 #include "reimagined/smoketest/smoketest.h"
 
 #include "mmgr.h"
@@ -41,6 +47,7 @@
 struct GameWorldPeek : Game
 {
     static World *Of ( Game *g ) { return g ? g->*( &GameWorldPeek::world ) : NULL; }
+    static GameObituary *Obituary ( Game *g ) { return g ? g->*( &GameWorldPeek::gob ) : NULL; }
 };
 
 bool RiCmdInSession ()
@@ -79,9 +86,9 @@ struct Facts
     std::string handle, ip, computer, company, screenTitle, screenSubtitle;
     int balance, rating, messages, missions, screen, traceProgress, traceSize, day;
     std::vector<std::string> missionKeys;   // one per mission: a story mission can replace another in one tick
-    bool connected, tracing;
+    bool connected, tracing, atGateway;     // atGateway: the remote host is the agent's own gateway
     Facts () : running ( false ), balance ( 0 ), rating ( 0 ), messages ( 0 ), missions ( 0 ), screen ( -1 ),
-               traceProgress ( 0 ), traceSize ( 0 ), day ( -1 ), connected ( false ), tracing ( false ) {}
+               traceProgress ( 0 ), traceSize ( 0 ), day ( -1 ), connected ( false ), tracing ( false ), atGateway ( false ) {}
 };
 
 Facts Read ()
@@ -103,6 +110,7 @@ Facts Read ()
     }
     f.day = game->GetWorld ()->date.GetDay () + 31 * ( game->GetWorld ()->date.GetMonth () + 12 * game->GetWorld ()->date.GetYear () );
     f.ip = Str ( p->remotehost );
+    f.atGateway = f.ip == Str ( p->localhost );
     Connection *c = p->GetConnection ();
     if ( c ) {
         f.connected = c->Connected ();
@@ -143,6 +151,67 @@ RiJson MissionJson ( Player *p, int i )
     return j;
 }
 
+// ---- game over ----
+
+// When the session that just ended was lost (disavowed, arrested, gateway seized or destroyed, a
+// story ending), the game.over event for it: reason, title, text (the obituary line), message
+// (what the classic end screen says) and soft (normal mode: the last save is still on file).
+// False for a log out, a new game or a load. Called by the watcher at the moment the session ends:
+// either in the frame Game::GameOver ran (speed GAMEOVER) or after App::Update has paused the game
+// and put the end screen up (gateway nuked).
+bool GameOverEvent ( RiJson &ev )
+{
+    if ( !game || !GameWorldPeek::Of ( game ) ) return false;
+    World *w = GameWorldPeek::Of ( game );
+    BTree <Person *> *node = w->people.LookupTree ( "PLAYER" );
+    Player *pl = node && node->data ? (Player *) node->data : NULL;
+    int scr = app && app->GetMainMenu () ? app->GetMainMenu ()->InScreen () : MAINMENU_UNKNOWN;
+    bool nuked = pl && pl->gateway.nuked;
+    bool over = game->GameSpeed () == GAMESPEED_GAMEOVER || nuked
+             || scr == MAINMENU_DISAVOWED || scr == MAINMENU_CONNECTIONLOST || scr == MAINMENU_DEMOGAMEOVER
+             || scr == MAINMENU_REVELATIONWON || scr == MAINMENU_REVELATIONLOST || scr == MAINMENU_WAREZGAMEOVER;
+    if ( !over ) return false;
+    GameObituary *gob = GameWorldPeek::Obituary ( game );
+    std::string text = gob && !nuked ? Str ( gob->GameOverReason () ) : "";
+    std::string reason, title, message;
+    bool soft = false;
+    if ( nuked ) {
+        reason = "gateway_lost";
+        title = UT ( "reimagined.cmd.gameover.gateway_lost_title", "Connection to Gateway lost" );
+        message = UT ( "reimagined.cmd.gameover.gateway_lost", "Your gateway has been destroyed. Without it there is no way back into the Uplink network: this agent is gone." );
+    }
+    else if ( gob && gob->demogameover ) {
+        reason = "demo";
+        title = UT ( "reimagined.cmd.gameover.demo_title", "Demo over" );
+    }
+    else if ( gob && gob->warezgameover ) {
+        reason = "warez";
+        title = UT ( "reimagined.cmd.gameover.warez_title", "Game over" );
+    }
+    else if ( w->plotgenerator.revelation_releaseuncontrolled ) {
+        reason = "revelation_released";
+        title = UT ( "reimagined.cmd.gameover.revelation_released_title", "Revelation is loose" );
+        message = UT ( "reimagined.cmd.gameover.revelation_released", "The Revelation virus spread out of control and took the Internet down with it." );
+    }
+    else if ( w->plotgenerator.revelation_releasefailed ) {
+        reason = "revelation_failed";
+        title = UT ( "reimagined.cmd.gameover.revelation_failed_title", "Revelation failed" );
+        message = UT ( "reimagined.cmd.gameover.revelation_failed", "Revelation did not reach critical mass in time. Andromeda's plan has failed." );
+    }
+    else {
+        reason = "disavowed";
+        title = UT ( "reimagined.cmd.gameover.disavowed_title", "Disavowed by Uplink" );
+        message = UT ( "reimagined.cmd.gameover.disavowed", "Uplink Corporation has been told that you were caught hacking. They have disavowed all knowledge "
+                                                         "of your actions and struck you off the active agents list. Your gateway and accounts have been seized." );
+        soft = RiDeathIsSoft ();
+        if ( soft ) message += UT ( "reimagined.cmd.gameover.disavowed_soft", "\n\nYour last saved game is still on record: Continue resumes from it." );
+    }
+    ev = RiJson::Object ().Set ( "reason", RiJson::Str ( reason ) ).Set ( "title", RiJson::Str ( title ) ).Set ( "text", RiJson::Str ( text ) )
+                          .Set ( "message", RiJson::Str ( message ) ).Set ( "soft", RiJson::Bool ( soft ) )
+                          .Set ( "handle", RiJson::Str ( pl ? Str ( pl->handle ) : std::string () ) );
+    return true;
+}
+
 // ---- the watcher ----
 
 Facts s_last;
@@ -155,6 +224,8 @@ void Watch ()
     Facts &was = s_last;
 
     if ( now.running != was.running || ( now.running && now.handle != was.handle ) ) {
+        RiJson over;
+        if ( was.running && !now.running && GameOverEvent ( over ) ) RiEventEmit ( "game.over", over );   // before session.ended
         if ( was.running ) RiEventEmit ( "session.ended", RiJson::Object ().Set ( "handle", RiJson::Str ( was.handle ) ) );
         if ( now.running ) RiEventEmit ( "session.started", RiJson::Object ().Set ( "handle", RiJson::Str ( now.handle ) ) );
         if ( !now.running ) { s_last = now; return; }
@@ -194,6 +265,12 @@ void Watch ()
     if ( now.ip != was.ip || now.connected != was.connected )
         RiEventEmit ( "connection.changed", RiJson::Object ().Set ( "ip", RiJson::Str ( now.ip ) ).Set ( "computer", RiJson::Str ( now.computer ) )
                                                  .Set ( "connected", RiJson::Bool ( now.connected ) ).Set ( "hops", RiJson::Num ( now.traceSize ) ) );
+    // The remote end cut the link: the gateway shows "Connection terminated by remote host" (its
+    // screen 2). A trace that was running when it happened caught the agent.
+    bool cut = was.connected && !now.connected && now.atGateway && now.screen == 2;
+    if ( cut )
+        RiEventEmit ( "connection.lost", RiJson::Object ().Set ( "ip", RiJson::Str ( was.ip ) ).Set ( "computer", RiJson::Str ( was.computer ) )
+                                              .Set ( "reason", RiJson::Str ( was.tracing ? "traced" : "remote" ) ) );
     if ( now.screen != was.screen || now.ip != was.ip )
         RiEventEmit ( "screen.changed", RiJson::Object ().Set ( "screen", RiJson::Num ( now.screen ) ).Set ( "title", RiJson::Str ( now.screenTitle ) )
                                              .Set ( "subtitle", RiJson::Str ( now.screenSubtitle ) ).Set ( "computer", RiJson::Str ( now.computer ) ) );
@@ -202,7 +279,7 @@ void Watch ()
     if ( now.tracing && now.traceProgress != was.traceProgress )
         RiEventEmit ( "trace.progress", RiJson::Object ().Set ( "progress", RiJson::Num ( now.traceProgress ) ).Set ( "hops", RiJson::Num ( now.traceSize ) ) );
     if ( !now.tracing && was.tracing )
-        RiEventEmit ( "trace.ended", RiJson::Object ().Set ( "progress", RiJson::Num ( now.traceProgress ) ) );
+        RiEventEmit ( "trace.ended", RiJson::Object ().Set ( "progress", RiJson::Num ( now.traceProgress ) ).Set ( "traced", RiJson::Bool ( cut ) ) );
     if ( now.day != was.day )
         RiEventEmit ( "world.day", RiJson::Object () );
     s_last = now;
@@ -306,9 +383,25 @@ std::string Bot_Events ( const std::string &args )
     return out;
 }
 
+// gameover [why]  ->  ends the game as Uplink disavowing the agent does (SeizeGatewayEvent), so a test
+// reaches the end screens and the game.over event without three traces. Cheats only (RI_CHEATS=1).
+std::string Bot_GameOver ( const std::string &args )
+{
+    if ( !RiCheatsEnabled () ) return "error: cheats are off (Options toggle or RI_CHEATS=1)\n";
+    if ( !ThePlayer () ) return "error: no game running\n";
+    std::string why = args.empty () ? std::string ( "hacking into a computer system (bot gameover)" ) : args;
+    std::string msg = std::string ( UT ( "world.events.disavowed_by_uplink_corporation_at", "Disavowed by Uplink Corporation at " ) )
+                    + Str ( game->GetWorld ()->date.GetLongString () ) + UT ( "world.events.for_2", "\nFor " ) + why + "\n";
+    std::vector<char> text ( msg.begin (), msg.end () );
+    text.push_back ( '\0' );
+    game->GameOver ( &text [0] );
+    return "ok\n";
+}
+
 struct BotReg
 {
-    BotReg () { RiBotRegisterCommand ( "cmd", Bot_Cmd ); RiBotRegisterCommand ( "cmds", Bot_Cmds ); RiBotRegisterCommand ( "events", Bot_Events ); }
+    BotReg () { RiBotRegisterCommand ( "cmd", Bot_Cmd ); RiBotRegisterCommand ( "cmds", Bot_Cmds ); RiBotRegisterCommand ( "events", Bot_Events );
+                RiBotRegisterCommand ( "gameover", Bot_GameOver ); }
 } s_botReg;
 
 // ---- smoke mode "commands" ----
