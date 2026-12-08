@@ -58,6 +58,12 @@ func _init() -> void:
 	max_value.tooltip_text = "The largest loan your credit rating allows here"
 	grid.add_child(max_value)
 	add_child(grid)
+	# Grid cells shrink to their minimum width, and a word-wrapping label's minimum is one letter:
+	# "Balance" rendered one letter per line and pushed Borrow / Repay below the window (s3 F8).
+	for c in grid.get_children():
+		if c is Label:
+			(c as Label).autowrap_mode = TextServer.AUTOWRAP_OFF
+	rate_value.autowrap_mode = TextServer.AUTOWRAP_OFF
 
 	loan_box = HBoxContainer.new()
 	loan_box.name = "LoanControls"

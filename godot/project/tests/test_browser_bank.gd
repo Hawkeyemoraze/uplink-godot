@@ -110,6 +110,16 @@ func test_log_in_view_account_borrow_and_repay() -> void:
 	var loans := _parse(desk.bot("ui app browser open Loans"))
 	assert_str(loans["kind"]).is_equal("loans")
 	assert_str(loans["bank_pending"]).is_equal("0")
+	# s3 F8: labels one letter per line pushed Borrow / Repay below the default-size window
+	await _wait_frames(3)
+	var panel: Control = desk.desktop.wm.content_of("browser").find_child("BankPanel", true, false)
+	var win: Control = desk.desktop.wm.window("browser")
+	var borrow: Control = panel.find_child("Borrow", true, false)
+	assert_bool(win.get_global_rect().encloses(borrow.get_global_rect())).override_failure_message(
+			"Borrow %s outside the window %s" % [borrow.get_global_rect(), win.get_global_rect()]).is_true()
+	for l: Node in panel.find_child("Figures", true, false).get_children():
+		if l is Label and (l as Label).text != "":
+			assert_float((l as Control).size.y).override_failure_message((l as Label).text).is_less(40.0)
 	var before := _account(ip, acc)
 	if int(loans["bank_loan"]) + 100 > int(loans["bank_max_loan"]):
 		# earlier suites used the credit up: paying 100 back raises the limit (credit rating +1)
