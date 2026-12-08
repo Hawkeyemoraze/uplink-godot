@@ -51,7 +51,8 @@ namespace {
 int s_phase = 0, s_wait = 0, s_pid = -1, s_login = -1, s_other = -1;
 std::string s_ip, s_phone, s_password, s_via;
 std::vector<int> s_puzzles;
-bool s_cancelled = false;
+bool s_cancelled = false, s_hand = false;
+int s_round = 0;            // first gate puzzle: 0 lights-out by hand, 1 progression by hand, 2 its cracker
 
 RiJson Run ( const char *name, const std::string &argsJson = "{}" )
 {
@@ -149,6 +150,44 @@ bool FindMainframe ( std::string &why )
     delete companies;
     if ( !found ) why = "no central mainframe with a voice print whose administrator has a phone";
     return found;
+}
+
+// Lights-out by the board alone: which cells to press (Gaussian elimination over GF(2); free cells unpressed).
+std::vector<std::string> LightsOutPresses ( const RiJson &board )
+{
+    int n = board.GetInt ( "size", 0 ), N = n * n;
+    const RiJson *cells = board.Get ( "cells" );
+    std::vector<std::string> names ( N );
+    std::vector< std::vector<int> > m ( N, std::vector<int> ( N + 1, 0 ) );
+    for ( size_t i = 0; cells && i < cells->items.size (); ++i ) {
+        const RiJson &c = cells->items [i];
+        int x = c.GetInt ( "x", 0 ), y = c.GetInt ( "y", 0 ), k = y * n + x;
+        if ( k < 0 || k >= N ) continue;
+        names [k] = c.GetString ( "control", "" );
+        m [k][N] = c.GetBool ( "lit", false ) ? 1 : 0;
+    }
+    for ( int y = 0; y < n; ++y ) for ( int x = 0; x < n; ++x ) {       // row = cell, column = press
+        int k = y * n + x;
+        const int d [5][2] = { {0,0}, {1,0}, {-1,0}, {0,1}, {0,-1} };
+        for ( int j = 0; j < 5; ++j ) {
+            int px = x + d [j][0], py = y + d [j][1];
+            if ( px >= 0 && py >= 0 && px < n && py < n ) m [k][py * n + px] = 1;
+        }
+    }
+    std::vector<int> pivotcol;
+    int row = 0;
+    for ( int col = 0; col < N && row < N; ++col ) {
+        int r = row;
+        while ( r < N && !m [r][col] ) ++r;
+        if ( r == N ) continue;
+        std::swap ( m [r], m [row] );
+        for ( int i = 0; i < N; ++i ) if ( i != row && m [i][col] ) for ( int j = col; j <= N; ++j ) m [i][j] ^= m [row][j];
+        pivotcol.push_back ( col );
+        ++row;
+    }
+    std::vector<std::string> out;
+    for ( size_t i = 0; i < pivotcol.size (); ++i ) if ( m [i][N] ) out.push_back ( names [pivotcol [i]] );
+    return out;
 }
 
 int Smoke_Stage ( int, std::string &, std::string &error )
@@ -349,13 +388,41 @@ int Smoke_Stage ( int, std::string &, std::string &error )
     case 11: {                                                  // Security v2 puzzles on the gate, one by one
         Ease ( Comp ( s_ip ) );
         int type = ScreenType ();
-        if ( type == SCREEN_RI_SECURITYPUZZLE ) {               // a cracker at work: wait for it to hand back to the gate
-            FAILIF ( ++s_wait > 240, "the puzzle is not passed after 2 minutes: %s", W ( Run ( "puzzle.view" ) ).c_str () );
-            return 500;
+        if ( type == SCREEN_RI_SECURITYPUZZLE ) {               // played by hand, or a cracker at work, until it hands back to the gate
+            RiJson v = Run ( "puzzle.view" );
+            FAILIF ( ++s_wait > 400, "the puzzle is not passed: %s", W ( v ).c_str () );
+            if ( !s_hand || Res ( v ).GetString ( "state", "" ) != "playing" ) return 500;
+            const RiJson *board = Res ( v ).Get ( "board" );
+            FAILIF ( !board, "puzzle.view has no board: %s", W ( v ).c_str () );
+            if ( Res ( v ).GetString ( "kind", "" ) == "lightsout" ) {
+                std::vector<std::string> presses = LightsOutPresses ( *board );
+                FAILIF ( presses.empty (), "lights-out board with nothing to press: %s", W ( v ).c_str () );
+                for ( size_t k = 0; k < presses.size (); ++k ) {
+                    RiJson pr = Run ( "puzzle.press", "{\"control\":\"" + presses [k] + "\"}" );
+                    FAILIF ( !Ok ( pr ), "puzzle.press %s: %s", presses [k].c_str (), W ( pr ).c_str () );
+                }
+            }
+            else {                                              // progression: a guess from the board's choices (a wrong one costs an error)
+                const RiJson *choices = board->Get ( "choices" );
+                FAILIF ( !choices || choices->items.empty (), "progression board without choices: %s", W ( v ).c_str () );
+                std::string c = choices->items [s_wait % choices->items.size ()].GetString ( "control", "" );
+                RiJson pr = Run ( "puzzle.press", "{\"control\":\"" + c + "\"}" );
+                FAILIF ( !Ok ( pr ), "puzzle.press %s: %s", c.c_str (), W ( pr ).c_str () );
+            }
+            return 300;
         }
         FAILIF ( type != SCREEN_HIGHSECURITYSCREEN, "not on the gate between puzzles (type %d)", type );
         RiJson sys = Run ( "highsec.systems" );
         const RiJson *list = Res ( sys ).Get ( "systems" );
+        if ( s_hand && !s_puzzles.empty () && s_round < 2 ) {  // the first puzzle passed by hand: play it again the next way
+            FAILIF ( !list || !list->items [s_puzzles [0]].GetBool ( "passed", false ), "the hand-played puzzle is not passed: %s", W ( sys ).c_str () );
+            RiSmokeLog ( "cmdhighsec: %s solved by hand through puzzle.press", s_round == 0 ? "lights-out" : "progression" );
+            ++s_round;
+            HighSecurityScreen *hs = GateOf ( Comp ( s_ip ), NULL );
+            hs->systems.GetData ( s_puzzles [0] )->security = 10;
+            s_hand = false;
+            return 500;
+        }
         int next = -1;
         for ( size_t k = 0; k < s_puzzles.size () && next < 0; ++k )
             if ( list && (int) list->items.size () > s_puzzles [k] && !list->items [s_puzzles [k]].GetBool ( "passed", false ) ) next = s_puzzles [k];
@@ -364,6 +431,12 @@ int Smoke_Stage ( int, std::string &, std::string &error )
             FAILIF ( !Ok ( o ) || Res ( o ).GetInt ( "type", -1 ) != SCREEN_USERIDSCREEN, "highsec.open login: %s", W ( o ).c_str () );
             s_phase = 10;
             return 500;
+        }
+        bool hand = s_round < 2 && next == s_puzzles [0];
+        if ( hand ) {                                           // force the kind to play: lights-out, then progression
+            Computer *c = Comp ( s_ip );
+            SecurityPuzzleScreen *ps = (SecurityPuzzleScreen *) c->GetComputerScreen ( GateOf ( c, NULL )->systems.GetData ( next )->nextpage );
+            ps->SetSystem ( s_round == 0 ? "vdpin" : "patternlock" );
         }
         RiJson o = Run ( "highsec.open", "{\"index\":" + std::to_string ( next ) + "}" );
         FAILIF ( !Ok ( o ) || Res ( o ).GetInt ( "type", -1 ) != SCREEN_RI_SECURITYPUZZLE, "highsec.open puzzle %d: %s", next, W ( o ).c_str () );
@@ -381,6 +454,12 @@ int Smoke_Stage ( int, std::string &, std::string &error )
             RiJson cn = Run ( "puzzle.cancel" );
             FAILIF ( !Ok ( cn ) || Res ( cn ).GetInt ( "type", -1 ) != SCREEN_HIGHSECURITYSCREEN, "puzzle.cancel: %s", W ( cn ).c_str () );
             return 500;
+        }
+        if ( hand ) {
+            FAILIF ( Res ( v ).GetString ( "kind", "" ) != ( s_round == 0 ? "lightsout" : "progression" ), "the forced kind did not take: %s", W ( v ).c_str () );
+            s_hand = true;
+            s_wait = 0;
+            return 300;
         }
         std::string cracker = sw->items [0].string;
         RiJson r = Run ( "tool.run", "{\"title\":\"" + cracker + "\",\"screen\":true}" );

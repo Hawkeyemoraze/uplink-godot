@@ -182,6 +182,31 @@ public:
 		DirtyAll ();
 	}
 
+	void Board ( RiJson &out ) const
+	{
+		RiJson regs = RiJson::Array (), choices = RiJson::Array ();
+		for ( int i = 0; i < count; ++i ) {
+			char name [64];
+			snprintf ( name, sizeof ( name ), "ri_b2_pg_row %d", i );
+			RiJson shown = RiJson::Array ();
+			for ( int k = 0; k < RI_SEQUENCE_SHOWN; ++k ) shown.Push ( RiJson::Num ( (double) seq[i].shown[k] ) );
+			RiJson r = RiJson::Object ();
+			r.Set ( "control", RiJson::Str ( name ) ).Set ( "index", RiJson::Num ( i ) ).Set ( "shown", shown )
+			 .Set ( "solved", RiJson::Bool ( solved[i] ) ).Set ( "active", RiJson::Bool ( i == active && !solved[i] ) );
+			if ( solved[i] ) r.Set ( "answer", RiJson::Num ( (double) seq[i].answer ) );     // shown once unlocked, as on screen
+			regs.Push ( r );
+		}
+		bool usable = active >= 0 && active < count && !solved[active];
+		for ( int c = 0; usable && c < RI_SEQUENCE_CHOICES; ++c ) {
+			char name [64];
+			snprintf ( name, sizeof ( name ), "ri_b2_pg_choice %d", c );
+			choices.Push ( RiJson::Object ().Set ( "control", RiJson::Str ( name ) ).Set ( "index", RiJson::Num ( c ) )
+			                                .Set ( "value", RiJson::Num ( (double) seq[active].choices[c] ) ) );
+		}
+		out.Set ( "registers", regs ).Set ( "choices", choices ).Set ( "active", RiJson::Num ( usable ? active : -1 ) )
+		   .Set ( "errors", RiJson::Num ( strikes ) ).Set ( "max_errors", RiJson::Num ( maxstrikes ) );
+	}
+
 	// ---- manual play ----
 
 	void PlayerChoose ( int c )
