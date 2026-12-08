@@ -156,3 +156,24 @@ func test_dock_resolver_null_falls_back_to_text() -> void:
 	# Rebuilding without a resolver drops the icons.
 	d.setup(_apps())
 	assert_int(d.state()["icons"]).is_equal(0)
+
+
+## hiDPI: the 256 px icons are imported lossless with mipmaps, so linear-mipmap filtering (the
+## project's default canvas filter) keeps them sharp when drawn at 44-84 px and at 2x.
+func test_icons_import_with_mipmaps() -> void:
+	var dir := DirAccess.open("res://assets/icons")
+	assert_object(dir).is_not_null()
+	var n := 0
+	for f in dir.get_files():
+		if not f.ends_with(".png"):
+			continue
+		var cfg := ConfigFile.new()
+		assert_int(cfg.load("res://assets/icons/%s.import" % f)).is_equal(OK)
+		assert_bool(bool(cfg.get_value("params", "mipmaps/generate", false))).override_failure_message(f).is_true()
+		assert_int(int(cfg.get_value("params", "compress/mode", -1))).override_failure_message(f).is_equal(0)
+		var tex := load("res://assets/icons/" + f) as Texture2D
+		assert_bool(tex.get_image().has_mipmaps()).override_failure_message(f).is_true()
+		n += 1
+	assert_int(n).is_greater(10)
+	assert_int(int(ProjectSettings.get_setting("rendering/textures/canvas_textures/default_texture_filter"))).is_equal(
+		Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS)
