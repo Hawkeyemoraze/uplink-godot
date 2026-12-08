@@ -299,7 +299,7 @@ static bool Hubs_Load ( FILE *f, int /*version*/ )
     std::set<std::string> black;
     for ( int i = 0; i < n; ++i ) {
         int len;
-        if ( !RInt ( f, len ) || len < 0 || len > 4096 ) return false;
+        if ( !RInt ( f, len ) || len < 0 || len > ( 1 << 20 ) ) return false;      // a fingerprint holds the whole description: translated or padded (qps) text runs past 4 KB
         std::string s ( (size_t) len, '\0' );
         if ( len > 0 && fread ( &s [0], 1, (size_t) len, f ) != (size_t) len ) return false;
         black.insert ( s );

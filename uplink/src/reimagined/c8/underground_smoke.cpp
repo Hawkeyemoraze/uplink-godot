@@ -6,6 +6,7 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <string>
 
 #include "game/game.h"
 
@@ -29,6 +30,9 @@
 #include "world/computer/security.h"
 #include "world/computer/securitysystem.h"
 #include "reimagined/heat/heat.h"
+#include "reimagined/missions/hubs.h"
+#include "world/company/companyuplink.h"
+#include "world/company/mission.h"
 #include "reimagined/smoketest/smoketest.h"
 
 #include "mmgr.h"
@@ -243,6 +247,18 @@ static int StageZeroDayEnded ( std::string &, std::string &error )
     }
     FAILIF ( RiZeroDayActiveBypasses () != 0, "bypass list not cleared" );
     RiSmokeLog ( "underground: firewall zero-day used, bypass ended on disconnect" );
+
+    // A black market contract whose description runs past 4 KB (translated or qps-padded text) keeps its hub
+    // through a save: HUBS.state used to refuse fingerprints over 4096 bytes and fall back to defaults.
+    CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( (char *) "Uplink" );
+    FAILIF ( !cu, "no Uplink company" );
+    std::string longtext ( "Smoke hub contract: " );          // the marker AfterLoad looks for
+    while ( longtext.size () < 5000 ) longtext += "a long translated contract description ~~~ ";
+    FAILIF ( cu->missions.Size () == 0 || !cu->missions.GetData ( 0 ), "no contract on the Uplink board" );
+    Mission *m = cu->missions.GetData ( 0 );
+    m->SetDescription ( longtext.c_str () );
+    RiMissionSetHub ( m, RI_HUB_BLACK );
+    FAILIF ( RiMissionHub ( m ) != RI_HUB_BLACK, "the long contract did not take the black market hub" );
     return 0;
 }
 
@@ -325,6 +341,13 @@ static bool AfterLoad ( std::string &error )
         return false;
     }
     if ( s_lockedIp.empty () || !RiC8StuffLockedOut ( s_lockedIp.c_str () ) ) { error = "C8.stuff lockout not restored"; return false; }
+    CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( (char *) "Uplink" );
+    bool longblack = false;
+    for ( int i = 0; cu && i < cu->missions.Size (); ++i ) {
+        Mission *m = cu->missions.GetData ( i );
+        if ( m && strncmp ( m->description.c_str (), "Smoke hub contract: ", 20 ) == 0 && RiMissionHub ( m ) == RI_HUB_BLACK ) longblack = true;
+    }
+    if ( !longblack ) { error = "HUBS.state lost a black market contract with a description over 4 KB"; return false; }
     RiSmokeLog ( "underground: C8.dirty and C8.stuff restored" );
     return true;
 }
