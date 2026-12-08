@@ -28,6 +28,8 @@
 #include "game/game.h"
 #include "interface/interface.h"
 #include "interface/scrollbox.h"
+#include "interface/localinterface/localinterface.h"
+#include "interface/localinterface/hud_interface.h"
 #include "interface/remoteinterface/remoteinterface.h"
 #include "interface/remoteinterface/remoteinterfacescreen.h"
 #include "interface/taskmanager/dictionaryhacker.h"
@@ -300,12 +302,59 @@ bool RunCracker ( const RiJson &args, RiCmdReply &reply, Player *p, Computer *co
     return true;
 }
 
+// A tool aimed at a gateway memory slot (File_Deleter to free it, Decrypter and the like): the HUD's
+// memory banks panel opens, scrolls to the slot and the slot is clicked, as the player does.
+bool RunOnMemory ( const RiJson &args, RiCmdReply &reply, Player *p, const std::string &title )
+{
+    int slot = args.GetInt ( "memory", -1 );
+    if ( slot < 0 || slot >= p->gateway.databank.GetSize () || !p->gateway.databank.GetData ( slot ) )
+        return reply.Fail ( "no_file", "no file in that memory slot (see software.list slot)" );
+    LocalInterface *li = game->GetInterface ()->GetLocalInterface ();
+    if ( !li || !li->GetHUD () || !li->GetHUD ()->IsVisible () ) return reply.Fail ( "not_ready", "the HUD is not shown" );
+    int before = li->InScreen ();
+    // The panel this opens is closed again below: a save made with it open reopens it on load and the HUD
+    // highlights its toolbar button a second time, which frees an image the button still uses.
+    auto restore = [&] () { if ( before != SCREEN_MEMORY && li->InScreen () == SCREEN_MEMORY ) li->RunScreen ( before ); };
+    if ( before != SCREEN_MEMORY ) li->RunScreen ( SCREEN_MEMORY );     // the HUD's memory button
+    ScrollBox *box = ScrollBox::GetScrollBox ( (char *) "memory_scroll" );
+    int offset = 0;
+    if ( box ) {
+        box->SetCurrentIndex ( slot );
+        ScrollPeek::Callback cb = ScrollPeek::Of ( box );
+        if ( cb ) cb ( box->name.c_str (), box->currentIndex );
+        offset = box->currentIndex;
+    }
+    char name [64];
+    snprintf ( name, sizeof ( name ), "memory_block %d", slot - offset );
+    if ( !EclGetButton ( name ) ) { restore (); return reply.Fail ( "not_ready", "the memory slot is not on screen" ); }
+
+    float ran = 0;
+    int pid = -1;
+    RiRunResult rr = RiAgentRunSoftware ( title, (float) args.GetInt ( "version", 0 ), ran, &pid );
+    if ( rr != RI_RUN_OK || pid < 0 ) restore ();
+    if ( rr == RI_RUN_NOT_OWNED )   return reply.Fail ( "not_owned", "you do not own " + title );
+    if ( rr == RI_RUN_NOT_PROGRAM ) return reply.Fail ( "not_program", title + " is not a program" );
+    if ( rr != RI_RUN_OK || pid < 0 ) return reply.Fail ( "refused", "the task manager did not start " + title );
+    TaskWrapper *started = SvbGetTaskWrapper ( pid );
+    if ( started && started->task && !started->task->IsInterfaceVisible () ) SvbShowTask ( pid );
+    EclGetButton ( name )->MouseUp ();                          // MemoryBlockClick aims the new task
+    restore ();
+    s_started.push_back ( pid );
+    TaskWrapper *w = SvbGetTaskWrapper ( pid );
+    if ( !w ) return reply.Fail ( "refused", title + " stopped at once" );
+    reply.result = TaskJson ( w );
+    reply.result.Set ( "version", RiJson::Num ( ran ) ).Set ( "target", RiJson::Num ( slot ) );
+    return true;
+}
+
 bool Cmd_ToolRun ( const RiJson &args, RiCmdReply &reply )
 {
     Player *p = ThePlayer ();
     std::string title = args.GetString ( "title", "" );
-    bool hasFile = args.Has ( "file" ), hasLog = args.Has ( "log" ), login = args.GetBool ( "login", false );
-    if ( (int) hasFile + (int) hasLog + (int) login != 1 ) return reply.Fail ( "bad_args", "give one of file (a remote.files row), log (a remote.logs index) or login:true" );
+    bool hasFile = args.Has ( "file" ), hasLog = args.Has ( "log" ), login = args.GetBool ( "login", false ), memory = args.Has ( "memory" );
+    if ( (int) hasFile + (int) hasLog + (int) login + (int) memory != 1 )
+        return reply.Fail ( "bad_args", "give one of file (a remote.files row), log (a remote.logs index), login:true or memory (a gateway memory slot)" );
+    if ( memory ) return RunOnMemory ( args, reply, p, title );
     if ( !p->IsConnected () ) return reply.Fail ( "not_connected", "not connected to a computer" );
     VLocation *vl = p->GetRemoteHost ();
     Computer *comp = vl ? vl->GetComputer () : NULL;
@@ -357,8 +406,8 @@ bool Cmd_ToolRun ( const RiJson &args, RiCmdReply &reply )
     reply.result.Set ( "version", RiJson::Num ( ran ) ).Set ( "target", RiJson::Num ( target ) );
     return true;
 }
-RI_REGISTER_COMMAND ( "tool.run", Cmd_ToolRun, "title:string,version:number?,file:int?,log:int?,login:bool?,user:string?", RI_CMD_NEEDS_GAME | RI_CMD_ACTION,
-                      "Start an owned tool and aim it: File_Copier/File_Deleter at a remote.files row, Log_Deleter at a remote.logs index, Password_Breaker/Dictionary_Hacker at the login screen (login:true, user = the name to crack, admin if empty)" );
+RI_REGISTER_COMMAND ( "tool.run", Cmd_ToolRun, "title:string,version:number?,file:int?,log:int?,login:bool?,user:string?,memory:int?", RI_CMD_NEEDS_GAME | RI_CMD_ACTION,
+                      "Start an owned tool and aim it: File_Copier/File_Deleter at a remote.files row, Log_Deleter at a remote.logs index, Password_Breaker/Dictionary_Hacker at the login screen (login:true, user = the name to crack, admin if empty), File_Deleter and the like at a gateway memory slot (memory)" );
 
 // ---- tool.deliver ----
 

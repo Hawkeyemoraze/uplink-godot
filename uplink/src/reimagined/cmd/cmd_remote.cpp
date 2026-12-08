@@ -82,11 +82,12 @@ struct Here
     RemoteInterfaceScreen *ui;
 };
 
-bool Locate ( Here &h, RiCmdReply &reply )
+// gatewayOk: also the agent's own gateway screens while not connected ("connection terminated", own links).
+bool Locate ( Here &h, RiCmdReply &reply, bool gatewayOk = false )
 {
     h.player = ThePlayer ();
     h.comp = NULL; h.ri = NULL; h.index = -1; h.cs = NULL; h.ui = NULL;
-    if ( !h.player || !h.player->IsConnected () ) return reply.Fail ( "not_connected", "not connected to a computer" );
+    if ( !h.player || ( !h.player->IsConnected () && !gatewayOk ) ) return reply.Fail ( "not_connected", "not connected to a computer" );
     VLocation *vl = h.player->GetRemoteHost ();
     h.comp = vl ? vl->GetComputer () : NULL;
     h.ri = Remote ();
@@ -231,7 +232,7 @@ int NextPageOf ( ComputerScreen *cs )
 bool Cmd_Back ( const RiJson &, RiCmdReply &reply )
 {
     Here h;
-    if ( !Locate ( h, reply ) ) return false;
+    if ( !Locate ( h, reply, true ) ) return false;
     int next = NextPageOf ( h.cs );
     if ( next == -2 ) return reply.Fail ( "wrong_screen", "this screen has no Close or Continue button" );
     if ( next == -1 ) return reply.Fail ( "no_screen", "this screen's button goes nowhere" );
