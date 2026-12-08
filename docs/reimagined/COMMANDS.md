@@ -75,7 +75,7 @@ RI_REGISTER_COMMAND ( "connection.connect", Cmd_Connect, "ip:string,hops:int?,ro
 | `software.list` | | gateway memory: `items` [{index, title, version, size, type (`program`/`data`), software_type, encrypted, compressed}], `memory`, `used` |
 | `software.run` | `title:string,version:number?` | action: starts the program through the task manager (highest owned version unless given) -> title, version, pid. Codes `not_owned`, `not_program` (a data file), `refused` (task limit, damaged copy) |
 | `messages.list` | | `items` [{index, from, subject, date, attachment?}] |
-| `message.read` | `index:int` | one mail: index, from, to, subject, date, body, attachment?, links. Code `no_message` |
+| `message.read` | `index:int` | one mail: index, from, to, subject, date, body, attachment?, links (ips), codes [{ip, code}]. Code `no_message` |
 | `missions.list` | | `items` [{index, employer, contact, pay, description, details, full_details, due?}] |
 | `mission.complete` | `index:int,attach:string?` | action: mails the contact as Send Mail does (from PLAYER, the description in the body, a copy of gateway file `attach`); the contact reads it at once with `Person::Update` -> completed, employer, paid. Codes `no_mission`, `not_owned` (no such gateway file), `no_contact`, `not_accepted` (the employer's reason arrives as mail) |
 | `missions.available` | `hub:string?` | contracts on the Uplink BBS (`all`, `legal` or `black_market`; the black market only once unlocked): rating, hubs, black_market, `items` [{index, hub, employer, pay, difficulty, min_rating, accept_rating, accept_rating_name?, readable, description (empty when not readable), can_accept, why?}]. `index` is the board position `mission.accept` takes; `why` is a refusal code below |

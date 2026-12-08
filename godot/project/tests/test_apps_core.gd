@@ -206,3 +206,32 @@ func test_complete_button_hands_the_mission_in() -> void:
 	assert_bool(still).is_true()
 	# the Attach list offers the gateway's files
 	assert_int(int(desk.bot("ui app missions state").split("attachments=")[1].split("\n")[0])).is_equal(_items("software.list").size())
+
+
+## A mail's links show as buttons under the body and its codes after the body; a link button opens
+## the Connection app with that computer as the target.
+func test_mail_links_open_in_connection() -> void:
+	OS.set_environment("RI_CHEATS", "1")
+	desk.bot("cheat clearinbox")
+	desk.bot("cheat fillinbox")                 # the first filler mail carries the InterNIC link and a code
+	await _frames(2)
+	OS.set_environment("RI_CHEATS", "0")
+	var read: Dictionary = desk.client.result("message.read", {"index": int(desk.mail_app.rows[0]["index"])})
+	assert_array(read.get("links", [])).has_size(1)
+	var ip := str(read["links"][0])
+	var body: String = desk.bot("ui app mail open 0")
+	assert_str(body).contains("Codes included:")
+	assert_str(body).contains("[InterNIC")
+	assert_str(body).contains("- cheat-code")
+	var links: String = desk.bot("ui app mail links")
+	assert_str(links).starts_with("links=1\n")
+	assert_str(links).contains("0|%s|InterNIC" % ip)
+	assert_bool(desk.mail_app.links_bar.visible).is_true()
+	assert_str(desk.bot("ui app mail link 3")).starts_with("error: no link 3")
+	assert_str(desk.bot("ui app mail link 0")).contains("target=%s" % ip)
+	assert_object(desk.desktop.wm.window("connection")).is_not_null()
+	assert_str(desk.bot("ui app connection state")).contains("target=%s\n" % ip)
+	desk.bot("ui app mail open 1")                 # a mail without links hides the bar
+	assert_str(desk.bot("ui app mail links")).starts_with("links=0\n")
+	assert_bool(desk.mail_app.links_bar.visible).is_false()
+	assert_str(desk.bot("ui theme check")).contains("violations=0")

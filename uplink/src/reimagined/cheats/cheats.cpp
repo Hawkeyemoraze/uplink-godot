@@ -10,6 +10,7 @@
 
 #include "app/app.h"
 #include "game/game.h"
+#include "game/data/data.h"
 #include "options/options.h"
 #include "world/world.h"
 #include "world/player.h"
@@ -217,6 +218,11 @@ static void FillInbox ( std::string &r )
         msg->SetFrom ( (char *) "Cheat Menu" );
         msg->SetSubject ( subject );
         msg->SetBody ( body );
+        if ( i == 0 ) {                       // one mail carries a link and an access code, as story mails do
+            char code [] = "cheat-code";
+            msg->GiveLink ( IP_INTERNIC );
+            msg->GiveCode ( IP_INTERNIC, code );
+        }
         msg->Send ();
     }
     r = UT ( "reimagined.cheats.r_fill", "Ten mails sent." );
@@ -258,7 +264,7 @@ static const RiCheatAction kActions [] = {
     { "opencomp",    3, "Open this computer",   "Connected computer: security and trace off, shows the admin password", OpenComputer },
     { "mainframe",   3, "Link a mainframe",     "Add a company central mainframe (closed to the outside) to your links", LinkMainframe },
     { "missions",    3, "Spawn 5 contracts",    "Generate five random contracts on the BBS",              SpawnMissions },
-    { "fillinbox",   3, "Fill inbox",           "Send ten filler mails to your inbox",                    FillInbox },
+    { "fillinbox",   3, "Fill inbox",           "Send ten filler mails to your inbox (the first carries a link and a code)",                    FillInbox },
     { "clearinbox",  3, "Clear inbox",          "Delete every mail in your inbox",                        ClearInbox },
 };
 

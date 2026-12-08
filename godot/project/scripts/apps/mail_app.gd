@@ -5,7 +5,9 @@ extends VBoxContainer
 ## `win_mail` and calls shell_ready(desktop), which hands over desktop.client.
 ## The list comes from `messages.list`, the reading pane from `message.read`. The list is re-read
 ## when a `message.*` or `session.*` event arrives (or after a resync), never per frame.
-## Bot: `ui app mail [rows | open <row>]` (bot()), `ui mail [open <row>]` in main.gd.
+## Links a mail carries show as buttons under the body (press one: the Connection app opens with it
+## as the target); access codes are listed after the body, as the classic mail view does.
+## Bot: `ui app mail [rows | open <row> | links | link <n>]` (bot()), `ui mail [open <row>]` in main.gd.
 
 const Tokens := preload("res://shell/theme/tokens.gd")
 
@@ -19,6 +21,8 @@ var refreshes := 0                 # list re-reads so far (tests check there is 
 var tree: Tree
 var header: Label
 var body: RichTextLabel
+var links_bar: HFlowContainer      # "Links:" then one button per link of the open mail
+var mail_links: Array[Dictionary] = []   # {ip, name} of the open mail's links, in button order
 
 
 func _init() -> void:
@@ -43,7 +47,7 @@ func _init() -> void:
 	tree.set_column_expand_ratio(1, 2)
 	tree.hide_root = true
 	tree.select_mode = Tree.SELECT_ROW
-	tree.custom_minimum_size = Vector2(0, 90)
+	tree.custom_minimum_size = Vector2(0, 80)
 	tree.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	tree.item_selected.connect(_on_item_selected)
 	split.add_child(tree)
@@ -64,10 +68,14 @@ func _init() -> void:
 	body.name = "mail_body"
 	body.bbcode_enabled = false
 	body.selection_enabled = true
-	body.custom_minimum_size = Vector2(0, 60)
+	body.custom_minimum_size = Vector2(0, 50)    # room for the links row in a small window
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	frame.add_child(body)
 	pane.add_child(frame)
+	links_bar = HFlowContainer.new()
+	links_bar.name = "mail_links"
+	links_bar.visible = false
+	pane.add_child(links_bar)
 	split.add_child(pane)
 	_clear()
 
@@ -162,7 +170,66 @@ func _show(row: int) -> void:
 		h += "\nAttachment: %s" % m["attachment"]
 	header.text = h
 	body_text = str(m.get("body", ""))
+	var names := _link_names()
+	var codes: Array = m.get("codes", [])
+	if not codes.is_empty():
+		body_text += "\n\nCodes included:"
+		for c: Dictionary in codes:
+			body_text += "\n[%s]\n- %s" % [names.get(str(c.get("ip", "")), str(c.get("ip", ""))), str(c.get("code", ""))]
 	body.text = body_text
+	_show_links(m.get("links", []), names)
+
+
+## ip -> computer name for the agent's links (a mail's links are given to the agent with it).
+func _link_names() -> Dictionary:
+	var out := {}
+	if client != null:
+		for l: Dictionary in client.result("links.list").get("links", []):
+			out[str(l.get("ip", ""))] = str(l.get("computer", ""))
+	return out
+
+
+func _show_links(ips: Array, names: Dictionary) -> void:
+	mail_links.clear()
+	for c in links_bar.get_children():
+		links_bar.remove_child(c)
+		c.queue_free()
+	links_bar.visible = not ips.is_empty()
+	if ips.is_empty():
+		return
+	var caption := Label.new()
+	caption.text = "Links:"
+	caption.add_theme_color_override("font_color", Tokens.c("text_dim"))
+	links_bar.add_child(caption)
+	for i in ips.size():
+		var ip := str(ips[i])
+		var nm: String = names.get(ip, "")
+		mail_links.append({"ip": ip, "name": nm})
+		var b := Button.new()
+		b.name = "mail_link_%d" % i
+		b.text = nm if nm != "" else ip
+		b.tooltip_text = "%s  (%s): open in Connection" % [nm, ip] if nm != "" else "%s: open in Connection" % ip
+		b.flat = true                 # a row of link chips, not big buttons: keeps the pane short
+		b.add_theme_color_override("font_color", Tokens.c("info"))
+		b.pressed.connect(open_link.bind(i))
+		links_bar.add_child(b)
+
+
+## Opens the Connection app with link n of the open mail as its target. Returns what happened.
+func open_link(n: int) -> String:
+	if n < 0 or n >= mail_links.size():
+		return "error: no link %d (links=%d)" % [n, mail_links.size()]
+	var ip := str(mail_links[n]["ip"])
+	if desktop == null or not desktop.has_method("open_app"):
+		return "error: no desktop"
+	var win: Control = desktop.open_app("connection")
+	var conn: Node = win.find_child("ConnectionApp", true, false) if win != null else null
+	if conn == null or not conn.has_method("bot"):
+		return "error: no connection app"
+	if conn.has_method("refresh"):
+		conn.call("refresh")
+	var said := str(conn.call("bot", "target " + ip))
+	return said if said.begins_with("error") else "opened=connection target=%s" % ip
 
 
 func _clear() -> void:
@@ -170,6 +237,7 @@ func _clear() -> void:
 	body_text = ""
 	header.text = "No mail selected" if not rows.is_empty() else "No mail"
 	body.text = ""
+	_show_links([], {})
 
 
 # ---- bot ("ui app mail ..." through the shell, "ui mail ..." in main.gd) --------------
@@ -181,7 +249,18 @@ func bot(args: String) -> String:
 		return bot_rows()
 	if sub[0] == "open" and sub.size() == 2 and sub[1].is_valid_int():
 		return bot_open(int(sub[1]))
-	return "error: usage: mail [rows | open <row>]\n"
+	if sub[0] == "links":
+		var out := "links=%d\n" % mail_links.size()
+		for i in mail_links.size():
+			out += "%d|%s|%s\n" % [i, mail_links[i]["ip"], mail_links[i]["name"]]
+		return out
+	if sub[0] == "link" and sub.size() == 2 and sub[1].is_valid_int():
+		var n := int(sub[1])
+		var b := links_bar.get_node_or_null("mail_link_%d" % n) as Button
+		if b == null:
+			return "error: no link %d (links=%d)\n" % [n, mail_links.size()]
+		return open_link(n) + "\n"        # what the button's pressed signal runs
+	return "error: usage: mail [rows | open <row> | links | link <n>]\n"
 
 
 ## rows=<n> selected=<row>, then row|index|from|subject|date per row the list shows.
