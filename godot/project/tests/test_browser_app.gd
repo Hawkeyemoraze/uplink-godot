@@ -384,7 +384,7 @@ func test_high_security_gate_login_and_cypher() -> void:
 	await _wait_frames(25)              # the panel follows the cypher without being told
 	assert_int(int(desk.client.result("cypher.view").get("locked", 0))).is_greater(locked0)
 	gate = desk.bot("ui app browser gate")
-	assert_str(gate).not_contains("progress=0\n")
+	assert_str(gate).not_contains("cypher: 0 of")      # the panel shows the characters locked so far
 	assert_str(gate).contains("proceed=disabled\n")
 	for t: Dictionary in desk.client.result("tools.list").get("tasks", []):
 		if str(t.get("name", "")) == "Decypher":
