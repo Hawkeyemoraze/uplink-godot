@@ -173,7 +173,7 @@ bool Cmd_MissionComplete ( const RiJson &args, RiCmdReply &reply )
     int index = args.GetInt ( "index", -1 );
     std::string attach = args.GetString ( "attach", "" ), employer;
     int paid = 0;
-    switch ( RiMissionReply ( index, attach, paid, employer ) ) {
+    switch ( RiMissionReply ( index, attach, paid, employer, args.GetString ( "body", "" ) ) ) {
         case RI_REPLY_OK:           break;
         case RI_REPLY_NO_MISSION:   return reply.Fail ( "no_mission", "no mission at that index (see missions.list)" );
         case RI_REPLY_NOT_OWNED:    return reply.Fail ( "not_owned", "no file '" + attach + "' in gateway memory to attach" );
@@ -184,8 +184,47 @@ bool Cmd_MissionComplete ( const RiJson &args, RiCmdReply &reply )
     reply.result.Set ( "completed", RiJson::Bool ( true ) ).Set ( "employer", RiJson::Str ( employer ) ).Set ( "paid", RiJson::Num ( paid ) );
     return true;
 }
-RI_REGISTER_COMMAND ( "mission.complete", Cmd_MissionComplete, "index:int,attach:string?", RI_CMD_NEEDS_GAME | RI_CMD_ACTION,
-                      "Mail the employer that the mission is done (attach = a gateway file), as Send Mail does; they check and pay" );
+RI_REGISTER_COMMAND ( "mission.complete", Cmd_MissionComplete, "index:int,attach:string?,body:string?", RI_CMD_NEEDS_GAME | RI_CMD_ACTION,
+                      "Mail the employer that the mission is done (attach = a gateway file, body = your answer), as Send Mail does; they check and pay" );
+
+// ---- send mail ----
+
+bool Cmd_MailSend ( const RiJson &args, RiCmdReply &reply )
+{
+    Player *p = ThePlayer ();
+    std::string to = args.GetString ( "to", "" ), subject = args.GetString ( "subject", "" ), body = args.GetString ( "body", "" );
+    std::string attach = args.GetString ( "attach", "" );
+    int re = args.GetInt ( "reply", -1 );
+    if ( args.Has ( "reply" ) ) {               // answer a mail in the inbox: to its sender, "Re: " its subject
+        if ( !p || !p->messages.ValidIndex ( re ) || !p->messages.GetData ( re ) ) return reply.Fail ( "no_message", "no mail at that index (see messages.list)" );
+        Message *m = p->messages.GetData ( re );
+        if ( to.empty () ) to = Str ( m->from );
+        if ( !args.Has ( "subject" ) ) {
+            subject = Str ( m->GetSubject () );
+            if ( subject.compare ( 0, 4, "Re: " ) != 0 ) subject = "Re: " + subject;
+        }
+    }
+    RiMailOutcome out;
+    switch ( RiMailSend ( to, subject, body, attach, out ) ) {
+        case RI_MAIL_OK:        break;
+        case RI_MAIL_NO_TO:     return reply.Fail ( "no_recipient", "give 'to' (or 'reply' = an inbox index)" );
+        case RI_MAIL_NOT_OWNED: return reply.Fail ( "not_owned", "no file '" + attach + "' in gateway memory to attach" );
+        default:                return reply.Fail ( "no_game", "no agent" );
+    }
+    RiJson replies = RiJson::Array (), done = RiJson::Array (), arrived = RiJson::Array ();
+    for ( size_t i = 0; i < out.replies.size (); ++i )
+        if ( p->messages.ValidIndex ( out.replies [i] ) ) replies.Push ( MessageHead ( p->messages.GetData ( out.replies [i] ), out.replies [i] ) );
+    for ( size_t i = 0; i < out.missionsDone.size (); ++i ) done.Push ( RiJson::Num ( out.missionsDone [i] ) );
+    for ( size_t i = 0; i < out.missionsNew.size (); ++i ) arrived.Push ( RiJson::Num ( out.missionsNew [i] ) );
+    reply.result.Set ( "sent", RiJson::Bool ( true ) ).Set ( "to", RiJson::Str ( to.substr ( 0, SIZE_PERSON_NAME - 1 ) ) )
+                .Set ( "delivered", RiJson::Bool ( out.delivered ) ).Set ( "paid", RiJson::Num ( out.paid ) )
+                .Set ( "replies", replies ).Set ( "missions_done", done ).Set ( "missions_new", arrived );
+    if ( args.Has ( "reply" ) ) reply.result.Set ( "reply_to", RiJson::Num ( re ) );
+    return true;
+}
+RI_REGISTER_COMMAND ( "message.send", Cmd_MailSend, "to:string?,subject:string?,body:string?,attach:string?,reply:int?", RI_CMD_NEEDS_GAME | RI_CMD_ACTION,
+                      "Send a mail as the Send Mail screen does (attach = a gateway file; reply = inbox index to answer). "
+                      "The recipient reads it at once: replies (new inbox mail), missions_done/new, paid, delivered" );
 
 // ---- shop ----
 
