@@ -117,6 +117,10 @@ func test_crack_fills_the_login_and_logs_in() -> void:
 		if str(it.get("title", "")) in ["Password_Breaker", "Dictionary_Hacker"]:
 			has = true
 	if not has:
+		# suites share one game: earlier ones may have spent the starting credits
+		OS.set_environment("RI_CHEATS", "1")
+		desk.bot("cheat credits10k")
+		OS.set_environment("RI_CHEATS", "0")
 		var b: Dictionary = desk.client.run("shop.buy", {"title": "Password_Breaker"})
 		assert_bool(b.get("ok", false)).override_failure_message(JSON.stringify(b)).is_true()
 	# the game's practice target: a slow trace (30) behind a long bounce route, so the cracker
