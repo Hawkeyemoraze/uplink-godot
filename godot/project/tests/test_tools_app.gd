@@ -185,9 +185,9 @@ func test_log_deleter_wipes_the_log_and_does_not_pile_up() -> void:
 		await Engine.get_main_loop().process_frame
 	assert_str(desk.bot("ui app tools tasks")).contains("Log_Deleter")
 	assert_str(desk.bot("ui app tools tasks")).contains("done")
-	# what the log bank records: the first log is wiped
+	# what the log bank records: the top row (the newest log) is wiped
 	var logs: Array = desk.client.result("remote.logs").get("logs", [])
-	assert_str(str(logs[0].get("text", ""))).contains("Deleted")
+	assert_str(str(logs[-1].get("text", ""))).contains("Deleted")
 	# again on the next log: still one Log_Deleter
 	desk.bot("ui app tools refresh")
 	desk.bot("ui app tools select Log_Deleter")
@@ -199,7 +199,154 @@ func test_log_deleter_wipes_the_log_and_does_not_pile_up() -> void:
 			count += 1
 			desk.client.run("tool.close", {"pid": int(t["pid"])})
 	assert_int(count).is_equal(1)
+	# Delete my logs: every line from the route goes, one Log_Deleter after another
+	desk.bot("ui app tools refresh")
+	assert_str(desk.bot("ui app tools targets")).contains("● ")
+	assert_str(desk.bot("ui app tools mylogs")).contains("code=\n")
+	until = Time.get_ticks_msec() + 60000
+	while Time.get_ticks_msec() < until and desk.bot("ui app tools targets").contains("● "):
+		await Engine.get_main_loop().process_frame
+	assert_str(desk.bot("ui app tools targets")).not_contains("● ")
+	var route: Array = desk.client.result("connection.state").get("route", [])
+	for l: Dictionary in desk.client.result("remote.logs").get("logs", []):
+		if route.has(str(l.get("from_ip", ""))):
+			assert_str(str(l.get("text", ""))).contains("Deleted")
+	for t: Dictionary in desk.client.result("tools.list")["tasks"]:
+		if str(t["name"]) == "Log_Deleter":
+			desk.client.run("tool.close", {"pid": int(t["pid"])})
 	desk.client.run("connection.disconnect")
+	OS.set_environment("RI_CHEATS", "0")
+
+
+## R24: after File_Deleter removes a file, the selection must not slide onto the next file (a second
+## Run would delete an innocent one).
+func test_file_deleter_does_not_move_the_selection_to_the_next_file() -> void:
+	OS.set_environment("RI_CHEATS", "1")
+	desk.client.run("game.speed", {"speed": 1})
+	if desk.client.result("connection.state").get("connected", false):
+		desk.client.run("connection.disconnect")
+	var owned := false
+	for it: Dictionary in _programs():
+		owned = owned or str(it["title"]) == "File_Deleter"
+	if not owned:
+		desk.bot("cheat credits10k")
+		assert_bool(desk.client.run("shop.buy", {"title": "File_Deleter"}).get("ok", false)).is_true()
+	var ip := ""
+	for l: Dictionary in desk.client.result("links.list").get("links", []):
+		if str(l["computer"]).contains("Uplink Test Machine"):
+			ip = str(l["ip"])
+	assert_bool(desk.client.run("connection.connect", {"ip": ip, "hops": 0}).get("ok", false)).is_true()
+	for i in 4:
+		if str(desk.client.result("remote.screen").get("kind", "")) in ["userid", "password"]:
+			break
+		desk.client.run("remote.back")
+	var said: String = desk.bot("cheat opencomp")
+	var pw := said.substr(said.find("admin password: ") + "admin password: ".length()).strip_edges()
+	assert_bool(desk.client.run("remote.login", {"user": "admin", "password": pw}).get("ok", false)).is_true()
+	var options: Array = desk.client.result("remote.options").get("options", [])
+	for i in options.size():
+		if str(options[i].get("caption", "")).to_lower().contains("file"):
+			desk.client.run("remote.menu", {"option": int(options[i].get("option", i))})
+			break
+	assert_str(str(desk.client.result("remote.screen")["kind"])).is_equal("fileserver")
+	desk.bot("ui open tools")
+	desk.bot("ui app tools refresh")
+	var before := int(_state()["targets"])
+	assert_int(before).override_failure_message("the test machine needs two files").is_greater(1)
+	desk.bot("ui app tools select File_Deleter")
+	desk.bot("ui app tools target 0")
+	assert_str(desk.bot("ui app tools run")).contains("code=\n")
+	var until := Time.get_ticks_msec() + 30000
+	while Time.get_ticks_msec() < until and int(_state()["targets"]) >= before:
+		desk.bot("ui app tools refresh")
+		await Engine.get_main_loop().process_frame
+	assert_int(int(_state()["targets"])).is_less(before)
+	assert_str(_state()["target_selected"]).is_equal("-1")
+	assert_str(_state()["run_enabled"]).is_equal("0")
+	for t: Dictionary in desk.client.result("tools.list")["tasks"]:
+		if str(t["name"]) == "File_Deleter":
+			desk.client.run("tool.close", {"pid": int(t["pid"])})
+	desk.client.run("connection.disconnect")
+	OS.set_environment("RI_CHEATS", "0")
+
+
+## R15/R19: a finished download goes into gateway memory with no Deliver press, and the spent
+## File_Copier leaves the Running list.
+func test_a_finished_download_lands_in_memory_by_itself() -> void:
+	OS.set_environment("RI_CHEATS", "1")
+	desk.client.run("game.speed", {"speed": 1})
+	if desk.client.result("connection.state").get("connected", false):
+		desk.client.run("connection.disconnect")
+	var owned := false
+	for it: Dictionary in _programs():
+		owned = owned or str(it["title"]) == "File_Copier"
+	if not owned:
+		desk.bot("cheat credits10k")
+		assert_bool(desk.client.run("shop.buy", {"title": "File_Copier"}).get("ok", false)).is_true()
+	for t: Dictionary in desk.client.result("tools.list")["tasks"]:
+		desk.client.run("tool.close", {"pid": int(t["pid"])})
+	var ip := ""
+	for l: Dictionary in desk.client.result("links.list").get("links", []):
+		if str(l["computer"]).contains("Uplink Test Machine"):
+			ip = str(l["ip"])
+	assert_bool(desk.client.run("connection.connect", {"ip": ip, "hops": 0}).get("ok", false)).is_true()
+	for i in 4:
+		if str(desk.client.result("remote.screen").get("kind", "")) in ["userid", "password"]:
+			break
+		desk.client.run("remote.back")
+	var said: String = desk.bot("cheat opencomp")
+	var pw := said.substr(said.find("admin password: ") + "admin password: ".length()).strip_edges()
+	assert_bool(desk.client.run("remote.login", {"user": "admin", "password": pw}).get("ok", false)).is_true()
+	var options: Array = desk.client.result("remote.options").get("options", [])
+	for i in options.size():
+		if str(options[i].get("caption", "")).to_lower().contains("file"):
+			desk.client.run("remote.menu", {"option": int(options[i].get("option", i))})
+			break
+	assert_str(str(desk.client.result("remote.screen")["kind"])).is_equal("fileserver")
+	# a file on the server that gateway memory does not hold yet
+	var mine := JSON.stringify(desk.client.result("software.list"))
+	var pick := ""
+	for row: Dictionary in desk.client.result("remote.files").get("rows", []):
+		if row.has("title") and not mine.contains("\"%s\"" % str(row["title"])):
+			pick = str(row["title"])
+	assert_str(pick).override_failure_message("no file to copy").is_not_empty()
+	desk.bot("ui open tools")
+	desk.bot("ui app tools auto 1")
+	desk.bot("ui app tools refresh")
+	var before := int(_state()["delivered"])
+	desk.bot("ui app tools select File_Copier")
+	var n := -1
+	var lines: PackedStringArray = desk.bot("ui app tools targets").split("\n", false)
+	for i in lines.size():
+		if lines[i].begins_with(pick + "   "):
+			n = i
+	assert_int(n).is_greater_equal(0)
+	desk.bot("ui app tools target %d" % n)
+	assert_str(desk.bot("ui app tools run")).contains("code=\n")
+	var until := Time.get_ticks_msec() + 30000
+	while Time.get_ticks_msec() < until and int(_state()["delivered"]) == before:
+		await Engine.get_main_loop().process_frame
+	assert_int(int(_state()["delivered"])).is_equal(before + 1)
+	# what gateway memory records, and the copier is gone
+	assert_str(JSON.stringify(desk.client.result("software.list"))).contains("\"%s\"" % pick)
+	assert_str(JSON.stringify(desk.client.result("tools.list"))).not_contains("File_Copier")
+	# R40: a program aimed at the copy in gateway memory (In memory: Run on it)
+	desk.client.run("connection.disconnect")
+	owned = false
+	for it: Dictionary in _programs():
+		owned = owned or str(it["title"]) == "File_Deleter"
+	if not owned:
+		desk.bot("cheat credits10k")
+		assert_bool(desk.client.run("shop.buy", {"title": "File_Deleter"}).get("ok", false)).is_true()
+	desk.bot("ui app tools refresh")
+	desk.bot("ui app tools select File_Deleter")
+	assert_str(desk.bot("ui app tools memrun " + pick)).contains("status=Started File_Deleter on %s" % pick)
+	until = Time.get_ticks_msec() + 30000
+	while Time.get_ticks_msec() < until and JSON.stringify(desk.client.result("software.list")).contains("\"%s\"" % pick):
+		await Engine.get_main_loop().process_frame
+	assert_str(JSON.stringify(desk.client.result("software.list"))).not_contains("\"%s\"" % pick)
+	for t: Dictionary in desk.client.result("tools.list")["tasks"]:
+		desk.client.run("tool.close", {"pid": int(t["pid"])})
 	OS.set_environment("RI_CHEATS", "0")
 
 
@@ -224,6 +371,7 @@ func test_a_download_that_finishes_is_selected_for_deliver() -> void:
 	desk.bot("ui open tools")
 	var app: Control = desk._app("tools")
 	assert_object(app).is_not_null()
+	app.auto_deliver = false                    # these pids are made up: don't hand them to the core
 	var idle := {"pid": 91, "name": "File_Copier", "state": "idle", "percent": 0}
 	app._show_tasks([idle, {"pid": 92, "name": "File_Copier", "state": "working", "percent": 50}])
 	app.tasks_list.select(0)                    # the player picked the idle copier
@@ -236,6 +384,7 @@ func test_a_download_that_finishes_is_selected_for_deliver() -> void:
 	app.tasks_list.select(0)                    # the player goes back to 91: a later refresh keeps that
 	app._show_tasks([idle, done])
 	assert_int(app._selected_pid()).is_equal(91)
+	app.auto_deliver = true
 	app._read_tasks(true)                       # back to what the core runs
 
 
@@ -318,6 +467,7 @@ func test_upload_a_gateway_file_to_the_file_server() -> void:
 	assert_str(st["target_kind"]).is_equal("file")
 	assert_int(int(st["free_rows"])).is_greater(0)
 	assert_str(desk.bot("ui app tools upload No_Such_File")).starts_with("error:")
+	desk.bot("ui app tools auto 0")             # press Upload by hand here (auto: see the download test)
 	st = {}
 	var up: String = desk.bot("ui app tools upload " + pick)
 	assert_str(up).contains("status=Copying %s" % pick)
@@ -332,5 +482,6 @@ func test_upload_a_gateway_file_to_the_file_server() -> void:
 	assert_str(done).contains("status=Uploaded %s to %s" % [pick, ip])
 	assert_str(JSON.stringify(desk.client.result("remote.files"))).contains("\"%s\"" % pick)   # the server's data bank
 	assert_str(desk.bot("ui theme check")).contains("violations=0")
+	desk.bot("ui app tools auto 1")
 	desk.client.run("connection.disconnect")
 	OS.set_environment("RI_CHEATS", "0")

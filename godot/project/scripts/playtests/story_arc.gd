@@ -170,6 +170,7 @@ func maiden_flight() -> bool:
 	# only the Upload itself happens on their system
 	ui("open tools")
 	ui("app tools refresh")
+	var up_before := int(parse(ui("app tools state")).get("delivered", "0"))
 	var up := ui("app tools upload Revelation")
 	if not check(up.contains("status=Copying Revelation"), "Tools started copying Revelation out of memory", up):
 		return false
@@ -220,13 +221,7 @@ func maiden_flight() -> bool:
 	var fs := parse(ui("app browser open %d" % opt))
 	if not check(fs.get("kind", "") == "fileserver", "opened the file server", str(fs)):
 		return false
-	var copied := await wait_for(func() -> bool:
-		ui("app tools refresh")
-		return parse(ui("app tools state")).get("deliver_enabled", "") == "1", 3000)
-	if not check(copied, "the upload is ready to deliver", ui("app tools state") + ui("app tools tasks")):
-		return false
-	var dl := parse(ui("app tools deliver"))
-	if not check(dl.get("code", "x") == "", "delivered Revelation onto their file server", str(dl)):
+	if not await tools_delivered(up_before, "delivered Revelation onto their file server"):
 		return false
 	ui("app browser refresh")
 	check(ui("app browser rows").contains("Revelation"), "their file server lists Revelation", ui("app browser rows"))
