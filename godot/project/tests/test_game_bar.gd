@@ -201,7 +201,7 @@ func test_game_over_sheet_then_start_a_new_agent() -> void:
 	assert_str(st["tab"]).is_equal("New agent")
 	assert_str(st["game_over"]).is_equal("")
 	# a new agent from here works (and leaves a session for the suites after this one)
-	st = _kv(desk.bot("ui start new gdafterover pass1"))
+	st = _kv(desk.bot("ui start new gdafterover bot opening=0"))   # as the bot's newagent: later suites log in with "bot"
 	for i in 600:
 		await Engine.get_main_loop().process_frame
 		if desk.client.result("game.state").get("running", false):
