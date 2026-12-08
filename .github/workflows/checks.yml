@@ -31,3 +31,7 @@ jobs:
       # UTF-8 strings phase (docs/reimagined/TEXT.md): sizeof() of an RiString field is the object, not the text.
       - name: tools/dev/check-text-fields.sh
         run: tools/dev/check-text-fields.sh
+      - name: Screenshot baselines were reviewed (tools/ci/check-baseline-review.sh)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: tools/ci/check-baseline-review.sh "${BASE:-origin/main}"

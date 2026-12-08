@@ -45,3 +45,5 @@ cmdtools|uplink/src/reimagined/cmd/cmd_tools.cpp uplink/src/interface/taskmanage
 cmdsession|uplink/src/reimagined/cmd/cmd_session.cpp uplink/src/reimagined/cmd/session_ops uplink/src/reimagined/bot/bot_newagent.cpp|session commands (new, load, end, list)
 cmdbbs|uplink/src/reimagined/cmd/cmd_bbs.cpp uplink/src/interface/remoteinterface/bbsscreen_interface.cpp uplink/src/reimagined/missions/hubs.cpp|mission board commands (missions.available, mission.accept)
 cmdcrack|uplink/src/reimagined/cmd/cmd_crack_smoke.cpp uplink/src/interface/taskmanager/passwordbreaker.cpp uplink/src/interface/taskmanager/dictionaryhacker.cpp|password crackers on a login screen (tool.run login)
+uitour|uplink/src/reimagined/uiqa uplink/src/reimagined/ui uplink/src/reimagined/zephyr|UI QA screen tour
+uiinteract|uplink/src/reimagined/uiqa uplink/src/reimagined/ui uplink/src/reimagined/zephyr|UI QA interaction harness

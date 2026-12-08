@@ -11,10 +11,11 @@
 # (per kind overrides in SPEC). SPEC says which C++ statements make up each field, by kind of statement
 # and number inside the function (see --list). Every text statement of a generator must be used, so
 # nothing is left behind. Format of the JSON: docs/reimagined/MODDING.md ("Mission texts").
-import json, os, re, sys
+import glob, json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SRC = os.path.join(ROOT, "uplink/src/world/generator/missiongenerator.cpp")
+# The generators were split over missiongenerator*.cpp (core, _generate, _complete); read them all.
+SRCS = sorted(glob.glob(os.path.join(ROOT, "uplink/src/world/generator/missiongenerator*.cpp")))
 OUT = os.path.join(ROOT, "uplink/content/data/missiontexts/vanilla.json")
 
 # C++ expression (tokens joined by one space) -> token name
@@ -476,7 +477,7 @@ def dump(doc):
 
 
 def main():
-    src = open(SRC, encoding="latin-1").read()
+    src = "\n".join(open(f, encoding="latin-1").read() for f in SRCS)
     if len(sys.argv) > 2 and sys.argv[1] == "--list":
         stmts = generator_statements(tokenize(src), sys.argv[2])
         for cat, lst in stmts.items():
