@@ -23,6 +23,7 @@ const MODEL_ID := "rack"
 const CoreClient := preload("res://scripts/core_client.gd")
 const StartScreen := preload("res://apps/start/start_screen.gd")
 const Playthrough := preload("res://scripts/playthrough.gd")
+const GameBar := preload("res://scripts/game_bar.gd")
 ## Native apps on CoreClient (scripts/apps/, scenes set in shell/apps/apps.json) with the
 ## `ui <id> [open <row>]` bot words.
 const NATIVE_APPS := ["mail", "missions"]
@@ -39,6 +40,7 @@ var frame_tex: ImageTexture
 var model_view: SubViewportContainer
 var status_agent: Label
 var status_balance: Label
+var game_bar: Node            # scripts/game_bar.gd: trace alarm, speed control, Ctrl+D (menu bar)
 var last_click := ""
 var mail_unread := 0          # mail received while the Mail window was not focused (dock badge)
 ## The built-in windows (null once closed; the dock opens them again).
@@ -115,6 +117,8 @@ func _start_core() -> void:
 		core.set_capture(true)
 	else:
 		push_error("UplinkCore failed to start from " + _game_dir())
+	game_bar = GameBar.new(desktop, client)
+	add_child(game_bar)
 	start_screen = StartScreen.new()
 	desktop.add_child(start_screen)      # inside the desktop, so it takes the shell theme (light, dark, high contrast)
 	start_screen.open(client)
@@ -367,7 +371,16 @@ func _bot_ui(args: String) -> String:
 				cmd_args = v
 			return JSON.stringify(client.run(cp[0], cmd_args)) + "\n"
 		"status":
-			return "agent=%s\nbalance=%s\n" % [status_agent.text, status_balance.text]
+			var gb: String = game_bar.bot("status") if is_instance_valid(game_bar) else ""
+			return "agent=%s\nbalance=%s\n%s" % [status_agent.text, status_balance.text, gb]
+		"trace", "speed" when not is_instance_valid(game_bar):
+			return "error: no game bar (core not loaded)\n"
+		"trace":
+			# ui trace [click]: the menu bar trace pill (click raises Connection)
+			return game_bar.bot("click" if rest.strip_edges() == "click" else "status")
+		"speed":
+			# ui speed [0-3]: the menu bar speed control, pressed like a click
+			return game_bar.bot(("speed " + rest).strip_edges())
 		"state":
 			var fs := frame_tex.get_size() if frame_tex != null else Vector2.ZERO
 			return "core=%d\ngame_window=%d\nmodel_window=%d\nmail_window=%d\nmissions_window=%d\nframe=%dx%d\nmeshes=%d\nlast_click=%s\nwindows=%d\nfocused=%s\n" % [
@@ -527,6 +540,12 @@ func _run_bot_smoke() -> void:
 		_check(status_balance.text == want and status_agent.text == "godotbot",
 				"menu bar status follows core events", bot("ui status"))
 		_check(bot("ui events session.").contains("\"session.started\""), "Godot received session.started")
+		# the game menu bar (scripts/game_bar.gd): speed control, no trace pill while idle
+		var sp := bot("ui speed 2")
+		await _frames(2)
+		_check(sp.contains("speed=2") and int(client.result("game.speed").get("speed", -1)) == 2
+				and bot("ui status").contains("trace=0\n"), "menu bar speed control sets game.speed", sp)
+		bot("ui speed 1")
 		_check(bot("ui cmd no.such").contains("unknown_command"), "unknown command through the client reported")
 		_check(bot("ui cmd game.state").contains("\"ok\":true"), "ui cmd reaches the core")
 		await _smoke_apps()
