@@ -26,6 +26,7 @@ func _init() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
+	clip_contents = true          # a window resized below the minimums clips instead of spilling out
 	var split := VSplitContainer.new()
 	split.name = "split"
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -42,7 +43,7 @@ func _init() -> void:
 	tree.set_column_expand_ratio(1, 2)
 	tree.hide_root = true
 	tree.select_mode = Tree.SELECT_ROW
-	tree.custom_minimum_size = Vector2(0, 150)
+	tree.custom_minimum_size = Vector2(0, 90)
 	tree.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	tree.item_selected.connect(_on_item_selected)
 	split.add_child(tree)
@@ -53,7 +54,8 @@ func _init() -> void:
 	header = Label.new()
 	header.name = "mail_header"
 	header.add_theme_color_override("font_color", Tokens.accent("mail"))
-	header.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	header.clip_text = true       # one line each for From, Subject and Date: wrapping grew the pane past the window
+	header.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	pane.add_child(header)
 	var frame := PanelContainer.new()     # themed panel (SURFACE) around the body
 	frame.name = "mail_body_frame"
@@ -62,7 +64,7 @@ func _init() -> void:
 	body.name = "mail_body"
 	body.bbcode_enabled = false
 	body.selection_enabled = true
-	body.custom_minimum_size = Vector2(0, 120)
+	body.custom_minimum_size = Vector2(0, 60)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	frame.add_child(body)
 	pane.add_child(frame)
