@@ -30,7 +30,7 @@ environment variable `UPLINK_BOT_DIR` names an existing folder. Use a throwaway 
 | `play start [hops]\|step\|auto\|set bail\|hops <n>\|stats\|log` | **real play**: plays a paid contract through the real screens and tools with the trace live (see *Real play*) |
 | `timetrial setup [hops=<n>] [seed=<n>] [who=human\|bot]\|status\|result\|reset` | the time trial: the bot's day-one job as a launch mode for a human, with timestamps and a result file (`TIMETRIAL.md`) |
 | `job list\|take\|do <n>\|auto [count]\|stats` | **shortcut** (no cracking, no game time, no trace): plays paid contracts end to end (see *Paid jobs*) |
-| `shop`, `buy <title> [version]`, `route <ip> [hops]`, `peek <ip>` | the software list with prices, a purchase, a bounce route plus connect, and a computer's user records (debugging) |
+| `shop`, `buy <title> [version]`, `drop <title>`, `route <ip> [hops]`, `peek <ip>` | the software list with prices, a purchase, deleting a gateway file to free memory, a bounce route plus connect, and a computer's user records (debugging) |
 | `plot describe\|report\|data\|missions\|complete\|run-all <arc\|arunmor\|none>[+]\|mail <ARC\|ARUNMOR> ...` | the Revelation plot's state, which scenes ran from data, and every scene run back to back (see *Plot*) |
 | `ledger [reset]` | exact money figures: spent and earned per description, jobs with employer, companies hacked, peak heat per key |
 | `mission ...` | mission templates: `templates`, `twists`, `view <company>`, `gen <id\|chain:id> [company]`, `roll <n>`, `board`, `accept <n>`, `done <n> [text]`, `tracked` (`MISSIONS.md`) |
@@ -50,6 +50,11 @@ Disconnect: `disconnect` (drop the connection), `disconnect click` (the menu bar
 UTF-8 text fields (`TEXT.md`): `text probes|roundtrip [name]|cuts [reset]|sample`. Scenario: `tools\bot\scenarios\text.ps1`.
 Command layer (`COMMANDS.md`): `cmd <name> [json args]` runs a named command and prints its JSON envelope, `cmds [prefix]` lists them,
 `events [since]` reads the event stream. New game features should add commands there (the Godot UI uses the same ones). Scenario: `tools\bot\scenarios\commands.ps1`.
+Windows (`WINDOW_BEHAVIOUR.md`): `window list` (the sidebar and server screen windows: layout key, box, `native=1` when the
+screen lays itself out), `window cursor <x> <y>` (the pointer shape there), `window drag <x0> <y0> <x1> <y1>` (a drag through
+the real mouse handlers), `window open <status|memory|hardware|finance|sendmail|market|notepad|...|code>`, `window inside`
+(parts of the sidebar screen outside its background), `window reset` (forget every window's place and size).
+Scenario: `tools\bot\scenarios\windows.ps1`.
 
 Features add their own commands with `RiBotRegisterCommand` (`reimagined/bot/bot.h`).
 

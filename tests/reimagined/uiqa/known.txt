@@ -1,0 +1,27 @@
+# Known UI QA findings (severity 1-2) that are tracked in docs/reimagined/UIQA_REPORT.md. view|rule|button, digits as #.
+# A new finding that is not listed fails the uitour / uiinteract smoke modes. Delete a line when its defect is fixed.
+drag:local-###|drag-none|
+drag:local-#->bottom-left|spill|hw_showgateway
+drag:local-#->bottom-right|spill|hw_showgateway
+drag:local-#->top-left|spill|hw_showgateway
+drag:local-#->top-right|spill|hw_showgateway
+interact:local-###|buried|linksscreen_link #
+interact:local-###|buried|linksscreen_link ##
+interact:local-###|buried|linksscreen_showlink #
+interact:local-###|buried|linksscreen_showlink ##
+interact:local-#|spill|hw_showgateway
+resize:local-#->largest|spill|hw_showgateway
+tour:dock-monitor|spill|hw_showgateway
+tour:dock-network|buried|linksscreen_link #
+tour:dock-network|buried|linksscreen_link ##
+tour:dock-network|buried|linksscreen_showlink #
+tour:dock-network|buried|linksscreen_showlink ##
+tour:dock-tools|buried|linksscreen_showlink #
+tour:dock-tools|buried|linksscreen_showlink ##
+tour:local-###|buried|linksscreen_link #
+tour:local-###|buried|linksscreen_link ##
+tour:local-###|buried|linksscreen_showlink #
+tour:local-###|buried|linksscreen_showlink ##
+tour:local-#|spill|hw_showgateway
+tour:menu-graphics|offscreen|graphic # ## #
+tour:menu-graphics|offscreen|graphic # ### #

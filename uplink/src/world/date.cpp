@@ -356,6 +356,11 @@ void Date::Update ()
 	if ( ri_frozen < 0 ) { const char *e = getenv ( "RI_FROZEN_CLOCK" ); ri_frozen = ( e && *e && strcmp ( e, "0" ) != 0 ) ? 1 : 0; }
 	if ( ri_frozen ) return;
 
+	// ReImagined: no clock while paused or after game over. Classic Game::Update never got here then, but bot
+	// commands that step the world (econ step, rivals step) call World::Update at any speed, and the
+	// speed switch below aborted on "Unrecognised Game Speed" (Windows playtest, rivals scenario).
+	if ( game && ( game->GameSpeed () == GAMESPEED_PAUSED || game->GameSpeed () == GAMESPEED_GAMEOVER ) ) return;
+
 	if ( updateme ) {									// Update the time
 
 		int nummilliseconds = (int)EclGetAccurateTime () - previousupdate;

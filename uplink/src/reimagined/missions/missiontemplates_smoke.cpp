@@ -161,6 +161,8 @@ static int Stage ( int stage, std::string &, std::string &error )
         }
         FAILIF ( !probe || !c, "no employer can post a stealfile contract" );
 
+        // Generate_StealFile returns NULL when its random target belongs to the employer: draw again.
+        auto steal = [&]() { Mission *mm = NULL; for ( int t = 0; t < 40 && !mm; ++t ) mm = RiMissionGenerateEntry ( "stealfile", employer ); return mm; };
         auto find = [&]( Mission *mm ) { for ( int i = 0; i < cu->missions.Size (); ++i ) if ( cu->missions.GetData ( i ) == mm ) return i; return -1; };
         FAILIF ( find ( probe ) < 0, "probe contract not on the board" );
         int pay0 = probe->payment;
@@ -177,7 +179,7 @@ static int Stage ( int stage, std::string &, std::string &error )
         FAILIF ( board.find ( "revised=1" ) == std::string::npos || board.find ( "|fee cut|" ) == std::string::npos || board.find ( "cash crunch" ) == std::string::npos, "board output: %s", board.c_str () );
 
         // 2. a contract the player accepted keeps its terms even when the employer runs dry.
-        Mission *mine = RiMissionGenerateEntry ( "stealfile", employer );
+        Mission *mine = steal ();
         FAILIF ( !mine, "second contract not generated" );
         int idx = find ( mine );
         FAILIF ( idx < 0, "second contract not on the board" );
@@ -192,7 +194,7 @@ static int Stage ( int stage, std::string &, std::string &error )
 
         // 3. no cash left: unrevised board contracts of that employer are withdrawn.
         c->runway = 12;
-        Mission *late = RiMissionGenerateEntry ( "stealfile", employer );
+        Mission *late = steal ();
         FAILIF ( !late, "third contract not generated" );
         int before = cu->missions.Size ();
         std::string dlate = dbg ( late );
@@ -203,7 +205,7 @@ static int Stage ( int stage, std::string &, std::string &error )
 
         // 4. breach: fee up and a time limit.
         c->runway = 12;
-        Mission *hot = RiMissionGenerateEntry ( "stealfile", employer );
+        Mission *hot = steal ();
         FAILIF ( !hot, "fourth contract not generated" );
         int hotpay = hot->payment;
         c->breachTimer = 10;
