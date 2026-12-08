@@ -137,6 +137,8 @@ RI_REGISTER_COMMAND ( "connection.connect", Cmd_Connect, "ip:string,hops:int?,ro
 | `bank.accounts` | | the player's accounts: `items` [{ip, bank, account, name, balance, loan}], `total`, `connected_bank` (ip of the bank connected to, else empty) (`cmd_bank.cpp`) |
 | `bank.open` | `name:string,password:string` | action: opens an account at the bank the player is connected to, as its "open account" screen does (link to the bank kept) -> ip, account, bank. Codes `not_connected` (no bank connected), `bad_args` (empty name or password), `name_taken`; event `bank.opened` |
 | `bank.transfer` | `from_ip:string,from_account:string,to_ip:string,to_account:string,amount:int` | action: moves money from one of the player's accounts while connected to its bank (the transfer screen's rule) through `BankAccount::TransferMoney` (logs, robbery check, C6 "Moving money") -> balance (source after), amount. Codes `bad_amount` (< 1), `not_yours`, `not_connected`, `no_account`, `same_account`, `no_money`, `failed`; event `bank.transfer` |
+| `bank.account` | | the bank's View account or Loans screen shown (log in with the account number and password, then pick View account / Loans): `kind` (account, loans), computer, ip, `name`, `account`, `balance`, `loan`, `rate` as the screen shows them (the Loans screen's balance and loan include the change pressed so far), `actions`, `statement` [{index, date, from_ip, from_name, text}] (the account's log, as View Statement lists it); loans also `pending` (change pressed, not yet booked), `max_loan` (loan + credit rating x 100, the screen's rule), `step` (100), `max_caption`. Codes `not_connected`, `not_ready`, `wrong_screen`, `no_account` (the login name has no account here, e.g. admin) (`cmd_bankscreens.cpp`) |
+| `bank.loan` | `amount:int` | action: on the Loans screen presses Increase loan / Decrease loan (100c a press) until the change is `amount` (+ borrow, - repay, 0 = no change) and then OK, which books it (loan, balance, credit rating -1 per 100c borrowed, +1 per 100c repaid) and returns to the account menu -> ip, account, change, loan, balance, credit_rating, credit_change, max_loan, screen, type. Codes as `bank.account`, plus `wrong_screen` (not the Loans screen), `bad_amount` (not a step of 100, or more than the loan), `over_limit`, `no_money` (repay more than the balance), `refused`; event `bank.loan` |
 
 ## Events
 
@@ -173,6 +175,7 @@ already sees its effects.
 | `record.found` | as `record.view`, plus found | a record screen's search stopped: found = it is showing the record searched for |
 | `bank.opened` | ip, account | `bank.open` opened an account |
 | `bank.transfer` | from_ip, from_account, to_ip, to_account, amount | `bank.transfer` moved money |
+| `bank.loan` | ip, account, change, loan, balance | `bank.loan` changed a loan on a bank's Loans screen |
 
 The session watcher (`cmd_game.cpp`) diffs these facts every frame and before every read, so
 no original file had to change. A feature with its own news emits directly: `RiEventEmit ( "rivals.hunt", data )`;
@@ -193,6 +196,7 @@ status that is driven by `session.*` and `agent.balance` events.
 Scenario: `tools\bot\scenarios\commands.ps1`. Smoke mode: `commands` (`SMOKE_TESTS.md`).
 Connection and remote commands: scenario `tools\bot\scenarios\cmdconnection.ps1`, smoke mode `cmdconnection`.
 Remote screens (login, menus, back): smoke mode `cmdremote`, scenario `cmdremote.ps1`. Files and logs change only through tools that run over game time (File_Copier, File_Deleter, Log_Deleter); their commands are `tools.*` / `tool.*` (smoke mode `cmdtools`, scenario `cmdtools.ps1`); the password crackers use `tool.run {login:true}` (smoke mode `cmdcrack`, scenario `cmdcrack.ps1`); gateway memory files use `tool.run {memory}` (smoke mode `cmdmemory`, scenario `cmdmemory.ps1`). Links screens: smoke mode `cmdlinks`, scenario `cmdlinks.ps1`. High-security gates (cypher, voice print, Security v2 puzzles): smoke mode `cmdhighsec`, scenario `cmdhighsec.ps1`.
+Remote screens (login, menus, back): smoke mode `cmdremote`, scenario `cmdremote.ps1`. Files and logs change only through tools that run over game time (File_Copier, File_Deleter, Log_Deleter); their commands are `tools.*` / `tool.*` (smoke mode `cmdtools`, scenario `cmdtools.ps1`); the password crackers use `tool.run {login:true}` (smoke mode `cmdcrack`, scenario `cmdcrack.ps1`); gateway memory files use `tool.run {memory}` (smoke mode `cmdmemory`, scenario `cmdmemory.ps1`). Links screens: smoke mode `cmdlinks`, scenario `cmdlinks.ps1`. A bank's View account and Loans screens (`bank.account`, `bank.loan`): smoke mode `cmdloans`, scenario `cmdloans.ps1`.
 
 World commands (speed, save, gateway, economy, stocks, rivals, trace): scenario `tools\bot\scenarios\cmdworld.ps1`, smoke mode `cmdworld`.
 
