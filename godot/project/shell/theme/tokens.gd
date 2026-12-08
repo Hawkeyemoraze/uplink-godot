@@ -86,7 +86,8 @@ const BORDER_STRONG := Color(1, 1, 1, 0.22)
 const HIGHLIGHT := Color(1, 1, 1, 0.10)
 const FOCUS := Color("#2b8cff")
 const FOCUS_GLOW := Color(0.17, 0.55, 1.0, 0.38)
-const SELECTION := Color(0.17, 0.55, 1.0, 0.36)          # selected rows, text selection
+const SELECTION := Color(0.17, 0.55, 1.0, 0.36)          # text selection
+const SELECTION_IDLE := Color("#35598a")                 # selected row in an unfocused list (opaque, white text)
 const SCRIM := Color(0, 0, 0, 0.42)                      # drop shadows
 const SHADOW_COLOR := Color(0, 0, 0, 0.5)
 const WALL_BASE := Color("#0e0c22")
@@ -152,7 +153,7 @@ const DARK := {
 	"menu_bar": MENU_BAR, "dock": DOCK, "text": TEXT, "text_dim": TEXT_DIM,
 	"text_disabled": TEXT_DISABLED, "text_inverse": TEXT_INVERSE, "border": BORDER,
 	"border_strong": BORDER_STRONG, "highlight": HIGHLIGHT, "focus": FOCUS, "focus_glow": FOCUS_GLOW,
-	"selection": SELECTION, "selection_idle": SELECTION, "scrim": SCRIM, "shadow": SHADOW_COLOR, "info": INFO, "success": SUCCESS,
+	"selection": SELECTION, "selection_idle": SELECTION_IDLE, "scrim": SCRIM, "shadow": SHADOW_COLOR, "info": INFO, "success": SUCCESS,
 	"warning": WARNING, "danger": DANGER, "close": WIN_CLOSE, "minimise": WIN_MINIMISE,
 	"zoom": WIN_ZOOM, "wall_base": WALL_BASE, "wall_a": WALL_A, "wall_b": WALL_B, "wall_c": WALL_C,
 	"wall_d": WALL_D,
