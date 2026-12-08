@@ -89,4 +89,6 @@ foreach ($mode in $Modes) {
     }
 }
 if (-not $ownUserDir) { Remove-Item Env:UPLINK_USER_DIR -ErrorAction SilentlyContinue }
+# Exit 0 explicitly: a caller that reads $LASTEXITCODE (the CI seed step) sees $null otherwise, and $null -ne 0.
 if ($failed) { exit 1 }
+exit 0
