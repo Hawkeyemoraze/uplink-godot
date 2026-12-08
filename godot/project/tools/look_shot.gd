@@ -50,32 +50,6 @@ func _setup() -> void:
 	_desk.notify.notify("Connection established", "Bounced through 4 servers.", "success", {"seconds": 0.0, "app": "connection"})
 
 
-## Until the window manager reads the palette itself, dress the windows like it will (glass tinted
-## with palette "window", rounded RADIUS_WINDOW corners, a soft shadow) so the shot shows the theme.
-func _dress_windows() -> void:
-	for id: String in _desk.wm.ids():
-		var win: Control = _desk.wm.window(id)
-		var glass := win.get_node_or_null("glass") as ColorRect
-		if glass != null and glass.material is ShaderMaterial:
-			var m := glass.material as ShaderMaterial
-			m.set_shader_parameter("tint", Tokens.c("window"))
-			m.set_shader_parameter("radius", Tokens.GLASS_BLUR)
-			m.set_shader_parameter("saturation", 1.4 if Tokens.is_dark() else 1.7)
-			m.set_shader_parameter("rect_size", win.size)
-			m.set_shader_parameter("corner_radius", float(Tokens.RADIUS_WINDOW))
-		var frame := win.get_node_or_null("frame") as Panel
-		if frame != null:
-			var sb := frame.get_theme_stylebox("panel") as StyleBoxFlat
-			sb.set_corner_radius_all(Tokens.RADIUS_WINDOW)
-			sb.border_color = Tokens.c("border_strong")
-			sb.set_border_width_all(Tokens.BORDER_W)
-			sb.draw_center = false
-			sb.shadow_color = Tokens.c("shadow")
-			sb.shadow_size = Tokens.SHADOW_WINDOW if id == _desk.wm.focused() else Tokens.SHADOW
-			sb.shadow_offset = Vector2(0, Tokens.SHADOW_OFFSET * 2)
-			sb.anti_aliasing = true
-
-
 func _gallery() -> Control:
 	var root_box := VBoxContainer.new()
 	root_box.name = "gallery"
@@ -154,8 +128,6 @@ func _process(_delta: float) -> bool:
 	_frames += 1
 	if _frames == 2:
 		_setup()
-	if _frames == 5:
-		_dress_windows()
 	if _frames == 10 and _menu != "":
 		print(_desk.bot("menu", "open " + _menu))
 	if _frames < 40:

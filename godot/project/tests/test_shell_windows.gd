@@ -498,3 +498,224 @@ func test_window_chrome_follows_the_palette() -> void:
 		a.notification(Control.NOTIFICATION_THEME_CHANGED)
 		assert_object(title.get_theme_color("font_color")).is_equal(Tokens.text())
 	Tokens.set_theme(was)
+
+
+# ---- motion polish: easing, genie, focus crossfade, shadow, tab pill, reorder ---------------
+
+func _last_tween() -> Tween:
+	return wm._tweens.back()
+
+
+func test_open_eases_out_without_overshoot() -> void:
+	var a: Control = wm.open("a", "A", null, {"pos": Vector2(100, 100), "size": Vector2(400, 300)})
+	var t: Tween = a.fx_tween
+	assert_object(t).is_not_null()
+	var prev := a.scale.x
+	var steps := 12
+	var third_done := 0.0
+	for i in steps:
+		t.custom_step(Tokens.ANIM_WINDOW_OPEN / steps)
+		if not t.is_valid() or not t.is_running():
+			break
+		assert_float(a.scale.x).is_greater_equal(prev)
+		assert_float(a.scale.x).is_less_equal(1.0)
+		prev = a.scale.x
+		if i == steps / 3 - 1:
+			third_done = (a.scale.x - Tokens.WIN_OPEN_SCALE) / (1.0 - Tokens.WIN_OPEN_SCALE)
+	# Ease-out quint: most of the way there after a third of the time.
+	assert_float(third_done).is_greater(0.7)
+	wm.finish_animations()
+	assert_vector(a.scale).is_equal(Vector2.ONE)
+	# Closing is quicker than opening.
+	assert_float(Tokens.ANIM_WINDOW_CLOSE).is_less(Tokens.ANIM_WINDOW_OPEN)
+
+
+func test_minimise_genie_narrows_first_then_shortens() -> void:
+	var target := Vector2(1000, 860)
+	wm.minimize_target = func(_id: String) -> Variant: return target
+	wm.open("a", "A", null, {"pos": Vector2(100, 100), "size": Vector2(400, 300)})
+	wm.finish_animations()
+	wm.minimize("a")
+	var ghost: Control = wm.last_ghost()
+	var t := _last_tween()
+	t.custom_step(Tokens.ANIM_WINDOW_MIN * 0.35)
+	# Narrower than it is short, and already moving towards the icon.
+	assert_float(ghost.scale.x).is_less(ghost.scale.y)
+	assert_float(ghost.scale.y).is_less_equal(1.0)
+	assert_float(ghost.get_global_rect().get_center().x).is_greater(300.0)
+	wm.finish_animations()
+	assert_float(ghost.scale.x).is_equal_approx(Tokens.WIN_MIN_SCALE, 0.001)
+	assert_float(ghost.scale.y).is_equal_approx(Tokens.WIN_MIN_SCALE, 0.001)
+	assert_float(ghost.get_global_rect().get_center().distance_to(target)).is_less(2.0)
+	# Restore plays it backwards: taller first, then wider.
+	var a: Control = wm.window("a")
+	wm.restore("a")
+	assert_vector(a.scale).is_equal(Vector2.ONE * Tokens.WIN_MIN_SCALE)
+	a.fx_tween.custom_step(Tokens.ANIM_WINDOW_MIN * 0.5)
+	assert_float(a.scale.y).is_greater(a.scale.x)
+	wm.finish_animations()
+	assert_vector(a.scale).is_equal(Vector2.ONE)
+	assert_vector(a.position).is_equal(Vector2(100, 100))
+
+
+func test_focus_change_crossfades_shadow_tint_and_lights() -> void:
+	var a: Control = wm.open("a", "A")
+	var b: Control = wm.open("b", "B")
+	wm.finish_animations()
+	assert_float(b.focus_mix()).is_equal(1.0)
+	assert_float(a.focus_mix()).is_equal(0.0)
+	wm.focus("a")
+	# State and palette colours switch at once; the shadow, tint and lights fade.
+	assert_bool(a.is_focused).is_true()
+	assert_object((a.get_node("title_bar/title") as Label).get_theme_color("font_color")).is_equal(Tokens.text())
+	assert_float(a.focus_mix()).is_less(1.0)
+	assert_float(b.focus_mix()).is_greater(0.0)
+	assert_str(wm.bot("fx a")).contains("focus_mix=0.00")
+	wm.finish_animations()
+	assert_float(a.focus_mix()).is_equal(1.0)
+	assert_float(b.focus_mix()).is_equal(0.0)
+	assert_str(wm.bot("fx a")).starts_with("focus_mix=1.00\npill=-\nscale=1.00,1.00\nalpha=1.00\nrunning=0")
+	var mat := (a.get_node("shadow") as ColorRect).material as ShaderMaterial
+	assert_float(mat.get_shader_parameter("sigma")).is_equal_approx(Tokens.WIN_SHADOW_SIGMA, 0.001)
+	# Reduce motion: no crossfade.
+	Tokens.reduce_motion = true
+	wm.focus("b")
+	assert_float(b.focus_mix()).is_equal(1.0)
+	assert_float(a.focus_mix()).is_equal(0.0)
+	assert_str(wm.bot("fx zz")).is_equal("error: no window 'zz'")
+	assert_str(wm.bot("fx")).starts_with("error: usage: ")
+
+
+func test_shadow_is_layered_soft_and_lighter_when_inactive() -> void:
+	var a: Control = wm.open("a", "A")
+	var b: Control = wm.open("b", "B")
+	wm.finish_animations()
+	var was := Tokens.theme_name
+	for th in ["light", "dark"]:
+		Tokens.set_theme(th)
+		a.notification(Control.NOTIFICATION_THEME_CHANGED)
+		b.notification(Control.NOTIFICATION_THEME_CHANGED)
+		var on := (b.get_node("shadow") as ColorRect).material as ShaderMaterial
+		var off := (a.get_node("shadow") as ColorRect).material as ShaderMaterial
+		var on_c: Color = on.get_shader_parameter("shadow_color")
+		var off_c: Color = off.get_shader_parameter("shadow_color")
+		assert_float(on_c.a).is_greater(off_c.a)
+		assert_float(on_c.a).is_less(0.7)     # never a heavy black blob
+		assert_float(on.get_shader_parameter("sigma")).is_greater(off.get_shader_parameter("sigma"))
+		assert_float(on.get_shader_parameter("contact_sigma")).is_less(on.get_shader_parameter("sigma") * 0.25)
+		assert_float(on.get_shader_parameter("contact_alpha")).is_greater(off.get_shader_parameter("contact_alpha"))
+	Tokens.set_theme(was)
+	# The shadow rect reaches past the blur, so the falloff is never cut off.
+	var sh: ColorRect = b.get_node("shadow")
+	assert_float(-sh.position.y).is_greater_equal(Tokens.WIN_SHADOW_SIGMA * 3.0 + Tokens.WIN_SHADOW_DROP)
+	var frame := (b.get_node("frame") as Panel).get_theme_stylebox("panel") as StyleBoxFlat
+	assert_int(frame.shadow_size).is_equal(0)
+
+
+func test_tabs_equal_width_pill_slides_and_page_fades() -> void:
+	var a: Control = wm.open("a", "A", _labelled("a"), {"pos": Vector2(100, 100), "size": Vector2(600, 400)})
+	wm.open("b", "B", _labelled("b"))
+	wm.open("c", "C", _labelled("c"))
+	wm.merge("a", "b")
+	wm.merge("a", "c")
+	wm.finish_animations()
+	# Equal widths that fill the strip.
+	var ra: Rect2 = a.tab_slot_rect("a")
+	var rc: Rect2 = a.tab_slot_rect("c")
+	assert_float(ra.size.x).is_equal_approx(a.tab_slot_rect("b").size.x, 0.01)
+	assert_float(rc.end.x).is_equal_approx(600.0 - Tokens.SPACE_S, 0.01)
+	assert_float(ra.position.x).is_equal_approx(float(Tokens.SPACE_S), 0.01)
+	assert_object(a.tab_pill_rect()).is_equal(rc)
+	(a.find_child("tab_a", true, false) as Button).pressed.emit()
+	assert_str(wm.focused()).is_equal("a")
+	assert_bool(wm.content_of("a").visible).is_true()
+	assert_bool(wm.content_of("c").visible).is_false()
+	assert_float(wm.content_of("a").modulate.a).is_less(1.0)
+	assert_object(a.tab_pill_rect()).is_equal(rc)        # starts where it was, then slides
+	assert_int(a.running_fx()).is_greater(0)
+	for t: Tween in a._tab_tweens:
+		t.custom_step(Tokens.ANIM_WINDOW_TAB * 0.25)
+	var mid: float = a.tab_pill_rect().position.x
+	assert_float(mid).is_less(rc.position.x)
+	assert_float(mid).is_greater(ra.position.x)
+	wm.finish_animations()
+	assert_object(a.tab_pill_rect()).is_equal(ra)
+	assert_float(wm.content_of("a").modulate.a).is_equal(1.0)
+	assert_str(wm.bot("fx a")).contains("pill=%d,%d,%d,%d" % [roundi(ra.position.x), roundi(ra.position.y),
+		roundi(ra.size.x), roundi(ra.size.y)])
+
+
+func test_tab_close_button_shows_on_hover() -> void:
+	wm.instant = true
+	var a: Control = wm.open("a", "A", null, {"pos": Vector2(100, 100), "size": Vector2(600, 400)})
+	wm.open("b", "B")
+	wm.merge("a", "b")
+	var tab: Button = a.find_child("tab_b", true, false)
+	var x: TextureButton = tab.get_node("close")
+	assert_bool(x.visible).is_false()
+	tab.mouse_entered.emit()
+	assert_bool(x.visible).is_true()
+	x.pressed.emit()
+	assert_object(wm.window("b")).is_null()
+	assert_array(Array(wm.tabs_of("a"))).is_equal(["a"])
+
+
+func test_tab_move_by_api_bot_and_sideways_drag() -> void:
+	wm.instant = true
+	var a: Control = wm.open("a", "A", null, {"pos": Vector2(100, 100), "size": Vector2(600, 400)})
+	wm.open("b", "B")
+	wm.open("c", "C")
+	wm.merge("a", "b")
+	wm.merge("a", "c")
+	assert_str(wm.bot("tab_move c 0")).is_equal("a|c,a,b|c")
+	assert_array(Array(wm.tabs_of("a"))).is_equal(["c", "a", "b"])
+	assert_int(a.get_node("tab_strip/tab_c").get_index()).is_equal(0)
+	assert_object(a.tab_pill_rect()).is_equal(a.tab_slot_rect("c"))
+	assert_str(wm.bot("tab_move c 9")).is_equal("a|a,b,c|c")
+	assert_str(wm.bot("tab_move c x")).is_equal("error: bad number 'x'")
+	assert_str(wm.bot("tab_move zz 1")).is_equal("error: no window 'zz'")
+	assert_str(wm.bot("tab_move c")).starts_with("error: usage: ")
+	wm.open("d", "D")
+	assert_str(wm.bot("tab_move d 0")).is_equal("error: 'd' is not a tab")
+	assert_bool(wm.tab_move("d", 0)).is_false()
+	# Dragging tab a sideways past half a slot swaps it with b; vertical drags still detach.
+	var tab: Button = a.find_child("tab_a", true, false)
+	var pitch: float = a.tab_slot_rect("a").size.x + Tokens.SPACE_XS
+	_press(tab, true, Vector2(10, 10))
+	_motion(tab, Vector2(pitch * 0.6, 0))
+	assert_array(Array(wm.tabs_of("a"))).is_equal(["b", "a", "c"])
+	_motion(tab, Vector2(pitch, 0))
+	assert_array(Array(wm.tabs_of("a"))).is_equal(["b", "c", "a"])
+	_press(tab, false, Vector2(10, 10))
+	# The group still works after a reorder: detaching the first tab keeps the rest together.
+	assert_bool(wm.detach("b")).is_true()
+	assert_array(Array(wm.tabs_of("c"))).is_equal(["c", "a"])
+	assert_object(_rect("c")).is_equal(Rect2(100, 100, 600, 400))
+
+
+func test_merge_shrinks_into_tab_and_detach_grows_out() -> void:
+	var a: Control = wm.open("a", "A", null, {"pos": Vector2(100, 100), "size": Vector2(600, 400)})
+	var b: Control = wm.open("b", "B", null, {"pos": Vector2(800, 400), "size": Vector2(400, 300)})
+	wm.finish_animations()
+	wm.merge("a", "b")
+	assert_object(wm.window("b")).is_same(a)        # state at once
+	var ghost: Control = wm.last_ghost()
+	assert_object(ghost).is_not_null()
+	assert_int(wm.running_animations()).is_greater(0)
+	wm.finish_animations()
+	var slot: Rect2 = a.tab_slot_rect("b")
+	var g := ghost.get_global_rect()
+	assert_float(g.position.distance_to(a.position + slot.position)).is_less(1.0)
+	assert_float(g.size.distance_to(slot.size)).is_less(1.0)
+	assert_float(ghost.modulate.a).is_equal_approx(0.0, 0.001)
+	# Detach: the window has its rect at once and is drawn growing out of the tab.
+	var from := Rect2(a.position + slot.position, slot.size)
+	wm.detach("b")
+	assert_object(_rect("b")).is_equal(Rect2(100 + Tokens.TITLE_BAR_H, 100 + Tokens.TITLE_BAR_H, 600, 400))
+	var vis := b.get_global_rect()
+	assert_float(vis.position.distance_to(from.position)).is_less(1.0)
+	assert_float(vis.size.distance_to(from.size)).is_less(1.0)
+	assert_float(b.modulate.a).is_equal_approx(Tokens.WIN_DETACH_FADE, 0.001)
+	wm.finish_animations()
+	assert_vector(b.scale).is_equal(Vector2.ONE)
+	assert_float(b.modulate.a).is_equal(1.0)
