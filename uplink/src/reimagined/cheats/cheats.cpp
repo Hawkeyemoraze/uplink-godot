@@ -23,6 +23,8 @@
 #include "world/computer/recordbank.h"
 #include "world/computer/securitysystem.h"
 #include "interface/interface.h"
+#include "interface/remoteinterface/remoteinterface.h"
+#include "world/computer/computerscreen/genericscreen.h"
 #include "interface/localinterface/localinterface.h"
 
 #include "reimagined/bot/bot.h"
@@ -216,6 +218,52 @@ static void LinkMainframe ( std::string &r )
     r = b;
 }
 
+// Screens a test cannot reach in play: the local-gateway map (shown only while registering, on the Uplink Public
+// Access Server) and a security screen (behind a cypher or high-security screen). On the connected computer,
+// open its first screen of that type (cmd_security.cpp, tests/test_browser_security.gd).
+static bool OpenScreenOfType ( int type )
+{
+    Player *p = ThePlayer ();
+    VLocation *vl = p->IsConnected () ? p->GetRemoteHost () : NULL;
+    Computer *c = vl ? vl->GetComputer () : NULL;
+    for ( int i = 0; c && i < c->screens.Size (); ++i ) {
+        GenericScreen *g = dynamic_cast<GenericScreen *> ( c->GetComputerScreen ( i ) );
+        if ( !g || g->SCREEN_TYPE != type ) continue;
+        game->GetInterface ()->GetRemoteInterface ()->RunScreen ( i, c );
+        return true;
+    }
+    return false;
+}
+static void GatewayMap ( std::string &r )
+{
+    r = OpenScreenOfType ( SCREEN_NEARESTGATEWAY ) ? UT ( "reimagined.cheats.r_gatewaymap", "Local gateway map open." )
+                                                   : UT ( "reimagined.cheats.r_gatewaymap_none", "No gateway map here (connect to the Uplink Public Access Server)." );
+}
+static void SecurityScreen ( std::string &r )
+{
+    r = OpenScreenOfType ( SCREEN_SECURITYSCREEN ) ? UT ( "reimagined.cheats.r_secscreen", "Security screen open." )
+                                                   : UT ( "reimagined.cheats.r_secscreen_none", "This computer has no security screen." );
+}
+
+// Links only the computers the console and LAN tests need (every LAN and the Uplink Test Machine), so a
+// test does not make every server known for the suites that share its game ("links" does that).
+static void LinkLans ( std::string &r )
+{
+    DArray<VLocation *> *locs = game->GetWorld ()->locations.ConvertToDArray ();
+    int n = 0;
+    for ( int i = 0; locs && i < locs->Size (); ++i ) {
+        Computer *c = locs->ValidIndex ( i ) && locs->GetData ( i ) ? locs->GetData ( i )->GetComputer () : NULL;
+        if ( !c || !c->isrunning || c->TYPE != COMPUTER_TYPE_LAN || ThePlayer ()->HasLink ( (char *) c->ip.c_str () ) ) continue;
+        ThePlayer ()->GiveLink ( (char *) c->ip.c_str () );
+        ++n;
+    }
+    delete locs;
+    if ( !ThePlayer ()->HasLink ( (char *) IP_UPLINKTESTMACHINE ) ) { ThePlayer ()->GiveLink ( (char *) IP_UPLINKTESTMACHINE ); ++n; }
+    char b [160];
+    snprintf ( b, sizeof ( b ), UT ( "reimagined.cheats.r_lanlinks", "%d LAN and test computers added to your links." ), n );
+    r = b;
+}
+
 static void SpawnMissions ( std::string &r )
 {
     int made = 0;
@@ -279,6 +327,9 @@ static const RiCheatAction kActions [] = {
     { "opencomp",    3, "Open this computer",   "Connected computer: security and trace off, shows the admin password", OpenComputer },
     { "puzzles",     3, "Add gate puzzles",     "Put both Security v2 puzzles on the connected computer's high-security gate", AddPuzzles },
     { "mainframe",   3, "Link a mainframe",     "Add a company central mainframe (closed to the outside) to your links", LinkMainframe },
+    { "gatewaymap",  3, "Gateway map",          "Uplink Public Access Server: open its local gateway picker (registration only)", GatewayMap },
+    { "secscreen",   3, "Security screen",      "Connected computer: open its security systems screen", SecurityScreen },
+    { "lanlinks",    3, "Link LANs",            "Add every LAN and the Uplink Test Machine to your links", LinkLans },
     { "missions",    3, "Spawn 5 contracts",    "Generate five random contracts on the BBS",              SpawnMissions },
     { "fillinbox",   3, "Fill inbox",           "Send ten filler mails to your inbox (the first carries a link and a code)",                    FillInbox },
     { "clearinbox",  3, "Clear inbox",          "Delete every mail in your inbox",                        ClearInbox },

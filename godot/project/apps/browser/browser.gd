@@ -71,6 +71,12 @@ var board_box: VBoxContainer  # a Security v2 puzzle's board: lights-out cells o
 var board_info: Label
 var board_key := ""           # the board last drawn (rebuilt only when it changes, so a click is never lost)
 
+# screens drawn by panel scripts (apps/browser/panels/*_panel.gd, see panels/README.md)
+var panels := {}             # kind -> panel Control
+var panel: Control = null    # the panel shown for this screen, null when none
+var overlays: Array = []     # panels with wants_screen(): shown above any screen while they want it (the LAN view)
+var overlay: Control = null  # the overlay shown now, null when none
+
 var screen := {}            # remote.screen
 var rows: Array = []        # menu options, files or logs as listed
 var refreshes := 0
@@ -170,6 +176,7 @@ func _init() -> void:
 	_build_records()
 	_build_links()
 	_build_gate()
+	_build_panels()
 	# the list sits after the search and record panels, the Open / link buttons after it
 	move_child(list, get_child_count() - 1)
 	move_child(open_button, get_child_count() - 1)
@@ -182,6 +189,32 @@ func _init() -> void:
 	status.clip_text = true
 	add_child(status)
 	_set_status("", "")
+
+
+## Loads every apps/browser/panels/*_panel.gd: each draws the screen kinds its kinds() names.
+func _build_panels() -> void:
+	var dir := "res://apps/browser/panels/"
+	var files := DirAccess.get_files_at(dir)
+	files.sort()
+	for f in files:
+		f = f.trim_suffix(".remap")
+		if not f.ends_with("_panel.gd"):
+			continue
+		var script: GDScript = load(dir + f)
+		if script == null:
+			continue
+		var p: Control = script.new()
+		p.visible = false
+		p.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		add_child(p)
+		if p.has_method("setup"):
+			p.setup(self)
+		if p.has_method("wants_screen"):
+			overlays.append(p)
+			move_child(p, subtitle_label.get_index() + 1)   # over the system's own screen, as the classic view sits
+			continue
+		for k: String in p.kinds():
+			panels[k] = p
 
 
 func _build_records() -> void:
@@ -479,6 +512,24 @@ func refresh() -> void:
 		_show_gate()
 	elif k != "highsecurity":
 		gate = {}
+	var was := panel
+	panel = panels.get(k, null)
+	for p: Control in panels.values():
+		if p != panel:
+			p.visible = false
+	if panel != null:
+		panel.visible = true
+		panel.show_screen(screen, panel != was)
+	var was_overlay := overlay
+	overlay = null
+	for o: Control in overlays:
+		if overlay == null and k != "not_connected" and o.wants_screen(screen):
+			overlay = o
+		else:
+			o.visible = false
+	if overlay != null:
+		overlay.visible = true
+		overlay.show_screen(screen, overlay != was_overlay)
 	list.visible = k == "menu" or k == "fileserver" or k == "log" or k == "record" or _is_links(k) or k == "highsecurity"
 	list.tooltip_text = "Double-click a record to show it" if k == "record" else \
 			("Computers on this links screen" if _is_links(k) else "What the screen lists; double-click a menu option to open it")
@@ -967,6 +1018,11 @@ func _set_status(code: String, text: String) -> void:
 	status.add_theme_color_override("font_color", Tokens.c("danger") if code != "" else Tokens.c("text_dim"))
 
 
+## The kind the shown panel draws ("" when the screen has no panel).
+func k_panel() -> String:
+	return kind() if panel != null else ""
+
+
 func _press(b: Button, what: String) -> String:
 	if b.disabled or not b.is_visible_in_tree():
 		return "error: %s is not available on this screen\n" % what
@@ -982,6 +1038,8 @@ func _press(b: Button, what: String) -> String:
 ## board (a puzzle's board: lights-out grid, # lit, and control=<name>|<caption> per button) | press <control>
 ## (on a gate, "open <n|system name>" opens a system)
 ## "crack" presses Crack; when the tool ends the boxes are filled in (state: user, password, cracking).
+## A screen drawn by a panel (state: panel=<kind> plus the panel's own lines) takes the panel's words too.
+## An overlay panel (state: overlay=<kind>, e.g. lan) takes "<kind> <its words>", e.g. "lan select 3".
 func bot(args: String) -> String:
 	var words := args.strip_edges().split(" ", false)
 	var cmd := words[0] if words.size() > 0 else "state"
@@ -993,7 +1051,9 @@ func bot(args: String) -> String:
 					int(cracking_pid >= 0), user_edit.text, password_edit.text, int(continue_button.visible), continue_button.text, str(status.get_meta("code", "")), status.text, refreshes] \
 					+ "search_shown=%d\nrecord_shown=%d\nsearching=%d\nlinks_type=%s\nlink_action=%s\n" % [int(search_box.visible), int(record_box.visible),
 					int(record.get("searching", false)), links_type, link_button.text if link_button.visible else ""] \
-					+ "gate=%s\nproceed_enabled=%d\n" % [gate_kind, int(gate_box.visible and proceed_button.visible and not proceed_button.disabled)]
+					+ "gate=%s\nproceed_enabled=%d\n" % [gate_kind, int(gate_box.visible and proceed_button.visible and not proceed_button.disabled)] \
+					+ "panel=%s\n" % k_panel() + (panel.state() if panel != null else "") \
+					+ "overlay=%s\n" % (",".join(overlay.kinds()) if overlay != null else "") + (overlay.state() if overlay != null else "")
 		"rows":
 			var out := ""
 			for i in list.item_count:
@@ -1126,4 +1186,8 @@ func bot(args: String) -> String:
 			list.select(at)
 			list.item_selected.emit(at)
 			return _press(link_button, link_button.text)
+	if overlay != null and words.size() > 0 and overlay.kinds().has(cmd):   # "lan <words>": the overlay's own words
+		return overlay.bot(words.slice(1))
+	if panel != null:   # the shown screen's panel: its own words (see the panel's bot())
+		return panel.bot(words)
 	return "error: unknown browser command '%s' (state|rows|message|login|crack|open|back|continue|refresh|search|record|set|convict|clearhistory|arrest|prev|next|goto|filter|link|gate|proceed|cancel|tool)\n" % cmd

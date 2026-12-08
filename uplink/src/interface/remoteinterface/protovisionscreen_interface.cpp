@@ -8,6 +8,8 @@
 #include <GL/glu.h> /* glu extention library */
 
 
+#include <string>		// ReImagined
+
 #include "eclipse.h"
 #include "gucci.h"
 
@@ -96,10 +98,15 @@ void ProtovisionScreenInterface::Create ()
 
 }
 
+// ReImagined: the games list button is named "protovisionscreen_nuclearwar <ip>", so the original callback
+// (which used the bare name) never showed the "Global Thermonuclear War" line. Create keeps the real name here.
+static std::string s_nuclearwarbutton = "protovisionscreen_nuclearwar";
+
 static void NuclearWarStart ()
 {
 
-    EclRegisterCaptionChange ( "protovisionscreen_nuclearwar", UT("remote.protovisionscreen.global_thermonuclear_war", "Global Thermonuclear War"), 1000 );    		// ReImagined (D1-bulk)
+    if ( !EclGetButton ( (char *) s_nuclearwarbutton.c_str () ) ) return;		// ReImagined: the screen may be gone
+    EclRegisterCaptionChange ( (char *) s_nuclearwarbutton.c_str (), UT("remote.protovisionscreen.global_thermonuclear_war", "Global Thermonuclear War"), 1000 );    		// ReImagined (D1-bulk)
 
 }
 
@@ -137,6 +144,7 @@ void ProtovisionScreenInterface::Create ( ComputerScreen *newcs )
 
 		char namenuclearwar [128 + SIZE_VLOCATION_IP + 1];
 		UplinkSnprintf ( namenuclearwar, sizeof ( namenuclearwar ), "protovisionscreen_nuclearwar %s", GetComputerScreen ()->GetComputer ()->ip.c_str () );		// ReImagined: .c_str () through "..."
+		s_nuclearwarbutton = namenuclearwar;		// ReImagined: for NuclearWarStart
         EclRegisterButton ( 50, 340, 300, 20, "", "", namenuclearwar );
         EclRegisterButtonCallbacks ( namenuclearwar, NuclearWarDraw, NuclearWar, button_click, button_highlight );
 
