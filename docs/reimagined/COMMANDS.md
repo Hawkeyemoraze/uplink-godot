@@ -188,6 +188,7 @@ already sees its effects.
 |---|---|---|
 | `session.started` | handle | an agent is logged in (new game, load, a handle change during registration) |
 | `session.ended` | handle | log out, or a new game / load replaces the session |
+| `game.over` | reason (`disavowed`, `gateway_lost`, `revelation_released`, `revelation_failed`, `demo`, `warez`), title, text (the obituary line, e.g. "Disavowed by Uplink Corporation at ... For ..."), message (what the end screen explains), soft (normal mode: the last save is still on file, Continue resumes from it), handle | the session ended because the game is lost (seized gateway, arrest, a story ending); comes just before its `session.ended`. Bot `gameover [why]` (cheats only, `RI_CHEATS=1`) ends the game the way a seized gateway does |
 | `agent.balance` | balance, change | the balance changed; once with change 0 at session start |
 | `agent.transaction` | amount, description, balance | one per change to the player's account (`Person::ChangeBalance`), exact even when several land between reads |
 | `agent.rating` | rating, change | the Uplink rating changed |
@@ -197,8 +198,9 @@ already sees its effects.
 | `mission.removed` | count | a mission ended (done, failed, abandoned) |
 | `bbs.changed` | count, change | contracts were posted on or taken off the Uplink BBS |
 | `connection.changed` | ip, computer, connected, hops | the remote host or the link state changed |
+| `connection.lost` | ip, computer (the host that was connected), reason (`traced`: a running trace completed; `remote`: the host cut the link otherwise, e.g. an admin noticed a cracked account) | the remote end cut the link (the gateway shows "Connection terminated by remote host"); after its `connection.changed`. A disconnect of your own sends none |
 | `screen.changed` | screen, title, subtitle, computer | the remote screen changed |
-| `trace.started`, `trace.progress`, `trace.ended` | hops, progress | an active trace started, moved a hop, stopped |
+| `trace.started`, `trace.progress`, `trace.ended` | hops, progress; `trace.ended` also traced (true when the trace completed and cut the link) | an active trace started, moved a hop, stopped |
 | `world.day` | | the game date passed midnight |
 | `game.speed` | speed, name, previous | the game speed changed (`game.speed`, the HUD, ZephyrOS, a script); a command's change is reported at once |
 | `game.saved` | handle | the live profile was written (`game.save`, autosave, log out) |
