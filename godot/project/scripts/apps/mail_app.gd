@@ -3,7 +3,8 @@ extends VBoxContainer
 ## (docs/reimagined/COMMANDS.md). A shell app (docs/reimagined/GODOT_SHELL.md, "Adding an app"):
 ## `mail_app.tscn` is the "scene" of "mail" in shell/apps/apps.json; the shell opens it in window
 ## `win_mail` and calls shell_ready(desktop), which hands over desktop.client.
-## The list comes from `messages.list`, the reading pane from `message.read`. The list is re-read
+## The list comes from `messages.list`, newest mail first (row 0 = the newest; each row keeps its
+## messages.list `index`, which bot `rows` prints), the reading pane from `message.read`. The list is re-read
 ## when a `message.*` or `session.*` event arrives (or after a resync), never per frame.
 ## Links a mail carries show as buttons under the body (press one: the Connection app opens with it
 ## as the target); access codes are listed after the body, as the classic mail view does.
@@ -17,8 +18,9 @@ const Tokens := preload("res://shell/theme/tokens.gd")
 
 var client: Node = null
 var desktop: Control = null
-var rows: Array[Dictionary] = []   # what the list shows, in order: messages.list items
+var rows: Array[Dictionary] = []   # what the list shows, in order (newest first): messages.list items
 var selected := -1                 # row shown in the reading pane, -1 = none
+var _selected_key := ""            # the mail in that row, to keep it open when new mail moves the rows
 var body_text := ""                # the body the reading pane shows
 var refreshes := 0                 # list re-reads so far (tests check there is no polling)
 
@@ -280,14 +282,34 @@ func _on_item_selected() -> void:
 		_show(int(it.get_metadata(0)))
 
 
-## Re-reads messages.list and rebuilds the list; keeps the open row when it still exists.
+static func _key(r: Dictionary) -> String:
+	return "%s|%s|%s|%s" % [r.get("index", -1), r.get("from", ""), r.get("subject", ""), r.get("date", "")]
+
+
+## Re-reads messages.list and rebuilds the list, newest first (playtest R21: the newest mail sat
+## off the bottom of an oldest-first list); keeps the open mail open when it still exists.
 func refresh() -> void:
 	refreshes += 1
 	var before := rows.size()
+	var keep := _selected_key if selected >= 0 else ""
 	rows.clear()
 	if client != null:
-		for it in client.result("messages.list").get("items", []):
-			rows.append(it)
+		var items: Array = client.result("messages.list").get("items", [])
+		for k in range(items.size() - 1, -1, -1):
+			rows.append(items[k])
+	selected = -1
+	if keep != "":
+		for i in rows.size():
+			if _key(rows[i]) == keep:
+				selected = i
+				break
+		if selected < 0:      # mail removed before it moves the indexes: match the mail itself
+			var want := keep.substr(keep.find("|"))
+			for i in rows.size():
+				var k := _key(rows[i])
+				if k.substr(k.find("|")) == want:
+					selected = i
+					break
 	tree.clear()
 	var root := tree.create_item()
 	for i in rows.size():
@@ -298,24 +320,27 @@ func refresh() -> void:
 		item.set_text(2, str(r.get("date", "")))
 		item.set_metadata(0, i)
 	if selected >= 0 and selected < rows.size():
+		tree.set_block_signals(true)
+		tree.set_selected(root.get_child(selected), 0)
+		tree.set_block_signals(false)
 		_show(selected)
 	else:
 		_clear()
-	# The list is oldest first: show the newest mail when the list first fills or a mail arrives
-	# (s2 #9, s3 F23: new mail was off the bottom). A selected row stays in view otherwise.
+	# Newest first: the top is the newest mail. Go there when the list first fills or a mail arrives
+	# (s2 #9, s3 F23, R21); a selected row stays in view otherwise.
 	if rows.size() > 0 and (rows.size() > before or selected < 0):
-		_scroll_to_row.call_deferred(-1)
+		_scroll_to_row.call_deferred(0)
 	elif selected >= 0 and selected < rows.size():
 		_scroll_to_row.call_deferred(selected)
 
 
-## Scrolls row `row` (-1: the newest, last) into view; looked up when it runs, after rebuilds.
+## Scrolls row `row` into view (0: the newest); looked up when it runs, after rebuilds.
 func _scroll_to_row(row: int) -> void:
 	var root := tree.get_root()
 	if root == null or root.get_child_count() == 0:
 		return
 	var n := root.get_child_count()
-	tree.scroll_to_item(root.get_child(n - 1 if row < 0 or row >= n else row))
+	tree.scroll_to_item(root.get_child(clampi(row, 0, n - 1)))
 
 
 ## Selects a row and shows its mail. Returns the body shown, or "" when there is no such row.
@@ -332,6 +357,7 @@ func open(row: int) -> String:
 
 func _show(row: int) -> void:
 	selected = row
+	_selected_key = _key(rows[row])
 	var m: Dictionary = client.result("message.read", {"index": int(rows[row].get("index", row))}) if client != null else {}
 	if m.is_empty():
 		_clear()
@@ -407,6 +433,7 @@ func open_link(n: int) -> String:
 
 func _clear() -> void:
 	selected = -1
+	_selected_key = ""
 	body_text = ""
 	header.text = "No mail selected" if not rows.is_empty() else "No mail"
 	header.theme_type_variation = "DimLabel"     # an empty state, not an error
@@ -478,7 +505,8 @@ func _bot_press(b: Button, what: String) -> String:
 	return bot("state")
 
 
-## rows=<n> selected=<row>, then row|index|from|subject|date per row the list shows.
+## rows=<n> selected=<row>, then row|index|from|subject|date per row the list shows (newest first;
+## index is the messages.list / message.read index of that mail).
 func bot_rows() -> String:
 	var out := "rows=%d selected=%d\n" % [rows.size(), selected]
 	for i in rows.size():

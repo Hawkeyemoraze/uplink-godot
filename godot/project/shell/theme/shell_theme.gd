@@ -494,6 +494,10 @@ static func _list_like(t: Theme, type: String, p: Dictionary, hc: bool) -> void:
 	t.set_constant("v_separation", type, Tokens.SPACE_XS)
 
 
+static func _opaque(c: Color) -> Color:
+	return Color(c.r, c.g, c.b, 1.0)
+
+
 static func _lighter(a: Color, b: Color) -> Color:
 	return a if a.get_luminance() >= b.get_luminance() else b
 
@@ -639,9 +643,12 @@ static func _build(theme_name: String, p: Dictionary) -> Theme:
 	# Lists.
 	_list_like(t, "ItemList", p, hc)
 	_list_like(t, "Tree", p, hc)
-	t.set_stylebox("title_button_normal", "Tree", _box(p["surface_raised"], p["border"], 0))
-	t.set_stylebox("title_button_hover", "Tree", _box(p["surface_hover"], p["border"], 0))
-	t.set_stylebox("title_button_pressed", "Tree", _box(p["surface_pressed"], p["border"], 0))
+	# Column titles are opaque: a list scrolled under them showed its rows through (playtest R21).
+	t.set_stylebox("title_button_normal", "Tree", _box(_opaque(p["surface_raised"]), p["border"], 0))
+	t.set_stylebox("title_button_hover", "Tree", _box(_opaque(p["surface_hover"]), p["border"], 0))
+	t.set_stylebox("title_button_pressed", "Tree", _box(_opaque(p["surface_pressed"]), p["border"], 0))
+	for st in ["title_button_normal", "title_button_hover", "title_button_pressed"]:
+		(t.get_stylebox(st, "Tree") as StyleBoxFlat).expand_margin_bottom = 3   # covers the sliver above the first row
 	t.set_color("title_button_color", "Tree", p["text_dim"])
 	t.set_color("relationship_line_color", "Tree", p["border"])
 

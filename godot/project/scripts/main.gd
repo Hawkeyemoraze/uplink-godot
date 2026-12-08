@@ -454,7 +454,7 @@ func _smoke_apps() -> void:
 	_check(mail_app.rows.size() == mails.size() and bot("ui mail").begins_with("rows=%d " % mails.size())
 			and bot("ui app mail rows") == bot("ui mail"), "Mail shows every messages.list row", bot("ui mail"))
 	if mails.size() > 0:
-		var want := str(client.result("message.read", {"index": int(mails[0]["index"])}).get("body", ""))
+		var want := str(client.result("message.read", {"index": int(mails[mails.size() - 1]["index"])}).get("body", ""))   # row 0 = the newest
 		_check(want != "" and bot("ui mail open 0").contains(want), "Mail opens a row and shows its body")
 	_check(bot("ui mail open 9999").begins_with("error"), "Mail reports a missing row")
 	bot("ui click dock_mail")
