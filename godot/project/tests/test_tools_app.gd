@@ -146,3 +146,74 @@ func test_select_picks_a_version() -> void:
 	assert_str(desk.bot("ui app tools select Trace_Tracker 2")).contains("selected=Trace_Tracker|2\n")
 	assert_str(desk.bot("ui app tools select Trace_Tracker 1")).contains("selected=Trace_Tracker|1\n")
 	assert_str(desk.bot("ui app tools select Trace_Tracker 7")).starts_with("error: no program")
+
+
+## Upload: Copy from memory runs File_Copier on a gateway memory file, then Upload puts the copy on a
+## free row of the file server shown (what the server's own data bank then holds).
+func test_upload_a_gateway_file_to_the_file_server() -> void:
+	OS.set_environment("RI_CHEATS", "1")
+	desk.client.run("game.speed", {"speed": 1})
+	if desk.client.result("connection.state").get("connected", false):
+		desk.client.run("connection.disconnect")
+	var owned := false
+	for it: Dictionary in _programs():
+		owned = owned or str(it["title"]) == "File_Copier"
+	if not owned:
+		desk.bot("cheat credits10k")
+		assert_bool(desk.client.run("shop.buy", {"title": "File_Copier"}).get("ok", false)).is_true()
+	var ip := ""
+	for l: Dictionary in desk.client.result("links.list").get("links", []):
+		if str(l["computer"]).contains("Uplink Test Machine"):
+			ip = str(l["ip"])
+	assert_str(ip).is_not_empty()
+	assert_bool(desk.client.run("connection.connect", {"ip": ip, "hops": 0}).get("ok", false)).is_true()
+	desk.bot("cheat opencomp")                  # no trace, no firewall while we upload
+	desk.bot("ui open browser")
+	for i in 10:
+		desk.bot("ui app browser refresh")
+		var kind := str(desk.client.result("remote.screen").get("kind", ""))
+		if kind == "userid" or kind == "password":
+			break
+		desk.bot("ui app browser continue")                 # past the welcome message
+		await Engine.get_main_loop().process_frame
+	var said: String = desk.bot("cheat opencomp")
+	var pw := said.substr(said.find("admin password: ") + "admin password: ".length()).strip_edges()
+	var li: Dictionary = desk.client.run("remote.login", {"user": "admin", "password": pw})
+	assert_bool(li.get("ok", false)).override_failure_message(JSON.stringify(li) + JSON.stringify(desk.client.result("remote.screen")) + said).is_true()
+	var options: Array = desk.client.result("remote.options").get("options", [])
+	var fs := -1
+	for i in options.size():
+		if str(options[i].get("caption", "")).to_lower().contains("file"):
+			fs = i
+	assert_int(fs).override_failure_message(str(options)).is_greater_equal(0)
+	desk.client.run("remote.menu", {"option": fs})
+	assert_str(str(desk.client.result("remote.screen")["kind"])).is_equal("fileserver")
+	# a small gateway file the server does not hold yet
+	var files_there := JSON.stringify(desk.client.result("remote.files"))
+	var pick := ""
+	for it: Dictionary in desk.client.result("software.list").get("items", []):
+		if it.has("slot") and not files_there.contains("\"%s\"" % str(it["title"])) and (pick == "" or int(it["size"]) < 3):
+			pick = str(it["title"])
+	assert_str(pick).is_not_empty()
+	desk.bot("ui open tools")
+	desk.bot("ui app tools refresh")
+	var st := _state()
+	assert_str(st["target_kind"]).is_equal("file")
+	assert_int(int(st["free_rows"])).is_greater(0)
+	assert_str(desk.bot("ui app tools upload No_Such_File")).starts_with("error:")
+	st = {}
+	var up: String = desk.bot("ui app tools upload " + pick)
+	assert_str(up).contains("status=Copying %s" % pick)
+	var until := Time.get_ticks_msec() + 20000
+	while Time.get_ticks_msec() < until and not desk.bot("ui app tools state").contains("deliver_enabled=1"):
+		await Engine.get_main_loop().process_frame
+	st = _state()
+	assert_str(st["deliver_text"]).is_equal("Upload")
+	assert_str(st["deliver_enabled"]).is_equal("1")
+	desk.bot("cheat opencomp")                  # security re-arms on the computer's update
+	var done: String = desk.bot("ui app tools deliver")
+	assert_str(done).contains("status=Uploaded %s to %s" % [pick, ip])
+	assert_str(JSON.stringify(desk.client.result("remote.files"))).contains("\"%s\"" % pick)   # the server's data bank
+	assert_str(desk.bot("ui theme check")).contains("violations=0")
+	desk.client.run("connection.disconnect")
+	OS.set_environment("RI_CHEATS", "0")
