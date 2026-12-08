@@ -359,7 +359,7 @@ func _draw_overlay() -> void:
 		var shown := bool(l.get("displayed", true)) or bool(l.get("in_route", false))
 		var c: Color = Tokens.WARNING if l.get("in_route", false) else (accent if l.get("colored", false) else Tokens.TEXT)   # fixed palette: drawn over the dark world map
 		if not shown:
-			c = Tokens.TEXT_DIM      # hidden by the classic map (finished job): still known, still clickable
+			c = Tokens.TEXT_DIM      # fixed palette: hidden by the classic map (finished job), still known and clickable
 		overlay.draw_circle(p, DOT + 1.5, Color(0, 0, 0, 0.6))   # fixed palette: outline so a dot reads over a plate
 		overlay.draw_circle(p, DOT if shown else DOT - 1.0, c)
 		if str(l["ip"]) == selected:
