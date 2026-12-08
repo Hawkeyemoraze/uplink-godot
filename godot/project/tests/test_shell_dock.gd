@@ -382,3 +382,146 @@ func test_keyboard_mode_shows_bubble_for_focused_icon() -> void:
 	await get_tree().process_frame
 	assert_str(d.keyboard_focus()).is_equal("")
 	assert_str(d.bubble_text()).is_equal("")
+
+
+# ---- dock feel (polish-dock) -----------------------------------------------------------
+
+func test_launch_bounce_is_decaying_hops() -> void:
+	# Sample the launch bounce: DOCK_BOUNCES hops, each lower than the one before, back on the
+	# shelf at the end.
+	var peaks: Array[float] = []
+	var cur := 0.0
+	var rising := true
+	var prev := 0.0
+	var steps := 900
+	for i in steps + 1:
+		var h: float = Dock.launch_hop(Tokens.DOCK_BOUNCE_TIME * i / steps)
+		if rising and h < prev:
+			peaks.append(prev)
+			rising = false
+		elif not rising and h > prev:
+			rising = true
+		prev = h
+		cur = h
+	assert_int(peaks.size()).is_equal(Tokens.DOCK_BOUNCES)
+	assert_float(peaks[0]).is_equal_approx(1.0, 0.01)
+	for k in range(1, peaks.size()):
+		assert_bool(peaks[k] < peaks[k - 1]).is_true()
+		assert_float(peaks[k]).is_equal_approx(pow(Tokens.DOCK_BOUNCE_DECAY, k), 0.01)
+	assert_float(cur).is_equal_approx(0.0, 0.001)
+
+
+func test_attention_bounce_until_focused() -> void:
+	var d := _icon_dock()
+	assert_bool(d.attention("nope")).is_false()
+	assert_bool(d.attention("mail")).is_true()
+	assert_bool(d.wants_attention("mail")).is_true()
+	assert_array(Array(d.state()["attention"])).is_equal(["mail"])
+	d.advance(Tokens.DOCK_ATTENTION_HOP * 0.5)
+	assert_float(d.bounce_offset("mail")).is_equal_approx(-Tokens.DOCK_ATTENTION_HEIGHT, 0.5)
+	d.advance(Tokens.DOCK_ATTENTION_HOP * 0.5)
+	assert_float(d.bounce_offset("mail")).is_equal(0.0)   # resting between hops
+	d.advance(Tokens.DOCK_ATTENTION_PERIOD - Tokens.DOCK_ATTENTION_HOP * 0.5)
+	assert_bool(d.bounce_offset("mail") < 0.0).is_true()  # critical: hops again
+	assert_bool(d.is_settled()).is_false()
+	d.set_focused("mail")                                 # answered
+	assert_bool(d.wants_attention("mail")).is_false()
+	assert_float(d.bounce_offset("mail")).is_equal(0.0)
+	# Informational: one hop, then done.
+	d.attention("tools", true, false)
+	d.advance(Tokens.DOCK_ATTENTION_HOP * 0.5)
+	assert_bool(d.bounce_offset("tools") < 0.0).is_true()
+	d.advance(Tokens.DOCK_ATTENTION_HOP)
+	assert_bool(d.wants_attention("tools")).is_false()
+	# Clicking answers too.
+	d.attention("mail")
+	d.bot("click mail")
+	assert_bool(d.wants_attention("mail")).is_false()
+
+
+func test_bot_attention() -> void:
+	var d := _icon_dock()
+	assert_str(d.bot("attention mail")).is_equal("attention=1\n")
+	assert_str(d.bot("attention")).is_equal("attention=mail\n")
+	assert_str(d.bot("attention mail off")).is_equal("attention=0\n")
+	assert_str(d.bot("attention tools once")).is_equal("attention=1\n")
+	assert_str(d.bot("attention")).is_equal("attention=tools\n")
+	assert_str(d.bot("attention nope")).starts_with("error: ")
+	assert_str(d.bot("attention mail loud")).starts_with("error: ")
+	assert_str(d.bot("settle")).is_equal("settled=1\n")
+	assert_str(d.bot("attention")).is_equal("attention=\n")
+
+
+func test_reduce_motion_attention_records_without_moving() -> void:
+	var d := _icon_dock()
+	Tokens.reduce_motion = true
+	d.attention("mail")
+	assert_bool(d.wants_attention("mail")).is_true()
+	d.advance(Tokens.DOCK_ATTENTION_HOP * 0.5)
+	assert_float(d.bounce_offset("mail")).is_equal(0.0)
+	assert_bool(d.is_settled()).is_true()
+	d.attention("tools", true, false)                     # a one-off hop is just skipped
+	assert_bool(d.wants_attention("tools")).is_false()
+
+
+func test_running_dot_fades_and_scales_in_and_out() -> void:
+	var d := _icon_dock()
+	var run: ColorRect = d.find_child("run_mail", true, false)
+	var mat := run.material as ShaderMaterial
+	assert_float(d.dot_shown("mail")).is_equal(0.0)
+	d.set_running("mail", true)
+	assert_float(run.self_modulate.a).is_equal(1.0)       # the logical marker flips at once
+	assert_float(float(mat.get_shader_parameter("vis"))).is_equal(0.0)
+	d.advance(Tokens.DOCK_DOT_FADE * 0.5)
+	assert_float(d.dot_shown("mail")).is_between(0.3, 0.7)
+	assert_bool(run.scale.x < 1.0).is_true()
+	d.advance(Tokens.DOCK_DOT_FADE)
+	assert_float(float(mat.get_shader_parameter("vis"))).is_equal(1.0)
+	assert_float(run.scale.x).is_equal(1.0)
+	d.set_running("mail", false)
+	assert_float(run.self_modulate.a).is_equal(0.0)
+	d.advance(Tokens.DOCK_DOT_FADE * 0.5)
+	assert_float(float(mat.get_shader_parameter("vis"))).is_greater(0.0)   # still fading out
+	d.advance(Tokens.DOCK_DOT_FADE)
+	assert_float(float(mat.get_shader_parameter("vis"))).is_equal(0.0)
+	assert_bool(d.is_settled()).is_true()
+
+
+func test_label_fades_in_after_delay_and_rides_the_icon() -> void:
+	var d := _icon_dock()
+	add_child(d)
+	await get_tree().process_frame
+	d.hover_app("mail")
+	assert_str(d.bubble_text()).is_equal("Mail")
+	assert_float(d.bubble_alpha()).is_equal(0.0)          # waits for the delay
+	d.advance(Tokens.DOCK_LABEL_DELAY * 0.5)
+	assert_float(d.bubble_alpha()).is_equal(0.0)
+	d.advance(Tokens.DOCK_LABEL_DELAY * 0.5 + Tokens.DOCK_LABEL_FADE * 0.5)
+	assert_float(d.bubble_alpha()).is_between(0.2, 0.8)
+	d.advance(Tokens.DOCK_LABEL_FADE)
+	assert_float(d.bubble_alpha()).is_equal(1.0)
+	d.hover_app("tools")                                  # a neighbour: stays shown
+	d.advance(0.0)
+	assert_float(d.bubble_alpha()).is_equal(1.0)
+	d.advance(1.0)
+	# Above the magnified icon, leaving room for the arrow.
+	var bubble: Control = d.find_child("dock_label", false, false)
+	var b: Button = d.get_button("tools")
+	var icon_top: float = b.get_global_rect().position.y + Tokens.DOCK_TILE * (1.0 - d.shown_scale("tools"))
+	assert_float(bubble.get_global_rect().end.y).is_less_equal(icon_top - Tokens.DOCK_LABEL_ARROW)
+	d.clear_hover()
+	assert_float(d.bubble_alpha()).is_equal(0.0)
+	d.hover_app("mail")
+	assert_float(d.bubble_alpha()).is_equal(0.0)          # the delay starts again
+
+
+func test_bubble_follows_the_palette() -> void:
+	var d := _icon_dock()
+	add_child(d)
+	var sb := (d.find_child("dock_label", false, false) as Control).get_theme_stylebox("panel") as StyleBoxFlat
+	assert_object(sb.bg_color).is_equal(Tokens.surface_raised())
+	Tokens.set_theme("dark")
+	d.notification(Control.NOTIFICATION_THEME_CHANGED)
+	assert_object(sb.bg_color).is_equal(Tokens.surface_raised())
+	assert_object((d.find_child("dock_label_text", true, false) as Label).get_theme_color("font_color")).is_equal(Tokens.text())
+	Tokens.set_theme(Tokens.DEFAULT_THEME)
