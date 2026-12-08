@@ -12,6 +12,7 @@ extends Control
 ##   --shot=<file.png>                             with --bot-smoke and a real window: save a screenshot
 ##   --playthrough                                 play the opening through the native apps, quit (0 = pass); scripts/playthrough.gd
 ##   --playtest=<name>                             run scripts/playtests/<name>.gd the same way (later contracts, tools, story)
+##   --classic                                     open the Classic gateway window at start (a player's run starts with it closed)
 ## Environment: UPLINK_GODOT_BOT_DIR=<folder> polls <folder>/cmd.txt and writes reply.txt, like the classic bot.
 
 const Desktop := preload("res://shell/desktop.gd")
@@ -174,9 +175,28 @@ func _build_desktop() -> void:
 	status_balance.add_theme_color_override("font_color", Tokens.SUCCESS)
 	desktop.menu_row.add_child(status_balance)
 	desktop.menu_row.move_child(status_balance, bell.get_index())
-	desktop.open_app("classic", {"pos": GAME_WINDOW_POS})
+	var classic := classic_at_start(opts, get_tree() != null and get_tree().current_scene == self,
+			OS.get_environment("UPLINK_GODOT_BOT_DIR"))
+	if classic:
+		desktop.open_app("classic", {"pos": GAME_WINDOW_POS})
 	desktop.open_app("hardware", {"pos": MODEL_WINDOW_POS})
-	desktop.wm.focus("classic")
+	if classic:
+		desktop.wm.focus("classic")
+
+
+## Whether the Classic gateway window opens with the desktop. A player's run (main.tscn is the
+## running scene, no test option) starts with it closed: every screen has a native app now, and
+## the dock opens it again. Tests, smoke and bot runs keep it open, as they check its frames;
+## --classic opens it in a player's run too.
+static func classic_at_start(args: Dictionary, is_main_scene: bool, bot_folder: String) -> bool:
+	if args.has("classic"):
+		return true
+	if not is_main_scene or bot_folder != "":
+		return true
+	for a in ["bot-smoke", "playthrough", "playtest"]:
+		if args.has(a):
+			return true
+	return false
 
 
 func _make_game_view() -> Control:

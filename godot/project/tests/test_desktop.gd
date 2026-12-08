@@ -64,6 +64,17 @@ func test_dock_hardware_raises_then_stays_then_restores() -> void:
 	assert_str(_state()["focused"]).is_equal("hardware")
 
 
+func test_classic_window_at_start_only_for_tests_and_bots() -> void:
+	var main = load("res://scripts/main.gd")
+	assert_bool(main.classic_at_start({}, true, "")).is_false()                  # a player's run
+	assert_bool(main.classic_at_start({"classic": ""}, true, "")).is_true()
+	assert_bool(main.classic_at_start({}, false, "")).is_true()                  # instanced by a test
+	assert_bool(main.classic_at_start({}, true, "C:/bot")).is_true()             # bot folder
+	for a in ["bot-smoke", "playthrough", "playtest"]:
+		assert_bool(main.classic_at_start({a: ""}, true, "")).is_true()
+	assert_str(_state()["game_window"]).is_equal("1")                          # this suite's instance
+
+
 func test_closed_game_window_reopens_from_dock() -> void:
 	assert_str(desk.bot("ui wm close classic")).is_equal("closed=classic\n")
 	assert_str(_state()["game_window"]).is_equal("0")

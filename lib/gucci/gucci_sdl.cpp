@@ -869,6 +869,8 @@ char *GciInitGraphics( const char *caption, int graphics_flags, int screenWidth,
   if ( batchGL )                                                wantNative = false;
   if ( rendererEnv && strcmp ( rendererEnv, "d3d11" ) == 0 )   wantNative = true;
   if ( rendererEnv && strcmp ( rendererEnv, "present" ) == 0 ) { wantNative = false; wantD3D = true; }
+  // ReImagined (core API): a host showing the frames itself (hidden window) needs GL frames and no presenter.
+  if ( getenv ( "UPLINK_HIDDEN_WINDOW" ) ) { wantNative = false; wantD3D = false; }
   if ( wantNative && scalingEnabled ) {
     nativeD3D = true;
     winFlags &= ~SDL_WINDOW_OPENGL;
@@ -1190,14 +1192,17 @@ bool GciMainLoopFinished () { return finished; }   // ReImagined (core API)
 void GciMakeContextCurrent ()
 {
   if ( !window || !glcontext ) return;
-#ifdef _WIN32
-  SDL_GL_MakeCurrent ( glWindow ? glWindow : window, glcontext );
-#else
   // SDL remembers which context it made current and skips the call when asked again, but the
   // host may have switched to its own context since. Release first so the switch really happens.
-  SDL_GL_MakeCurrent ( window, NULL );
-  SDL_GL_MakeCurrent ( window, glcontext );
+  // ReImagined: on Windows too (SDL's WGL backend caches the same way; the Godot desktop's
+  // classic window showed Godot's own screen until this ran there as well).
+#ifdef _WIN32
+  SDL_Window *glWin = glWindow ? glWindow : window;
+#else
+  SDL_Window *glWin = window;
 #endif
+  SDL_GL_MakeCurrent ( glWin, NULL );
+  SDL_GL_MakeCurrent ( glWin, glcontext );
 }
 
 void GciMainLoopStep()                               // ReImagined (core API)

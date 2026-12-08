@@ -1477,5 +1477,9 @@ bool RiCoreInit ( const char *exePath, int argc, char **argv )
 
 void RiCoreShutdown ()
 {
-	Cleanup_Uplink ();
+	// ReImagined (core API): a host unloads the library after this. Close the hidden window: on Windows a
+	// window left open kept SDL's window procedure registered, and the host's message loop crashed in the
+	// unloaded SDL2.dll on exit. The app itself is left alone; the process is about to end anyway.
+	GciMakeContextCurrent ();
+	GciRestoreScreenSize ();   // no-op once the graphics library is down
 }
