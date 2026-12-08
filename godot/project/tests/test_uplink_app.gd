@@ -219,6 +219,63 @@ func test_accept_takes_the_selected_contract_after_the_board_changes() -> void:
 	OS.set_environment("RI_CHEATS", "0")
 
 
+## Contact employer: connects to Uplink Internal Services, opens the Browser, and once the agent logs in the
+## Browser walks to the mission board and presses Contact on the selected contract (bbs.contact).
+func test_contact_employer_opens_the_conference_in_the_browser() -> void:
+	OS.set_environment("RI_CHEATS", "1")
+	desk.client.run("connection.disconnect")
+	desk.bot("ui open uplink")
+	for i in 2:
+		if int(desk.client.result("game.state").get("rating", 1)) < 3:
+			desk.bot("cheat ratingnext")
+	desk.bot("cheat missions")
+	desk.bot("ui app uplink refresh")
+	desk.bot("ui app uplink tab contracts")
+	var items: Array = desk.client.result("missions.available").get("items", [])
+	var pick := -1
+	for i in items.size():
+		if items[i].get("readable", false) and not str(items[i].get("why", "")) in ["hidden", "refused"] and str(items[i].get("hub", "")) != "black_market":
+			pick = i
+			break
+	assert_int(pick).override_failure_message(JSON.stringify(items).left(1500)).is_greater_equal(0)
+	if pick < 0:
+		OS.set_environment("RI_CHEATS", "0")
+		return
+	desk.bot("ui app uplink contract %d" % pick)
+	assert_str(_state()["contact_enabled"]).is_equal("1")
+	var st := _parse(desk.bot("ui app uplink contact"))
+	assert_str(st["code"]).override_failure_message(str(st)).is_equal("ok")
+	assert_str(str(desk.client.result("connection.state").get("computer", ""))).contains("Uplink Internal Services")
+	var handle := str(desk.client.result("game.state")["handle"])
+	var b := {}
+	for i in 40:
+		for f in 3:
+			await Engine.get_main_loop().process_frame
+		desk.bot("ui app browser refresh")
+		b = _parse(desk.bot("ui app browser state"))
+		if b["kind"] == "contact":
+			break
+		if b["kind"] == "message" and b["continue_shown"] == "1":
+			desk.bot("ui app browser continue")
+		elif b["kind"] in ["userid", "password"]:
+			desk.bot("ui app browser login %s bot" % handle)
+	assert_str(b["kind"]).override_failure_message(str(b)).is_equal("contact")
+	assert_str(b["contact_wanted"]).is_equal("0")
+	# what bbs.contact records: the conference is about the selected contract's employer
+	assert_str(str(desk.client.result("contact.view").get("mission", {}).get("employer", ""))).is_equal(str(items[pick]["employer"]))
+	# connected elsewhere, Contact refuses instead of dropping that connection
+	desk.client.run("connection.disconnect")
+	for l: Dictionary in desk.client.result("links.list").get("links", []):
+		if not str(l["computer"]).contains("Uplink Internal Services") and desk.client.run("connection.connect", {"ip": l["ip"], "hops": 0}).get("ok", false):
+			break
+	if desk.client.result("connection.state").get("connected", false):
+		desk.bot("ui app uplink contract %d" % pick)
+		assert_str(_parse(desk.bot("ui app uplink contact"))["code"]).is_equal("busy")
+	desk.client.run("connection.disconnect")
+	assert_str(desk.bot("ui theme check")).contains("violations=0")
+	OS.set_environment("RI_CHEATS", "0")
+
+
 ## Older stories stay reachable: the list shows the newest page and "Show older stories" adds the next
 ## one (a page of 1 here, so a fresh world's board is enough), until the whole board is shown.
 func test_older_news_pages_back_through_the_whole_board() -> void:
