@@ -40,6 +40,7 @@
 #include "world/computer/computerscreen/menuscreen.h"
 #include "world/computer/computerscreen/messagescreen.h"
 #include "world/computer/computerscreen/passwordscreen.h"
+#include "world/computer/computerscreen/shareslistscreen.h"
 #include "world/computer/computerscreen/useridscreen.h"
 
 #include "reimagined/cmd/cmd.h"
@@ -226,6 +227,7 @@ int NextPageOf ( ComputerScreen *cs )
     if ( LinksScreen *k = dynamic_cast<LinksScreen *> ( cs ) )               return k->nextpage;
     if ( BBSScreen *b = dynamic_cast<BBSScreen *> ( cs ) )                   return b->nextpage;
     if ( DisconnectedScreen *d = dynamic_cast<DisconnectedScreen *> ( cs ) ) return d->nextpage;
+    if ( SharesListScreen *sl = dynamic_cast<SharesListScreen *> ( cs ) )    return sl->nextpage;     // the share list's Close
     return -2;
 }
 
@@ -239,7 +241,7 @@ bool Cmd_Back ( const RiJson &, RiCmdReply &reply )
     return Go ( h.comp, next, reply );
 }
 RI_REGISTER_COMMAND ( "remote.back", Cmd_Back, "", RI_CMD_NEEDS_GAME | RI_CMD_ACTION,
-                      "Press the shown screen's Close / Continue / OK (message, file server, records, logs, links, BBS, disconnected)" );
+                      "Press the shown screen's Close / Continue / OK (message, file server, records, logs, links, BBS, share list, disconnected)" );
 
 // ---- smoke mode "cmdremote" ----
 
