@@ -197,6 +197,18 @@ void TakeMessage ( RiJson &out )
     remove_msgbox ();
 }
 
+// The record screens answer a refusal (a proxy server running) with an "Error" box. Its text types itself
+// in over time, so it can still be empty here: go by the title too.
+bool Denied ( const RiJson &msg )
+{
+    return msg.GetString ( "message_title", "" ) == "Error" || msg.GetString ( "message", "" ).find ( "Denied" ) != std::string::npos;
+}
+std::string DeniedText ( const RiJson &msg )
+{
+    std::string t = msg.GetString ( "message", "" );
+    return t.empty () ? "the computer refused the change (proxy server running)" : t;
+}
+
 bool Click ( const char *name )
 {
     Button *b = EclGetButton ( (char *) name );
@@ -345,7 +357,7 @@ bool Cmd_Set ( const RiJson &args, RiCmdReply &reply )
     Click ( commit );
     RiJson msg = RiJson::Object ();
     TakeMessage ( msg );
-    if ( msg.GetString ( "message", "" ).find ( "Denied" ) != std::string::npos ) return reply.Fail ( "blocked", msg.GetString ( "message", "" ) );
+    if ( Denied ( msg ) ) return reply.Fail ( "blocked", DeniedText ( msg ) );
     View ( s, reply.result );
     if ( msg.Get ( "message" ) ) reply.result.Set ( "message", RiJson::Str ( msg.GetString ( "message", "" ) ) );
     reply.result.Set ( "committed", RiJson::Bool ( true ) );
@@ -377,7 +389,7 @@ bool Cmd_Criminal ( const RiJson &args, RiCmdReply &reply )
     Click ( button );
     RiJson msg = RiJson::Object ();
     TakeMessage ( msg );
-    if ( msg.GetString ( "message", "" ).find ( "Denied" ) != std::string::npos ) return reply.Fail ( "blocked", msg.GetString ( "message", "" ) );
+    if ( Denied ( msg ) ) return reply.Fail ( "blocked", DeniedText ( msg ) );
     View ( s, reply.result );
     if ( msg.Get ( "message" ) ) reply.result.Set ( "message_title", RiJson::Str ( msg.GetString ( "message_title", "" ) ) ).Set ( "message", RiJson::Str ( msg.GetString ( "message", "" ) ) );
     reply.result.Set ( "done", RiJson::Str ( action ) );

@@ -138,9 +138,23 @@ int Smoke_Stage ( int, std::string &, std::string &error )
         if ( s_db == 2 ) {                                      // criminal: add, check, clear
             FAILIF ( Code ( Run ( "record.set", RiJson::Object ().Set ( "fields", RiJson::Object ().Set ( "Convictions", RiJson::Str ( "x" ) ) ) ) ) != "wrong_screen", "record.set on a criminal record not refused" );
             FAILIF ( Code ( Run ( "record.criminal", RiJson::Object ().Set ( "action", RiJson::Str ( "add" ) ) ) ) != "bad_args", "add without a conviction not refused" );
+            // a running proxy server refuses changes with an Error box: blocked, record unchanged
+            std::string before = Field ( c, s_index, "Convictions" );
+            bool proxy = false;
+            for ( int i = 0; i < c->security.NumSystems (); ++i ) {
+                SecuritySystem *ss = c->security.GetSystem ( i );
+                if ( ss && ss->TYPE == SECURITY_TYPE_PROXY ) { ss->Enable (); ss->bypassed = false; proxy = true; }
+            }
+            if ( proxy ) {
+                RiJson b = Run ( "record.criminal", RiJson::Object ().Set ( "action", RiJson::Str ( "add" ) ).Set ( "conviction", RiJson::Str ( "RI smoke blocked" ) ) );
+                FAILIF ( Code ( b ) != "blocked", "add with the proxy running: %s", W ( b ).c_str () );
+                FAILIF ( Field ( c, s_index, "Convictions" ) != before, "the proxy did not keep the record unchanged" );
+            }
+            Open ( c );                                         // security re-arms on the computer's update: off again right before each change
             RiJson a = Run ( "record.criminal", RiJson::Object ().Set ( "action", RiJson::Str ( "add" ) ).Set ( "conviction", RiJson::Str ( "RI smoke conviction" ) ) );
             FAILIF ( !a.GetBool ( "ok", false ), "add: %s", W ( a ).c_str () );
-            FAILIF ( Field ( c, s_index, "Convictions" ).find ( "RI smoke conviction" ) == std::string::npos, "the record does not hold the conviction: %s", Field ( c, s_index, "Convictions" ).c_str () );
+            FAILIF ( Field ( c, s_index, "Convictions" ).find ( "RI smoke conviction" ) == std::string::npos, "the record does not hold the conviction: %s (add said %s)", Field ( c, s_index, "Convictions" ).c_str (), W ( a ).c_str () );
+            Open ( c );
             RiJson cl = Run ( "record.criminal", RiJson::Object ().Set ( "action", RiJson::Str ( "clear" ) ) );
             FAILIF ( !cl.GetBool ( "ok", false ) || Field ( c, s_index, "Convictions" ) != "None", "clear: %s, record %s", W ( cl ).c_str (), Field ( c, s_index, "Convictions" ).c_str () );
             // the generic records screen of the same database
@@ -153,6 +167,7 @@ int Smoke_Stage ( int, std::string &, std::string &error )
             RiJson g = Run ( "record.goto", RiJson::Object ().Set ( "index", RiJson::Num ( s_index ) ) );
             FAILIF ( !g.GetBool ( "ok", false ) || Res ( g ).GetString ( "name", "" ) != s_name, "record.goto: %s", W ( g ).c_str () );
             FAILIF ( Code ( Run ( "record.goto", RiJson::Object ().Set ( "index", RiJson::Num ( 1000000 ) ) ) ) != "no_record", "a bad index not refused" );
+            Open ( c );
             RiJson set = Run ( "record.set", RiJson::Object ().Set ( "fields", RiJson::Object ().Set ( "Convictions", RiJson::Str ( "RI smoke via records" ) ) ) );
             FAILIF ( !set.GetBool ( "ok", false ) || Field ( c, s_index, "Convictions" ) != "RI smoke via records", "records screen set: %s, record %s", W ( set ).c_str (), Field ( c, s_index, "Convictions" ).c_str () );
         }
@@ -160,6 +175,7 @@ int Smoke_Stage ( int, std::string &, std::string &error )
             const char *field = s_db == 0 ? "College" : "Marital Status";
             FAILIF ( Code ( Run ( "record.set", RiJson::Object ().Set ( "fields", RiJson::Object ().Set ( "No such field", RiJson::Str ( "x" ) ) ) ) ) != "unknown_field", "an unknown field not refused" );
             FAILIF ( Code ( Run ( "record.criminal", RiJson::Object ().Set ( "action", RiJson::Str ( "clear" ) ) ) ) != "wrong_screen", "record.criminal off a criminal record not refused" );
+            Open ( c );
             RiJson set = Run ( "record.set", RiJson::Object ().Set ( "fields", RiJson::Object ().Set ( field, RiJson::Str ( "RI smoke value" ) ) ) );
             FAILIF ( !set.GetBool ( "ok", false ) || !Res ( set ).GetBool ( "committed", false ), "record.set: %s", W ( set ).c_str () );
             FAILIF ( Field ( c, s_index, field ) != "RI smoke value", "the record's %s is '%s'", field, Field ( c, s_index, field ).c_str () );
