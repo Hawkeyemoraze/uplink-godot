@@ -208,9 +208,10 @@ func _setup_page(page: MarginContainer) -> void:
 	page.clip_contents = true
 	page.mouse_filter = Control.MOUSE_FILTER_PASS
 	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# macOS-like breathing room around app content (Tokens.WIN_CONTENT_PAD)
 	for side in ["margin_left", "margin_right", "margin_bottom"]:
-		page.add_theme_constant_override(side, Tokens.SPACE_S)
-	page.add_theme_constant_override("margin_top", 0)
+		page.add_theme_constant_override(side, Tokens.WIN_CONTENT_PAD)
+	page.add_theme_constant_override("margin_top", Tokens.SPACE_S)
 
 
 func _lights_width() -> float:

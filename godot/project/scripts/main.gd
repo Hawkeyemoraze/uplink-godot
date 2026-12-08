@@ -305,6 +305,15 @@ func _bot_ui(args: String) -> String:
 	var parts := args.split(" ", false, 1)
 	var cmd := parts[0] if parts.size() > 0 else "state"
 	var rest := parts[1] if parts.size() > 1 else ""
+	if cmd == "shot":
+		# ui shot <file.png>: the last drawn frame, for looking at the UI (needs a real window)
+		if rest == "":
+			return "error: ui shot <file.png>\n"
+		if DisplayServer.get_name() == "headless":
+			return "error: no screen in headless mode\n"
+		var img := get_viewport().get_texture().get_image()
+		var err := img.save_png(rest) if img != null else ERR_CANT_CREATE
+		return ("shot=%s\nsize=%dx%d\n" % [rest, img.get_width(), img.get_height()]) if err == OK else "error: could not save %s (%d)\n" % [rest, err]
 	if cmd in SHELL_COMMANDS:
 		return desktop.bot(cmd, rest)
 	if cmd in NATIVE_APPS:

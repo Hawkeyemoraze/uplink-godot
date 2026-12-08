@@ -23,7 +23,7 @@ class PriceChart extends Control:
 		queue_redraw()
 
 	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), Tokens.SURFACE_PRESSED)
+		draw_rect(Rect2(Vector2.ZERO, size), Tokens.c("surface_pressed"))
 		if prices.size() < 2:
 			return
 		var lo := float(prices[0])
@@ -39,7 +39,7 @@ class PriceChart extends Control:
 			var y := size.y - pad - (size.y - 2.0 * pad) * (float(prices[i]) - lo) / span
 			pts.append(Vector2(x, y))
 		var up := float(prices[prices.size() - 1]) >= float(prices[0])
-		draw_polyline(pts, Tokens.SUCCESS if up else Tokens.DANGER, 2.0, true)
+		draw_polyline(pts, Tokens.c("success") if up else Tokens.c("danger"), 2.0, true)
 
 
 var client: Node = null
@@ -220,11 +220,11 @@ func refresh() -> void:
 func _show_summary() -> void:
 	if econ.is_empty() or not econ.get("seeded", false):
 		summary.text = "Market closed"
-		summary.modulate = Tokens.TEXT_DIM
+		summary.add_theme_color_override("font_color", Tokens.c("text_dim"))
 		return
 	var pct := float(econ.get("day_change_pct", 0))
 	summary.text = "Index %s   %+.2f%%   %d of %d companies trading" % [_money(econ.get("index", 0)), pct, int(econ.get("trading", 0)), int(econ.get("companies", 0))]
-	summary.modulate = Tokens.SUCCESS if pct >= 0 else Tokens.DANGER
+	summary.add_theme_color_override("font_color", Tokens.c("success") if pct >= 0 else Tokens.c("danger"))
 
 
 func _show_companies() -> void:
@@ -242,7 +242,7 @@ func _show_companies() -> void:
 		companies_list.set_item_metadata(i, n)
 		companies_list.set_item_tooltip(i, "%s, %s" % [str(c.get("sector", "")), str(c.get("status", ""))])
 		if not c.get("trading", true):
-			companies_list.set_item_custom_fg_color(i, Tokens.TEXT_DISABLED)
+			companies_list.set_item_custom_fg_color(i, Tokens.c("text_disabled"))
 		if n == keep:
 			companies_list.select(i)
 
@@ -338,7 +338,7 @@ func _trade(buy: bool) -> void:
 func _set_status(code: String, text: String) -> void:
 	status.set_meta("code", code)
 	status.text = text
-	status.modulate = Tokens.DANGER if code != "" else Tokens.TEXT_DIM
+	status.add_theme_color_override("font_color", Tokens.c("danger") if code != "" else Tokens.c("text_dim"))
 
 
 func _money(v: Variant) -> String:

@@ -120,7 +120,7 @@ func _show() -> void:
 	rows["mail"].text = str(int(state.get("messages", 0)))
 	rows["missions"].text = str(int(state.get("missions", 0)))
 	trace_bar.value = float(trace.get("progress", 0)) * 100.0 / max(1.0, float(trace.get("hops", 1))) if trace.get("active", false) else 0.0
-	trace_bar.modulate = Tokens.DANGER if trace.get("active", false) else Tokens.TEXT
+	trace_bar.modulate = Tokens.c("danger") if trace.get("active", false) else Color.WHITE
 	if gateway.is_empty():
 		for key: String in ["gateway", "cpu", "memory", "modem"]:
 			rows[key].text = "-"
