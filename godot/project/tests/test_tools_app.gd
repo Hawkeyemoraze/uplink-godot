@@ -86,6 +86,123 @@ func test_run_a_program_then_close_it() -> void:
 		assert_int(int(t["pid"])).is_not_equal(pid)
 
 
+## Proxy_Disable / Firewall_Disable have only a Go button in their window: Run starts the tool and
+## presses it, so it starts working on the connected computer instead of sitting idle.
+func test_run_presses_go_on_the_disable_tools() -> void:
+	OS.set_environment("RI_CHEATS", "1")
+	desk.client.run("game.speed", {"speed": 1})
+	if desk.client.result("connection.state").get("connected", false):
+		desk.client.run("connection.disconnect")
+	var owned := false
+	for it: Dictionary in _programs():
+		owned = owned or str(it["title"]) == "Firewall_Disable"
+	if not owned:
+		desk.bot("cheat credits10k")
+		assert_bool(desk.client.run("shop.buy", {"title": "Firewall_Disable", "version": 1}).get("ok", false)).is_true()
+	var ip := ""
+	for l: Dictionary in desk.client.result("links.list").get("links", []):
+		if str(l["computer"]).contains("Uplink Test Machine"):
+			ip = str(l["ip"])
+	assert_bool(desk.client.run("connection.connect", {"ip": ip, "hops": 0}).get("ok", false)).is_true()
+	desk.bot("ui open tools")
+	desk.bot("ui app tools refresh")
+	assert_str(desk.bot("ui app tools select Firewall_Disable")).contains("run_enabled=1\n")
+	assert_str(desk.bot("ui app tools run")).contains("code=\n")
+	# what the task records: it has left idle (analysing, disabling, failed or finished)
+	var state := ""
+	for t: Dictionary in desk.client.result("tools.list")["tasks"]:
+		if str(t["name"]) == "Firewall_Disable":
+			state = str(t.get("state", ""))
+			desk.client.run("tool.close", {"pid": int(t["pid"])})
+	assert_str(state).is_not_empty()
+	assert_str(state).is_not_equal("idle")
+	desk.client.run("connection.disconnect")
+	OS.set_environment("RI_CHEATS", "0")
+
+
+## A cracker's Run aims it at the login screen the Browser shows; with none it says so and starts
+## nothing (it used to leave an idle Password_Breaker nothing could aim).
+func test_cracker_run_needs_a_login_screen() -> void:
+	if desk.client.result("connection.state").get("connected", false):
+		desk.client.run("connection.disconnect")
+	var owned := false
+	for it: Dictionary in _programs():
+		owned = owned or str(it["title"]) == "Password_Breaker"
+	if not owned:
+		OS.set_environment("RI_CHEATS", "1")
+		desk.bot("cheat credits10k")
+		OS.set_environment("RI_CHEATS", "0")
+		assert_bool(desk.client.run("shop.buy", {"title": "Password_Breaker"}).get("ok", false)).is_true()
+	desk.bot("ui open tools")
+	desk.bot("ui app tools refresh")
+	var before: int = desk.client.result("tools.list")["tasks"].size()
+	desk.bot("ui app tools select Password_Breaker")
+	var st := _state()
+	desk.bot("ui app tools run")
+	st = _state()
+	assert_str(st["code"]).is_equal("no_login")
+	assert_int(desk.client.result("tools.list")["tasks"].size()).is_equal(before)
+
+
+## Log_Deleter on a selected log: the log is wiped, the task line says done (it stays resident, as in
+## the classic task manager), and running it again closes the idle copy instead of piling them up.
+func test_log_deleter_wipes_the_log_and_does_not_pile_up() -> void:
+	OS.set_environment("RI_CHEATS", "1")
+	desk.client.run("game.speed", {"speed": 1})
+	if desk.client.result("connection.state").get("connected", false):
+		desk.client.run("connection.disconnect")
+	var owned := false
+	for it: Dictionary in _programs():
+		owned = owned or str(it["title"]) == "Log_Deleter"
+	if not owned:
+		desk.bot("cheat credits10k")
+		assert_bool(desk.client.run("shop.buy", {"title": "Log_Deleter", "version": 1}).get("ok", false)).is_true()
+	var ip := ""
+	for l: Dictionary in desk.client.result("links.list").get("links", []):
+		if str(l["computer"]).contains("Uplink Test Machine"):
+			ip = str(l["ip"])
+	assert_bool(desk.client.run("connection.connect", {"ip": ip, "hops": 0}).get("ok", false)).is_true()
+	for i in 4:
+		if str(desk.client.result("remote.screen").get("kind", "")) in ["userid", "password"]:
+			break
+		desk.client.run("remote.back")
+	var said: String = desk.bot("cheat opencomp")
+	var pw := said.substr(said.find("admin password: ") + "admin password: ".length()).strip_edges()
+	assert_bool(desk.client.run("remote.login", {"user": "admin", "password": pw}).get("ok", false)).is_true()
+	var options: Array = desk.client.result("remote.options").get("options", [])
+	for i in options.size():
+		if str(options[i].get("caption", "")).to_lower().contains("log"):
+			desk.client.run("remote.menu", {"option": int(options[i].get("option", i))})
+	assert_str(str(desk.client.result("remote.screen")["kind"])).is_equal("log")
+	desk.bot("ui open tools")
+	desk.bot("ui app tools refresh")
+	assert_str(_state()["target_kind"]).is_equal("log")
+	desk.bot("ui app tools select Log_Deleter")
+	desk.bot("ui app tools target 0")
+	assert_str(desk.bot("ui app tools run")).contains("code=\n")
+	var until := Time.get_ticks_msec() + 20000
+	while Time.get_ticks_msec() < until and not desk.bot("ui app tools tasks").contains("done"):
+		await Engine.get_main_loop().process_frame
+	assert_str(desk.bot("ui app tools tasks")).contains("Log_Deleter")
+	assert_str(desk.bot("ui app tools tasks")).contains("done")
+	# what the log bank records: the first log is wiped
+	var logs: Array = desk.client.result("remote.logs").get("logs", [])
+	assert_str(str(logs[0].get("text", ""))).contains("Deleted")
+	# again on the next log: still one Log_Deleter
+	desk.bot("ui app tools refresh")
+	desk.bot("ui app tools select Log_Deleter")
+	desk.bot("ui app tools target 1")
+	desk.bot("ui app tools run")
+	var count := 0
+	for t: Dictionary in desk.client.result("tools.list")["tasks"]:
+		if str(t["name"]) == "Log_Deleter":
+			count += 1
+			desk.client.run("tool.close", {"pid": int(t["pid"])})
+	assert_int(count).is_equal(1)
+	desk.client.run("connection.disconnect")
+	OS.set_environment("RI_CHEATS", "0")
+
+
 func test_file_tools_need_a_file_target() -> void:
 	desk.bot("ui open tools")
 	desk.client.run("connection.disconnect")

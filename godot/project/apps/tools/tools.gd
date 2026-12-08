@@ -10,8 +10,11 @@ extends VBoxContainer
 ## slot, tool.run {memory}); once copied, Deliver puts it on a free row of the file server the Browser
 ## shows (tool.deliver {file}).
 
+const CRACKERS := ["Password_Breaker", "Dictionary_Hacker"]           # aimed at the login screen shown
+const GO_TOOLS := ["Proxy_Disable", "Firewall_Disable", "Defrag"]   # tools whose window has only a Go button
 const Tokens := preload("res://shell/theme/tokens.gd")
 
+const AIMED := ["File_Deleter", "Log_Deleter", "Log_UnDeleter", "Decrypter"]   # idle again once they are done
 const FILE_TOOLS := ["File_Copier", "File_Deleter", "Decrypter"]
 const LOG_TOOLS := ["Log_Deleter", "Log_UnDeleter"]
 
@@ -36,6 +39,8 @@ var programs: Array = []    # software.list items of type program
 var targets: Array = []     # remote.files rows with a file, or remote.logs entries
 var target_kind := ""       # "file", "log" or ""
 var tasks: Array = []       # tools.list "tasks"
+var _aimed_busy := {}         # pid -> true while a deleter works on its target
+var _aimed_done := {}         # pid -> true once it has finished one
 var refreshes := 0
 var _tasks_key := ""
 
@@ -259,12 +264,34 @@ func _show_tasks(fresh: Array) -> void:
 	for t: Dictionary in fresh:
 		if str(t.get("state", "")) == "waiting_for_target" and not was_waiting.has(int(t.get("pid", 0))):
 			keep = int(t.get("pid", 0))
+	# a deleter that went back to idle has done its job: the file or log list changed under the Browser
+	# (the core reports these as "idle" throughout; needed > 0 while one works on its target)
+	var finished := false
+	for t: Dictionary in fresh:
+		if not AIMED.has(str(t.get("name", ""))):
+			continue
+		var pid := int(t.get("pid", -1))
+		if int(t.get("needed", 0)) > 0:
+			_aimed_busy[pid] = true
+		elif _aimed_busy.get(pid, false):
+			_aimed_busy[pid] = false
+			_aimed_done[pid] = true
+			finished = true
+			_set_status("", "%s finished" % str(t.get("name", "")).replace("_", " "))
 	tasks = fresh
+	if finished:
+		_read_targets(true)
+		_refresh_browser()
 	tasks_list.clear()
 	for t: Dictionary in tasks:
 		var line := "%d   %s" % [int(t.get("pid", 0)), str(t.get("name", ""))]
 		if t.has("state"):
-			line += "   %s %d%%" % [str(t["state"]).replace("_", " "), int(t.get("percent", 0))]
+			if _aimed_done.get(int(t.get("pid", 0)), false) and int(t.get("needed", 0)) == 0:
+				line += "   done (Run again for the next target)"
+			elif AIMED.has(str(t.get("name", ""))) and int(t.get("needed", 0)) > 0:
+				line += "   working %d%%" % int(t.get("percent", 0))
+			else:
+				line += "   %s %d%%" % [str(t["state"]).replace("_", " "), int(t.get("percent", 0))]
 		tasks_list.add_item(line)
 		var i := tasks_list.item_count - 1
 		tasks_list.set_item_metadata(i, int(t.get("pid", 0)))
@@ -330,7 +357,16 @@ func run_selected() -> void:
 	var title := str(it.get("title", ""))
 	var need := _needs(title)
 	var r: Dictionary
-	if need == "":
+	if CRACKERS.has(title):
+		# a cracker works on the login screen the Browser shows: aim it there (as Crack does), instead of
+		# leaving an idle copy that nothing can point at a password box
+		r = _run("tool.run", {"title": title, "version": float(it.get("version", 0)), "login": true})
+		if not r.get("ok", false) and str(r.get("error", {}).get("code", "")) in ["not_connected", "not_ready", "wrong_screen"]:
+			r = {"ok": false, "error": {"code": "no_login", "message": "Open a login screen in the Browser, then run %s" % title}}
+	elif GO_TOOLS.has(title):
+		# Proxy_Disable / Firewall_Disable / Defrag: start it and press its Go, as the player does in its window
+		r = _run("tool.go", {"title": title, "version": float(it.get("version", 0))})
+	elif need == "":
 		r = _run("software.run", {"title": title, "version": float(it.get("version", 0))})
 	else:
 		var ts := targets_list.get_selected_items()
@@ -338,6 +374,11 @@ func run_selected() -> void:
 			_set_status("no_target", "Select a target first")
 			return
 		var t: Dictionary = targets[ts[0]]
+		# a deleter that has finished sits idle until it is closed (as in the classic task manager);
+		# close those before starting the next, or they pile up until the task manager refuses more
+		for old: Dictionary in tasks:
+			if str(old.get("name", "")) == title and int(old.get("needed", 0)) == 0:
+				_run("tool.close", {"pid": int(old.get("pid", -1))})
 		var args := {"title": title, "version": float(it.get("version", 0))}
 		if need == "file":
 			args["file"] = int(t.get("row", 0))
@@ -425,6 +466,16 @@ func close_selected() -> void:
 	else:
 		_fail(r)
 	refresh()
+
+
+## The Browser draws the remote screen from the core: ask it to read again after a tool changed it.
+func _refresh_browser() -> void:
+	if desktop == null or desktop.get("wm") == null:
+		return
+	var win: Control = desktop.wm.window("browser") if desktop.wm.has_method("window") else null
+	var b: Node = win.find_child("BrowserApp", true, false) if win != null else null
+	if b != null and b.has_method("refresh"):
+		b.call("refresh")
 
 
 func _fail(r: Dictionary) -> void:
