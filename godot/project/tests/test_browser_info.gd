@@ -192,9 +192,11 @@ func test_mission_board_contact_and_accept() -> void:
 		if cs.get("question.0", "") == "Why so much money?":
 			assert_str(desk.bot("ui app browser ask Why so much money?")).contains("code=\n")
 			var until := Time.get_ticks_msec() + 20000
-			while Time.get_ticks_msec() < until and _state()["typing"] == "1":
+			# typing is only in the state while the contact panel shows; a missing key means "not done yet"
+			while Time.get_ticks_msec() < until and _state().get("typing", "1") != "0":
 				await _wait_frames(5)
-			assert_str(_state()["typing"]).is_equal("0")
+			var after := _state()
+			assert_str(after.get("typing", "")).override_failure_message("contact reply never finished: %s" % after).is_equal("0")
 			var lines: Array = desk.client.result("contact.view").get("lines", [])
 			assert_str(" ".join(PackedStringArray(lines))).contains("Why so much money?")
 			var left: String = desk.bot("ui app browser ask No thanks.")
