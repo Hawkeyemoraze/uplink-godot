@@ -21,7 +21,7 @@ const PALETTE_KEYS: PackedStringArray = [
 	"bg_top", "bg_bottom", "surface", "surface_raised", "surface_hover", "surface_pressed",
 	"field", "glass_tint", "window", "titlebar", "toolbar", "menu_bar", "dock",
 	"text", "text_dim", "text_disabled", "text_inverse", "border", "border_strong", "highlight",
-	"focus", "focus_glow", "selection", "scrim", "shadow",
+	"focus", "focus_glow", "selection", "selection_idle", "scrim", "shadow",
 	"info", "success", "warning", "danger", "close", "minimise", "zoom",
 	"wall_base", "wall_a", "wall_b", "wall_c", "wall_d",
 ]
@@ -50,6 +50,7 @@ const LIGHT_HIGHLIGHT := Color(1, 1, 1, 0.85)           # inner top highlight of
 const LIGHT_FOCUS := Color("#0a7aff")
 const LIGHT_FOCUS_GLOW := Color(0.04, 0.48, 1.0, 0.30)
 const LIGHT_SELECTION := Color(0.04, 0.48, 1.0, 0.20)
+const LIGHT_SELECTION_IDLE := Color("#5b8fd6")   # selected row in an unfocused list: carries white text
 const LIGHT_SCRIM := Color(0, 0, 0, 0.16)
 const LIGHT_SHADOW := Color(0.05, 0.05, 0.12, 0.22)
 const LIGHT_INFO := Color("#0a7aff")
@@ -138,7 +139,7 @@ const LIGHT := {
 	"menu_bar": LIGHT_MENU_BAR, "dock": LIGHT_DOCK, "text": LIGHT_TEXT, "text_dim": LIGHT_TEXT_DIM,
 	"text_disabled": LIGHT_TEXT_DISABLED, "text_inverse": LIGHT_TEXT_INVERSE, "border": LIGHT_BORDER,
 	"border_strong": LIGHT_BORDER_STRONG, "highlight": LIGHT_HIGHLIGHT, "focus": LIGHT_FOCUS,
-	"focus_glow": LIGHT_FOCUS_GLOW, "selection": LIGHT_SELECTION, "scrim": LIGHT_SCRIM,
+	"focus_glow": LIGHT_FOCUS_GLOW, "selection": LIGHT_SELECTION, "selection_idle": LIGHT_SELECTION_IDLE, "scrim": LIGHT_SCRIM,
 	"shadow": LIGHT_SHADOW, "info": LIGHT_INFO, "success": LIGHT_SUCCESS, "warning": LIGHT_WARNING,
 	"danger": LIGHT_DANGER, "close": WIN_CLOSE, "minimise": WIN_MINIMISE, "zoom": WIN_ZOOM,
 	"wall_base": LIGHT_WALL_BASE, "wall_a": LIGHT_WALL_A, "wall_b": LIGHT_WALL_B,
@@ -151,7 +152,7 @@ const DARK := {
 	"menu_bar": MENU_BAR, "dock": DOCK, "text": TEXT, "text_dim": TEXT_DIM,
 	"text_disabled": TEXT_DISABLED, "text_inverse": TEXT_INVERSE, "border": BORDER,
 	"border_strong": BORDER_STRONG, "highlight": HIGHLIGHT, "focus": FOCUS, "focus_glow": FOCUS_GLOW,
-	"selection": SELECTION, "scrim": SCRIM, "shadow": SHADOW_COLOR, "info": INFO, "success": SUCCESS,
+	"selection": SELECTION, "selection_idle": SELECTION, "scrim": SCRIM, "shadow": SHADOW_COLOR, "info": INFO, "success": SUCCESS,
 	"warning": WARNING, "danger": DANGER, "close": WIN_CLOSE, "minimise": WIN_MINIMISE,
 	"zoom": WIN_ZOOM, "wall_base": WALL_BASE, "wall_a": WALL_A, "wall_b": WALL_B, "wall_c": WALL_C,
 	"wall_d": WALL_D,
@@ -163,7 +164,7 @@ const HC := {
 	"menu_bar": HC_SURFACE, "dock": HC_SURFACE, "text": HC_TEXT, "text_dim": HC_TEXT_DIM,
 	"text_disabled": HC_TEXT_DISABLED, "text_inverse": HC_SURFACE_PRESSED, "border": HC_BORDER,
 	"border_strong": HC_BORDER, "highlight": HC_SURFACE_HOVER, "focus": HC_FOCUS,
-	"focus_glow": HC_FOCUS, "selection": HC_SELECTION, "scrim": HC_SCRIM, "shadow": HC_SCRIM,
+	"focus_glow": HC_FOCUS, "selection": HC_SELECTION, "selection_idle": HC_SELECTION, "scrim": HC_SCRIM, "shadow": HC_SCRIM,
 }
 
 # ---- size (pixels at 1440x900; the project stretches canvas items) -------------------
@@ -282,6 +283,7 @@ static func adapt(col: Color) -> Color:
 # ---- windows (shell/wm: macOS-like chrome, snapping, tabs, window animations) ---------
 const WIN_RADIUS := 12                 # window corner radius
 const WIN_TITLE_H := 38                # unified title bar / toolbar height
+const WIN_CONTENT_PAD := 16          # app content inset from the window's sides and bottom
 const WIN_TAB_H := 30                  # tab strip under the title bar (windows with 2+ tabs)
 const WIN_TAB_ACTIVE := Color(1, 1, 1, 0.1)   # selected tab fill (accent underline on top)
 const WIN_LIGHT_D := 12                # traffic-light circle diameter

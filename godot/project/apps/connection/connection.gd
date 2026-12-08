@@ -250,7 +250,7 @@ func _show_route() -> void:
 			route_list.add_item("%s   %s%s" % [_name_of(s), s, "   TRACED" if traced.has(s) else ""])
 			route_list.set_item_metadata(route_list.item_count - 1, s)
 			if traced.has(s):
-				route_list.set_item_custom_fg_color(route_list.item_count - 1, Tokens.DANGER)
+				route_list.set_item_custom_fg_color(route_list.item_count - 1, Tokens.c("danger"))
 	else:
 		for ip: String in route:
 			route_list.add_item("%s   %s" % [_name_of(ip), ip])
@@ -267,14 +267,14 @@ func _show_connection() -> void:
 	var ct: Dictionary = conn.get("trace", {})
 	var active: bool = ct.get("active", false)
 	trace_bar.value = float(ct.get("percent", 0)) if active else 0.0
-	trace_bar.modulate = Tokens.DANGER if active else Tokens.TEXT
+	trace_bar.modulate = Tokens.c("danger") if active else Color.WHITE
 	if active:
 		trace_info.text = "Trace in progress: %d s left%s" % [int(trace.get("remaining_seconds", 0)),
 				", " + str(trace.get("response", "")) if str(trace.get("response", "")) != "" else ""]
-		trace_info.modulate = Tokens.DANGER
+		trace_info.add_theme_color_override("font_color", Tokens.c("danger"))
 	elif connected:
 		trace_info.text = "No trace"
-		trace_info.modulate = Tokens.SUCCESS
+		trace_info.add_theme_color_override("font_color", Tokens.c("success"))
 	else:
 		trace_info.text = ""
 	_show_route()
@@ -370,7 +370,7 @@ func disconnect_now() -> void:
 func _set_status(code: String, text: String) -> void:
 	status.set_meta("code", code)
 	status.text = text
-	status.modulate = Tokens.DANGER if code != "" else Tokens.TEXT_DIM
+	status.add_theme_color_override("font_color", Tokens.c("danger") if code != "" else Tokens.c("text_dim"))
 
 
 func _select_link(ip: String) -> bool:
