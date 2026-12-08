@@ -214,7 +214,15 @@ on hover, grey when the window is unfocused, tooltips Close / Minimise / Zoom), 
 
 A modern desktop look inspired by current macOS (original art, no copied assets): translucent glass
 surfaces, hairline borders, pill-rounded controls with a soft shadow, a glowing focus ring, crisp
-procedurally drawn check boxes, switches and slider knobs (drawn at 3x, shown at 1x for hiDPI).
+procedurally drawn check boxes, switches and slider knobs (drawn at `ICON_OVERSAMPLE` x with
+mipmaps). Widgets (polish-widgets): push buttons and the AccentButton are oversampled gradient
+9-patches (`StyleBoxTexture`, `ShellTheme.fill_of(sb)` gives the fill; high contrast stays flat),
+pop-up buttons end in an accent chevron square, TabContainer is a segmented control, a lone TabBar
+uses pill tabs, scroll thumbs are thin pills that thicken on hover, fields get a hugging accent ring.
+Colours in `Tokens.WIDGET_LIGHT/DARK/HC` (`Tokens.widget(key)`), sizes in the widgets block of
+`tokens.gd`. `shaders/glass.gdshader`: 32 taps rotated per pixel and a gaussian-like falloff (no
+rings), radius and corner antialiasing in device pixels (same look at 1x and 2x), triangular
+dither of `grain`/255 (`GLASS_DITHER`) against banding.
 Three palettes in `tokens.gd`: `light` (default), `dark`, `high_contrast`.
 
 **Colours: read the active palette, never a fixed constant.** wm, dock, notifications and apps call
@@ -258,6 +266,8 @@ MenuBar. Building never changes `Tokens.theme_name`. Type variations (set `theme
 | `MenuBarButton` / `MenuAppLabel` / `MenuBarLabel` | MenuButton / Label / Label | menu bar titles, bold app name, clock |
 | `HeaderLabel` | Label | headings (`FONT_L`, bold) |
 | `DimLabel` | Label | secondary text (`FONT_S`, `text_dim`) |
+| `Segmented` / `SegmentButton` | PanelContainer / Button | segmented control: the track, holding an HBox of toggle buttons in one ButtonGroup (the pressed one a raised pill); `ShellTheme.tint_segment(b, accent)` fills a selected segment with an app colour |
+| `GroupBox` / `SectionLabel` / `ValueLabel` | PanelContainer / Label / Label | grouped settings card, its caption, right-column values (tabular digits) |
 
 The menu bar variation is `MenuBarPanel`, not `MenuBar`: `MenuBar` is a built-in Godot class and
 `Theme` refuses it as a variation name (a PanelContainer using it silently gets the default panel).
@@ -422,6 +432,7 @@ files; imports generate mipmaps) and listed under `icons`.
 | `toast_seconds` | float | 5.0 (`Tokens.TOAST_SECONDS`) | 0..30 |
 | `remember_layout` | bool | true | |
 | `dock_magnify` | bool | false | (stored; the dock does not read it yet) |
+| `ui_scale_auto` | bool | true | match the screen's scale (hiDPI, below) |
 
 API: `get_value(key)`, `set_value(key, value) -> String` (`""` or the reason; accepts typed values
 or bot text such as `"1.5"`, `"on"`; out-of-range values are refused, not clamped; floats snap to
@@ -440,17 +451,36 @@ tests), else env `UPLINK_SHELL_SETTINGS`, else `user://shell_settings.json`;
 `apply_settings()` rebuilds the theme with `ShellTheme.build_with({font_scale, theme})` (font sizes
 scaled; `high_contrast` swaps colours for the `HC_*` tokens in `tokens.gd` and widens focus rings
 to `HC_FOCUS_W`; `build()` is `build_with({})`), sets the window's `content_scale_factor` to
-`ui_scale` (the WM still clamps to its own rect), `Tokens.reduce_motion` (notifications skip their
+`ui_scale` (or, with `ui_scale_auto`, the hiDPI factor below times `ui_scale`; the WM still clamps
+to its own rect), `Tokens.reduce_motion` (notifications skip their
 fade-in; any new tween should check it) and the notification centre's `default_seconds`. With
 `remember_layout`, `open_app` reuses a window's saved rect unless the caller passes `pos` or
 `size`; moves, resizes and minimises are recorded and saved 0.5 s later, a close or leaving the
 tree saves at once. Settings window: menu bar button `btn_settings` opens app `settings`
-(`settings_panel.gd`: controls `set_<key>` (HSlider, CheckBox, OptionButton), labels `val_<key>`,
-`btn_reset`, `btn_save`); it writes the store and follows store changes.
+(`settings_panel.gd`: macOS System Settings layout, `margin` > `form` > `section_<id>` (SectionLabel)
++ `group_<id>` (GroupBox card: appearance, motion, notifications, windows) > `rows` > `row_<key>`
+(label | control | right-aligned `val_<key>` ValueLabel with tabular digits; sliders only, switches
+and the pop-up show their own state); controls `set_<key>` (HSlider, CheckButton switch,
+OptionButton), `btn_reset`, `btn_save` (AccentButton)); it writes the store and follows store changes.
+
+hiDPI (`shell/settings/display_scale.gd`): the project stretches canvas items from 1440x900, so
+everything renders at the window's device pixels. With `ui_scale_auto` the effective scale
+(stretch x `content_scale_factor`) follows the screen like macOS: `screen_get_scale()` where the OS
+reports one (Retina, Wayland), Windows' effective DPI / 96 (150% = 1.5), on X11 only clear hiDPI
+panels (DPI >= 192 = 2, >= 144 = 1.5); snapped to 0.25; never less than `AUTO_MIN_LOGICAL` logical
+pixels on screen. A default-sized window on a hiDPI screen is grown to keep its physical size at
+startup. Env `UPLINK_SCREEN_SCALE=<n>` overrides the detected scale (screenshots, bots); headless
+runs treat auto as off unless it is set. `ShellTheme.set_display_scale(eff)` switches fonts to
+greyscale AA without hinting from `FONT_GRAY_AT` (LCD + light hinting below). Procedural widgets
+are painted at `Tokens.ICON_OVERSAMPLE` x with mipmaps and the project's default canvas filter is
+linear-with-mipmaps (icon PNGs import with mipmaps, `test_shell_icons.gd` checks), so art is sharp
+at 2x and smooth at 1x. `look_shot.gd --scale=2` (with `--resolution 2880x1800`) renders a 2x screen.
 
 Bot: `ui settings list` (`key=value` lines, bools as 1/0) | `get <key>` | `set <key> <value>`
 (prints the stored `key=value`) | `reset` | `save` (`saved=<path>`) | `path` (`path=`, `exists=0|1`);
 failures start with `error: `. `ui app settings state` lists what the form shows.
+`ui settings scale`: `auto=` (setting), `auto_active=`, `screen_scale=`, `stretch=`,
+`content_scale_factor=`, `effective=`, `window=WxH`, `logical=WxH`.
 
 ## 2D and 3D
 

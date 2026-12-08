@@ -207,6 +207,107 @@ const WINDOW_MIN := Vector2(200, 120)
 const RESIZE_GRIP := 6
 const GLASS_BLUR := 14.0                    # glass.gdshader radius (px)
 
+# ---- widgets and hiDPI (polish-widgets slice: macOS controls, display scale) -----------
+# Per-palette widget colours: Tokens.widget(key) reads the active one (high contrast has its own).
+const WIDGET_LIGHT := {
+	"button_top": Color("#ffffff"), "button_bottom": Color("#f6f6f8"),
+	"button_hover_top": Color("#fbfbfc"), "button_hover_bottom": Color("#efeff2"),
+	"button_pressed_top": Color("#e2e2e6"), "button_pressed_bottom": Color("#dcdce1"),
+	"button_border": Color(0, 0, 0, 0.13), "button_shadow": Color(0, 0, 0, 0.16),
+	"accent_top": Color("#3b95ff"), "accent_bottom": Color("#0a74f5"),
+	"accent_hover_top": Color("#4e9fff"), "accent_hover_bottom": Color("#1a7ef7"),
+	"accent_pressed_top": Color("#0866d6"), "accent_pressed_bottom": Color("#055fcc"),
+	"accent_border": Color(0.0, 0.25, 0.65, 0.35), "accent_rim": Color(1, 1, 1, 0.28),
+	"segment_track": Color(0, 0, 0, 0.085), "segment_selected": Color("#ffffff"),
+	"segment_hover": Color(0, 0, 0, 0.045), "segment_divider": Color(0, 0, 0, 0.12),
+	"switch_off": Color(0, 0, 0, 0.11), "slider_track": Color(0, 0, 0, 0.11),
+	"knob": Color("#ffffff"), "knob_border": Color(0, 0, 0, 0.1), "knob_shadow": Color(0, 0, 0, 0.3),
+	"check_border": Color(0, 0, 0, 0.24), "check_fill": Color("#ffffff"),
+	"scroll_thumb": Color(0, 0, 0, 0.3), "scroll_thumb_hover": Color(0, 0, 0, 0.5),
+	"progress_track": Color(0, 0, 0, 0.08), "field_border": Color(0, 0, 0, 0.16),
+	"group": Color(1, 1, 1, 0.55), "group_border": Color(0, 0, 0, 0.07), "group_divider": Color(0, 0, 0, 0.07),
+	"chevron_bg": Color("#0a7aff"), "chevron": Color("#ffffff"), "tab_pill": Color(0, 0, 0, 0.075),
+}
+const WIDGET_DARK := {
+	"button_top": Color("#6c6c71"), "button_bottom": Color("#5f5f64"),
+	"button_hover_top": Color("#77777c"), "button_hover_bottom": Color("#69696e"),
+	"button_pressed_top": Color("#505055"), "button_pressed_bottom": Color("#4a4a4f"),
+	"button_border": Color(0, 0, 0, 0.35), "button_shadow": Color(0, 0, 0, 0.32),
+	"accent_top": Color("#3c98ff"), "accent_bottom": Color("#1979f0"),
+	"accent_hover_top": Color("#52a4ff"), "accent_hover_bottom": Color("#2a86f7"),
+	"accent_pressed_top": Color("#1468cf"), "accent_pressed_bottom": Color("#0f60c4"),
+	"accent_border": Color(0, 0, 0, 0.35), "accent_rim": Color(1, 1, 1, 0.22),
+	"segment_track": Color(1, 1, 1, 0.1), "segment_selected": Color("#6b6b70"),
+	"segment_hover": Color(1, 1, 1, 0.06), "segment_divider": Color(1, 1, 1, 0.14),
+	"switch_off": Color(1, 1, 1, 0.22), "slider_track": Color(1, 1, 1, 0.18),
+	"knob": Color("#f2f2f4"), "knob_border": Color(0, 0, 0, 0.2), "knob_shadow": Color(0, 0, 0, 0.45),
+	"check_border": Color(1, 1, 1, 0.26), "check_fill": Color(1, 1, 1, 0.08),
+	"scroll_thumb": Color(1, 1, 1, 0.3), "scroll_thumb_hover": Color(1, 1, 1, 0.5),
+	"progress_track": Color(1, 1, 1, 0.1), "field_border": Color(1, 1, 1, 0.14),
+	"group": Color(1, 1, 1, 0.05), "group_border": Color(1, 1, 1, 0.08), "group_divider": Color(1, 1, 1, 0.08),
+	"chevron_bg": Color("#2b8cff"), "chevron": Color("#ffffff"), "tab_pill": Color(1, 1, 1, 0.12),
+}
+const WIDGET_HC := {
+	"button_top": Color("#111b2a"), "button_bottom": Color("#111b2a"),
+	"button_hover_top": Color("#1f3048"), "button_hover_bottom": Color("#1f3048"),
+	"button_pressed_top": Color("#000000"), "button_pressed_bottom": Color("#000000"),
+	"button_border": Color("#d0e4f8"), "button_shadow": Color(0, 0, 0, 0.6),
+	"accent_top": Color("#ffd54f"), "accent_bottom": Color("#ffd54f"),
+	"accent_hover_top": Color("#ffe082"), "accent_hover_bottom": Color("#ffe082"),
+	"accent_pressed_top": Color("#c9a227"), "accent_pressed_bottom": Color("#c9a227"),
+	"accent_border": Color("#ffffff"), "accent_rim": Color(0, 0, 0, 0),
+	"segment_track": Color("#05080d"), "segment_selected": Color("#1f5f94"),
+	"segment_hover": Color("#1f3048"), "segment_divider": Color("#d0e4f8"),
+	"switch_off": Color("#1f3048"), "slider_track": Color("#1f3048"),
+	"knob": Color("#ffffff"), "knob_border": Color("#000000"), "knob_shadow": Color(0, 0, 0, 0.6),
+	"check_border": Color("#d0e4f8"), "check_fill": Color("#000000"),
+	"scroll_thumb": Color("#d0e4f8"), "scroll_thumb_hover": Color("#ffffff"),
+	"progress_track": Color("#1f3048"), "field_border": Color("#d0e4f8"),
+	"group": Color("#05080d"), "group_border": Color("#d0e4f8"), "group_divider": Color("#d0e4f8"),
+	"chevron_bg": Color("#ffd54f"), "chevron": Color("#000000"), "tab_pill": Color("#1f5f94"),
+}
+const WIDGET_GRADIENT := true          # buttons drawn as oversampled gradient 9-patches (false = flat)
+const BUTTON_SHADOW_Y := 0.5           # button drop shadow offset (px)
+const BUTTON_SHADOW_BLUR := 1.5        # button drop shadow softness (px)
+const SEGMENT_PAD := 2                 # inset of the selected segment inside the track
+const SEGMENT_H := 24                  # segmented control / pill tab height
+const SWITCH_SIZE := Vector2(38, 22)   # CheckButton switch (logical px)
+const CHECK_SIZE := 16                 # CheckBox box
+const CHECK_RADIUS := 4.5
+const KNOB_SIZE := 20                  # slider knob diameter (+ shadow room)
+const SLIDER_TRACK_H := 4
+const PROGRESS_H := 6                  # progress bar track thickness
+const SCROLL_THUMB_IDLE := 5           # overlay scroll thumb width (px), idle
+const SCROLL_THUMB_HOVER := 9          # ... while hovered or dragged
+const SETTINGS_LABEL_W := 140          # settings row label column (minimum; it expands)
+const SETTINGS_CONTROL_W := 170        # settings row control column
+const SETTINGS_VALUE_W := 44           # settings row value column (right-aligned)
+const SETTINGS_ROW_H := 36             # settings row minimum height
+const GLASS_DITHER := 1.0              # glass.gdshader triangular dither amplitude (in 1/255 steps)
+const GLASS_TAPS := 32                 # glass.gdshader blur samples (documented; the shader's const)
+# Display scale (settings ui_scale_auto): shell/settings/display_scale.gd.
+const DPI_BASE := 96.0                 # Windows: effective DPI / DPI_BASE = scale
+const DPI_SNAP := 0.25                 # detected scales snap to this step
+const DPI_MAX := 3.0
+const AUTO_MIN_LOGICAL := Vector2(1024, 640)   # auto scale never leaves less desktop than this
+const FONT_GRAY_AT := 1.75             # at this effective scale and above: grayscale AA, no hinting
+const ICON_OVERSAMPLE := 4             # procedural widgets are painted this many times larger
+
+
+## One widget colour of the active palette (WIDGET_LIGHT / WIDGET_DARK / WIDGET_HC).
+static func widget(key: String, name: String = "") -> Color:
+	return widget_palette(name).get(key, ACCENT_DEFAULT)
+
+
+static func widget_palette(name: String = "") -> Dictionary:
+	var n := theme_name if name == "" else name
+	match n:
+		"dark":
+			return WIDGET_DARK
+		"high_contrast":
+			return WIDGET_HC
+	return WIDGET_LIGHT
+
 # ---- time (seconds) ------------------------------------------------------------------
 const ANIM_FAST := 0.12
 const ANIM_NORMAL := 0.2

@@ -7,6 +7,7 @@ const SettingsPanel := preload("res://shell/settings/settings_panel.gd")
 const ShellTheme := preload("res://shell/theme/shell_theme.gd")
 const Tokens := preload("res://shell/theme/tokens.gd")
 const Desktop := preload("res://shell/desktop.gd")
+const DisplayScale := preload("res://shell/settings/display_scale.gd")
 
 const PATH := "user://test_shell_settings/settings.json"
 const DESK_PATH := "user://test_shell_settings/desktop.json"
@@ -58,7 +59,8 @@ func test_defaults() -> void:
 	assert_bool(s.get_value("remember_layout")).is_true()
 	assert_bool(s.get_value("dock_magnify")).is_true()
 	assert_array(Array(s.keys())).is_equal(["ui_scale", "font_scale", "theme", "reduce_motion",
-		"toast_seconds", "remember_layout", "dock_magnify"])
+		"toast_seconds", "remember_layout", "dock_magnify", "ui_scale_auto"])
+	assert_bool(s.get_value("ui_scale_auto")).is_true()
 	assert_dict(s.layout_for("mail")).is_empty()
 
 
@@ -208,7 +210,7 @@ func test_panel_controls_and_slider_updates_store() -> void:
 	assert_float(slider.value).is_equal(1.0)
 	slider.value = 1.5
 	assert_float(s.get_value("ui_scale")).is_equal(1.5)
-	var cb := p.find_child("set_reduce_motion", true, false) as CheckBox
+	var cb := p.find_child("set_reduce_motion", true, false) as CheckButton
 	cb.button_pressed = true
 	assert_bool(s.get_value("reduce_motion")).is_true()
 	var ob := p.find_child("set_theme", true, false) as OptionButton
@@ -219,6 +221,7 @@ func test_panel_controls_and_slider_updates_store() -> void:
 	s.set_value("font_scale", 1.3)
 	assert_float((p.find_child("set_font_scale", true, false) as HSlider).value).is_equal(1.3)
 	assert_str((p.find_child("val_font_scale", true, false) as Label).text).is_equal("1.3")
+	assert_str((p.find_child("val_reduce_motion", true, false) as Label).text).is_empty()   # the switch shows it
 	(p.find_child("btn_reset", true, false) as Button).pressed.emit()
 	assert_float(slider.value).is_equal(1.0)
 	assert_str(p.bot("state")).contains("theme=light\n")
@@ -244,6 +247,7 @@ func test_desktop_applies_settings() -> void:
 
 func test_ui_scale_and_clamps() -> void:
 	var d := _desk()
+	d.settings.set_value("ui_scale_auto", false)
 	d.settings.set_value("ui_scale", 2.0)
 	assert_float(d.get_window().content_scale_factor).is_equal(2.0)
 	d.open_app("mail")
@@ -293,7 +297,7 @@ func test_settings_app_from_menu_bar() -> void:
 func test_bot_formats_and_errors() -> void:
 	var d := _desk()
 	assert_str(d.bot("settings", "list")).is_equal(
-		"ui_scale=1.0\nfont_scale=1.0\ntheme=light\nreduce_motion=0\ntoast_seconds=5.0\nremember_layout=1\ndock_magnify=1\n")
+		"ui_scale=1.0\nfont_scale=1.0\ntheme=light\nreduce_motion=0\ntoast_seconds=5.0\nremember_layout=1\ndock_magnify=1\nui_scale_auto=1\n")
 	assert_str(d.bot("settings", "get theme")).is_equal("theme=light\n")
 	assert_str(d.bot("settings", "set font_scale 1.25")).is_equal("font_scale=1.25\n")
 	assert_str(d.bot("settings", "set dock_magnify off")).is_equal("dock_magnify=0\n")
@@ -310,3 +314,86 @@ func test_bot_formats_and_errors() -> void:
 	assert_str(d.bot("settings", "set ui_scale")).starts_with("error: usage")
 	assert_str(d.bot("settings", "get")).starts_with("error: usage")
 	assert_str(d.bot("settings", "frob")).is_equal("error: unknown settings command 'frob'\n")
+
+
+# ---- panel layout (grouped sections) ------------------------------------------------------
+
+func test_panel_groups_rows_and_padding() -> void:
+	var s := SettingsStore.new()
+	var p: Control = auto_free(SettingsPanel.new(s))
+	p.size = Vector2(500, 600)
+	add_child(p)
+	await get_tree().process_frame
+	for g in ["appearance", "motion", "notifications", "windows"]:
+		var box := p.find_child("group_" + g, true, false) as PanelContainer
+		assert_object(box).override_failure_message(g).is_not_null()
+		assert_str(str(box.theme_type_variation)).is_equal("GroupBox")
+	# Every key has a row in some group, flags are switches.
+	for k in s.keys():
+		assert_object(p.find_child("row_" + k, true, false)).override_failure_message(k).is_not_null()
+	assert_object(p.find_child("set_dock_magnify", true, false)).is_instanceof(CheckButton)
+	assert_object(p.find_child("set_ui_scale_auto", true, false)).is_instanceof(CheckButton)
+	# Content does not hug the edge: the title sits inside the margin.
+	var title := p.find_child("title", true, false) as Control
+	assert_float(title.global_position.x - p.global_position.x).is_greater_equal(float(Tokens.SPACE_S))
+	# Value labels line up: same x and width in every slider row.
+	var a := p.find_child("val_ui_scale", true, false) as Label
+	var b := p.find_child("val_toast_seconds", true, false) as Label
+	assert_float(a.global_position.x).is_equal_approx(b.global_position.x, 0.5)
+	assert_float(a.size.x).is_equal_approx(b.size.x, 0.5)
+	assert_int(a.horizontal_alignment).is_equal(HORIZONTAL_ALIGNMENT_RIGHT)
+	# Switch toggles the store.
+	var sw := p.find_child("set_ui_scale_auto", true, false) as CheckButton
+	sw.button_pressed = false
+	assert_bool(s.get_value("ui_scale_auto")).is_false()
+	assert_str(p.bot("state")).contains("ui_scale_auto=0\n")
+
+
+# ---- display scale (hiDPI) ----------------------------------------------------------------
+
+func test_detect_screen_scale() -> void:
+	assert_float(DisplayScale.detect(2.0, 220, Vector2(2880, 1800), "macOS")).is_equal(2.0)
+	assert_float(DisplayScale.detect(1.0, 144, Vector2(2560, 1440), "Windows")).is_equal(1.5)
+	assert_float(DisplayScale.detect(1.0, 192, Vector2(3840, 2160), "Windows")).is_equal(2.0)
+	assert_float(DisplayScale.detect(1.0, 120, Vector2(1920, 1080), "Windows")).is_equal(1.25)
+	assert_float(DisplayScale.detect(1.0, 96, Vector2(1920, 1080), "Windows")).is_equal(1.0)
+	assert_float(DisplayScale.detect(1.0, 96, Vector2(1920, 1080), "Linux")).is_equal(1.0)
+	assert_float(DisplayScale.detect(1.0, 200, Vector2(3840, 2160), "Linux")).is_equal(2.0)
+	assert_float(DisplayScale.detect(1.0, 200, Vector2(1366, 768), "Linux")).is_equal(1.0)   # bogus X11 DPI
+
+
+func test_auto_content_factor() -> void:
+	var base := Vector2(1440, 900)
+	# Off: ui_scale as before.
+	assert_float(DisplayScale.content_factor(Vector2(2880, 1800), base, 2.0, false, 1.25)).is_equal(1.25)
+	# Retina window at 2x points: stretch already gives 2, so no extra factor.
+	assert_float(DisplayScale.content_factor(Vector2(2880, 1800), base, 2.0, true, 1.0)).is_equal_approx(1.0, 0.001)
+	# 4K maximised at 200%: effective 2.0 (1920x1080 logical), not the 2.4 stretch.
+	var f := DisplayScale.content_factor(Vector2(3840, 2160), base, 2.0, true, 1.0)
+	assert_float(f * DisplayScale.stretch(Vector2(3840, 2160), base)).is_equal_approx(2.0, 0.001)
+	# 1440x900 device pixels on a 2x screen: capped so 1024x640 logical still fit.
+	var g := DisplayScale.content_factor(Vector2(1440, 900), base, 2.0, true, 1.0)
+	assert_float(g).is_equal_approx(1440.0 / 1024.0, 0.001)
+	# ui_scale multiplies on top.
+	assert_float(DisplayScale.content_factor(Vector2(2880, 1800), base, 2.0, true, 1.5)).is_equal_approx(1.5, 0.001)
+
+
+func test_desktop_scale_bot_reading() -> void:
+	var d := _desk()
+	var r: String = d.bot("settings", "scale")
+	assert_str(r).contains("auto=1\n")
+	assert_str(r).contains("effective=")
+	assert_str(r).contains("content_scale_factor=")
+	d.settings.set_value("ui_scale_auto", false)
+	d.settings.set_value("ui_scale", 1.5)
+	r = d.bot("settings", "scale")
+	assert_str(r).contains("auto=0\n")
+	assert_str(r).contains("content_scale_factor=1.5\n")
+	assert_float(d.get_window().content_scale_factor).is_equal(1.5)
+	# The theme's fonts follow the effective scale: greyscale and unhinted from FONT_GRAY_AT.
+	ShellTheme.set_display_scale(2.0)
+	assert_int((ShellTheme.font() as SystemFont).antialiasing).is_equal(TextServer.FONT_ANTIALIASING_GRAY)
+	assert_int((ShellTheme.font() as SystemFont).hinting).is_equal(TextServer.HINTING_NONE)
+	ShellTheme.set_display_scale(1.0)
+	assert_int((ShellTheme.font() as SystemFont).antialiasing).is_equal(TextServer.FONT_ANTIALIASING_LCD)
+	assert_int((ShellTheme.font() as SystemFont).hinting).is_equal(TextServer.HINTING_LIGHT)

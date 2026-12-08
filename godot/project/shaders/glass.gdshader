@@ -1,6 +1,6 @@
 // ReImagined (Godot shell): frosted glass for windows, the dock and the menu bar
 // (docs/reimagined/GODOT_SHELL.md, "Theme"). Blurs what is behind the rect with a golden-angle
-// spiral of taps (soft, round blur from 25 samples), boosts saturation like a vibrancy material,
+// spiral of taps (soft, round blur from 32 samples, rotated per pixel), boosts saturation like a vibrancy material,
 // then lays the tint over it. Optional rounded corners (rect_size + corner_radius) and a thin
 // light rim along the top edge. Runs on the Compatibility renderer (no screen mipmaps needed).
 //   tint       palette "glass_tint" / "menu_bar" / "dock" (Tokens.c(...)); alpha = how opaque
@@ -17,34 +17,55 @@ uniform float brightness = 0.0;          // added after the blur (+ lightens, - 
 uniform vec2 rect_size = vec2(0.0);
 uniform float corner_radius = 0.0;
 uniform vec4 rim : source_color = vec4(1.0, 1.0, 1.0, 0.0); // top-edge highlight; alpha 0 = off
-uniform float grain = 0.012;             // tiny noise against banding in large flat areas
+uniform float grain = 1.0;               // triangular dither, in 1/255 steps (Tokens.GLASS_DITHER)
 
-const int TAPS = 25;
+// Tokens.GLASS_TAPS. The spiral is rotated per pixel (interleaved gradient noise), so the taps
+// never line up into rings or ghost copies; what is left is fine noise the dither hides.
+const int TAPS = 32;
 const float GOLDEN = 2.39996323;
+
+// Interleaved gradient noise (Jimenez 2014): well spread in [0, 1), cheap, no texture.
+float ign(vec2 p) {
+	return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
+}
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
 }
 
-float rounded_mask(vec2 uv) {
+// Device pixels per local unit: the canvas transform (window stretch, hiDPI scale) applied to
+// this rect, so the blur radius and the corner antialiasing are the same size at 1x and 2x.
+float px_scale(vec2 uv) {
+	if (rect_size.x <= 0.0) {
+		return 1.0;
+	}
+	float d = length(vec2(dFdx(uv.x), dFdy(uv.x))) * rect_size.x;
+	return d > 0.0 ? 1.0 / d : 1.0;
+}
+
+float rounded_mask(vec2 uv, float s) {
 	if (corner_radius <= 0.0 || rect_size.x <= 0.0) {
 		return 1.0;
 	}
 	vec2 p = (uv - 0.5) * rect_size;
 	vec2 q = abs(p) - (rect_size * 0.5 - vec2(corner_radius));
 	float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - corner_radius;
-	return clamp(0.5 - d, 0.0, 1.0);
+	return clamp(0.5 - d * s, 0.0, 1.0);
 }
 
 void fragment() {
+	float s = px_scale(UV);
+	float rad = radius * s;                       // blur radius in device pixels
+	float rot = ign(FRAGCOORD.xy) * 6.2831853;
 	vec3 sum = texture(screen_tex, SCREEN_UV).rgb;
 	float wsum = 1.0;
 	for (int i = 1; i < TAPS; i++) {
 		float fi = float(i);
-		float r = sqrt(fi / float(TAPS)) * radius;
-		float a = fi * GOLDEN;
+		float t = fi / float(TAPS);
+		float r = sqrt(t) * rad;
+		float a = fi * GOLDEN + rot;
 		vec2 o = vec2(cos(a), sin(a)) * r * SCREEN_PIXEL_SIZE;
-		float w = 1.0 - 0.5 * fi / float(TAPS);
+		float w = exp(-2.0 * t);                  // gaussian-like falloff: no hard blur edge
 		sum += texture(screen_tex, SCREEN_UV + o).rgb * w;
 		wsum += w;
 	}
@@ -56,6 +77,9 @@ void fragment() {
 		float px = UV.y * rect_size.y;
 		col = mix(col, rim.rgb, rim.a * clamp(1.5 - px, 0.0, 1.0));
 	}
-	col += (hash(FRAGCOORD.xy) - 0.5) * grain;
-	COLOR = vec4(clamp(col, 0.0, 1.0), rounded_mask(UV));
+	// Triangular-PDF dither of +-grain/255: breaks the 8-bit steps of smooth gradients (banding)
+	// without visible noise.
+	float n = hash(FRAGCOORD.xy) + hash(FRAGCOORD.xy + 17.31) - 1.0;
+	col += n * grain / 255.0;
+	COLOR = vec4(clamp(col, 0.0, 1.0), rounded_mask(UV, s));
 }
