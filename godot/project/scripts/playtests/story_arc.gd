@@ -6,13 +6,14 @@ extends "res://scripts/playtests/story.gd"
 ##          ARC answers ("Welcome to ARC"), the plot moves to scene 2.2, with 10000c, Revelation in gateway memory and the Maiden
 ##          Flight special mission in Missions;
 ##   Maiden Flight: read the target in Missions (Arunmor Internal Services System), find it on
-##          InterNIC in the Browser (filter, add to links), connect through the Connection app and
-##          reach its login screen.
-## The rest of Maiden Flight is not playable in the Godot build yet; BLOCKER lines name each gap
-## (security bypass, copying Revelation onto the target from the Tools app, the command prompt
-## screen that runs it).
-##
-## Setup by cheat (RI_CHEATS=1), not under test: `ratingmax` and `skipday` (plot dates), as story.gd.
+##          InterNIC in the Browser (filter, add to links, plus bounce servers for a long route), buy
+##          Password_Breaker, HUD_ConnectionAnalysis and the level-5 bypassers in the Uplink app, start
+##          copying Revelation out of gateway memory in Tools, connect, bypass the monitor, proxy and
+##          firewall in the Analyser app, crack the admin login, Upload Revelation onto their file server,
+##          run it from Admin > Console ("cd usr", "run revelation"), hand the mission in from Missions.
+##          The plot records the infection, ARC pays, playerloyalty -1 and the plot moves to 2.4.
+## Setup by cheat (RI_CHEATS=1), not under test: `ratingmax` and `skipday` (plot dates), as story.gd,
+## and `credits100k` for the tools (the money a run of contracts would earn).
 ## Progress is read from what the plot records (`plot describe`: act, scene, playerloyalty) and
 ## checked against what the apps show.
 ##
@@ -122,6 +123,16 @@ func maiden_flight() -> bool:
 		return parse(ui("app browser state")).get("kind", "") == "links", 300)
 	if not check(ok, "the Browser shows InterNIC's links screen", ui("app browser state") + ui("app browser rows")):
 		return false
+	# more bounce servers make a longer route: the trace Firewall_Disable sets off takes longer to arrive
+	var ipre0 := RegEx.create_from_string("(\\d+\\.\\d+\\.\\d+\\.\\d+)")
+	var added := 0
+	var known := str(main.client.result("links.list"))
+	for line in ui("app browser rows").split("\n", false):
+		var m0 := ipre0.search(line)
+		if m0 != null and added < 14 and not line.contains("Arunmor") and not known.contains("\"%s\"" % m0.get_string(1)):
+			if ui("app browser link " + m0.get_string(1)).find("error") < 0:
+				added += 1
+	print("info  [maiden flight] added %d bounce servers from InterNIC" % added)
 	ui("app browser filter Arunmor")
 	var rows := ui("app browser rows")
 	# the mission says "System"; the computer is called "Arunmor Internal Services Machine" (as in
@@ -140,13 +151,24 @@ func maiden_flight() -> bool:
 		return false
 
 	step = "maiden flight: tools"
-	for want in [["Password_Breaker", ""], ["Firewall_Disable", " 5"]]:
+	# setup, not under test (like ratingmax): the money a run of contracts would have earned, for the
+	# quiet way past Arunmor's level-5 security (the HUD analyser and three bypassers)
+	cheat("credits100k")
+	for want in [["Password_Breaker", ""], ["HUD_ConnectionAnalysis", ""], ["Firewall_Bypass", " 5"], ["Proxy_Bypass", " 5"], ["Monitor_Bypass", " 5"]]:
 		if not owns(want[0]):
 			ui("open uplink")
 			ui("app uplink select software %s%s" % want)
 			var bought := parse(ui("app uplink buy"))
-			if not check(owns(want[0]), "bought %s%s in the Uplink app" % want, str(bought)):
+			if not check(owns(want[0]) or str(main.client.result("analyser.state").get("installed", false)) == "true",
+					"bought %s%s in the Uplink app" % want, str(bought)):
 				return false
+	# copying Revelation out of gateway memory takes a while and needs no connection: start it now, so
+	# only the Upload itself happens on their system
+	ui("open tools")
+	ui("app tools refresh")
+	var up := ui("app tools upload Revelation")
+	if not check(up.contains("status=Copying Revelation"), "Tools started copying Revelation out of memory", up):
+		return false
 	step = "maiden flight"
 	if not await route_to(target, [], 16):
 		return false
@@ -159,7 +181,25 @@ func maiden_flight() -> bool:
 		return bs.get("kind", "") in ["userid", "password", "highsecurity"], 300)
 	if not check(at_login, "the Browser shows the target's login", ui("app browser state")):
 		return false
-	print("info  [maiden flight] analyser: " + ui("app analyser state").replace("\n", " | ") + ui("cmd analyser.state").left(600))
+	# the quiet way in: the Analyser app shows their security systems; bypass each one (no alarm, and
+	# Revelation spreads furthest when nothing runs)
+	step = "maiden flight: bypass"
+	ui("open analyser")
+	ui("app analyser refresh")
+	var systems := ui("app analyser systems")
+	print("info  [maiden flight] analyser: " + systems.replace("\n", " | "))
+	for line in systems.split("\n", false):
+		var i := int(line.get_slice("|", 0))
+		ui("app analyser select %d" % i)
+		var by := parse(ui("app analyser bypass"))
+		check(by.get("code", "x") == "", "the Analyser bypassed " + line.get_slice("|", 1), str(by))
+	await frames(10)
+	var left := 0
+	for sys: Dictionary in main.client.result("analyser.state").get("systems", []):
+		if sys.get("enabled", false) and not sys.get("bypassed", false):
+			left += 1
+	if not check(systems != "" and left == 0, "every security system is bypassed", str(main.client.result("analyser.state"))):
+		return false
 
 	# break in: Password_Breaker on the admin login (bought from the Uplink app before connecting)
 	step = "maiden flight: break in"
@@ -168,19 +208,6 @@ func maiden_flight() -> bool:
 	var menu := ui("app browser rows")
 	print("info  [maiden flight] menu: " + menu.replace("\n", " | "))
 
-	# their firewall blocks uploads and their proxy blocks the Security screen's switches (as in the classic
-	# game), so take the firewall down with Firewall_Disable from the Tools app (the owner notices: be quick)
-	step = "maiden flight: firewall"
-	ui("open tools")
-	ui("app tools refresh")
-	ui("app tools select Firewall_Disable")
-	var fw := parse(ui("app tools run"))
-	if not check(fw.get("code", "x") == "", "Tools started Firewall_Disable", str(fw)):
-		return false
-	var down := await wait_for(func() -> bool: return _task_state("Firewall_Disable") in ["finished", "failed", ""], 7200)
-	if not check(down and _task_state("Firewall_Disable") != "failed", "Firewall_Disable switched their firewall off", str(main.client.result("tools.list"))):
-		return false
-
 	# copy Revelation from gateway memory into their memory banks: file server + Tools' upload
 	step = "maiden flight: upload"
 	var opt := row_with(menu, "file", 0)
@@ -188,11 +215,6 @@ func maiden_flight() -> bool:
 		return false
 	var fs := parse(ui("app browser open %d" % opt))
 	if not check(fs.get("kind", "") == "fileserver", "opened the file server", str(fs)):
-		return false
-	ui("open tools")
-	ui("app tools refresh")
-	var up := ui("app tools upload Revelation")
-	if not check(up.contains("status=Copying Revelation"), "Tools started copying Revelation up", up):
 		return false
 	var copied := await wait_for(func() -> bool:
 		ui("app tools refresh")
@@ -210,15 +232,21 @@ func maiden_flight() -> bool:
 	to_main_menu()
 	if not open_admin(ui("app browser rows"), "console"):
 		return false
-	for line in ["cd usr", "dir", "run revelation"]:
+	var out := ""
+	for line in ["cd usr", "dir"]:
 		ui("app browser type " + line)
 		await wait_for(func() -> bool:
 			ui("app browser read")
 			return parse(ui("app browser state")).get("console_busy", "1") == "0", 600)
-	var out := ui("app browser output")
-	check(out.to_lower().contains("revelation"), "the console ran Revelation", out)
-	await wait_for(func() -> bool: return false, 120)    # Revelation spreads over a couple of seconds
-	print("info  [maiden flight] console: " + out.right(400).replace("\n", " | "))
+	out = ui("app browser output")
+	check(out.to_lower().contains("revelation"), "the console lists Revelation in usr", out)
+	print("info  [maiden flight] before run: %s %s" % [str(main.client.result("connection.state").get("trace", {})), str(main.client.result("trace.state")).left(300)])
+	var uses := int(str(plot().get("numuses_revelation", "0")))
+	ui("app browser type run revelation")
+	# Revelation takes the target down and drops the connection (the classic game does the same)
+	var ran := await wait_for(func() -> bool: return int(str(plot().get("numuses_revelation", "0"))) > uses, 600)
+	check(ran, "the console ran Revelation", out + ui("app browser state"))
+	print("info  [maiden flight] after run: %s" % str(plot()))
 	ui("app connection disconnect")
 
 	# hand it in: Missions app's Complete sends the report to ARC
@@ -231,7 +259,8 @@ func maiden_flight() -> bool:
 	print("info  [maiden flight] complete: " + str(done) + " plot: " + scene_id())
 	var sealed := await wait_for(func() -> bool: return int(str(plot().get("playerloyalty", 0))) == -1, 300)
 	check(sealed, "handing in Maiden Flight sealed the agent's side with ARC (playerloyalty -1)", str(plot()) + " " + str(done))
-	check(mail_row("Congratulations") >= 0, "ARC's \"Congratulations\" is in Mail", ui("mail"))
+	var thanked := await wait_for(func() -> bool: return mail_row("Congratulations") >= 0, 300)
+	check(thanked, "ARC's \"Congratulations\" is in Mail", ui("mail"))
 	return sealed
 
 

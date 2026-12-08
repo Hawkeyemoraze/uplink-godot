@@ -86,6 +86,40 @@ func test_run_a_program_then_close_it() -> void:
 		assert_int(int(t["pid"])).is_not_equal(pid)
 
 
+## Proxy_Disable / Firewall_Disable have only a Go button in their window: Run starts the tool and
+## presses it, so it starts working on the connected computer instead of sitting idle.
+func test_run_presses_go_on_the_disable_tools() -> void:
+	OS.set_environment("RI_CHEATS", "1")
+	desk.client.run("game.speed", {"speed": 1})
+	if desk.client.result("connection.state").get("connected", false):
+		desk.client.run("connection.disconnect")
+	var owned := false
+	for it: Dictionary in _programs():
+		owned = owned or str(it["title"]) == "Firewall_Disable"
+	if not owned:
+		desk.bot("cheat credits10k")
+		assert_bool(desk.client.run("shop.buy", {"title": "Firewall_Disable", "version": 1}).get("ok", false)).is_true()
+	var ip := ""
+	for l: Dictionary in desk.client.result("links.list").get("links", []):
+		if str(l["computer"]).contains("Uplink Test Machine"):
+			ip = str(l["ip"])
+	assert_bool(desk.client.run("connection.connect", {"ip": ip, "hops": 0}).get("ok", false)).is_true()
+	desk.bot("ui open tools")
+	desk.bot("ui app tools refresh")
+	assert_str(desk.bot("ui app tools select Firewall_Disable")).contains("run_enabled=1\n")
+	assert_str(desk.bot("ui app tools run")).contains("code=\n")
+	# what the task records: it has left idle (analysing, disabling, failed or finished)
+	var state := ""
+	for t: Dictionary in desk.client.result("tools.list")["tasks"]:
+		if str(t["name"]) == "Firewall_Disable":
+			state = str(t.get("state", ""))
+			desk.client.run("tool.close", {"pid": int(t["pid"])})
+	assert_str(state).is_not_empty()
+	assert_str(state).is_not_equal("idle")
+	desk.client.run("connection.disconnect")
+	OS.set_environment("RI_CHEATS", "0")
+
+
 func test_file_tools_need_a_file_target() -> void:
 	desk.bot("ui open tools")
 	desk.client.run("connection.disconnect")
