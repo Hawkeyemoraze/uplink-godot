@@ -10,6 +10,7 @@ extends VBoxContainer
 ## slot, tool.run {memory}); once copied, Deliver puts it on a free row of the file server the Browser
 ## shows (tool.deliver {file}).
 
+const GO_TOOLS := ["Proxy_Disable", "Firewall_Disable", "Defrag"]   # tools whose window has only a Go button
 const Tokens := preload("res://shell/theme/tokens.gd")
 
 const FILE_TOOLS := ["File_Copier", "File_Deleter", "Decrypter"]
@@ -330,7 +331,10 @@ func run_selected() -> void:
 	var title := str(it.get("title", ""))
 	var need := _needs(title)
 	var r: Dictionary
-	if need == "":
+	if GO_TOOLS.has(title):
+		# Proxy_Disable / Firewall_Disable / Defrag: start it and press its Go, as the player does in its window
+		r = _run("tool.go", {"title": title, "version": float(it.get("version", 0))})
+	elif need == "":
 		r = _run("software.run", {"title": title, "version": float(it.get("version", 0))})
 	else:
 		var ts := targets_list.get_selected_items()

@@ -124,6 +124,8 @@ func test_unknown_item_and_bad_commands_are_reported() -> void:
 
 func test_news_board_shows_the_core_news_newest_first() -> void:
 	desk.bot("ui open uplink")
+	# a story can arrive before the app has handled its event: read both in the same frame
+	desk.bot("ui app uplink refresh")
 	var core: Array = desk.client.result("news.list", {"max": 50})["items"]
 	assert_int(core.size()).is_greater(0)
 	var lines: PackedStringArray = desk.bot("ui app uplink news").split("\n", false)
