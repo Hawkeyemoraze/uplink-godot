@@ -768,7 +768,7 @@ func separator_index() -> int:
 
 # ---- keyboard ------------------------------------------------------------------------
 # Dock buttons keep FOCUS_NONE for the mouse (a click must not take keyboard focus from the
-# focused window, e.g. the classic game view). focus_keyboard() (Ctrl+D) makes them focusable
+# focused window, e.g. the classic game view). focus_keyboard() (Ctrl+F3) makes them focusable
 # and focuses one; Left/Right move (wrapping), Enter/Space open, Esc leaves.
 
 ## Focuses the focused app's button (else the first) for keyboard use. Returns its id ("" if none).
