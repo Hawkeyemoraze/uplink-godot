@@ -31,6 +31,11 @@ const STYLEBOXES := {
 	"ToolbarButton": ["normal", "hover", "pressed", "focus"],
 	"HSlider": ["slider", "grabber_area", "grabber_area_highlight"],
 	"CheckButton": ["normal", "hover", "pressed", "focus"],
+	"Segmented": ["panel"],
+	"SegmentButton": ["normal", "hover", "pressed", "focus"],
+	"GroupBox": ["panel"],
+	"TabBar": ["tab_selected", "tab_unselected", "tab_hovered"],
+	"AccentButton": ["normal", "hover", "pressed"],
 }
 
 
@@ -97,11 +102,16 @@ func test_button_under_theme_gets_token_colours() -> void:
 	root.add_child(b)
 	add_child(root)
 	assert_object(b.get_theme_color("font_color")).is_equal(Tokens.c("text"))
-	var sb := b.get_theme_stylebox("normal") as StyleBoxFlat
+	# A gradient push button (oversampled 9-patch) whose top colour is a token.
+	var sb := b.get_theme_stylebox("normal") as StyleBoxTexture
 	assert_object(sb).is_not_null()
-	assert_object(sb.bg_color).is_equal(Tokens.c("surface_raised"))
-	assert_bool(ShellTheme.is_token_color(sb.border_color)).is_true()
-	assert_int(sb.corner_radius_top_left).is_greater_equal(Tokens.RADIUS_CONTROL)
+	assert_object(ShellTheme.fill_of(sb)).is_equal(Tokens.widget("button_top"))
+	assert_bool(ShellTheme.is_token_color(ShellTheme.fill_of(sb))).is_true()
+	assert_float(sb.texture_margin_left).is_greater_equal(float(Tokens.RADIUS_CONTROL))
+	# High contrast keeps flat, opaque buttons.
+	var hcsb := ShellTheme.build_with({"theme": "high_contrast"}).get_stylebox("normal", "Button") as StyleBoxFlat
+	assert_object(hcsb).is_not_null()
+	assert_object(hcsb.bg_color).is_equal(Tokens.palette("high_contrast")["surface_raised"])
 	var dock := Button.new()
 	dock.theme_type_variation = &"DockButton"
 	root.add_child(dock)
@@ -167,3 +177,53 @@ func test_build_does_not_change_active_theme() -> void:
 	Tokens.set_theme("light")
 	ShellTheme.build_with({"theme": "dark"})
 	assert_str(Tokens.theme_name).is_equal("light")
+
+
+func test_widgets_are_hidpi_textures_with_mipmaps() -> void:
+	for n: String in Tokens.THEMES:
+		var t: Theme = ShellTheme.build_with({"theme": n})
+		for pair in [["checked", "CheckBox"], ["unchecked", "CheckButton"], ["grabber", "HSlider"], ["arrow", "OptionButton"]]:
+			var tex := t.get_icon(pair[0], pair[1]) as ImageTexture
+			assert_object(tex).override_failure_message("%s %s %s" % [n, pair[0], pair[1]]).is_not_null()
+			var img := tex.get_image()
+			assert_bool(img.has_mipmaps()).override_failure_message("%s %s mipmaps" % [n, pair[0]]).is_true()
+			assert_int(img.get_width()).is_equal(roundi(tex.get_width() * Tokens.ICON_OVERSAMPLE))
+	var sw := ShellTheme.build().get_icon("checked", "CheckButton")
+	assert_vector(Vector2(sw.get_size())).is_equal(Tokens.SWITCH_SIZE)
+	# The project draws canvas textures with mipmaps, so the oversampled art is smooth at 1x.
+	assert_int(int(ProjectSettings.get_setting("rendering/textures/canvas_textures/default_texture_filter"))).is_equal(
+		Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS)
+
+
+func test_segmented_control_and_tabs() -> void:
+	var t := ShellTheme.build_with({"theme": "light"})
+	assert_object(t.get_stylebox("panel", "Segmented")).is_instanceof(StyleBoxFlat)
+	assert_object(ShellTheme.fill_of(t.get_stylebox("panel", "Segmented"))).is_equal(Tokens.widget("segment_track", "light"))
+	assert_object(ShellTheme.fill_of(t.get_stylebox("pressed", "SegmentButton"))).is_equal(Tokens.widget("segment_selected", "light"))
+	assert_float(ShellTheme.fill_of(t.get_stylebox("normal", "SegmentButton")).a).is_equal(0.0)
+	# TabContainer: a track behind the tabs, the selected one a raised pill.
+	assert_object(ShellTheme.fill_of(t.get_stylebox("tabbar_background", "TabContainer"))).is_equal(Tokens.widget("segment_track", "light"))
+	assert_int((t.get_stylebox("tab_selected", "TabContainer") as StyleBoxFlat).shadow_size).is_greater(0)
+	# A tinted segment: the accent fill while selected, white text, and still no theme violation.
+	var root: Control = auto_free(Control.new())
+	root.theme = t
+	var b := Button.new()
+	b.theme_type_variation = &"SegmentButton"
+	b.toggle_mode = true
+	b.button_pressed = true
+	root.add_child(b)
+	add_child(root)
+	ShellTheme.tint_segment(b, Tokens.accent("network"))
+	assert_object(ShellTheme.fill_of(b.get_theme_stylebox("pressed"))).is_equal(Tokens.accent("network"))
+	assert_str(ShellTheme.bot("check", root)).is_equal("violations=0")
+	remove_child(root)
+
+
+func test_scrollbar_thumb_thickens_on_hover() -> void:
+	var t := ShellTheme.build()
+	var idle := t.get_stylebox("grabber", "VScrollBar") as StyleBoxFlat
+	var hot := t.get_stylebox("grabber_highlight", "VScrollBar") as StyleBoxFlat
+	var bar_w := Tokens.SCROLL_THUMB_HOVER + 2
+	assert_float(bar_w + idle.expand_margin_left + idle.expand_margin_right).is_equal(float(Tokens.SCROLL_THUMB_IDLE))
+	assert_bool(-hot.expand_margin_left < -idle.expand_margin_left).is_true()
+	assert_object(hot.bg_color).is_equal(Tokens.widget("scroll_thumb_hover"))

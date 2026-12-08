@@ -5,7 +5,9 @@ extends Control
 ## Zoom and edge snapping fill the zoom area (below the menu bar, above the dock). Windows can be
 ## merged into one window with tabs; every id stays addressable (window(id) is the window showing
 ## it). State changes at once; open, close, minimise, restore and zoom only animate visuals
-## (skipped with Tokens.reduce_motion or `instant`).
+## (skipped with Tokens.reduce_motion or `instant`). Motion is macOS-like: ease-out quint/expo,
+## no overshoot; minimise is a genie into the dock icon (narrower first, then shorter); merging
+## shrinks the window into its tab, detaching grows the window out of the tab.
 
 signal window_opened(id: String)
 signal window_closed(id: String)
@@ -110,6 +112,9 @@ func open(id: String, title: String, content: Control = null, opts: Dictionary =
 	win.drag_ended.connect(func(p: Vector2, commit: bool) -> void: _drag_ended(win, p, commit))
 	win.tab_selected.connect(func(t: String) -> void: focus(t))
 	win.tab_detach_requested.connect(func(t: String, p: Vector2) -> void: _detach_at(t, p))
+	win.tab_close_requested.connect(func(t: String) -> void: close(t))
+	win.tab_move_requested.connect(func(t: String, i: int) -> void: tab_move(t, i))
+	win.anim_gate = _animations_on
 	if content != null:
 		if content.get_parent() != null:
 			content.get_parent().remove_child(content)
@@ -127,6 +132,7 @@ func open(id: String, title: String, content: Control = null, opts: Dictionary =
 	resize(id, win.size)
 	window_opened.emit(id)
 	focus(id)
+	win.finish_fx()     # a new window starts with the focused look (the open animation covers it)
 	_anim_open(win)
 	return win
 
@@ -172,6 +178,7 @@ func focus(id: String) -> bool:
 	if win.active_tab != id:
 		win.select_tab(id)
 	move_child(win, get_child_count() - 1)
+	_raise_ghosts()
 	if restored:
 		_anim_restore(win, id)
 	if _focused == id:
@@ -372,19 +379,32 @@ func merge(a: String, b: String) -> bool:
 	var keep := [ha.zoom_mode, ha.restore_rect]
 	_stop_fx(ha)
 	_stop_fx(hb)
+	var ghost: Control = _ghost_begin(hb) if hb.visible and _animations_on() else null
+	var from := Rect2(hb.position, hb.size)
 	_dissolve(ha)
 	_dissolve(hb)
-	_build_group(members, rect, b, true, get_child_count() - 1, keep)
+	var host := _build_group(members, rect, b, true, get_child_count() - 1, keep)
 	_refresh_focus_marks()
 	focus(b)
+	if ghost != null:
+		var slot := host.tab_slot_rect(b)
+		_ghost_into(ghost, from, Rect2(host.position + slot.position, slot.size))
 	return true
 
 
 ## Takes tab `id` out of its window into a window of its own (offset from the group), focused.
+## The new window grows out of the tab's place in the strip.
 func detach(id: String) -> bool:
+	return _detach(id, null)
+
+
+## pointer: Vector2 = put the new window's title bar under it (tab dragged out), null = offset.
+func _detach(id: String, pointer: Variant) -> bool:
 	if not _group_of.has(id):
 		return false
 	var host := _win(id)
+	var slot := host.tab_slot_rect(id)
+	var from := Rect2(host.position + slot.position, slot.size)
 	var members := host.tab_ids.duplicate()
 	var idx := members.find(id)
 	members.remove_at(idx)
@@ -402,9 +422,20 @@ func detach(id: String) -> bool:
 	w.size = _fit_size(w, w.position, rect.size)
 	var off := float(Tokens.TITLE_BAR_H)
 	w.position = _clamp_pos(rect.position + Vector2(off, off), w.size)
+	if pointer is Vector2:
+		w.position = _clamp_pos((pointer as Vector2) - Vector2(w.size.x * 0.5, Tokens.WIN_TITLE_H * 0.5), w.size)
 	_refresh_focus_marks()
 	focus(id)
+	if vis and from.size.x > 0.0:
+		_anim_rect(w, from, Tokens.ANIM_WINDOW_DETACH, Tokens.ANIM_WINDOW_OPEN_TRANS, Tokens.WIN_DETACH_FADE)
 	return true
+
+
+## Moves tab `id` to `index` in its window's strip (clamped). False when id is not a tab.
+func tab_move(id: String, index: int) -> bool:
+	if not _group_of.has(id):
+		return false
+	return _win(id).move_tab(id, index)
 
 
 ## Tabs of the window showing `id` (just [id] for a window without tabs; empty when unknown).
@@ -414,9 +445,7 @@ func tabs_of(id: String) -> PackedStringArray:
 
 
 func _detach_at(id: String, pointer: Vector2) -> void:
-	if detach(id):
-		var w := _windows[id]
-		w.position = _clamp_pos(pointer - Vector2(w.size.x * 0.5, Tokens.WIN_TITLE_H * 0.5), w.size)
+	_detach(id, pointer)
 
 
 func _close_tab(id: String) -> bool:
@@ -642,13 +671,15 @@ func finish_animations() -> void:
 	for t in _tweens.duplicate():
 		if t != null and t.is_valid():
 			t.custom_step(60.0)
+	for w: ShellWindow in _windows.values():
+		w.finish_fx()
 	running_animations()
 
 
-func _window_tween(win: ShellWindow, duration_ease: int) -> Tween:
+func _window_tween(win: ShellWindow, duration_ease: int, trans: int = Tween.TRANS_CUBIC) -> Tween:
 	_stop_fx(win)
 	var t := win.create_tween()
-	t.set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(duration_ease)
+	t.set_parallel(true).set_trans(trans).set_ease(duration_ease)
 	win.fx_tween = t
 	_tweens.append(t)
 	return t
@@ -670,29 +701,50 @@ func _reset_fx(win: Control) -> void:
 func _anim_open(win: ShellWindow) -> void:
 	if not _animations_on():
 		return
-	var t := _window_tween(win, Tween.EASE_OUT)
+	var t := _window_tween(win, Tween.EASE_OUT, Tokens.ANIM_WINDOW_OPEN_TRANS)
 	win.pivot_offset = win.size * 0.5
 	win.scale = Vector2.ONE * Tokens.WIN_OPEN_SCALE
 	win.modulate.a = 0.0
 	t.tween_property(win, "scale", Vector2.ONE, Tokens.ANIM_WINDOW_OPEN)
-	t.tween_property(win, "modulate:a", 1.0, Tokens.ANIM_WINDOW_OPEN * 0.8)
+	t.tween_property(win, "modulate:a", 1.0, Tokens.ANIM_WINDOW_OPEN * 0.6)
 	t.chain().tween_callback(_reset_fx.bind(win))
 
 
+## Restore: the minimise genie played backwards on the window itself (taller first, then wider).
 func _anim_restore(win: ShellWindow, id: String) -> void:
 	if not _animations_on():
 		return
-	var t := _window_tween(win, Tween.EASE_OUT)
+	var t := _window_tween(win, Tween.EASE_IN_OUT)
 	win.pivot_offset = _min_pivot(win, id)
-	win.scale = Vector2.ONE * Tokens.WIN_MIN_SCALE
-	win.modulate.a = 0.0
-	t.tween_property(win, "scale", Vector2.ONE, Tokens.ANIM_WINDOW_MIN)
-	t.tween_property(win, "modulate:a", 1.0, Tokens.ANIM_WINDOW_MIN * 0.6)
+	_genie_step(1.0, win, null)
+	t.tween_method(_genie_step.bind(win, null), 1.0, 0.0, Tokens.ANIM_WINDOW_MIN)
 	t.chain().tween_callback(_reset_fx.bind(win))
 
 
-## Zoom and snap: the window has its new rect already; it is drawn scaled from the old rect.
-func _anim_rect(win: ShellWindow, old: Rect2) -> void:
+## Genie progress u (0 = window, 1 = at the dock icon) for a node whose pivot is _min_pivot: the
+## width reaches the icon by WIN_GENIE_X_END, the height starts shrinking at WIN_GENIE_Y_START, so
+## the window gets narrower first, then shorter, travelling into the icon. Fades out at the end;
+## a snapshot ghost (mat) also bends with the curved warp.
+func _genie_step(u: float, node: Control, mat: ShaderMaterial) -> void:
+	if not is_instance_valid(node):
+		return
+	var fx := _smooth(clampf(u / Tokens.WIN_GENIE_X_END, 0.0, 1.0))
+	var fy := _smooth(clampf((u - Tokens.WIN_GENIE_Y_START) / (1.0 - Tokens.WIN_GENIE_Y_START), 0.0, 1.0))
+	var s := Tokens.WIN_MIN_SCALE
+	node.scale = Vector2(lerpf(1.0, s, fx), lerpf(1.0, s, fy))
+	node.modulate.a = 1.0 - clampf((u - Tokens.WIN_GENIE_FADE) / (1.0 - Tokens.WIN_GENIE_FADE), 0.0, 1.0)
+	if mat != null:
+		mat.set_shader_parameter("genie", sin(PI * u) * Tokens.WIN_GENIE_WARP)
+
+
+static func _smooth(t: float) -> float:
+	return t * t * (3.0 - 2.0 * t)
+
+
+## Zoom, snap and detach: the window has its new rect already; it is drawn scaled from the old rect
+## (fading in from from_alpha).
+func _anim_rect(win: ShellWindow, old: Rect2, duration: float = Tokens.ANIM_WINDOW_ZOOM,
+		trans: int = Tokens.ANIM_WINDOW_ZOOM_TRANS, from_alpha: float = 1.0) -> void:
 	if not _animations_on() or win.size.x <= 0.0 or win.size.y <= 0.0:
 		return
 	var s := old.size / win.size
@@ -704,10 +756,13 @@ func _anim_rect(win: ShellWindow, old: Rect2) -> void:
 			pivot[axis] = (old.position[axis] - win.position[axis]) / (1.0 - s[axis])
 	if s == Vector2.ONE:
 		return
-	var t := _window_tween(win, Tween.EASE_OUT)
+	var t := _window_tween(win, Tween.EASE_OUT, trans)
 	win.pivot_offset = pivot
 	win.scale = s
-	t.tween_property(win, "scale", Vector2.ONE, Tokens.ANIM_WINDOW_ZOOM)
+	t.tween_property(win, "scale", Vector2.ONE, duration)
+	if from_alpha < 1.0:
+		win.modulate.a = from_alpha
+		t.tween_property(win, "modulate:a", 1.0, duration * 0.6)
 	t.chain().tween_callback(_reset_fx.bind(win))
 
 
@@ -716,23 +771,47 @@ func _anim_rect(win: ShellWindow, old: Rect2) -> void:
 func _ghost_out(win: ShellWindow, kind: String, id: String) -> void:
 	if not _animations_on() or not win.visible:
 		return
-	var ghost := _make_ghost(win)
-	ghost.position = win.position
-	ghost.size = win.size
-	add_child(ghost)
+	var ghost := _ghost_begin(win)
 	var t := ghost.create_tween()
-	t.set_parallel(true).set_trans(Tween.TRANS_CUBIC)
+	t.set_parallel(true).set_trans(Tokens.ANIM_WINDOW_CLOSE_TRANS)
 	_tweens.append(t)
 	if kind == "min":
 		ghost.pivot_offset = _min_pivot(win, id)
-		t.set_ease(Tween.EASE_IN_OUT)
-		t.tween_property(ghost, "scale", Vector2.ONE * Tokens.WIN_MIN_SCALE, Tokens.ANIM_WINDOW_MIN)
-		t.tween_property(ghost, "modulate:a", 0.0, Tokens.ANIM_WINDOW_MIN * 0.5).set_delay(Tokens.ANIM_WINDOW_MIN * 0.5)
+		var mat := ghost.material as ShaderMaterial
+		if mat != null:
+			mat.set_shader_parameter("target_x", (_min_target(id).x - win.position.x) / maxf(1.0, win.size.x))
+		t.tween_method(_genie_step.bind(ghost, mat), 0.0, 1.0, Tokens.ANIM_WINDOW_MIN)
 	else:
 		ghost.pivot_offset = win.size * 0.5
 		t.set_ease(Tween.EASE_IN)
 		t.tween_property(ghost, "scale", Vector2.ONE * Tokens.WIN_CLOSE_SCALE, Tokens.ANIM_WINDOW_CLOSE)
 		t.tween_property(ghost, "modulate:a", 0.0, Tokens.ANIM_WINDOW_CLOSE)
+	t.chain().tween_callback(ghost.queue_free)
+
+
+## A ghost of `win` (picture, or glass card when nothing is rendered) placed over it, on top.
+func _ghost_begin(win: ShellWindow) -> Control:
+	var ghost := _make_ghost(win)
+	ghost.position = win.position
+	ghost.size = win.size
+	add_child(ghost)
+	return ghost
+
+
+## Merge: the ghost of the merged window shrinks into its tab (`to`) and fades, then is freed.
+func _ghost_into(ghost: Control, from: Rect2, to: Rect2) -> void:
+	if not _animations_on() or from.size.x <= 0.0 or from.size.y <= 0.0:
+		ghost.queue_free()
+		return
+	move_child(ghost, get_child_count() - 1)
+	ghost.pivot_offset = Vector2.ZERO
+	var t := ghost.create_tween()
+	t.set_parallel(true).set_trans(Tokens.ANIM_WINDOW_OPEN_TRANS).set_ease(Tween.EASE_OUT)
+	_tweens.append(t)
+	t.tween_property(ghost, "position", to.position, Tokens.ANIM_WINDOW_MERGE)
+	t.tween_property(ghost, "scale", to.size / from.size, Tokens.ANIM_WINDOW_MERGE)
+	t.tween_property(ghost, "modulate:a", 0.0, Tokens.ANIM_WINDOW_MERGE).set_trans(Tween.TRANS_CUBIC) \
+		.set_ease(Tween.EASE_IN)
 	t.chain().tween_callback(ghost.queue_free)
 
 
@@ -749,6 +828,7 @@ func _make_ghost(win: ShellWindow) -> Control:
 		mat.set_shader_parameter("corner_radius", float(Tokens.WIN_RADIUS))
 		tr.material = mat
 		tr.name = "fx_ghost"
+		tr.set_meta("fx_ghost", true)
 		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		return tr
 	var p := Panel.new()
@@ -759,6 +839,7 @@ func _make_ghost(win: ShellWindow) -> Control:
 	sb.set_corner_radius_all(Tokens.WIN_RADIUS)
 	p.add_theme_stylebox_override("panel", sb)
 	p.name = "fx_ghost"
+	p.set_meta("fx_ghost", true)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return p
 
@@ -780,11 +861,18 @@ func _snapshot(win: ShellWindow) -> Texture2D:
 	return ImageTexture.create_from_image(img.get_region(r))
 
 
+## Ghosts still animating stay above every window (focus passing on must not cover them).
+func _raise_ghosts() -> void:
+	for c in get_children():
+		if c.has_meta("fx_ghost") and not c.is_queued_for_deletion():
+			move_child(c, get_child_count() - 1)
+
+
 ## The ghost of the last minimise or close still animating (tests), or null.
 func last_ghost() -> Control:
 	for i in range(get_child_count() - 1, -1, -1):
 		var c := get_child(i)
-		if String(c.name).begins_with("fx_ghost") and not c.is_queued_for_deletion():
+		if c.has_meta("fx_ghost") and not c.is_queued_for_deletion():
 			return c
 	return null
 
@@ -808,11 +896,11 @@ func _min_target(id: String) -> Vector2:
 ## list | open <id> [title...] | close <id> | focus <id> | min <id> | restore <id> |
 ## move <id> <x> <y> | resize <id> <w> <h> | drag <id> <dx> <dy> | cycle | state |
 ## zoom <id> | snap <id> <left|right|max|restore> | merge <a> <b> | detach <id> | tabs [id] |
-## anim [finish]
+## anim [finish] | tab_move <id> <index> | fx <id>
 func bot(args: String) -> String:
 	var words := args.strip_edges().split(" ", false)
 	if words.is_empty():
-		return "error: usage: list|open|close|focus|min|restore|move|resize|drag|cycle|state|zoom|snap|merge|detach|tabs|anim"
+		return "error: usage: list|open|close|focus|min|restore|move|resize|drag|cycle|state|zoom|snap|merge|detach|tabs|anim|tab_move|fx"
 	var cmd := words[0]
 	match cmd:
 		"list":
@@ -880,6 +968,27 @@ func bot(args: String) -> String:
 				return "error: '%s' and '%s' are already tabs of one window" % [words[1], words[2]]
 			merge(words[1], words[2])
 			return _tabs_line(_win(words[1]))
+		"tab_move":
+			if words.size() != 3:
+				return "error: usage: tab_move <id> <index>"
+			if not _windows.has(words[1]):
+				return "error: no window '%s'" % words[1]
+			if not words[2].is_valid_int():
+				return "error: bad number '%s'" % words[2]
+			if not tab_move(words[1], words[2].to_int()):
+				return "error: '%s' is not a tab" % words[1]
+			return _tabs_line(_win(words[1]))
+		"fx":
+			if words.size() != 2:
+				return "error: usage: fx <id>"
+			if not _windows.has(words[1]):
+				return "error: no window '%s'" % words[1]
+			var fw := _win(words[1])
+			var pr := fw.tab_pill_rect()
+			var pill := "-" if pr.size.x <= 0.0 else "%d,%d,%d,%d" % [roundi(pr.position.x), roundi(pr.position.y),
+				roundi(pr.size.x), roundi(pr.size.y)]
+			return "focus_mix=%.2f\npill=%s\nscale=%.2f,%.2f\nalpha=%.2f\nrunning=%d" % [fw.focus_mix(), pill,
+				fw.scale.x, fw.scale.y, fw.modulate.a, running_animations() + fw.running_fx()]
 		"tabs":
 			if words.size() > 2:
 				return "error: usage: tabs [id]"

@@ -15,6 +15,7 @@ const AppRegistry := preload("res://shell/apps/app_registry.gd")
 const AssetRegistry := preload("res://assets/asset_registry.gd")
 const SettingsStore := preload("res://shell/settings/settings_store.gd")
 const SettingsPanel := preload("res://shell/settings/settings_panel.gd")
+const DisplayScale := preload("res://shell/settings/display_scale.gd")   # hiDPI (polish-widgets)
 const SETTINGS_ENV := "UPLINK_SHELL_SETTINGS"
 const LAYOUT_SAVE_DELAY := 0.5    # seconds after the last move/resize before the layout is written
 const Scene3DLayer := preload("res://shell/model/scene3d_layer.gd")
@@ -94,6 +95,11 @@ func _init() -> void:
 	dock.setup(apps.apps(), assets.load_icon)
 	notify = NotificationCenter.new()
 	notify.name = "notify"
+	# ReImagined (polish-dock): toasts show the app's icon; a toast for an app in the background
+	# makes its dock icon hop (danger: until the app is focused or clicked).
+	notify.icon_for = func(app_id: String) -> Texture2D:
+		return assets.load_icon(str(apps.get_app(app_id).get("icon", ""))) if apps.has(app_id) else null
+	notify.notified.connect(_on_notified)
 	add_child(notify)
 
 	dock.app_pressed.connect(toggle_app)
@@ -136,6 +142,11 @@ func _ready() -> void:
 			p = SettingsStore.DEFAULT_PATH
 		if settings.load(p) != OK or not settings.errors.is_empty():
 			push_warning("shell settings %s: %s" % [p, ", ".join(settings.errors)])
+	# hiDPI: grow a default-sized window on a Retina / 150-200% screen, follow window resizes.
+	if bool(settings.get_value("ui_scale_auto")):
+		DisplayScale.fit_window(get_window(), DisplayScale.screen_scale())
+	if not get_window().size_changed.is_connected(_apply_scale):
+		get_window().size_changed.connect(_apply_scale)
 	apply_settings()
 
 
@@ -149,17 +160,27 @@ func _exit_tree() -> void:
 func apply_settings() -> void:
 	Tokens.reduce_motion = bool(settings.get_value("reduce_motion"))
 	Tokens.set_theme(str(settings.get_value("theme")))
+	if is_inside_tree():
+		ShellTheme.set_display_scale(DisplayScale.info(get_window(), settings)["effective"])
 	theme = ShellTheme.build_with({"font_scale": settings.get_value("font_scale"),
 		"theme": Tokens.theme_name})
 	_apply_palette()
 	notify.default_seconds = float(settings.get_value("toast_seconds"))
 	dock.magnify = bool(settings.get_value("dock_magnify"))
-	if is_inside_tree():
-		get_window().content_scale_factor = float(settings.get_value("ui_scale"))
+	_apply_scale()
+
+
+## Window content scale from ui_scale and ui_scale_auto (shell/settings/display_scale.gd).
+func _apply_scale() -> void:
+	if not is_inside_tree():
+		return
+	var info := DisplayScale.info(get_window(), settings)
+	get_window().content_scale_factor = float(info["factor"])
+	ShellTheme.set_display_scale(float(info["effective"]))
 
 
 func _on_setting_changed(key: String) -> void:
-	if key in ["font_scale", "theme", "reduce_motion", "toast_seconds", "ui_scale", "dock_magnify"]:
+	if key in ["font_scale", "theme", "reduce_motion", "toast_seconds", "ui_scale", "dock_magnify", "ui_scale_auto"]:
 		apply_settings()
 	if _settings_loaded:
 		_save_in = LAYOUT_SAVE_DELAY
@@ -244,6 +265,7 @@ func _apply_palette() -> void:
 		l.add_theme_color_override("font_color", Tokens.adapt(l.get_meta("ri_token_color")))
 	if is_instance_valid(menus.get("system")):
 		(menus["system"] as Control).queue_redraw()
+	_style_menu_bar()   # ReImagined (polish-dock)
 
 
 ## "Mon 7 Dec 11:30" for a Time datetime dictionary (weekday, day, month, hour, minute).
@@ -318,6 +340,84 @@ func _build_menu_bar() -> void:
 		wm.set_top_inset(menu_bar.position.y + menu_bar.size.y)
 		(menu_glass.material as ShaderMaterial).set_shader_parameter("rect_size", menu_glass.size))
 	add_child(menu_bar)
+	_style_menu_bar()
+
+
+## ReImagined (polish-dock): menu titles and bar buttons get a soft translucent rounded pill on
+## hover (a stronger one while their menu is open), like the macOS menu bar; the high-contrast
+## theme keeps the Theme's opaque styles. Re-run after every palette switch (_apply_palette).
+func _style_menu_bar() -> void:
+	var hc := Tokens.theme_name == "high_contrast"
+	var dark := Tokens.is_dark()
+	var buttons: Array[Control] = []
+	for id: String in menus:
+		buttons.append(menus[id] as Control)
+	for n in ["btn_settings", "btn_notifications"]:
+		var b := menu_row.get_node_or_null(n) as Control
+		if b != null:
+			buttons.append(b)
+	var pad := Tokens.SPACE_S + 2
+	for b in buttons:
+		for st in ["hover", "pressed", "hover_pressed"]:
+			if hc:
+				b.remove_theme_stylebox_override(st)
+				continue
+			var open: bool = st != "hover"
+			var sb := StyleBoxFlat.new()
+			if open:
+				sb.bg_color = Tokens.MENU_PILL_OPEN_DARK if dark else Tokens.MENU_PILL_OPEN_LIGHT
+			else:
+				sb.bg_color = Tokens.MENU_PILL_DARK if dark else Tokens.MENU_PILL_LIGHT
+			sb.set_corner_radius_all(Tokens.RADIUS_S)
+			sb.corner_detail = 8
+			sb.anti_aliasing = true
+			sb.content_margin_left = pad
+			sb.content_margin_right = pad
+			sb.content_margin_top = 1
+			sb.content_margin_bottom = 1
+			sb.expand_margin_top = -Tokens.BORDER_W * 3
+			sb.expand_margin_bottom = -Tokens.BORDER_W * 3
+			b.add_theme_stylebox_override(st, sb)
+
+
+## ReImagined (polish-dock): a popup menu fades in quickly (its internal panel's modulate), skipped
+## with Tokens.reduce_motion. menu_fade(id) reads it; finish_menu_fade() jumps to the end.
+var _menu_fade: Tween
+
+
+func _fade_in_popup(id: String) -> void:
+	var panel := _popup_panel(id)
+	if panel == null:
+		return
+	if _menu_fade != null and _menu_fade.is_valid():
+		_menu_fade.kill()
+	if Tokens.reduce_motion or not is_inside_tree():
+		panel.modulate.a = 1.0
+		return
+	panel.modulate.a = 0.0
+	_menu_fade = create_tween()
+	_menu_fade.tween_property(panel, "modulate:a", 1.0, Tokens.MENU_POPUP_FADE) \
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+func _popup_panel(id: String) -> CanvasItem:
+	if not menus.has(id):
+		return null
+	for c in (menus[id] as MenuButton).get_popup().get_children(true):
+		if c is CanvasItem:
+			return c as CanvasItem
+	return null
+
+
+## Opacity of the menu's popup panel (1 when fully shown).
+func menu_fade(id: String) -> float:
+	var panel := _popup_panel(id)
+	return panel.modulate.a if panel != null else 1.0
+
+
+func finish_menu_fade() -> void:
+	if _menu_fade != null and _menu_fade.is_valid():
+		_menu_fade.custom_step(Tokens.MENU_POPUP_FADE * 2.0)
 
 
 func _menu_button(id: String, title: String, items: Array) -> MenuButton:
@@ -347,6 +447,7 @@ func _menu_button(id: String, title: String, items: Array) -> MenuButton:
 			pop.set_item_tooltip(idx, it[2])
 	pop.id_pressed.connect(func(item_id: int) -> void: _menu_action(id, item_id))
 	pop.about_to_popup.connect(_refresh_menu.bind(id))
+	pop.about_to_popup.connect(_fade_in_popup.bind(id))   # ReImagined (polish-dock)
 	menus[id] = mb
 	return mb
 
@@ -648,6 +749,15 @@ func toggle_app(id: String) -> void:
 		wm.focus(id)
 
 
+func _on_notified(id: int) -> void:
+	for h in notify.history():
+		if int(h.get("id", -1)) == id:
+			var app := str(h.get("app", ""))
+			if app != "" and dock.has_app(app) and wm.focused() != app:
+				dock.attention(app, true, str(h.get("level", "")) == "danger")
+			return
+
+
 func _on_toast_activated(id: int) -> void:
 	for h in notify.history():
 		if int(h.get("id", -1)) == id and str(h.get("app", "")) != "":
@@ -676,6 +786,8 @@ func _bot(component: String, args: String) -> String:
 		"theme":
 			return ShellTheme.bot(args, self)
 		"settings":
+			if args.strip_edges() == "scale":   # effective display scale (hiDPI)
+				return "\n".join(DisplayScale.lines(DisplayScale.info(get_window(), settings)))
 			return settings.bot(args)
 		"scene3d":
 			return scene3d.bot(args)

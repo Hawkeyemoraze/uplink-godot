@@ -39,3 +39,17 @@ func test_adapt_maps_dark_constants_to_active_palette() -> void:
 	Tokens.set_theme("light")
 	assert_object(Tokens.adapt(Tokens.TEXT)).is_equal(Tokens.LIGHT_TEXT)
 	assert_object(Tokens.adapt(Tokens.accent("mail"))).is_equal(Tokens.accent("mail"))
+
+
+func test_widget_palettes_share_keys() -> void:
+	var keys := Tokens.WIDGET_LIGHT.keys()
+	keys.sort()
+	for d: Dictionary in [Tokens.WIDGET_DARK, Tokens.WIDGET_HC]:
+		var k := d.keys()
+		k.sort()
+		assert_array(k).is_equal(keys)
+	Tokens.set_theme("dark")
+	assert_object(Tokens.widget("knob")).is_equal(Tokens.WIDGET_DARK["knob"])
+	assert_object(Tokens.widget("knob", "light")).is_equal(Tokens.WIDGET_LIGHT["knob"])
+	Tokens.set_theme("light")
+	assert_object(Tokens.widget("nope")).is_equal(Tokens.ACCENT_DEFAULT)

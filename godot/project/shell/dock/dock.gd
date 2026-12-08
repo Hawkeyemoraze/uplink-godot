@@ -2,7 +2,8 @@ extends PanelContainer
 ## ReImagined (Godot shell): the dock, a floating frosted-glass shelf at the bottom centre in a
 ## macOS style: one icon per app, a running dot under it, a red count badge, a label bubble above
 ## the hovered icon, a thin separator before the built-in apps, hover magnification with a smooth
-## falloff, a launch bounce, press darkening and a badge pop. docs/reimagined/GODOT_SHELL.md.
+## falloff, a launch bounce (decaying hops), an attention bounce, press darkening, a running dot
+## that fades and scales in and out, and a badge pop. docs/reimagined/GODOT_SHELL.md.
 ## Bot prefix: `ui dock`.
 ## Node names: slot_<id> (VBoxContainer) > dock_<id> (Button, with art_<id> TextureRect and
 ## badge_<id> Label) + run_<id> (ColorRect dot). dock_sep (ColorRect) before the first built-in
@@ -60,11 +61,15 @@ void fragment() {
 }
 """
 
+# The running dot. Its alpha comes from uniforms, not COLOR: self_modulate.a is the logical
+# marker (1 running, 0 not) and flips at once, while `vis` fades the drawn dot in and out.
 const DOT_SHADER := """
 shader_type canvas_item;
+uniform float vis = 1.0;
+uniform float alpha = 1.0;
 void fragment() {
 	float d = length(UV - vec2(0.5));
-	COLOR.a *= 1.0 - smoothstep(0.38, 0.5, d);
+	COLOR.a = alpha * vis * (1.0 - smoothstep(0.38, 0.5, d));
 }
 """
 
@@ -89,6 +94,11 @@ var _target := {}                 # id -> magnification target (function of the 
 var _shown := {}                  # id -> shown scale (follows _target smoothly)
 var _bounce := {}                 # id -> seconds into the launch bounce
 var _pop := {}                    # id -> seconds into the badge pop
+var _attn := {}                   # id -> {t: seconds, critical: bool} attention bounce
+var _dot := {}                    # id -> drawn running dot 0..1 (eases to running/focused)
+var _press := {}                  # id -> press darkening 0..1 (eases to the button's pressed state)
+var _label_wait := 0.0            # seconds the pointer has rested on an icon (bubble delay)
+var _label_alpha := 0.0           # bubble opacity (fades in after DOCK_LABEL_DELAY)
 var _builtin_from := -1           # index of the first built-in app (separator before it), -1 none
 var _focused := ""
 var _icons := 0
@@ -149,9 +159,11 @@ func _init() -> void:
 	_bubble_text = Label.new()
 	_bubble_text.name = "dock_label_text"
 	_bubble_text.add_theme_color_override("font_color", Tokens.DOCK_BUBBLE_TEXT)
-	_bubble_text.add_theme_font_size_override("font_size", Tokens.FONT_S)
+	_bubble_text.add_theme_font_size_override("font_size", Tokens.FONT_M - 1)
 	_bubble.add_child(_bubble_text)
+	_bubble.draw.connect(_draw_bubble_arrow)
 	add_child(_bubble)
+	_style_bubble()
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE,
 		Tokens.DOCK_SHELF_BOTTOM)
 	grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -167,7 +179,7 @@ func setup(apps: Array[Dictionary], icon_for: Callable = Callable()) -> void:
 		_box.remove_child(c)
 		c.free()
 	_ids = PackedStringArray()
-	for d: Dictionary in [_titles, _running, _badges, _art, _target, _shown, _bounce, _pop]:
+	for d: Dictionary in [_titles, _running, _badges, _art, _target, _shown, _bounce, _pop, _attn, _dot, _press]:
 		d.clear()
 	_focused = ""
 	_icons = 0
@@ -187,6 +199,8 @@ func setup(apps: Array[Dictionary], icon_for: Callable = Callable()) -> void:
 		_badges[id] = 0
 		_target[id] = 1.0
 		_shown[id] = 1.0
+		_dot[id] = 0.0
+		_press[id] = 0.0
 		var tex: Texture2D = null
 		var icon_id := String(app.get("icon", ""))
 		if icon_for.is_valid() and not icon_id.is_empty():
@@ -307,9 +321,31 @@ func _style_marker(id: String, run: ColorRect) -> void:
 	run.color = Tokens.DOCK_DOT_FOCUSED if focused else Tokens.DOCK_DOT
 	# Keep the slot height fixed: the dot is transparent when the app is not running.
 	run.self_modulate.a = 1.0 if (_running[id] or focused) else 0.0
+	(run.material as ShaderMaterial).set_shader_parameter("alpha", run.color.a)
+	if Tokens.reduce_motion:
+		_dot[id] = run.self_modulate.a
+	_apply_dot(id, run)
+
+
+## Draws the running dot at its eased visibility: it fades and grows in, and shrinks and fades out.
+func _apply_dot(id: String, run: ColorRect) -> void:
+	if run == null:
+		return
+	var v := float(_dot.get(id, 0.0))
+	var e := v * v * (3.0 - 2.0 * v)
+	(run.material as ShaderMaterial).set_shader_parameter("vis", e)
+	run.pivot_offset = run.custom_minimum_size * 0.5
+	var k := lerpf(0.3, 1.0, e)
+	run.scale = Vector2(k, k)
+
+
+## Drawn visibility of the app's running dot (0..1; eases to 1 when it runs, 0 when it quits).
+func dot_shown(id: String) -> float:
+	return float(_dot.get(id, 0.0))
 
 
 func _on_pressed(id: String) -> void:
+	_attn.erase(id)   # clicking the app answers its attention request
 	var by_keyboard := _keyboard
 	if by_keyboard:
 		_set_keyboard(false)
@@ -449,12 +485,63 @@ func is_bouncing(id: String) -> bool:
 	return _bounce.has(id)
 
 
-## Vertical offset of the bouncing icon (0 or negative = up).
+## Vertical offset of the bouncing icon (0 or negative = up): the launch bounce, else the
+## attention bounce.
 func bounce_offset(id: String) -> float:
-	if not _bounce.has(id):
-		return 0.0
-	var u := clampf(float(_bounce[id]) / Tokens.DOCK_BOUNCE_TIME, 0.0, 1.0)
-	return -Tokens.DOCK_BOUNCE_HEIGHT * absf(sin(PI * Tokens.DOCK_BOUNCES * u)) * (1.0 - 0.45 * u)
+	if _bounce.has(id):
+		return -Tokens.DOCK_BOUNCE_HEIGHT * launch_hop(float(_bounce[id]))
+	if _attn.has(id) and not Tokens.reduce_motion:
+		var a: Dictionary = _attn[id]
+		var t := float(a["t"])
+		if bool(a["critical"]):
+			t = fmod(t, Tokens.DOCK_ATTENTION_PERIOD)
+		if t < Tokens.DOCK_ATTENTION_HOP:
+			return -Tokens.DOCK_ATTENTION_HEIGHT * _arc(t / Tokens.DOCK_ATTENTION_HOP)
+	return 0.0
+
+
+# One hop: 0 at both ends, 1 at the top. A gravity parabola, flattened a touch at the top so
+# the icon hangs there for a moment like the macOS dock.
+static func _arc(u: float) -> float:
+	var p := 4.0 * u * (1.0 - u)
+	return clampf(p * (1.15 - 0.15 * p), 0.0, 1.0)
+
+
+## Height (0..1 of DOCK_BOUNCE_HEIGHT) of the launch bounce t seconds in: DOCK_BOUNCES hops, each
+## DOCK_BOUNCE_DECAY of the one before, lasting in proportion to sqrt(height) like a real ball,
+## together DOCK_BOUNCE_TIME.
+static func launch_hop(t: float) -> float:
+	var total := 0.0
+	for k in Tokens.DOCK_BOUNCES:
+		total += sqrt(pow(Tokens.DOCK_BOUNCE_DECAY, k))
+	var start := 0.0
+	for k in Tokens.DOCK_BOUNCES:
+		var h := pow(Tokens.DOCK_BOUNCE_DECAY, k)
+		var d := Tokens.DOCK_BOUNCE_TIME * sqrt(h) / total
+		if t < start + d:
+			return h * _arc(clampf((t - start) / d, 0.0, 1.0))
+		start += d
+	return 0.0
+
+
+## The app wants attention (a notification for an app in the background): its icon hops. A
+## critical request repeats every DOCK_ATTENTION_PERIOD until the app is focused or clicked (or
+## attention(id, false)); otherwise it hops once. With Tokens.reduce_motion nothing moves, but a
+## critical request is still recorded (state "attention"). False for an unknown id.
+func attention(id: String, on := true, critical := true) -> bool:
+	if not has_app(id):
+		return false
+	if not on:
+		_attn.erase(id)
+	elif critical or not Tokens.reduce_motion:
+		if not (_attn.has(id) and bool(_attn[id]["critical"])):
+			_attn[id] = {"t": 0.0, "critical": critical}
+	_apply_visuals()
+	return true
+
+
+func wants_attention(id: String) -> bool:
+	return _attn.has(id)
 
 
 ## Global centre of the app's dock button (e.g. a minimise target); Vector2.ZERO if unknown.
@@ -467,10 +554,33 @@ func button_global_center(id: String) -> Vector2:
 func is_settled() -> bool:
 	if not _bounce.is_empty() or not _pop.is_empty():
 		return false
+	if not _attn.is_empty() and not Tokens.reduce_motion:
+		return false
 	for id in _ids:
 		if not is_equal_approx(float(_shown[id]), float(_target[id])):
 			return false
-	return true
+		if not is_equal_approx(float(_dot[id]), _dot_target(id)):
+			return false
+		if not is_equal_approx(float(_press[id]), _press_target(id)):
+			return false
+	var lt := 1.0 if _bubble.visible else 0.0
+	return is_equal_approx(_label_alpha, lt)
+
+
+func _dot_target(id: String) -> float:
+	return 1.0 if (_running[id] or id == _focused) else 0.0
+
+
+func _press_target(id: String) -> float:
+	var b := get_button(id)
+	if b == null or not _art.has(id):
+		return 0.0
+	var mode := b.get_draw_mode()
+	return 1.0 if mode == BaseButton.DRAW_PRESSED or mode == BaseButton.DRAW_HOVER_PRESSED else 0.0
+
+
+static func _toward(v: float, target: float, step: float) -> float:
+	return minf(v + step, target) if v < target else maxf(v - step, target)
 
 
 ## Moves every dock animation on by dt seconds (deterministic; _process calls it).
@@ -487,6 +597,30 @@ func advance(dt: float) -> void:
 			d[id] = float(d[id]) + dt
 			if Tokens.reduce_motion or float(d[id]) >= limit:
 				d.erase(id)
+	for id: String in _attn.keys():
+		var a: Dictionary = _attn[id]
+		a["t"] = float(a["t"]) + dt
+		if not bool(a["critical"]) and float(a["t"]) >= Tokens.DOCK_ATTENTION_HOP:
+			_attn.erase(id)
+	for id in _ids:
+		var instant := Tokens.reduce_motion
+		_dot[id] = _dot_target(id) if instant else _toward(float(_dot[id]), _dot_target(id), dt / Tokens.DOCK_DOT_FADE)
+		_press[id] = _press_target(id) if instant else _toward(float(_press[id]), _press_target(id), dt / Tokens.DOCK_PRESS_FADE)
+		_apply_dot(id, _marker(id))
+	# The name bubble fades in once the pointer has rested on an icon for DOCK_LABEL_DELAY; moving
+	# to a neighbour keeps it showing. Keyboard focus shows it at once.
+	if _bubble_id() == "":
+		_label_wait = 0.0
+		_label_alpha = 0.0
+	elif Tokens.reduce_motion or _keyboard:
+		_label_alpha = 1.0
+	else:
+		var before := _label_wait
+		_label_wait += dt
+		# Only the time past the delay fades the bubble in.
+		var fading := minf(dt, _label_wait - maxf(before, Tokens.DOCK_LABEL_DELAY))
+		if fading > 0.0:
+			_label_alpha = minf(1.0, _label_alpha + fading / Tokens.DOCK_LABEL_FADE)
 	_apply_visuals()
 
 
@@ -524,9 +658,7 @@ func _apply_visuals() -> void:
 		if art != null:
 			art.scale = Vector2(s, s)
 			art.position = Vector2(0, lift)
-			var mode := b.get_draw_mode()
-			var down := mode == BaseButton.DRAW_PRESSED or mode == BaseButton.DRAW_HOVER_PRESSED
-			art.modulate = Tokens.DOCK_PRESS_TINT if down else Color.WHITE
+			art.modulate = Color.WHITE.lerp(Tokens.DOCK_PRESS_TINT, float(_press[id]))
 			# Neighbours make room: the slot widens with the icon (the shelf grows with it).
 			(b.get_parent() as Control).custom_minimum_size.x = t * s
 		var badge := _badge(id)
@@ -546,14 +678,25 @@ func _apply_visuals() -> void:
 	_update_bubble()
 
 
-## The bubble shows the hovered app's title (or the keyboard-focused one's) above its icon.
-func _update_bubble() -> void:
+func _bubble_id() -> String:
 	var id := keyboard_focus() if _keyboard else hovered()
-	if id == "" or not has_app(id):
+	return id if has_app(id) else ""
+
+
+## The bubble shows the hovered app's title (or the keyboard-focused one's) above its icon, with
+## a small arrow pointing at it; it fades in (bubble_alpha) and rides up with the magnified icon.
+func _update_bubble() -> void:
+	var id := _bubble_id()
+	if id == "":
 		_bubble.visible = false
+		_label_alpha = 0.0
+		_label_wait = 0.0
 		return
 	_bubble_text.text = _titles[id]
 	_bubble.visible = true
+	if Tokens.reduce_motion or _keyboard:
+		_label_alpha = 1.0
+	_bubble.modulate.a = _label_alpha
 	_bubble.reset_size()
 	var b := get_button(id)
 	if b == null or not b.is_inside_tree():
@@ -564,7 +707,49 @@ func _update_bubble() -> void:
 	var sz := _bubble.get_combined_minimum_size()
 	_bubble.size = sz
 	_bubble.global_position = Vector2(b.get_global_rect().get_center().x - sz.x * 0.5,
-		top - sz.y - Tokens.SPACE_S)
+		top - sz.y - Tokens.SPACE_S - Tokens.DOCK_LABEL_ARROW)
+
+
+## Opacity of the name bubble (0 hidden or waiting for the delay, 1 fully shown).
+func bubble_alpha() -> float:
+	return _bubble.modulate.a if _bubble.visible else 0.0
+
+
+## Bubble colours follow the active palette: frosted light glass with dark text in the light
+## theme, smoky glass with light text in the dark ones.
+func _style_bubble() -> void:
+	var bsb := _bubble.get_theme_stylebox("panel") as StyleBoxFlat
+	if bsb == null:
+		return
+	bsb.bg_color = Tokens.surface_raised()
+	bsb.border_color = Tokens.c("border_strong")
+	bsb.set_corner_radius_all(Tokens.RADIUS_S + 1)
+	bsb.shadow_color = Tokens.shadow()
+	bsb.shadow_size = Tokens.SPACE_S
+	bsb.shadow_offset = Vector2(0, Tokens.BORDER_W * 2)
+	bsb.anti_aliasing = true
+	_bubble_text.add_theme_color_override("font_color", Tokens.text())
+	_bubble.queue_redraw()
+
+
+## The arrow under the bubble: a small triangle in the bubble colour with the hairline on its
+## two slanted edges (it covers the bubble's bottom border where they meet).
+func _draw_bubble_arrow() -> void:
+	var bsb := _bubble.get_theme_stylebox("panel") as StyleBoxFlat
+	if bsb == null:
+		return
+	var a := float(Tokens.DOCK_LABEL_ARROW)
+	var cx := _bubble.size.x * 0.5
+	var y := _bubble.size.y - Tokens.BORDER_W
+	var pts := PackedVector2Array([Vector2(cx - a, y), Vector2(cx + a, y), Vector2(cx, y + a)])
+	_bubble.draw_colored_polygon(pts, bsb.bg_color)
+	_bubble.draw_polyline(PackedVector2Array([pts[0], pts[2], pts[1]]), bsb.border_color,
+		Tokens.BORDER_W, true)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_THEME_CHANGED and _bubble != null:
+		_style_bubble()
 
 
 ## The label bubble's text while it shows, "" when hidden.
@@ -684,6 +869,7 @@ func set_running(id: String, running: bool) -> void:
 func set_focused(id: String) -> void:
 	var old := _focused
 	_focused = id if has_app(id) else ""
+	_attn.erase(_focused)   # focusing the app answers its attention request
 	if has_app(old):
 		_style_marker(old, _marker(old))
 	if _focused != "":
@@ -728,21 +914,27 @@ func has_icon(id: String) -> bool:
 
 
 ## {count, ids, running: PackedStringArray, focused, badges: {id: n}, icons: buttons with an icon,
-##  magnify, hover: hovered app or "", bouncing: PackedStringArray}
+##  magnify, hover: hovered app or "", bouncing: PackedStringArray, attention: apps asking for
+##  attention, settled: no animation running}
 func state() -> Dictionary:
 	var running := PackedStringArray()
 	var bouncing := PackedStringArray()
+	var attn := PackedStringArray()
 	for id in _ids:
 		if _running[id]:
 			running.append(id)
 		if _bounce.has(id):
 			bouncing.append(id)
+		if _attn.has(id):
+			attn.append(id)
 	return {"count": _ids.size(), "ids": _ids.duplicate(), "running": running,
 		"focused": _focused, "badges": _badges.duplicate(), "icons": _icons,
-		"magnify": magnify, "hover": hovered(), "bouncing": bouncing}
+		"magnify": magnify, "hover": hovered(), "bouncing": bouncing, "attention": attn,
+		"settled": is_settled()}
 
 
-## Bot: list | click <id> | badge <id> <n> | state | hover <id|x|off> | scales | bounce <id>.
+## Bot: list | click <id> | badge <id> <n> | state | hover <id|x|off> | scales | bounce <id>
+## | attention <id> [once|off] | settle.
 func bot(args: String) -> String:
 	var parts := args.strip_edges().split(" ", false)
 	var cmd := parts[0] if parts.size() > 0 else "state"
@@ -793,6 +985,24 @@ func bot(args: String) -> String:
 			if not bounce(parts[1]):
 				return "error: no dock app '%s'\n" % parts[1]
 			return "bouncing=%d\n" % int(is_bouncing(parts[1]))
+		"attention":
+			# attention -> attention=a,b (apps asking); attention <id> [once|off] -> attention=0/1
+			if parts.size() < 2:
+				return "attention=%s\n" % ",".join(state()["attention"])
+			var mode := parts[2] if parts.size() > 2 else "on"
+			if not mode in ["on", "once", "off"]:
+				return "error: dock attention <id> [once|off]\n"
+			if not attention(parts[1], mode != "off", mode == "on"):
+				return "error: no dock app '%s'\n" % parts[1]
+			return "attention=%d\n" % int(wants_attention(parts[1]) or bounce_offset(parts[1]) < 0.0)
+		"settle":
+			# Jumps every animation to its end (visual only), like the window manager's anim finish.
+			# A critical attention request keeps hopping until answered, so it never settles.
+			for i in 200:
+				if is_settled():
+					break
+				advance(Tokens.DOCK_LABEL_FADE)
+			return "settled=%d\n" % int(is_settled())
 		"state":
 			var st := state()
 			return "count=%d\nrunning=%s\nfocused=%s\nicons=%d\nmagnify=%d\nhover=%s\nbouncing=%s\n" % [

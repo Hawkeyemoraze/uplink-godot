@@ -7,6 +7,10 @@ extends Control
 ## `ui wm drag` match. Without a window manager connected, the window moves and resizes itself.
 ## A window can host other windows' content as tabs (tab strip `tab_strip`, buttons `tab_<id>`);
 ## the window manager decides which; the window only shows pages and reports clicks and drags.
+## Motion: focus changes crossfade the shadow, title tint and traffic lights (ANIM_WINDOW_FOCUS); a
+## tab switch slides the selected pill (`tab_pill`) and fades the page in; tabs are equal width,
+## show a close "x" on hover and reorder by dragging sideways. `anim_gate` (set by the manager)
+## says whether to animate; finish_fx() jumps every running window-level animation to its end.
 
 signal focus_requested
 signal close_requested
@@ -20,6 +24,8 @@ signal drag_moved(delta: Vector2, pointer: Vector2)
 signal drag_ended(pointer: Vector2, commit: bool)
 signal tab_selected(id: String)
 signal tab_detach_requested(id: String, pointer: Vector2)
+signal tab_close_requested(id: String)
+signal tab_move_requested(id: String, index: int)
 
 const Tokens := preload("res://shell/theme/tokens.gd")
 const GLASS_SHADER := preload("res://shaders/window_glass.gdshader")
@@ -48,6 +54,7 @@ var is_guest: bool = false           # merged into another window: hidden, conte
 var zoom_mode: String = ""           # "" (normal), "max", "left", "right"; set by the manager
 var restore_rect := Rect2()          # rect before zoom or snap
 var fx_tween: Tween = null           # the running visual animation on this window, if any
+var anim_gate: Callable = Callable() # -> bool: animate now? (manager: not instant / reduce_motion)
 
 var _own_title := ""
 var _shown_accent: Color = Tokens.ACCENT_DEFAULT
@@ -76,6 +83,11 @@ var _edge_sides := Vector2i.ZERO
 var _tab_drag := ""
 var _tab_drag_from := Vector2.ZERO
 var _tab_drag_acc := Vector2.ZERO
+var _focus_k := 0.0                  # 0 = inactive look, 1 = focused look (crossfades)
+var _focus_tween: Tween = null
+var _tab_tweens: Array[Tween] = []   # pill slide and page fade
+var _tab_pill: Panel
+var _tab_pill_style: StyleBoxFlat
 
 
 func _init() -> void:
@@ -166,6 +178,17 @@ func _build() -> void:
 	_btn_zoom = _light("btn_zoom", 2, "Zoom", Tokens.WIN_TRAFFIC_GREEN)
 	_btn_zoom.pressed.connect(func() -> void: zoom_requested.emit())
 
+	# The selected tab's pill sits under the (transparent) tab buttons and slides between them.
+	_tab_pill = Panel.new()
+	_tab_pill.name = "tab_pill"
+	_tab_pill.visible = false
+	_tab_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tab_pill_style = StyleBoxFlat.new()
+	_tab_pill_style.set_corner_radius_all(Tokens.RADIUS_S)
+	_tab_pill_style.anti_aliasing = true
+	_tab_pill.add_theme_stylebox_override("panel", _tab_pill_style)
+	add_child(_tab_pill)
+
 	_tab_strip = HBoxContainer.new()
 	_tab_strip.name = "tab_strip"
 	_tab_strip.visible = false
@@ -175,6 +198,7 @@ func _build() -> void:
 	_tab_strip.offset_top = Tokens.WIN_TITLE_H - Tokens.SPACE_XS
 	_tab_strip.offset_bottom = Tokens.WIN_TITLE_H + Tokens.WIN_TAB_H - Tokens.SPACE_XS
 	_tab_strip.add_theme_constant_override("separation", Tokens.SPACE_XS)
+	_tab_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_tab_strip)
 
 	_content = MarginContainer.new()
@@ -267,8 +291,9 @@ func lights_hovered() -> bool:
 func _draw_light(b: Button) -> void:
 	var c := b.size * 0.5
 	var r := Tokens.WIN_LIGHT_D * 0.5
-	var lit := (is_focused or _lights_hover) and not b.disabled
-	var col: Color = b.get_meta("light_colour") if lit else Tokens.WIN_TRAFFIC_IDLE
+	# Colour crossfades with focus (_focus_k); hovering the group lights them at once.
+	var lit := 0.0 if b.disabled else (1.0 if _lights_hover else _focus_k)
+	var col: Color = Tokens.WIN_TRAFFIC_IDLE.lerp(b.get_meta("light_colour"), lit)
 	if b.button_pressed or (b.is_hovered() and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)):
 		col = col.darkened(0.25)
 	b.draw_circle(c, r, col, true, -1.0, true)
@@ -340,9 +365,59 @@ func set_accent(c: Color) -> void:
 	_apply_style()
 
 
+## The border and title text switch at once (palette colours); the shadow, title tint and traffic
+## lights crossfade over ANIM_WINDOW_FOCUS when animations are on.
 func set_focused(on: bool) -> void:
 	is_focused = on
+	var target := 1.0 if on else 0.0
+	if _focus_tween != null and _focus_tween.is_valid():
+		_focus_tween.kill()
+	_focus_tween = null
+	if _animating() and visible and not is_equal_approx(_focus_k, target):
+		_focus_tween = create_tween()
+		_focus_tween.tween_method(_set_focus_k, _focus_k, target, Tokens.ANIM_WINDOW_FOCUS) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	else:
+		_focus_k = target
 	_apply_style()
+
+
+func _set_focus_k(v: float) -> void:
+	_focus_k = v
+	_apply_style()
+
+
+## How focused the window looks now: 0 inactive .. 1 focused (mid-way while crossfading).
+func focus_mix() -> float:
+	return _focus_k
+
+
+func _animating() -> bool:
+	if anim_gate.is_valid():
+		return bool(anim_gate.call())
+	return not Tokens.reduce_motion and is_inside_tree()
+
+
+## Jumps the focus crossfade, tab pill slide and page fade to their ends.
+func finish_fx() -> void:
+	var all: Array[Tween] = _tab_tweens.duplicate()
+	all.append(_focus_tween)
+	for t in all:
+		if t != null and t.is_valid():
+			t.custom_step(60.0)
+	_tab_tweens.clear()
+	_focus_tween = null
+
+
+## Window-level animations still running (focus crossfade, tab pill, page fade).
+func running_fx() -> int:
+	var n := 0
+	for t in _tab_tweens:
+		if t != null and t.is_valid() and t.is_running():
+			n += 1
+	if _focus_tween != null and _focus_tween.is_valid() and _focus_tween.is_running():
+		n += 1
+	return n
 
 
 func set_resizable(on: bool) -> void:
@@ -416,6 +491,7 @@ func adopt_page(id: String, page_node: Control, title: String, tab_accent: Color
 	if page_node.get_parent() != null:
 		page_node.get_parent().remove_child(page_node)
 	page_node.name = "content_" + id
+	page_node.modulate.a = 1.0
 	add_child(page_node)
 	move_child(page_node, _content.get_index() + 1)
 	_pages[id] = page_node
@@ -447,6 +523,7 @@ func restore_own_content(page_node: Control) -> void:
 		page_node.get_parent().remove_child(page_node)
 	page_node.name = "content"
 	page_node.visible = true
+	page_node.modulate.a = 1.0
 	add_child(page_node)
 	move_child(page_node, _tab_strip.get_index() + 1)
 	set_id(win_id)
@@ -471,18 +548,99 @@ func set_tabs(ids: PackedStringArray) -> void:
 	_tab_strip.visible = tab_ids.size() > 1
 	select_tab(active_tab)
 	_layout()
+	_place_pill(false)
 
 
+## Shows tab `id`. When it changes the shown tab (and animations are on), the selected pill slides
+## to it and its page fades in; which page is visible changes at once either way.
 func select_tab(id: String) -> void:
 	if not _pages.has(id):
 		return
+	var prev := active_tab
 	active_tab = id
 	for pid: String in _pages:
-		(_pages[pid] as Control).visible = pid == id
+		var pg := _pages[pid] as Control
+		pg.visible = pid == id
+		pg.modulate.a = 1.0
 	_title_label.text = str(_tab_titles.get(id, ""))
 	_shown_accent = _tab_accents.get(id, accent)
 	_refresh_tab_buttons()
 	_apply_style()
+	var animate := prev != id and _pages.has(prev) and tab_ids.size() > 1 and _animating()
+	if animate:
+		var pg := _pages[id] as Control
+		pg.modulate.a = 0.0
+		var t := pg.create_tween()
+		t.tween_property(pg, "modulate:a", 1.0, Tokens.ANIM_WINDOW_TAB) \
+			.set_trans(Tokens.ANIM_WINDOW_OPEN_TRANS).set_ease(Tween.EASE_OUT)
+		_tab_tweens.append(t)
+	_place_pill(animate)
+
+
+## Moves tab `id` to position `index` in the strip (clamped). False when this window lacks the tab.
+func move_tab(id: String, index: int) -> bool:
+	var from := tab_ids.find(id)
+	if from < 0:
+		return false
+	var to := clampi(index, 0, tab_ids.size() - 1)
+	if to == from:
+		return true
+	tab_ids.remove_at(from)
+	tab_ids.insert(to, id)
+	var b := _tab_strip.get_node_or_null(NodePath("tab_" + id))
+	if b != null:
+		_tab_strip.move_child(b, to)
+	_place_pill(_animating())
+	return true
+
+
+## Where tab `id`'s button sits (window coordinates): tabs share the strip in equal widths.
+## Empty when the strip is hidden or the tab is not here.
+func tab_slot_rect(id: String) -> Rect2:
+	var i := tab_ids.find(id)
+	var n := tab_ids.size()
+	if i < 0 or n < 2:
+		return Rect2()
+	var sep := float(Tokens.SPACE_XS)
+	var x0 := float(Tokens.SPACE_S)
+	var w := (size.x - x0 * 2.0 - sep * (n - 1)) / n
+	return Rect2(x0 + i * (w + sep), float(Tokens.WIN_TITLE_H - Tokens.SPACE_XS), maxf(w, 0.0), float(Tokens.WIN_TAB_H))
+
+
+## The selected-tab pill's rect now (window coordinates; empty when hidden).
+func tab_pill_rect() -> Rect2:
+	return Rect2(_tab_pill.position, _tab_pill.size) if _tab_pill.visible else Rect2()
+
+
+func _place_pill(animate: bool) -> void:
+	if _tab_pill == null:
+		return
+	var live: Array[Tween] = []
+	for t in _tab_tweens:
+		if t != null and t.is_valid() and t.is_running():
+			live.append(t)
+	_tab_tweens = live
+	var r := tab_slot_rect(active_tab)
+	if r.size.x <= 0.0:
+		_tab_pill.visible = false
+		return
+	var tab_accent: Color = _tab_accents.get(active_tab, accent)
+	_tab_pill_style.bg_color = Tokens.c("surface_raised")
+	_tab_pill_style.border_color = Color(tab_accent, 0.85)
+	_tab_pill_style.border_width_bottom = Tokens.BORDER_W * 2
+	_tab_pill_style.shadow_color = Tokens.shadow()
+	_tab_pill_style.shadow_size = Tokens.BORDER_W * 2
+	_tab_pill_style.shadow_offset = Vector2(0, Tokens.BORDER_W)
+	if animate and _tab_pill.visible:
+		var t := _tab_pill.create_tween()
+		t.set_parallel(true).set_trans(Tokens.ANIM_WINDOW_OPEN_TRANS).set_ease(Tween.EASE_OUT)
+		t.tween_property(_tab_pill, "position", r.position, Tokens.ANIM_WINDOW_TAB)
+		t.tween_property(_tab_pill, "size", r.size, Tokens.ANIM_WINDOW_TAB)
+		_tab_tweens.append(t)
+	else:
+		_tab_pill.position = r.position
+		_tab_pill.size = r.size
+	_tab_pill.visible = true
 
 
 func _make_tab(id: String) -> Button:
@@ -496,7 +654,50 @@ func _make_tab(id: String) -> Button:
 	b.add_theme_font_size_override("font_size", Tokens.FONT_S)
 	b.pressed.connect(func() -> void: tab_selected.emit(id))
 	b.gui_input.connect(_on_tab_input.bind(id, b))
+	# macOS: a small close "x" at the tab's left end, shown while the pointer is over the tab.
+	# TextureButton: no theme stylebox, so it keeps its small size; drawn by hand like the lights.
+	var x := TextureButton.new()
+	x.name = "close"
+	x.visible = false
+	x.focus_mode = Control.FOCUS_NONE
+	x.tooltip_text = "Close tab"
+	x.mouse_default_cursor_shape = Control.CURSOR_ARROW
+	var cs := float(Tokens.WIN_TAB_CLOSE)
+	x.custom_minimum_size = Vector2(cs, cs)
+	x.size = Vector2(cs, cs)
+	x.draw.connect(_draw_tab_close.bind(x))
+	x.pressed.connect(func() -> void: tab_close_requested.emit(id))
+	x.mouse_exited.connect(_tab_hover.bind(b, false))
+	x.mouse_entered.connect(x.queue_redraw)
+	x.ignore_texture_size = true
+	b.add_child(x)
+	b.resized.connect(func() -> void: x.position = Vector2(Tokens.SPACE_S, (b.size.y - cs) * 0.5))
+	b.mouse_entered.connect(_tab_hover.bind(b, true))
+	b.mouse_exited.connect(_tab_hover.bind(b, false))
 	return b
+
+
+func _tab_hover(b: Button, on: bool) -> void:
+	if not is_instance_valid(b):
+		return
+	var x := b.get_node_or_null("close") as TextureButton
+	if x == null:
+		return
+	if not on and b.is_inside_tree():
+		# Moving onto the x itself keeps the tab hovered.
+		on = b.get_global_rect().has_point(b.get_global_mouse_position())
+	x.visible = on and closable
+	x.queue_redraw()
+
+
+func _draw_tab_close(x: TextureButton) -> void:
+	var c := x.size * 0.5
+	if x.is_hovered():
+		x.draw_circle(c, x.size.x * 0.5, Tokens.border(), true, -1.0, true)
+	var k := x.size.x * 0.17
+	var g := Tokens.text_dim()
+	x.draw_line(c - Vector2(k, k), c + Vector2(k, k), g, 1.2, true)
+	x.draw_line(c + Vector2(-k, k), c + Vector2(k, -k), g, 1.2, true)
 
 
 func _refresh_tab_buttons() -> void:
@@ -520,7 +721,7 @@ func _refresh_tab_buttons() -> void:
 			b.add_theme_color_override(key, fc)
 
 
-func _tab_style(tab_accent: Color, on: bool, state: String) -> StyleBox:
+func _tab_style(_tab_accent: Color, on: bool, state: String) -> StyleBox:
 	var sb := StyleBoxFlat.new()
 	sb.set_corner_radius_all(Tokens.RADIUS_S)
 	sb.anti_aliasing = true
@@ -532,9 +733,8 @@ func _tab_style(tab_accent: Color, on: bool, state: String) -> StyleBox:
 		sb.set_border_width_all(Tokens.FOCUS_W)
 		return sb
 	if on:
-		sb.bg_color = Tokens.c("surface_raised")
-		sb.border_color = Color(tab_accent, 0.85)
-		sb.border_width_bottom = Tokens.BORDER_W * 2
+		# The sliding `tab_pill` below draws the selected tab's fill and accent line.
+		sb.bg_color = Color(Tokens.border(), 0.0)
 	elif state.begins_with("hover"):
 		sb.bg_color = Tokens.border()
 	else:
@@ -547,7 +747,8 @@ func _tab_style(tab_accent: Color, on: bool, state: String) -> StyleBox:
 func _layout() -> void:
 	if _shadow == null:
 		return
-	var m := float(Tokens.WIN_SHADOW * 2 + Tokens.WIN_SHADOW_Y)
+	var m := maxf(float(Tokens.WIN_SHADOW * 2 + Tokens.WIN_SHADOW_Y),
+		Tokens.WIN_SHADOW_SIGMA * 3.0 + Tokens.WIN_SHADOW_DROP)
 	_shadow.position = Vector2(-m, -m)
 	_shadow.size = size + Vector2(m, m) * 2.0
 	_shadow_mat.set_shader_parameter("rect_size", _shadow.size)
@@ -574,6 +775,10 @@ func _layout() -> void:
 	_place(_edges["corner_tr"], Vector2(w - cw * 0.5 + half, -half), Vector2(cw * 0.5, cw * 0.5))
 	_place(_edges["corner_bl"], Vector2(-half, h - cw + half), Vector2(cw, cw))
 	_place(_grip, Vector2(w - cw + half, h - cw + half), Vector2(cw, cw))
+	for t in _tab_tweens:
+		if t != null and t.is_valid() and t.is_running():
+			return     # a pill slide is running; it ends on the slot
+	_place_pill(false)
 
 
 func _place(c: Control, pos: Vector2, s: Vector2) -> void:
@@ -589,14 +794,25 @@ func _apply_style() -> void:
 	_glass_mat.set_shader_parameter("tint", Tokens.window_bg())
 	_glass_mat.set_shader_parameter("bar_line", Tokens.border())
 	_glass_mat.set_shader_parameter("highlight", Tokens.c("highlight"))
-	var k := 1.0 if is_focused else Tokens.WIN_TINT_IDLE
+	# Tint and shadow follow _focus_k, so a focus change crossfades them (set_focused).
+	var f := _focus_k
+	var k := lerpf(Tokens.WIN_TINT_IDLE, 1.0, f)
 	_glass_mat.set_shader_parameter("accent", _shown_accent)
 	_glass_mat.set_shader_parameter("tint_start", Tokens.WIN_TINT_START * k)
 	_glass_mat.set_shader_parameter("tint_end", Tokens.WIN_TINT_END * k)
-	_shadow_mat.set_shader_parameter("blur", float(Tokens.WIN_SHADOW if is_focused else Tokens.WIN_SHADOW_IDLE))
-	_shadow_mat.set_shader_parameter("drop", Vector2(0, Tokens.WIN_SHADOW_Y if is_focused else Tokens.WIN_SHADOW_Y_IDLE))
 	var sh := Tokens.shadow()
-	_shadow_mat.set_shader_parameter("shadow_color", Color(sh, minf(1.0, sh.a * 2.0)) if is_focused else sh)
+	var dark := Tokens.is_dark()
+	var amb := lerpf(Tokens.WIN_SHADOW_ALPHA_DARK_IDLE, Tokens.WIN_SHADOW_ALPHA_DARK, f) if dark \
+		else lerpf(Tokens.WIN_SHADOW_ALPHA_IDLE, Tokens.WIN_SHADOW_ALPHA, f)
+	var con := lerpf(Tokens.WIN_CONTACT_ALPHA_DARK_IDLE, Tokens.WIN_CONTACT_ALPHA_DARK, f) if dark \
+		else lerpf(Tokens.WIN_CONTACT_ALPHA_IDLE, Tokens.WIN_CONTACT_ALPHA, f)
+	_shadow_mat.set_shader_parameter("shadow_color", Color(sh, amb))
+	_shadow_mat.set_shader_parameter("sigma", lerpf(Tokens.WIN_SHADOW_SIGMA_IDLE, Tokens.WIN_SHADOW_SIGMA, f))
+	_shadow_mat.set_shader_parameter("drop", Vector2(0, lerpf(Tokens.WIN_SHADOW_DROP_IDLE, Tokens.WIN_SHADOW_DROP, f)))
+	_shadow_mat.set_shader_parameter("contact_alpha", con)
+	_shadow_mat.set_shader_parameter("contact_sigma", lerpf(Tokens.WIN_CONTACT_SIGMA_IDLE, Tokens.WIN_CONTACT_SIGMA, f))
+	_shadow_mat.set_shader_parameter("contact_drop",
+		Vector2(0, lerpf(Tokens.WIN_CONTACT_DROP_IDLE, Tokens.WIN_CONTACT_DROP, f)))
 	if _title_label != null:
 		_title_label.add_theme_color_override("font_color", Tokens.text() if is_focused else Tokens.text_dim())
 	_redraw_lights()
@@ -704,3 +920,16 @@ func _on_tab_input(event: InputEvent, id: String, b: Button) -> void:
 			_tab_drag = ""
 			b.accept_event()
 			tab_detach_requested.emit(id, _tab_drag_from + _tab_drag_acc)
+			return
+		# Sideways past WIN_TAB_REORDER of a slot: swap with the neighbour (repeatable).
+		var pitch := tab_slot_rect(id).size.x + Tokens.SPACE_XS
+		if tab_ids.size() > 1 and pitch > 0.0 and absf(_tab_drag_acc.x) >= pitch * Tokens.WIN_TAB_REORDER:
+			var dir := 1 if _tab_drag_acc.x > 0.0 else -1
+			var to := tab_ids.find(id) + dir
+			if to >= 0 and to < tab_ids.size():
+				_tab_drag_acc.x -= dir * pitch
+				b.accept_event()
+				if tab_move_requested.get_connections().is_empty():
+					move_tab(id, to)
+				else:
+					tab_move_requested.emit(id, to)

@@ -26,13 +26,19 @@ const VARIATIONS := {
 	"MenuBarPanel": "PanelContainer", "HeaderLabel": "Label", "DimLabel": "Label",
 	"Toolbar": "PanelContainer", "ToolbarButton": "Button", "AccentButton": "Button",
 	"MenuBarButton": "MenuButton", "MenuAppLabel": "Label", "MenuBarLabel": "Label",
+	"Segmented": "PanelContainer", "SegmentButton": "Button", "GroupBox": "PanelContainer",
+	"SectionLabel": "Label", "ValueLabel": "Label",
 }
 
-## Procedural icons are drawn this many times larger and shown at 1x (ImageTexture size override).
-const ICON_OVERSAMPLE := 3
+## Procedural icons are drawn this many times larger and shown at 1x (ImageTexture size override),
+## with mipmaps, so they stay sharp at 2x-4x and smooth when shown at 1x (the project's default
+## canvas filter is linear with mipmaps).
+const ICON_OVERSAMPLE := Tokens.ICON_OVERSAMPLE
 
 static var _fonts := {}       # weight -> SystemFont (shared by every built theme)
 static var _icons := {}       # "<theme>/<name>" -> ImageTexture
+## Effective display scale (stretch x content scale) the desktop last reported; fonts follow it.
+static var display_scale := 1.0
 
 
 # ---- styleboxes ------------------------------------------------------------------------
@@ -59,16 +65,19 @@ static func _clear() -> Color:
 
 
 ## Focus ring: no fill, a soft focus-coloured glow just outside the control (macOS style).
-static func _focus_ring(p: Dictionary, radius: int = Tokens.RADIUS_CONTROL, hc: bool = false) -> StyleBoxFlat:
+## `hug` (text fields): the ring starts on the control's own border, so the field edge turns accent.
+static func _focus_ring(p: Dictionary, radius: int = Tokens.RADIUS_CONTROL, hc: bool = false, hug: bool = false) -> StyleBoxFlat:
 	var w := Tokens.HC_FOCUS_W if hc else Tokens.FOCUS_W
+	var out := w - 1 if hug else w
 	var sb := StyleBoxFlat.new()
 	sb.draw_center = false
 	sb.border_color = p["focus"] if hc else p["focus_glow"]
 	sb.set_border_width_all(w)
-	sb.set_corner_radius_all(radius + w)
+	sb.set_corner_radius_all(radius + out)
 	sb.corner_detail = 12
-	sb.set_expand_margin_all(w)
+	sb.set_expand_margin_all(out)
 	sb.anti_aliasing = true
+	sb.anti_aliasing_size = 1.0
 	return sb
 
 
@@ -106,14 +115,52 @@ static func font(weight: int = Tokens.FONT_WEIGHT) -> Font:
 	var f := SystemFont.new()
 	f.font_names = Tokens.FONT_FAMILIES
 	f.font_weight = weight
-	f.antialiasing = TextServer.FONT_ANTIALIASING_LCD
-	f.hinting = TextServer.HINTING_LIGHT
 	f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_AUTO
 	f.generate_mipmaps = false
 	f.allow_system_fallback = true
 	f.oversampling = 0.0
+	f.multichannel_signed_distance_field = false   # MSDF is softer than hinted bitmaps at 12-14 px
+	_apply_font_quality(f)
 	_fonts[weight] = f
 	return f
+
+
+## Tabular (fixed-width) digits, for value columns that must line up: ValueLabel.
+static func font_tabular() -> Font:
+	var key := -1
+	if _fonts.has(key):
+		return _fonts[key]
+	var f := FontVariation.new()
+	f.base_font = font()
+	f.opentype_features = {TextServerManager.get_primary_interface().name_to_tag("tnum"): 1}
+	_fonts[key] = f
+	return f
+
+
+## Text quality for the current display_scale: at 1x-1.5x LCD subpixel antialiasing with light
+## hinting (crisp on Windows / standard monitors); from Tokens.FONT_GRAY_AT (Retina, 4K at 200%)
+## greyscale antialiasing and no hinting, like macOS, so glyph shapes stay true. Godot renders
+## every glyph at the real pixel size (canvas_items stretch + font oversampling).
+static func font_quality(scale: float) -> Dictionary:
+	var hi := scale >= Tokens.FONT_GRAY_AT
+	return {"antialiasing": TextServer.FONT_ANTIALIASING_GRAY if hi else TextServer.FONT_ANTIALIASING_LCD,
+		"hinting": TextServer.HINTING_NONE if hi else TextServer.HINTING_LIGHT}
+
+
+static func _apply_font_quality(f: SystemFont) -> void:
+	var q := font_quality(display_scale)
+	if f.antialiasing != q["antialiasing"]:
+		f.antialiasing = q["antialiasing"]
+	if f.hinting != q["hinting"]:
+		f.hinting = q["hinting"]
+
+
+## The desktop calls this when the effective display scale changes (shell/settings/display_scale.gd).
+static func set_display_scale(scale: float) -> void:
+	display_scale = scale if scale > 0.0 else 1.0
+	for f: Variant in _fonts.values():
+		if f is SystemFont:
+			_apply_font_quality(f as SystemFont)
 
 
 # ---- procedural icons (signed-distance shapes, antialiased) ------------------------------
@@ -139,8 +186,10 @@ static func _over(dst: Color, src: Color, cov: float) -> Color:
 	return Color(rgb.r, rgb.g, rgb.b, out_a)
 
 
-## Draws `layers` into a w x h (logical px) texture rendered ICON_OVERSAMPLE x larger. Each layer:
-## {sd: Callable(pt: Vector2 in logical px) -> distance, color: Color, soft: float (px blur, shadow)}.
+## Draws `layers` into a w x h (logical px) texture rendered ICON_OVERSAMPLE x larger, with
+## mipmaps. Each layer: {sd: Callable(pt: Vector2 in logical px) -> distance, color: Color,
+## soft: float (px blur, shadow), grad: [top Color, bottom Color] (optional vertical gradient
+## between grad_y0 and grad_y1 in logical px, replacing color)}.
 static func _paint(w: int, h: int, layers: Array) -> ImageTexture:
 	var k := ICON_OVERSAMPLE
 	var img := Image.create(w * k, h * k, false, Image.FORMAT_RGBA8)
@@ -152,71 +201,173 @@ static func _paint(w: int, h: int, layers: Array) -> ImageTexture:
 				var d: float = (l["sd"] as Callable).call(pt)
 				var soft: float = l.get("soft", 0.0)
 				var cov := clampf(0.5 - d * k, 0.0, 1.0) if soft <= 0.0 else clampf(0.5 - d / soft, 0.0, 1.0)
-				col = _over(col, l["color"], cov)
+				if cov <= 0.0:
+					continue
+				var lc: Color = l.get("color", Color(0, 0, 0, 0))
+				if l.has("grad"):
+					var y0: float = l.get("grad_y0", 0.0)
+					var y1: float = l.get("grad_y1", float(h))
+					var g: Array = l["grad"]
+					lc = (g[0] as Color).lerp(g[1], clampf((pt.y - y0) / maxf(y1 - y0, 0.001), 0.0, 1.0))
+				col = _over(col, lc, cov)
 			img.set_pixel(x, y, col)
+	img.generate_mipmaps()
 	var tex := ImageTexture.create_from_image(img)
 	tex.set_size_override(Vector2i(w, h))
 	return tex
+
+
+## A macOS push-button face as a 9-patch: vertical gradient top..bottom, hairline border, a soft
+## shadow below and an optional 1 px inner top rim; painted oversampled, shown at any size.
+## Shadow room (pad) is drawn outside the control through expand margins. `fill` (meta) is the
+## top colour, for tests and the bot.
+static func _gradient_box(key: String, top: Color, bottom: Color, border: Color, shadow: Color,
+		rim: Color = Color(0, 0, 0, 0), radius: float = Tokens.RADIUS_CONTROL,
+		pad_x: int = Tokens.SPACE_M, pad_y: int = Tokens.SPACE_XS) -> StyleBoxTexture:
+	var tex: ImageTexture
+	if _icons.has(key):
+		tex = _icons[key]
+	else:
+		var pad := 3.0
+		var r := radius
+		var w := int(2.0 * (r + pad) + 2.0)
+		var h := int(2.0 * (r + pad) + 6.0)
+		var c := Vector2(w, h) / 2.0
+		var half := Vector2(w, h) / 2.0 - Vector2(pad, pad)
+		var sy := Tokens.BUTTON_SHADOW_Y
+		var layers: Array = [
+			{"sd": func(q: Vector2) -> float: return _sd_round_box(q, c + Vector2(0, sy), half, r), "color": shadow, "soft": Tokens.BUTTON_SHADOW_BLUR},
+			{"sd": func(q: Vector2) -> float: return _sd_round_box(q, c, half, r), "color": border},
+			{"sd": func(q: Vector2) -> float: return _sd_round_box(q, c, half - Vector2(1, 1), r - 1.0), "grad": [top, bottom],
+				"grad_y0": pad, "grad_y1": h - pad},
+		]
+		if rim.a > 0.0:
+			layers.append({"sd": func(q: Vector2) -> float:
+				return maxf(_sd_round_box(q, c, half - Vector2(1, 1), r - 1.0), -(_sd_round_box(q, c + Vector2(0, 1), half - Vector2(1, 1), r - 1.0))), "color": rim})
+		tex = _paint(w, h, layers)
+		tex.set_meta("pad", pad)
+		_icons[key] = tex
+	var p: float = tex.get_meta("pad")
+	var sb := StyleBoxTexture.new()
+	sb.texture = tex
+	var m := p + radius
+	sb.texture_margin_left = m
+	sb.texture_margin_right = m
+	sb.texture_margin_top = m
+	sb.texture_margin_bottom = m
+	sb.expand_margin_left = p
+	sb.expand_margin_right = p
+	sb.expand_margin_top = p
+	sb.expand_margin_bottom = p
+	sb.content_margin_left = pad_x
+	sb.content_margin_right = pad_x
+	sb.content_margin_top = pad_y
+	sb.content_margin_bottom = pad_y
+	sb.set_meta("fill", top)
+	return sb
+
+
+## Colours one SegmentButton: while pressed (selected) it is filled with `col` (an app accent,
+## a token) and its text turns white, so a segmented toolbar shows each app's colour.
+static func tint_segment(b: Button, col: Color) -> void:
+	var base := b.get_theme_stylebox("pressed", "SegmentButton") as StyleBoxFlat
+	if base == null:
+		return
+	var sb := base.duplicate() as StyleBoxFlat
+	sb.bg_color = col
+	sb.border_color = col.darkened(0.15)
+	b.add_theme_stylebox_override("pressed", sb)
+	b.add_theme_stylebox_override("hover_pressed", sb)
+	b.add_theme_color_override("font_pressed_color", Tokens.LIGHT_TEXT_INVERSE)
+	b.add_theme_color_override("font_hover_pressed_color", Tokens.LIGHT_TEXT_INVERSE)
+
+
+## The main fill colour of a theme stylebox: bg_color of a flat box, the top of a gradient box.
+static func fill_of(sb: StyleBox) -> Color:
+	if sb is StyleBoxFlat:
+		return (sb as StyleBoxFlat).bg_color
+	if sb != null and sb.has_meta("fill"):
+		return sb.get_meta("fill")
+	return Color(0, 0, 0, 0)
 
 
 static func _icon(theme_name: String, icon_name: String, p: Dictionary) -> ImageTexture:
 	var key := theme_name + "/" + icon_name
 	if _icons.has(key):
 		return _icons[key]
+	var wp := Tokens.widget_palette(theme_name)
 	var tex: ImageTexture
-	var s := 16.0
+	var s := float(Tokens.CHECK_SIZE)
 	var c := Vector2(s, s) / 2.0
 	var half := Vector2(s, s) / 2.0 - Vector2(1, 1)
+	var cr := Tokens.CHECK_RADIUS
 	var dis := icon_name.ends_with("_disabled")
 	var fill_on: Color = p["text_disabled"] if dis else p["focus"]
+	var acc_top: Color = p["text_disabled"] if dis else wp["accent_top"]
+	var acc_bot: Color = p["text_disabled"] if dis else wp["accent_bottom"]
+	var mark: Color = wp["chevron"]
+	var sz := Tokens.CHECK_SIZE
 	match icon_name.trim_suffix("_disabled"):
 		"check_off":
-			tex = _paint(16, 16, [
-				{"sd": func(q: Vector2) -> float: return _sd_round_box(q, c + Vector2(0, 0.5), half, 4.0), "color": p["scrim"], "soft": 1.0},
-				{"sd": func(q: Vector2) -> float: return _sd_round_box(q, c, half, 4.0), "color": p["border_strong"]},
-				{"sd": func(q: Vector2) -> float: return _sd_round_box(q, c, half - Vector2(1, 1), 3.0), "color": p["text_disabled"] if dis else p["field"]},
+			tex = _paint(sz, sz, [
+				{"sd": func(q: Vector2) -> float: return _sd_round_box(q, c + Vector2(0, 0.5), half, cr), "color": wp["button_shadow"], "soft": 1.0},
+				{"sd": func(q: Vector2) -> float: return _sd_round_box(q, c, half, cr), "color": wp["check_border"]},
+				{"sd": func(q: Vector2) -> float: return _sd_round_box(q, c, half - Vector2(1, 1), cr - 1.0), "color": p["text_disabled"] if dis else wp["check_fill"]},
 			])
 		"check_on":
-			tex = _paint(16, 16, [
-				{"sd": func(q: Vector2) -> float: return _sd_round_box(q, c + Vector2(0, 0.5), half, 4.0), "color": p["scrim"], "soft": 1.0},
-				{"sd": func(q: Vector2) -> float: return _sd_round_box(q, c, half, 4.0), "color": fill_on},
-				{"sd": func(q: Vector2) -> float: return minf(_sd_segment(q, Vector2(4.4, 8.4), Vector2(7.0, 11.0)),
-						_sd_segment(q, Vector2(7.0, 11.0), Vector2(11.8, 5.2))) - 1.0, "color": Tokens.LIGHT_TEXT_INVERSE},
+			tex = _paint(sz, sz, [
+				{"sd": func(q: Vector2) -> float: return _sd_round_box(q, c + Vector2(0, 0.5), half, cr), "color": wp["button_shadow"], "soft": 1.0},
+				{"sd": func(q: Vector2) -> float: return _sd_round_box(q, c, half, cr), "grad": [acc_top, acc_bot], "grad_y0": 1.0, "grad_y1": s - 1.0},
+				{"sd": func(q: Vector2) -> float: return minf(_sd_segment(q, Vector2(4.5, 8.3), Vector2(7.0, 10.8)),
+						_sd_segment(q, Vector2(7.0, 10.8), Vector2(11.6, 5.3))) - 0.95, "color": mark},
 			])
 		"radio_off":
-			tex = _paint(16, 16, [
-				{"sd": func(q: Vector2) -> float: return (q - c - Vector2(0, 0.5)).length() - 7.0, "color": p["scrim"], "soft": 1.0},
-				{"sd": func(q: Vector2) -> float: return (q - c).length() - 7.0, "color": p["border_strong"]},
-				{"sd": func(q: Vector2) -> float: return (q - c).length() - 6.0, "color": p["text_disabled"] if dis else p["field"]},
+			tex = _paint(sz, sz, [
+				{"sd": func(q: Vector2) -> float: return (q - c - Vector2(0, 0.5)).length() - 7.0, "color": wp["button_shadow"], "soft": 1.0},
+				{"sd": func(q: Vector2) -> float: return (q - c).length() - 7.0, "color": wp["check_border"]},
+				{"sd": func(q: Vector2) -> float: return (q - c).length() - 6.0, "color": p["text_disabled"] if dis else wp["check_fill"]},
 			])
 		"radio_on":
-			tex = _paint(16, 16, [
-				{"sd": func(q: Vector2) -> float: return (q - c - Vector2(0, 0.5)).length() - 7.0, "color": p["scrim"], "soft": 1.0},
-				{"sd": func(q: Vector2) -> float: return (q - c).length() - 7.0, "color": fill_on},
-				{"sd": func(q: Vector2) -> float: return (q - c).length() - 2.6, "color": Tokens.LIGHT_TEXT_INVERSE},
+			tex = _paint(sz, sz, [
+				{"sd": func(q: Vector2) -> float: return (q - c - Vector2(0, 0.5)).length() - 7.0, "color": wp["button_shadow"], "soft": 1.0},
+				{"sd": func(q: Vector2) -> float: return (q - c).length() - 7.0, "grad": [acc_top, acc_bot], "grad_y0": 1.0, "grad_y1": s - 1.0},
+				{"sd": func(q: Vector2) -> float: return (q - c).length() - 2.8, "color": mark},
 			])
 		"switch_off", "switch_on":
 			var on := icon_name.begins_with("switch_on")
-			var sw := Vector2(34, 20)
+			var sw := Tokens.SWITCH_SIZE
 			var sc := sw / 2.0
-			var kx := sw.x - 10.0 if on else 10.0
-			tex = _paint(34, 20, [
-				{"sd": func(q: Vector2) -> float: return _sd_round_box(q, sc, sc - Vector2(1, 1), 9.0), "color": fill_on if on else p["surface_pressed"]},
-				{"sd": func(q: Vector2) -> float: return _sd_round_box(q, sc, sc - Vector2(1, 1), 9.0) if not on else 99.0, "color": p["border"]},
-				{"sd": func(q: Vector2) -> float: return (q - Vector2(kx, 10.8)).length() - 8.0, "color": p["shadow"], "soft": 1.5},
-				{"sd": func(q: Vector2) -> float: return (q - Vector2(kx, 10.0)).length() - 8.0, "color": Tokens.LIGHT_SURFACE_RAISED if not dis else p["surface_hover"]},
+			var tr := sc - Vector2(1, 1)
+			var kr := sc.y - 3.0                     # knob radius, 2 px inside the track
+			var kx := sw.x - sc.y if on else sc.y
+			tex = _paint(int(sw.x), int(sw.y), [
+				{"sd": func(q: Vector2) -> float: return _sd_round_box(q, sc, tr, tr.y), "color": fill_on if on else wp["switch_off"]},
+				{"sd": func(q: Vector2) -> float: return (q - Vector2(kx, sc.y + 0.8)).length() - kr, "color": wp["knob_shadow"], "soft": 1.6},
+				{"sd": func(q: Vector2) -> float: return (q - Vector2(kx, sc.y)).length() - kr, "color": wp["knob_border"]},
+				{"sd": func(q: Vector2) -> float: return (q - Vector2(kx, sc.y)).length() - (kr - 0.5), "color": wp["knob"] if not dis else p["surface_hover"]},
 			])
 		"knob":
-			tex = _paint(20, 20, [
-				{"sd": func(q: Vector2) -> float: return (q - Vector2(10, 11)).length() - 8.0, "color": p["shadow"], "soft": 1.5},
-				{"sd": func(q: Vector2) -> float: return (q - Vector2(10, 10)).length() - 8.0, "color": p["border_strong"]},
-				{"sd": func(q: Vector2) -> float: return (q - Vector2(10, 10)).length() - 7.0, "color": Tokens.LIGHT_SURFACE_RAISED},
+			var ks := Tokens.KNOB_SIZE
+			var kc := Vector2(ks, ks) / 2.0
+			var kr := kc.x - 2.5
+			tex = _paint(ks, ks, [
+				{"sd": func(q: Vector2) -> float: return (q - kc - Vector2(0, 1.0)).length() - kr, "color": wp["knob_shadow"], "soft": 2.0},
+				{"sd": func(q: Vector2) -> float: return (q - kc).length() - kr, "color": wp["knob_border"]},
+				{"sd": func(q: Vector2) -> float: return (q - kc).length() - (kr - 0.5), "color": wp["knob"]},
 			])
 		"chevrons":
 			var col: Color = p["text_dim"]
 			tex = _paint(10, 14, [
 				{"sd": func(q: Vector2) -> float: return minf(minf(_sd_segment(q, Vector2(2, 5), Vector2(5, 2)), _sd_segment(q, Vector2(5, 2), Vector2(8, 5))),
 						minf(_sd_segment(q, Vector2(2, 9), Vector2(5, 12)), _sd_segment(q, Vector2(5, 12), Vector2(8, 9)))) - 0.75, "color": col},
+			])
+		"chevrons_box":
+			# macOS pop-up button: white up/down chevrons on an accent rounded square.
+			var bc := Vector2(8, 9)
+			tex = _paint(16, 18, [
+				{"sd": func(q: Vector2) -> float: return _sd_round_box(q, bc, Vector2(8, 8), 4.5), "grad": [acc_top, acc_bot], "grad_y0": 1.0, "grad_y1": 17.0},
+				{"sd": func(q: Vector2) -> float: return minf(minf(_sd_segment(q, Vector2(5.2, 7.2), Vector2(8, 4.6)), _sd_segment(q, Vector2(8, 4.6), Vector2(10.8, 7.2))),
+						minf(_sd_segment(q, Vector2(5.2, 10.8), Vector2(8, 13.4)), _sd_segment(q, Vector2(8, 13.4), Vector2(10.8, 10.8)))) - 0.8, "color": mark},
 			])
 		"chevron_right":
 			tex = _paint(8, 12, [
@@ -258,11 +409,22 @@ static func glyph(glyph_name: String) -> ImageTexture:
 
 # ---- per type --------------------------------------------------------------------------
 
-static func _button_like(t: Theme, type: String, p: Dictionary, hc: bool, radius: int = Tokens.RADIUS_CONTROL) -> void:
-	t.set_stylebox("normal", type, _raised(p, p["surface_raised"], radius))
-	t.set_stylebox("hover", type, _raised(p, p["surface_hover"], radius))
-	t.set_stylebox("pressed", type, _raised(p, p["surface_pressed"], radius))
-	t.set_stylebox("hover_pressed", type, _raised(p, p["surface_pressed"], radius))
+static func _button_like(t: Theme, type: String, p: Dictionary, hc: bool, radius: int = Tokens.RADIUS_CONTROL,
+		theme_name: String = "") -> void:
+	if Tokens.WIDGET_GRADIENT and not hc and theme_name != "":
+		# macOS push button: soft vertical gradient, hairline border, 1 px soft shadow.
+		var wp := Tokens.widget_palette(theme_name)
+		var k := theme_name + "/btn"
+		t.set_stylebox("normal", type, _gradient_box(k, wp["button_top"], wp["button_bottom"], wp["button_border"], wp["button_shadow"], Color(0, 0, 0, 0), radius))
+		t.set_stylebox("hover", type, _gradient_box(k + "_hover", wp["button_hover_top"], wp["button_hover_bottom"], wp["button_border"], wp["button_shadow"], Color(0, 0, 0, 0), radius))
+		var pr := _gradient_box(k + "_pressed", wp["button_pressed_top"], wp["button_pressed_bottom"], wp["button_border"], wp["button_shadow"], Color(0, 0, 0, 0), radius)
+		t.set_stylebox("pressed", type, pr)
+		t.set_stylebox("hover_pressed", type, pr)
+	else:
+		t.set_stylebox("normal", type, _raised(p, p["surface_raised"], radius))
+		t.set_stylebox("hover", type, _raised(p, p["surface_hover"], radius))
+		t.set_stylebox("pressed", type, _raised(p, p["surface_pressed"], radius))
+		t.set_stylebox("hover_pressed", type, _raised(p, p["surface_pressed"], radius))
 	t.set_stylebox("disabled", type, _box(p["surface"], p["border"], radius, Tokens.BORDER_W, Tokens.SPACE_M))
 	t.set_stylebox("focus", type, _focus_ring(p, radius, hc))
 	t.set_color("font_color", type, p["text"])
@@ -281,12 +443,13 @@ static func _button_like(t: Theme, type: String, p: Dictionary, hc: bool, radius
 	t.set_constant("h_separation", type, Tokens.SPACE_S)
 
 
-static func _input_like(t: Theme, type: String, p: Dictionary, hc: bool) -> void:
-	var normal := _box(p["field"], p["border_strong"], Tokens.RADIUS_CONTROL, Tokens.BORDER_W, Tokens.SPACE_S, Tokens.SPACE_XS)
+static func _input_like(t: Theme, type: String, p: Dictionary, hc: bool, theme_name: String = Tokens.DEFAULT_THEME) -> void:
+	var wp := Tokens.widget_palette(theme_name)
+	var normal := _box(p["field"], wp["field_border"], Tokens.RADIUS_CONTROL - 2, Tokens.BORDER_W, Tokens.SPACE_S, Tokens.SPACE_XS)
 	normal.shadow_color = p["scrim"]
 	normal.shadow_size = 1
 	t.set_stylebox("normal", type, normal)
-	t.set_stylebox("focus", type, _focus_ring(p, Tokens.RADIUS_CONTROL, hc))
+	t.set_stylebox("focus", type, _focus_ring(p, Tokens.RADIUS_CONTROL - 2, hc, true))
 	t.set_stylebox("read_only", type, _box(p["surface"], p["border"], Tokens.RADIUS_CONTROL, Tokens.BORDER_W, Tokens.SPACE_S, Tokens.SPACE_XS))
 	t.set_color("font_color", type, p["text"])
 	t.set_color("font_placeholder_color", type, p["text_dim"])
@@ -352,16 +515,30 @@ static func _build(theme_name: String, p: Dictionary) -> Theme:
 	t.default_font_size = Tokens.FONT_M
 
 	# Button and its relatives.
-	_button_like(t, "Button", p, hc)
-	_button_like(t, "OptionButton", p, hc)
-	_button_like(t, "MenuButton", p, hc)
-	t.set_icon("arrow", "OptionButton", _icon(theme_name, "chevrons", p))
-	t.set_constant("arrow_margin", "OptionButton", Tokens.SPACE_S)
-	# Primary button (macOS default button): filled with the focus colour, white text.
-	t.set_stylebox("normal", "AccentButton", _raised(p, p["focus"]))
-	t.set_stylebox("hover", "AccentButton", _raised(p, p["info"]))
-	t.set_stylebox("pressed", "AccentButton", _raised(p, p["selection"]))
-	t.set_stylebox("hover_pressed", "AccentButton", _raised(p, p["selection"]))
+	_button_like(t, "Button", p, hc, Tokens.RADIUS_CONTROL, theme_name)
+	_button_like(t, "OptionButton", p, hc, Tokens.RADIUS_CONTROL, theme_name)
+	_button_like(t, "MenuButton", p, hc, Tokens.RADIUS_CONTROL, theme_name)
+	# Pop-up button: accent square with up/down chevrons at the right end (plain chevrons in HC).
+	t.set_icon("arrow", "OptionButton", _icon(theme_name, "chevrons" if hc else "chevrons_box", p))
+	t.set_constant("arrow_margin", "OptionButton", Tokens.SPACE_XS - 1)
+	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var ob := t.get_stylebox(st, "OptionButton").duplicate() as StyleBox
+		ob.content_margin_left = Tokens.SPACE_M - 2
+		t.set_stylebox(st, "OptionButton", ob)
+	# Primary button (macOS default button): accent gradient with a light top rim, white text.
+	var wpa := Tokens.widget_palette(theme_name)
+	if Tokens.WIDGET_GRADIENT and not hc:
+		var ka := theme_name + "/accent"
+		t.set_stylebox("normal", "AccentButton", _gradient_box(ka, wpa["accent_top"], wpa["accent_bottom"], wpa["accent_border"], wpa["button_shadow"], wpa["accent_rim"]))
+		t.set_stylebox("hover", "AccentButton", _gradient_box(ka + "_hover", wpa["accent_hover_top"], wpa["accent_hover_bottom"], wpa["accent_border"], wpa["button_shadow"], wpa["accent_rim"]))
+		var apr := _gradient_box(ka + "_pressed", wpa["accent_pressed_top"], wpa["accent_pressed_bottom"], wpa["accent_border"], wpa["button_shadow"])
+		t.set_stylebox("pressed", "AccentButton", apr)
+		t.set_stylebox("hover_pressed", "AccentButton", apr)
+	else:
+		t.set_stylebox("normal", "AccentButton", _raised(p, p["focus"]))
+		t.set_stylebox("hover", "AccentButton", _raised(p, p["info"]))
+		t.set_stylebox("pressed", "AccentButton", _raised(p, p["selection"]))
+		t.set_stylebox("hover_pressed", "AccentButton", _raised(p, p["selection"]))
 	for n in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
 		t.set_color(n, "AccentButton", p["text_inverse"] if not hc else p["surface_pressed"])
 
@@ -390,19 +567,21 @@ static func _build(theme_name: String, p: Dictionary) -> Theme:
 	t.set_icon("unchecked_disabled", "CheckButton", _icon(theme_name, "switch_off_disabled", p))
 
 	# Sliders: thin rounded track, focus-coloured fill, white round knob with a soft shadow.
+	var wps := Tokens.widget_palette(theme_name)
+	var th := Tokens.SLIDER_TRACK_H / 2.0
 	for sl in ["HSlider", "VSlider"]:
-		var track := _box(p["surface_pressed"], p["border"], Tokens.RADIUS_PILL, Tokens.BORDER_W, 0, 0)
+		var track := _box(wps["slider_track"], _clear(), Tokens.RADIUS_PILL, 0, 0, 0)
 		var fill := _box(p["focus"], _clear(), Tokens.RADIUS_PILL, 0, 0, 0)
 		if sl == "HSlider":
-			track.content_margin_top = 2
-			track.content_margin_bottom = 2
-			fill.content_margin_top = 2
-			fill.content_margin_bottom = 2
+			track.content_margin_top = th
+			track.content_margin_bottom = th
+			fill.content_margin_top = th
+			fill.content_margin_bottom = th
 		else:
-			track.content_margin_left = 2
-			track.content_margin_right = 2
-			fill.content_margin_left = 2
-			fill.content_margin_right = 2
+			track.content_margin_left = th
+			track.content_margin_right = th
+			fill.content_margin_left = th
+			fill.content_margin_right = th
 		t.set_stylebox("slider", sl, track)
 		t.set_stylebox("grabber_area", sl, fill)
 		t.set_stylebox("grabber_area_highlight", sl, fill)
@@ -435,8 +614,8 @@ static func _build(theme_name: String, p: Dictionary) -> Theme:
 	t.set_stylebox("separator", "VSeparator", _line(p, false))
 
 	# Inputs.
-	_input_like(t, "LineEdit", p, hc)
-	_input_like(t, "TextEdit", p, hc)
+	_input_like(t, "LineEdit", p, hc, theme_name)
+	_input_like(t, "TextEdit", p, hc, theme_name)
 	t.set_color("current_line_color", "TextEdit", p["surface_hover"])
 	t.set_color("background_color", "TextEdit", _clear())
 
@@ -451,9 +630,12 @@ static func _build(theme_name: String, p: Dictionary) -> Theme:
 
 	# Scrolling: thin rounded thumbs on a clear track (overlay-style), wider while hovered.
 	t.set_stylebox("panel", "ScrollContainer", _empty())
+	# Overlay-style pills: a thin thumb at rest that thickens while hovered or dragged.
+	var wpb := Tokens.widget_palette(theme_name)
+	var bar_w := Tokens.SCROLL_THUMB_HOVER + 2
 	for bar in ["VScrollBar", "HScrollBar"]:
 		var track := _box(_clear(), _clear(), Tokens.RADIUS_PILL, 0, 0, 0)
-		var m := Tokens.SCROLLBAR_W / 2.0
+		var m := bar_w / 2.0
 		if bar == "VScrollBar":
 			track.content_margin_left = m
 			track.content_margin_right = m
@@ -462,13 +644,17 @@ static func _build(theme_name: String, p: Dictionary) -> Theme:
 			track.content_margin_bottom = m
 		t.set_stylebox("scroll", bar, track)
 		t.set_stylebox("scroll_focus", bar, track)
-		t.set_stylebox("grabber", bar, _thumb(p["border_strong"], bar == "VScrollBar", 2))
-		t.set_stylebox("grabber_highlight", bar, _thumb(p["text_dim"], bar == "VScrollBar", 1))
-		t.set_stylebox("grabber_pressed", bar, _thumb(p["text_dim"], bar == "VScrollBar", 1))
+		var v: bool = bar == "VScrollBar"
+		var idle := (bar_w - Tokens.SCROLL_THUMB_IDLE) / 2
+		var hot := (bar_w - Tokens.SCROLL_THUMB_HOVER) / 2
+		t.set_stylebox("grabber", bar, _thumb(wpb["scroll_thumb"], v, idle))
+		t.set_stylebox("grabber_highlight", bar, _thumb(wpb["scroll_thumb_hover"], v, hot))
+		t.set_stylebox("grabber_pressed", bar, _thumb(wpb["scroll_thumb_hover"], v, hot))
 
 	# Progress.
-	t.set_stylebox("background", "ProgressBar", _box(p["surface_pressed"], p["border"], Tokens.RADIUS_PILL, Tokens.BORDER_W, 0, 3))
-	t.set_stylebox("fill", "ProgressBar", _box(p["focus"], _clear(), Tokens.RADIUS_PILL, 0, 0, 3))
+	var ph := Tokens.PROGRESS_H / 2
+	t.set_stylebox("background", "ProgressBar", _box(wpb["progress_track"], _clear(), Tokens.RADIUS_PILL, 0, 0, ph))
+	t.set_stylebox("fill", "ProgressBar", _box(p["focus"], _clear(), Tokens.RADIUS_PILL, 0, 0, ph))
 	t.set_color("font_color", "ProgressBar", p["text"])
 	t.set_color("font_outline_color", "ProgressBar", p["text_inverse"])
 	t.set_font_size("font_size", "ProgressBar", Tokens.FONT_S)
@@ -500,23 +686,31 @@ static func _build(theme_name: String, p: Dictionary) -> Theme:
 	t.set_font_size("font_size", "PopupMenu", Tokens.FONT_M)
 
 	# Tabs: a segmented control look (pill row, the selected tab raised).
+	# TabContainer: a segmented control (grey track, the selected segment a raised white pill).
+	# TabBar alone: pill tabs (the selected tab a soft filled capsule).
 	var tab_pad := Tokens.SPACE_M
+	var sp := Tokens.SEGMENT_PAD
+	var seg_r := Tokens.RADIUS_CONTROL - sp
+	var tab_vpad := (Tokens.SEGMENT_H - 2 * sp - Tokens.FONT_M - 4) / 2
 	t.set_stylebox("panel", "TabContainer", _box(p["surface"], p["border"], Tokens.RADIUS_M,
 			Tokens.BORDER_W, Tokens.SPACE_M, Tokens.SPACE_M))
-	t.set_stylebox("tabbar_background", "TabContainer", _box(p["surface_pressed"], _clear(), Tokens.RADIUS_CONTROL, 0, 2, 2))
+	t.set_stylebox("tabbar_background", "TabContainer", _box(wpb["segment_track"], _clear(), Tokens.RADIUS_CONTROL, 0, sp, sp))
 	for type in ["TabContainer", "TabBar"]:
-		t.set_stylebox("tab_selected", type, _raised(p, p["surface_raised"], Tokens.RADIUS_S, tab_pad, 3))
-		t.set_stylebox("tab_unselected", type, _box(_clear(), _clear(), Tokens.RADIUS_S, 0, tab_pad, 3))
-		t.set_stylebox("tab_hovered", type, _box(p["surface_hover"], _clear(), Tokens.RADIUS_S, 0, tab_pad, 3))
-		t.set_stylebox("tab_disabled", type, _box(_clear(), _clear(), Tokens.RADIUS_S, 0, tab_pad, 3))
-		t.set_stylebox("tab_focus", type, _focus_ring(p, Tokens.RADIUS_S, hc))
+		var pill: bool = type == "TabBar"
+		var r := Tokens.RADIUS_PILL if pill else seg_r
+		var sel := _segment_selected(p, wpb, r, tab_pad, tab_vpad) if not pill else _box(wpb["tab_pill"], _clear(), r, 0, tab_pad, tab_vpad + sp)
+		t.set_stylebox("tab_selected", type, sel)
+		t.set_stylebox("tab_unselected", type, _box(_clear(), _clear(), r, 0, tab_pad, tab_vpad + (sp if pill else 0)))
+		t.set_stylebox("tab_hovered", type, _box(wpb["segment_hover"], _clear(), r, 0, tab_pad, tab_vpad + (sp if pill else 0)))
+		t.set_stylebox("tab_disabled", type, _box(_clear(), _clear(), r, 0, tab_pad, tab_vpad + (sp if pill else 0)))
+		t.set_stylebox("tab_focus", type, _focus_ring(p, r if not pill else Tokens.RADIUS_CONTROL, hc))
 		t.set_color("font_selected_color", type, p["text"])
 		t.set_color("font_unselected_color", type, p["text_dim"])
 		t.set_color("font_hovered_color", type, p["text"])
 		t.set_color("font_disabled_color", type, p["text_disabled"])
 		t.set_color("font_outline_color", type, p["text_inverse"])
 
-	_variations(t, p, hc)
+	_variations(t, p, hc, theme_name)
 	return t
 
 
@@ -525,6 +719,15 @@ static func _line(p: Dictionary, horizontal: bool) -> StyleBoxLine:
 	sb.color = p["border"]
 	sb.thickness = Tokens.BORDER_W
 	sb.vertical = not horizontal
+	return sb
+
+
+## The selected segment of a segmented control: a raised pill (fill, hairline, soft 1 px shadow).
+static func _segment_selected(p: Dictionary, wp: Dictionary, radius: int, pad_x: int, pad_y: int) -> StyleBoxFlat:
+	var sb := _box(wp["segment_selected"], wp["button_border"], radius, Tokens.BORDER_W, pad_x, pad_y)
+	sb.shadow_color = wp["button_shadow"]
+	sb.shadow_size = 2
+	sb.shadow_offset = Vector2(0, 1)
 	return sb
 
 
@@ -539,10 +742,39 @@ static func _thumb(col: Color, vertical: bool, inset: int) -> StyleBoxFlat:
 	return sb
 
 
-static func _variations(t: Theme, p: Dictionary, hc: bool) -> void:
+static func _variations(t: Theme, p: Dictionary, hc: bool, theme_name: String = Tokens.DEFAULT_THEME) -> void:
 	for v: String in VARIATIONS:
 		t.set_type_variation(v, VARIATIONS[v])
 	var bold := font(Tokens.FONT_WEIGHT_BOLD)
+	var wp := Tokens.widget_palette(theme_name)
+
+	# Segmented control: a "Segmented" PanelContainer (the grey track) holding an HBoxContainer of
+	# toggle-mode "SegmentButton"s in one ButtonGroup; the pressed one is a raised pill.
+	var sp := Tokens.SEGMENT_PAD
+	t.set_stylebox("panel", "Segmented", _box(wp["segment_track"], _clear(), Tokens.RADIUS_CONTROL, 0, sp, sp))
+	var seg_r := Tokens.RADIUS_CONTROL - sp
+	var seg_v := (Tokens.SEGMENT_H - 2 * sp - Tokens.FONT_M - 4) / 2
+	t.set_stylebox("normal", "SegmentButton", _box(_clear(), _clear(), seg_r, 0, Tokens.SPACE_M, seg_v))
+	t.set_stylebox("hover", "SegmentButton", _box(wp["segment_hover"], _clear(), seg_r, 0, Tokens.SPACE_M, seg_v))
+	t.set_stylebox("pressed", "SegmentButton", _segment_selected(p, wp, seg_r, Tokens.SPACE_M, seg_v))
+	t.set_stylebox("hover_pressed", "SegmentButton", _segment_selected(p, wp, seg_r, Tokens.SPACE_M, seg_v))
+	t.set_stylebox("disabled", "SegmentButton", _box(_clear(), _clear(), seg_r, 0, Tokens.SPACE_M, seg_v))
+	t.set_stylebox("focus", "SegmentButton", _focus_ring(p, seg_r, hc))
+	for n in ["font_color", "font_hover_color", "font_focus_color"]:
+		t.set_color(n, "SegmentButton", p["text_dim"])
+	for n in ["font_pressed_color", "font_hover_pressed_color"]:
+		t.set_color(n, "SegmentButton", p["text"])
+	t.set_font_size("font_size", "SegmentButton", Tokens.FONT_M - 1)
+
+	# Grouped settings section (macOS System Settings): rounded card, hairline, rows inside.
+	t.set_stylebox("panel", "GroupBox", _box(wp["group"], wp["group_border"], Tokens.RADIUS_M,
+			Tokens.BORDER_W, Tokens.SPACE_M, Tokens.SPACE_XS))
+	t.set_font("font", "SectionLabel", bold)
+	t.set_font_size("font_size", "SectionLabel", Tokens.FONT_S)
+	t.set_color("font_color", "SectionLabel", p["text_dim"])
+	t.set_font("font", "ValueLabel", font_tabular())
+	t.set_font_size("font_size", "ValueLabel", Tokens.FONT_S)
+	t.set_color("font_color", "ValueLabel", p["text_dim"])
 
 	# Window title bar: translucent titlebar colour, rounded top corners, bottom hairline.
 	var title := _box(p["titlebar"], _clear(), Tokens.RADIUS_WINDOW, 0, Tokens.SPACE_S, Tokens.SPACE_XS)

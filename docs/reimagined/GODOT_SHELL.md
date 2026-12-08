@@ -145,7 +145,7 @@ move(id, pos: Vector2) / resize(id, size: Vector2)   # clamped to the desktop an
 zoom(id) -> bool                    # toggle: zoom area <-> the rect before (false: not resizable)
 snap(id, "left"|"right"|"max"|"restore") -> bool / is_zoomed(id) / zoom_mode(id) -> "", "zoom", "left", ...
 zoom_area() -> Rect2 / snap_rect(mode) -> Rect2   # between top_inset (menu bar) and bottom_inset (dock), WIN_SNAP_GAP inside
-merge(a, b) -> bool / detach(id) -> bool / tabs_of(id) -> PackedStringArray
+merge(a, b) -> bool / detach(id) -> bool / tabs_of(id) -> PackedStringArray / tab_move(id, index) -> bool
 ids() -> PackedStringArray          # bottom to top
 focused() -> String                 # "" when no visible window
 cycle() -> String                   # focus the lowest visible unfocused window (alt-tab)
@@ -155,6 +155,7 @@ instant / edge_snap / drag_merge / merge_dwell; running_animations(), finish_ani
 signals: window_opened(id), window_closed(id), window_focused(id), window_minimized(id), window_restored(id)
 bot: list | open <id> [title...] | close <id> | focus <id> | min <id> | restore <id> | move <id> <x> <y> | resize <id> <w> <h> | drag <id> <dx> <dy> | cycle | state
      | zoom <id> | snap <id> <left|right|max|restore> | merge <a> <b> | detach <id> | tabs [id] | anim [finish]
+     | tab_move <id> <index> | fx <id>
 ```
 - Windows are children named `win_<id>`; child order is z-order. The manager has `mouse_filter`
   IGNORE (the desktop below gets clicks) and focuses a window on any left click inside it (`_input`).
@@ -181,11 +182,25 @@ bot: list | open <id> [title...] | close <id> | focus <id> | min <id> | restore 
   title bar for `merge_dwell` (`ANIM_WINDOW_MERGE_DWELL`) shows a merge preview, and dropping merges;
   passing over a title bar never merges. Dragging a tab `WIN_DETACH_DIST` out of the strip detaches it.
   The bot list keeps one line per id (tabs share the window's rect; only the selected tab is visible).
-- Animations (visual only, state changes at once): open (scale `WIN_OPEN_SCALE` -> 1 and fade,
-  `ANIM_WINDOW_OPEN`), close (a ghost picture fades and shrinks, then is freed), minimise (a ghost
-  flies and shrinks into the dock icon; the window is hidden at once) and restore (grows back out of
-  the icon), zoom/snap (scale from the old rect). Skipped under `Tokens.reduce_motion` or `instant`;
-  `finish_animations()` / `ui wm anim finish` jumps to the end.
+  Tabs are equal width and fill the strip; the selected tab is drawn by a `tab_pill` that slides to
+  the new tab while the new page fades in (`ANIM_WINDOW_TAB`). Hovering a tab shows its close
+  button (`tab_<id>/close`, closes that tab). Dragging a tab sideways past `WIN_TAB_REORDER` of a
+  slot swaps it with its neighbour (`tab_move(id, index)`, bot `tab_move`, answers the `tabs` line).
+- Animations (visual only, state changes at once; macOS-crisp ease-out quint/expo, no overshoot):
+  open (scale `WIN_OPEN_SCALE` -> 1 and fade, `ANIM_WINDOW_OPEN`), close (a ghost picture fades and
+  shrinks, quicker, `ANIM_WINDOW_CLOSE`), minimise (genie: the ghost gets narrower first, then
+  shorter, travelling into the dock icon; a snapshot ghost also bends with the curved warp of
+  `window_ghost.gdshader`, headless uses a plain glass card; the window is hidden at once), restore
+  (the genie backwards on the window), zoom/snap (scale from the old rect), merge (the merged
+  window's ghost shrinks into its tab, `ANIM_WINDOW_MERGE`), detach (the new window grows out of
+  the tab, `ANIM_WINDOW_DETACH`). Focus changes crossfade the shadow, title tint and traffic lights
+  over `ANIM_WINDOW_FOCUS` (the border and title text switch at once). Ghosts stay above windows.
+  Skipped under `Tokens.reduce_motion` or `instant`; `finish_animations()` / `ui wm anim finish`
+  jumps to the end (window-level fades too). `ui wm fx <id>` answers `focus_mix=`, `pill=x,y,w,h`
+  (or `-`), `scale=`, `alpha=`, `running=` for that window.
+- Shadow (`window_shadow.gdshader`): two Gaussian layers, a large faint ambient one and a tight
+  contact one (`WIN_SHADOW_*`, `WIN_CONTACT_*`; alphas per light/dark palette), lighter on inactive
+  windows; no hard band below the window.
 - Bot replies: `list` gives one `id|visible|focused|x,y,w,h|title` line per window, visible and focused as 0/1 (bottom to top,
   empty when none); `open`, `focus`, `min`, `restore`, `move`, `resize`, `drag`, `detach` answer that window's
   line; `zoom` and `snap` add `zoom=<mode>` (`-` when not zoomed); `merge` and `tabs <id>` answer `host|a,b|selected`
@@ -214,7 +229,15 @@ on hover, grey when the window is unfocused, tooltips Close / Minimise / Zoom), 
 
 A modern desktop look inspired by current macOS (original art, no copied assets): translucent glass
 surfaces, hairline borders, pill-rounded controls with a soft shadow, a glowing focus ring, crisp
-procedurally drawn check boxes, switches and slider knobs (drawn at 3x, shown at 1x for hiDPI).
+procedurally drawn check boxes, switches and slider knobs (drawn at `ICON_OVERSAMPLE` x with
+mipmaps). Widgets (polish-widgets): push buttons and the AccentButton are oversampled gradient
+9-patches (`StyleBoxTexture`, `ShellTheme.fill_of(sb)` gives the fill; high contrast stays flat),
+pop-up buttons end in an accent chevron square, TabContainer is a segmented control, a lone TabBar
+uses pill tabs, scroll thumbs are thin pills that thicken on hover, fields get a hugging accent ring.
+Colours in `Tokens.WIDGET_LIGHT/DARK/HC` (`Tokens.widget(key)`), sizes in the widgets block of
+`tokens.gd`. `shaders/glass.gdshader`: 32 taps rotated per pixel and a gaussian-like falloff (no
+rings), radius and corner antialiasing in device pixels (same look at 1x and 2x), triangular
+dither of `grain`/255 (`GLASS_DITHER`) against banding.
 Three palettes in `tokens.gd`: `light` (default), `dark`, `high_contrast`.
 
 **Colours: read the active palette, never a fixed constant.** wm, dock, notifications and apps call
@@ -258,6 +281,8 @@ MenuBar. Building never changes `Tokens.theme_name`. Type variations (set `theme
 | `MenuBarButton` / `MenuAppLabel` / `MenuBarLabel` | MenuButton / Label / Label | menu bar titles, bold app name, clock |
 | `HeaderLabel` | Label | headings (`FONT_L`, bold) |
 | `DimLabel` | Label | secondary text (`FONT_S`, `text_dim`) |
+| `Segmented` / `SegmentButton` | PanelContainer / Button | segmented control: the track, holding an HBox of toggle buttons in one ButtonGroup (the pressed one a raised pill); `ShellTheme.tint_segment(b, accent)` fills a selected segment with an app colour |
+| `GroupBox` / `SectionLabel` / `ValueLabel` | PanelContainer / Label / Label | grouped settings card, its caption, right-column values (tabular digits) |
 
 The menu bar variation is `MenuBarPanel`, not `MenuBar`: `MenuBar` is a built-in Godot class and
 `Theme` refuses it as a variation name (a PanelContainer using it silently gets the default panel).
@@ -275,6 +300,10 @@ Close, Cycle Windows), `menu_help`; right: status labels from `main.gd`, `btn_se
 `btn_notifications`, `clock` ("Mon 7 Dec 11:30"). Bot: `ui menu list` (`Title|item,item`, then
 `active_app=`), `ui menu open <title>` (`open=<id>`, then `item|enabled|checked`), `ui menu close`,
 `ui menu choose <title> <item>` (`chose=<id>/<item>` and the action's `key=value`, or `error: `).
+Menu titles and bar buttons get a translucent rounded pill on hover (`MENU_PILL_*`, a stronger
+`MENU_PILL_OPEN_*` while the menu is open; high contrast keeps the Theme's styles), restyled on a
+palette switch. A popup menu fades in over `MENU_POPUP_FADE` (its internal panel's modulate;
+skipped with reduce motion): `menu_fade(id)` reads it, `finish_menu_fade()` jumps to the end.
 
 Visual check: `xvfb-run -a -s "-screen 0 1440x900x24" $GODOT_BIN --path godot/project
 --rendering-driver opengl3 -s res://tools/look_shot.gd -- --theme=light|dark --out=<png>
@@ -309,14 +338,19 @@ magnify: bool                       # hover magnification (setting dock_magnify,
 set_hover_x(x) / hover_app(id) / clear_hover()   # virtual pointer (global x); holds until clear_hover
 hovered() -> id|""  icon_scale(id) -> target scale  shown_scale(id) -> drawn scale (eases to target)
 bounce(id) -> bool                  # launch bounce; desktop.open_app calls it for a newly opened window
-is_bouncing(id), bounce_offset(id), is_settled(), bubble_text(), has_separator(), separator_index()
+attention(id, on := true, critical := true) -> bool   # the app wants attention: critical hops every
+                                    # DOCK_ATTENTION_PERIOD until set_focused(id)/click/attention(id, false);
+                                    # not critical = one hop. wants_attention(id)
+is_bouncing(id), bounce_offset(id), launch_hop(t) (static), is_settled(), bubble_text(), bubble_alpha(),
+dot_shown(id), has_separator(), separator_index()
 button_global_center(id) -> Vector2 # e.g. the minimise target; rest_center_x(id)
 advance(dt)                         # moves every animation; _process calls it unless auto_advance = false
-state() -> {count, ids, running, focused, badges, icons, magnify, hover, bouncing}
+state() -> {count, ids, running, focused, badges, icons, magnify, hover, bouncing, attention, settled}
 signal app_pressed(id)
 bot: list (id|running|focused|badge|title) | click <id> | badge <id> <n>
      | state (count=, running=a,b, focused=, icons=, magnify=0/1, hover=id|-, bouncing=a,b)
      | hover <id|x|off> -> hover= x= label= | scales -> id|scale lines | bounce <id> -> bouncing=id
+     | attention -> attention=a,b | attention <id> [once|off] -> attention=0/1 | settle -> settled=0/1
 ```
 Nodes: `slot_<id>` > `dock_<id>` (Button, tooltip = title, holds TextureRect `art_<id>` and Label
 `badge_<id>`) + `run_<id>` (ColorRect dot, transparent when not running); `dock_label` >
@@ -325,7 +359,14 @@ distance `d` between the hover x and each icon's rest centre (reach `DOCK_MAGNIF
 so it peaks under the pointer and falls off symmetrically; the art scales about its bottom centre
 and the slot widens, while the Button's hit area and node names stay put. Animations are visual
 only: tests turn `auto_advance` off and call `advance(dt)`; `Tokens.reduce_motion` makes scales
-instant and skips bounce and pop. The bot's `click` emits the Button's `pressed`, the same path as
+instant and skips bounce and pop. The launch bounce is `DOCK_BOUNCES` gravity hops, each
+`DOCK_BOUNCE_DECAY` of the last and lasting in proportion to sqrt(height), `DOCK_BOUNCE_TIME` in
+all. A toast for a docked app that is not focused asks for attention (desktop `_on_notified`:
+`danger` = critical, otherwise one hop). The running dot fades and grows in / shrinks and fades out
+over `DOCK_DOT_FADE` (shader uniform `vis`; `run_<id>.self_modulate.a` stays the logical 1/0 marker).
+The press tint eases in over `DOCK_PRESS_FADE`. The bubble (palette `surface_raised`, hairline,
+small arrow) fades in after the pointer rests `DOCK_LABEL_DELAY` on an icon and stays while moving
+to a neighbour; keyboard focus shows it at once. The bot's `click` emits the Button's `pressed`, the same path as
 a real click. The dock does not open windows itself: `main.gd` connects `app_pressed` to the
 window manager. Visual check: `godot/project/tools/dock_shot.gd` (real-window render).
 
@@ -333,7 +374,8 @@ window manager. Visual check: `godot/project/tools/dock_shot.gd` (real-window re
 
 ```
 notify(title, body := "", level := "info", opts := {}) -> int   # level: info, success, warning, danger (unknown -> info)
-                                    # opts: seconds (default TOAST_SECONDS, 0 = sticky), app (accent border)
+                                    # opts: seconds (default TOAST_SECONDS, 0 = sticky), app (icon tile)
+icon_for: Callable                  # app_id -> Texture2D|null; the desktop resolves apps.json icons
 dismiss(id) -> bool                 # close button: removes the toast, emits dismissed
 activate(id) -> bool                # click on the toast: dismisses, marks read, emits activated
 advance(seconds)                    # expiry clock; _process(delta) calls it unless auto_advance = false
@@ -343,15 +385,25 @@ history() -> Array[Dictionary]      # oldest first, last 50: {id, title, body, l
 unread_count() -> int
 set_panel_open(bool) / toggle_panel() -> bool / is_panel_open()   # opening marks all read
 state() -> Dictionary               # visible, history, unread, last, panel
+animate(dt) / finish_animations() / is_settled() / animations_running()   # _process unless auto_animate = false
+toast_offset(id) -> Vector2, leaving_ids(), set_hover_toast(id) (0 real mouse, -1 none), hovered_toast()
 signals: notified(id), dismissed(id), activated(id)
 bot: send <level> <title>[|body] -> id=N | list -> id|level|remaining|title ("-" when sticky)
      | history -> id|level|read(0/1)|title | dismiss <id> | activate <id> | advance <seconds> -> visible=N
      | clear -> cleared=N | panel -> panel=0/1 | state -> visible= history= unread= last= panel=
+     | anim [finish] -> running=N
 ```
-The overlay ignores the mouse; only toasts and the panel take it. Toasts (`toast_<id>`, close
-button `toast_close_<id>`, level-coloured `toast_stripe`) stack top-right under the menu bar,
-newest on top; at most 4 are visible, older ones leave the screen (emitting `dismissed`) but stay
-in history. Expiry is deterministic (no timers); the fade-in tween is cosmetic. The history side
+The overlay ignores the mouse; only toasts and the panel take it. Toasts (`toast_<id>`) stack
+top-right under the menu bar, newest on top; at most 4 are visible, older ones leave the screen
+(emitting `dismissed`) but stay in history. Expiry is deterministic (no timers). A toast is a
+frosted card (`toast_glass` blur under the palette `surface`, `toast_rim` hairline, soft
+`TOAST_SHADOW`, `TOAST_RADIUS`): `toast_icon` tile on the left (the app icon via `icon_for`, else a
+bell on the app accent or level colour; `toast_stripe` is the level dot on an app icon for
+warning/danger/success), bold `toast_title`, dim `toast_body`, and a round `toast_close_<id>` over the
+top-left corner that shows on hover. Toasts slide in from the right (`TOAST_SLIDE_IN`, ease-out);
+a dismissed or expired toast leaves the stack at once and an inert `leaving_<id>` ghost slides
+right and fades (`TOAST_SLIDE_OUT`, layer `toast_leaving`); the rest glide to their places
+(`TOAST_MOVE_RATE`). All instant under reduce motion. The history side
 panel is `notify_history` (list `notify_history_list`, button `notify_clear`). The bot's `send`
 rejects an unknown level; errors are `error: usage ...`, `error: unknown level`, `error: bad id`,
 `error: no toast N`, `error: bad seconds`.
@@ -422,6 +474,7 @@ files; imports generate mipmaps) and listed under `icons`.
 | `toast_seconds` | float | 5.0 (`Tokens.TOAST_SECONDS`) | 0..30 |
 | `remember_layout` | bool | true | |
 | `dock_magnify` | bool | false | (stored; the dock does not read it yet) |
+| `ui_scale_auto` | bool | true | match the screen's scale (hiDPI, below) |
 
 API: `get_value(key)`, `set_value(key, value) -> String` (`""` or the reason; accepts typed values
 or bot text such as `"1.5"`, `"on"`; out-of-range values are refused, not clamped; floats snap to
@@ -440,17 +493,36 @@ tests), else env `UPLINK_SHELL_SETTINGS`, else `user://shell_settings.json`;
 `apply_settings()` rebuilds the theme with `ShellTheme.build_with({font_scale, theme})` (font sizes
 scaled; `high_contrast` swaps colours for the `HC_*` tokens in `tokens.gd` and widens focus rings
 to `HC_FOCUS_W`; `build()` is `build_with({})`), sets the window's `content_scale_factor` to
-`ui_scale` (the WM still clamps to its own rect), `Tokens.reduce_motion` (notifications skip their
+`ui_scale` (or, with `ui_scale_auto`, the hiDPI factor below times `ui_scale`; the WM still clamps
+to its own rect), `Tokens.reduce_motion` (notifications skip their
 fade-in; any new tween should check it) and the notification centre's `default_seconds`. With
 `remember_layout`, `open_app` reuses a window's saved rect unless the caller passes `pos` or
 `size`; moves, resizes and minimises are recorded and saved 0.5 s later, a close or leaving the
 tree saves at once. Settings window: menu bar button `btn_settings` opens app `settings`
-(`settings_panel.gd`: controls `set_<key>` (HSlider, CheckBox, OptionButton), labels `val_<key>`,
-`btn_reset`, `btn_save`); it writes the store and follows store changes.
+(`settings_panel.gd`: macOS System Settings layout, `margin` > `form` > `section_<id>` (SectionLabel)
++ `group_<id>` (GroupBox card: appearance, motion, notifications, windows) > `rows` > `row_<key>`
+(label | control | right-aligned `val_<key>` ValueLabel with tabular digits; sliders only, switches
+and the pop-up show their own state); controls `set_<key>` (HSlider, CheckButton switch,
+OptionButton), `btn_reset`, `btn_save` (AccentButton)); it writes the store and follows store changes.
+
+hiDPI (`shell/settings/display_scale.gd`): the project stretches canvas items from 1440x900, so
+everything renders at the window's device pixels. With `ui_scale_auto` the effective scale
+(stretch x `content_scale_factor`) follows the screen like macOS: `screen_get_scale()` where the OS
+reports one (Retina, Wayland), Windows' effective DPI / 96 (150% = 1.5), on X11 only clear hiDPI
+panels (DPI >= 192 = 2, >= 144 = 1.5); snapped to 0.25; never less than `AUTO_MIN_LOGICAL` logical
+pixels on screen. A default-sized window on a hiDPI screen is grown to keep its physical size at
+startup. Env `UPLINK_SCREEN_SCALE=<n>` overrides the detected scale (screenshots, bots); headless
+runs treat auto as off unless it is set. `ShellTheme.set_display_scale(eff)` switches fonts to
+greyscale AA without hinting from `FONT_GRAY_AT` (LCD + light hinting below). Procedural widgets
+are painted at `Tokens.ICON_OVERSAMPLE` x with mipmaps and the project's default canvas filter is
+linear-with-mipmaps (icon PNGs import with mipmaps, `test_shell_icons.gd` checks), so art is sharp
+at 2x and smooth at 1x. `look_shot.gd --scale=2` (with `--resolution 2880x1800`) renders a 2x screen.
 
 Bot: `ui settings list` (`key=value` lines, bools as 1/0) | `get <key>` | `set <key> <value>`
 (prints the stored `key=value`) | `reset` | `save` (`saved=<path>`) | `path` (`path=`, `exists=0|1`);
 failures start with `error: `. `ui app settings state` lists what the form shows.
+`ui settings scale`: `auto=` (setting), `auto_active=`, `screen_scale=`, `stretch=`,
+`content_scale_factor=`, `effective=`, `window=WxH`, `logical=WxH`.
 
 ## 2D and 3D
 

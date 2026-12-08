@@ -29,10 +29,13 @@ func _init() -> void:
 		elif arg.begins_with("--scale="):
 			_scale = arg.substr(8).to_float()
 	if _scale > 1.0:
-		root.size = Vector2i(roundi(1440 * _scale), roundi(900 * _scale))
-		root.content_scale_size = Vector2i(1440, 900)
-		root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
-		root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
+		# A hiDPI screen: the screen reports _scale (settings ui_scale_auto follows it) and the
+		# window has that many device pixels per point. Run with a big enough xvfb screen and
+		# --resolution (e.g. 2880x1800 for --scale=2); window_set_size is a fallback.
+		OS.set_environment("UPLINK_SCREEN_SCALE", str(_scale))
+		var want := Vector2i(roundi(1440 * _scale), roundi(900 * _scale))
+		if DisplayServer.window_get_size() != want:
+			DisplayServer.window_set_size(want)
 	_desk = Desktop.new()
 	_desk.settings_path = OS.get_cache_dir().path_join("look_shot_settings.json")
 	DirAccess.remove_absolute(_desk.settings_path)
@@ -44,36 +47,10 @@ func _setup() -> void:
 	_desk.settings.set_value("theme", _theme)
 	_desk.settings.set_value("remember_layout", false)
 	_desk.wm.open("gallery", "Controls", _gallery(), {"pos": Vector2(60, 70), "size": Vector2(560, 470), "accent": "tools"})
-	_desk.open_app("settings", {"pos": Vector2(660, 90), "size": Vector2(520, 380)})
-	_desk.open_app("mail", {"pos": Vector2(820, 420), "size": Vector2(480, 300)})
+	_desk.open_app("mail", {"pos": Vector2(880, 470), "size": Vector2(480, 300)})
+	_desk.open_app("settings", {"pos": Vector2(660, 70), "size": Vector2(500, 640)})
 	_desk.wm.focus("gallery")
 	_desk.notify.notify("Connection established", "Bounced through 4 servers.", "success", {"seconds": 0.0, "app": "connection"})
-
-
-## Until the window manager reads the palette itself, dress the windows like it will (glass tinted
-## with palette "window", rounded RADIUS_WINDOW corners, a soft shadow) so the shot shows the theme.
-func _dress_windows() -> void:
-	for id: String in _desk.wm.ids():
-		var win: Control = _desk.wm.window(id)
-		var glass := win.get_node_or_null("glass") as ColorRect
-		if glass != null and glass.material is ShaderMaterial:
-			var m := glass.material as ShaderMaterial
-			m.set_shader_parameter("tint", Tokens.c("window"))
-			m.set_shader_parameter("radius", Tokens.GLASS_BLUR)
-			m.set_shader_parameter("saturation", 1.4 if Tokens.is_dark() else 1.7)
-			m.set_shader_parameter("rect_size", win.size)
-			m.set_shader_parameter("corner_radius", float(Tokens.RADIUS_WINDOW))
-		var frame := win.get_node_or_null("frame") as Panel
-		if frame != null:
-			var sb := frame.get_theme_stylebox("panel") as StyleBoxFlat
-			sb.set_corner_radius_all(Tokens.RADIUS_WINDOW)
-			sb.border_color = Tokens.c("border_strong")
-			sb.set_border_width_all(Tokens.BORDER_W)
-			sb.draw_center = false
-			sb.shadow_color = Tokens.c("shadow")
-			sb.shadow_size = Tokens.SHADOW_WINDOW if id == _desk.wm.focused() else Tokens.SHADOW
-			sb.shadow_offset = Vector2(0, Tokens.SHADOW_OFFSET * 2)
-			sb.anti_aliasing = true
 
 
 func _gallery() -> Control:
@@ -83,16 +60,25 @@ func _gallery() -> Control:
 	var bar := PanelContainer.new()
 	bar.name = "toolbar"
 	bar.theme_type_variation = "Toolbar"
+	var seg := PanelContainer.new()
+	seg.name = "segmented"
+	seg.theme_type_variation = "Segmented"
+	seg.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", Tokens.SPACE_XS)
+	row.add_theme_constant_override("separation", 0)
+	var group := ButtonGroup.new()
 	for id in ["monitor", "network", "mail", "tools", "market"]:
 		var b := Button.new()
 		b.name = "tb_" + id
 		b.text = id.capitalize()
-		b.theme_type_variation = "ToolbarButton"
-		b.add_theme_color_override("font_color", Tokens.accent(id))
+		b.theme_type_variation = "SegmentButton"
+		b.toggle_mode = true
+		b.button_group = group
+		b.button_pressed = id == "network"
 		row.add_child(b)
-	bar.add_child(row)
+		b.ready.connect(ShellTheme.tint_segment.bind(b, Tokens.accent(id)))
+	seg.add_child(row)
+	bar.add_child(seg)
 	root_box.add_child(bar)
 	var h := Label.new()
 	h.text = "Gateway controls"
@@ -154,8 +140,6 @@ func _process(_delta: float) -> bool:
 	_frames += 1
 	if _frames == 2:
 		_setup()
-	if _frames == 5:
-		_dress_windows()
 	if _frames == 10 and _menu != "":
 		print(_desk.bot("menu", "open " + _menu))
 	if _frames < 40:
