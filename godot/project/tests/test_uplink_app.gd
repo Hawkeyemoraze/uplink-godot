@@ -217,3 +217,32 @@ func test_accept_takes_the_selected_contract_after_the_board_changes() -> void:
 		mine = mine or (str(m.get("description", "")) == str(want["description"]) and str(m.get("employer", "")) == str(want["employer"]))
 	assert_bool(mine).override_failure_message("wanted %s" % JSON.stringify(want)).is_true()
 	OS.set_environment("RI_CHEATS", "0")
+
+
+## Older stories stay reachable: the list shows the newest page and "Show older stories" adds the next
+## one (a page of 1 here, so a fresh world's board is enough), until the whole board is shown.
+func test_older_news_pages_back_through_the_whole_board() -> void:
+	desk.bot("ui open uplink")
+	var app: Node = desk.desktop.wm.window("uplink").find_child("UplinkApp", true, false)
+	var total := int(desk.client.result("news.list", {"max": 1})["count"])
+	assert_int(total).is_greater(1)
+	app.news_page = 1
+	app.news_shown = 1
+	app._fill_news()
+	var st := _state()
+	assert_str(st["news"]).is_equal("1")
+	assert_str(st["news_total"]).is_equal(str(total))
+	assert_str(st["older_enabled"]).is_equal("1")
+	assert_str(desk.bot("ui app uplink news older")).contains("news=2\n")
+	var lines: PackedStringArray = desk.bot("ui app uplink news").split("\n", false)
+	var core: Array = desk.client.result("news.list", {"max": 2})["items"]
+	assert_str(lines[1]).is_equal("1|" + str(core[1]["headline"]))     # the older story, in board order
+	app.news_page = total
+	desk.bot("ui app uplink news older")
+	st = _state()
+	assert_str(st["news"]).is_equal(str(total))
+	assert_str(st["older_enabled"]).is_equal("0")
+	assert_str(desk.bot("ui app uplink news older")).starts_with("error: no older stories")
+	app.news_page = 50
+	app.news_shown = 50
+	app._fill_news()
