@@ -160,7 +160,7 @@ func test_crack_fills_the_login_and_logs_in() -> void:
 
 func test_message_screen_shows_its_text_and_continue() -> void:
 	desk.bot("ui open browser")
-	var ip := _connect_to("Public Access")
+	var ip := _connect_to("Uplink Public Access")
 	if ip == "":
 		return
 	await _wait_frames(20)

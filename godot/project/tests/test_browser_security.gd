@@ -169,7 +169,7 @@ func test_gateway_exchange_confirms_and_cancels() -> void:
 func test_local_gateway_map_moves_the_gateway() -> void:
 	OS.set_environment("RI_CHEATS", "1")
 	desk.bot("ui open browser")
-	assert_str(_connect_to("Public Access")).is_not_empty()
+	assert_str(_connect_to("Uplink Public Access")).is_not_empty()
 	await _wait_frames(10)
 	var where: Dictionary = desk.client.result("gateway.location")
 	var nearest := str(where.get("nearest", ""))
