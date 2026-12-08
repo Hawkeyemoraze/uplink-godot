@@ -39,6 +39,7 @@
 #include "interface/interface.h"
 #include "interface/remoteinterface/remoteinterface.h"
 #include "world/computer/computerscreen/computerscreen.h"
+#include "reimagined/cmd/agent_ops.h"
 #include "reimagined/bot/bot.h"
 
 namespace {
@@ -133,27 +134,17 @@ void Disconnect ()
 
 bool Connected () { return game->GetWorld ()->GetPlayer ()->IsConnected (); }
 
-// Mail the employer the finished work (file attached for a steal); the mission check pays out.
+// Mail the employer the finished work (file attached for a steal) through mission.complete's path
+// (RiMissionReply, as the Send Mail screen does); the employer checks it and pays.
 bool Mail ( int &paid )
 {
     Player *p = game->GetWorld ()->GetPlayer ();
     for ( int i = 0; i < p->missions.Size (); ++i ) {
         Mission *m = p->missions.GetData ( i );
         if ( !m || S.cur.ip != m->completionA.str () || S.cur.file != m->completionB.str () ) continue;
-        Message *msg = new Message ();
-        msg->SetTo ( m->contact ); msg->SetFrom ( (char *) "PLAYER" ); msg->SetSubject ( (char *) "done" ); msg->SetBody ( m->description );
-        if ( m->TYPE == MISSION_STEALFILE ) {
-            Data *have = p->gateway.databank.GetData ( (char *) S.cur.file.c_str () );
-            if ( have ) msg->AttachData ( new Data ( have ) );
-        }
-        int before = p->GetBalance ();
-        bool ok = MissionGenerator::IsMissionComplete ( m, p, msg );
-        delete msg;
-        if ( !ok ) return false;
-        for ( int k = 0; k < p->missions.Size (); ++k ) if ( p->missions.GetData ( k ) == m ) { p->missions.RemoveData ( k ); break; }
-        delete m;
-        paid = p->GetBalance () - before;
-        return true;
+        bool steal = m->TYPE == MISSION_STEALFILE && p->gateway.databank.GetData ( (char *) S.cur.file.c_str () );
+        std::string employer;
+        return RiMissionReply ( i, steal ? S.cur.file : std::string (), paid, employer ) == RI_REPLY_OK;
     }
     return false;
 }
