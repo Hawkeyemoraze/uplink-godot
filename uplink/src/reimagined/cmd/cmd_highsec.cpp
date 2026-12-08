@@ -33,6 +33,10 @@
 #include "world/computer/computerscreen/computerscreen.h"
 #include "world/computer/computerscreen/highsecurityscreen.h"
 #include "world/computer/computerscreen/menuscreen.h"
+#include "world/computer/computerscreen/cypherscreen.h"
+#include "world/computer/computerscreen/genericscreen.h"
+#include "world/computer/computerscreen/passwordscreen.h"
+#include "world/computer/computerscreen/useridscreen.h"
 
 #include "reimagined/cmd/cmd.h"
 #include "reimagined/security/puzzlescreen.h"
@@ -57,6 +61,11 @@ struct ScreenPeek : RemoteInterface
 struct VoicePeek : VoiceAnalysisScreenInterface
 {
     static int Status ( VoiceAnalysisScreenInterface *v ) { return v->*( &VoicePeek::STATUS ); }
+    static int Sample ( VoiceAnalysisScreenInterface *v, int i ) { return ( v->*( &VoicePeek::sample ) ) [i]; }
+};
+struct CypherPeek : CypherScreenInterface
+{
+    static char At ( CypherScreenInterface *c, int x, int y ) { return ( c->*( &CypherPeek::cypher ) ) [x][y]; }
 };
 
 // The screen shown on the connected computer when it is of 'type' (a SCREEN_* id), else a reply code.
@@ -107,6 +116,20 @@ HighSecurityScreen *Gate ( RiCmdReply &reply )
     return hs;
 }
 
+// What a system's screen is, so a front end can say what passing it takes.
+const char *SystemKind ( Computer *comp, int page )
+{
+    ComputerScreen *cs = comp && page >= 0 ? comp->GetComputerScreen ( page ) : NULL;
+    if ( !cs ) return "unknown";
+    if ( dynamic_cast<UserIDScreen *> ( cs ) ) return "userid";
+    if ( dynamic_cast<PasswordScreen *> ( cs ) ) return "password";
+    if ( dynamic_cast<CypherScreen *> ( cs ) ) return "cypher";
+    if ( dynamic_cast<SecurityPuzzleScreen *> ( cs ) ) return "puzzle";
+    GenericScreen *gs = dynamic_cast<GenericScreen *> ( cs );
+    if ( gs && gs->SCREEN_TYPE == SCREEN_VOICEANALYSIS ) return "voice";
+    return "other";
+}
+
 // A system counts as passed once its screen gave a security level below 10 (the screen's own rule).
 void Systems ( HighSecurityScreen *hs, RiJson &out )
 {
@@ -118,7 +141,8 @@ void Systems ( HighSecurityScreen *hs, RiJson &out )
         bool ok = mso->security < 10;
         if ( ok ) ++passed;
         list.Push ( RiJson::Object ().Set ( "index", RiJson::Num ( i ) ).Set ( "name", RiJson::Str ( mso->caption ) )
-                                     .Set ( "passed", RiJson::Bool ( ok ) ).Set ( "level", RiJson::Num ( mso->security ) ) );
+                                     .Set ( "passed", RiJson::Bool ( ok ) ).Set ( "level", RiJson::Num ( mso->security ) )
+                                     .Set ( "kind", RiJson::Str ( SystemKind ( hs->GetComputer (), mso->nextpage ) ) ) );
     }
     Computer *comp = hs->GetComputer ();
     out.Set ( "computer", RiJson::Str ( comp ? comp->name.str () : std::string () ) )
@@ -134,7 +158,7 @@ bool Cmd_Systems ( const RiJson &, RiCmdReply &reply )
     return true;
 }
 RI_REGISTER_COMMAND ( "highsec.systems", Cmd_Systems, "", RI_CMD_NEEDS_GAME,
-                      "The high-security screen shown: computer, systems [{index, name, passed, level}], passed, all_passed" );
+                      "The high-security screen shown: computer, systems [{index, name, passed, level, kind}], passed, all_passed" );
 
 bool Cmd_Open ( const RiJson &args, RiCmdReply &reply )
 {
@@ -204,8 +228,12 @@ bool Cmd_VoiceView ( const RiJson &, RiCmdReply &reply )
     Player *p = RiCmdInSession () ? game->GetWorld ()->GetPlayer () : NULL;
     if ( !p || !p->IsConnected () ) return reply.Fail ( "not_connected", "not connected to a computer" );
     if ( ui && ui->IsVisible () && ui->ScreenID () == SCREEN_VOICEANALYSIS ) {
+        VoiceAnalysisScreenInterface *va = (VoiceAnalysisScreenInterface *) ui;
+        RiJson samples = RiJson::Array ();                      // the analysis graph the screen draws
+        for ( int i = 0; i < VOICE_NUMSAMPLES; ++i ) samples.Push ( RiJson::Num ( VoicePeek::Sample ( va, i ) ) );
         reply.result.Set ( "screen", RiJson::Str ( "analysis" ) )
-                    .Set ( "status", RiJson::Str ( VoiceStatus ( VoicePeek::Status ( (VoiceAnalysisScreenInterface *) ui ) ) ) );
+                    .Set ( "status", RiJson::Str ( VoiceStatus ( VoicePeek::Status ( va ) ) ) )
+                    .Set ( "samples", samples );
         return true;
     }
     if ( ui && ui->IsVisible () && ui->ScreenID () == SCREEN_VOICEPHONE ) {
@@ -218,7 +246,7 @@ bool Cmd_VoiceView ( const RiJson &, RiCmdReply &reply )
     return reply.Fail ( "wrong_screen", "no voice analysis or voice phone screen is shown" );
 }
 RI_REGISTER_COMMAND ( "voice.view", Cmd_VoiceView, "", RI_CMD_NEEDS_GAME,
-                      "Voice print analysis screen: screen analysis, status none/listening/analysing/passed/failed; voice phone call: screen phone, status ringing/connected/talking/hungup, person" );
+                      "Voice print analysis screen: screen analysis, status none/listening/analysing/passed/failed, samples; voice phone call: screen phone, status ringing/connected/talking/hungup, person" );
 
 bool Cmd_VoiceAccess ( const RiJson &, RiCmdReply &reply )
 {
@@ -240,6 +268,19 @@ void CypherJson ( CypherScreenInterface *c, RiJson &out )
     int locked = c->NumLocked (), total = locked + c->NumUnLocked ();
     out.Set ( "locked", RiJson::Num ( locked ) ).Set ( "total", RiJson::Num ( total ) )
        .Set ( "percent", RiJson::Num ( total > 0 ? locked * 100 / total : 0 ) );
+    RiJson rows = RiJson::Array (), locks = RiJson::Array ();   // the grid as the screen draws it, row by row
+    for ( int y = 0; y < CYPHER_HEIGHT; ++y ) {
+        std::string row, lock;
+        for ( int x = 0; x < CYPHER_WIDTH; ++x ) {
+            char ch = CypherPeek::At ( c, x, y );
+            row += ( ch >= 32 && ch < 127 ) ? ch : '0';
+            lock += c->IsLocked ( x, y ) ? '#' : '.';
+        }
+        rows.Push ( RiJson::Str ( row ) );
+        locks.Push ( RiJson::Str ( lock ) );
+    }
+    out.Set ( "width", RiJson::Num ( CYPHER_WIDTH ) ).Set ( "height", RiJson::Num ( CYPHER_HEIGHT ) )
+       .Set ( "rows", rows ).Set ( "locks", locks );
 }
 
 bool Cmd_CypherView ( const RiJson &, RiCmdReply &reply )
@@ -250,7 +291,7 @@ bool Cmd_CypherView ( const RiJson &, RiCmdReply &reply )
     return true;
 }
 RI_REGISTER_COMMAND ( "cypher.view", Cmd_CypherView, "", RI_CMD_NEEDS_GAME,
-                      "The cypher screen shown: locked, total, percent (Decypher locks it over time: tool.run {title:Decypher, screen:true})" );
+                      "The cypher screen shown: locked, total, percent, width, height, rows, locks (Decypher locks it over time: tool.run {title:Decypher, screen:true})" );
 
 bool Cmd_CypherProceed ( const RiJson &, RiCmdReply &reply )
 {

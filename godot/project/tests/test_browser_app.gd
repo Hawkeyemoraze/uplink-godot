@@ -353,6 +353,9 @@ func test_high_security_gate_login_and_cypher() -> void:
 	assert_str(st["kind"]).override_failure_message(str(st)).is_equal("highsecurity")
 	assert_str(st["gate"]).is_equal("highsecurity")
 	assert_str(st["proceed_enabled"]).is_equal("0")             # nothing passed yet
+	assert_str(st["panel"]).is_equal("highsecurity")             # drawn by panels/highsec_panel.gd
+	assert_int(int(st["highsec_total"])).is_greater(1)
+	assert_str(desk.bot("ui app browser state")).contains("|cypher|0\n")   # each system says what it is
 	var rows: String = desk.bot("ui app browser rows")
 	assert_str(rows).contains("UserID / password verification   Locked")
 	assert_str(rows).contains("Cypher   Locked")
@@ -389,6 +392,9 @@ func test_high_security_gate_login_and_cypher() -> void:
 	assert_int(int(desk.client.result("cypher.view").get("locked", 0))).is_greater(locked0)
 	gate = desk.bot("ui app browser gate")
 	assert_str(gate).not_contains("cypher: 0 of")      # the panel shows the characters locked so far
+	var grid: String = desk.bot("ui app browser cypher")    # the grid the panel draws, # = locked
+	assert_int(grid.split("\n", false).size()).is_equal(int(desk.client.result("cypher.view").get("height", 0)))
+	assert_str(grid).contains("#")
 	assert_str(gate).contains("proceed=disabled\n")
 	for t: Dictionary in desk.client.result("tools.list").get("tasks", []):
 		if str(t.get("name", "")) == "Decypher":

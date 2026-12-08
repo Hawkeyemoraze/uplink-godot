@@ -7,9 +7,9 @@ extends VBoxContainer
 ## (record.search), read and change a record (record.view / record.set / record.criminal) and step
 ## through the records screen (records.list / record.goto). Links screens (InterNIC, a company's
 ## links, and your own links while disconnected): filter, add to your links, delete your own
-## (remote.links / link.add / link.delete). High-security gates (highsec.*): the systems to pass,
-## the elliptic-curve cypher (cypher.*, Decypher), the voice print (voice.*, Voice_Analyser) and
-## Security v2 puzzles (puzzle.*, crackers). Talks to the game only through the
+## (remote.links / link.add / link.delete). High-security gates (the system list,
+## cypher, voice print and Security v2 puzzles) are panels: panels/highsec_panel.gd, cypher_panel.gd,
+## voice_panel.gd, puzzle_panel.gd (gate_base.gd). Talks to the game only through the
 ## CoreClient (docs/reimagined/COMMANDS.md). Bot: "ui app browser <args>", see bot().
 
 const Tokens := preload("res://shell/theme/tokens.gd")
@@ -58,20 +58,8 @@ var filter_edit: LineEdit
 var filter_button: Button
 var link_button: Button      # Add to my links / Delete link
 var links_type := ""         # remote.links type: all, local, player
-# high-security gates
-var gate_box: VBoxContainer   # cypher / voice print / puzzle panel
-var gate_info: Label
-var gate_bar: ProgressBar
-var gate_tools: HBoxContainer # one button per tool that works here (Decypher, Voice_Analyser Play, crackers)
-var proceed_button: Button    # the gate's or the screen's Proceed / Access
-var cancel_button: Button     # a puzzle's Cancel
-var gate := {}                # highsec.systems, cypher.view, voice.view or puzzle.view
-var gate_kind := ""           # highsecurity, cypher, voice, puzzle
 var contact_wanted := {}      # the contract (employer, description, pay) the Uplink app's Contact asked about
 var _following := false
-var board_box: VBoxContainer  # a Security v2 puzzle's board: lights-out cells or progression registers + choices
-var board_info: Label
-var board_key := ""           # the board last drawn (rebuilt only when it changes, so a click is never lost)
 
 # screens drawn by panel scripts (apps/browser/panels/*_panel.gd, see panels/README.md)
 var panels := {}             # kind -> panel Control
@@ -177,13 +165,11 @@ func _init() -> void:
 
 	_build_records()
 	_build_links()
-	_build_gate()
 	_build_panels()
 	# the list sits after the search and record panels, the Open / link buttons after it
 	move_child(list, get_child_count() - 1)
 	move_child(open_button, get_child_count() - 1)
 	move_child(link_button, get_child_count() - 1)
-	move_child(gate_box, get_child_count() - 1)
 
 	status = Label.new()
 	status.name = "Status"
@@ -286,45 +272,6 @@ func _build_records() -> void:
 	add_child(record_box)
 
 
-func _build_gate() -> void:
-	gate_box = VBoxContainer.new()
-	gate_box.name = "Gate"
-	gate_box.add_theme_constant_override("separation", Tokens.SPACE_S)
-	gate_info = Label.new()
-	gate_info.name = "GateInfo"
-	gate_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	gate_box.add_child(gate_info)
-	gate_bar = ProgressBar.new()
-	gate_bar.name = "GateProgress"
-	gate_bar.min_value = 0
-	gate_bar.max_value = 100
-	gate_box.add_child(gate_bar)
-	board_info = Label.new()
-	board_info.name = "BoardInfo"
-	board_info.add_theme_color_override("font_color", Tokens.c("text_dim"))
-	gate_box.add_child(board_info)
-	board_box = VBoxContainer.new()
-	board_box.name = "Board"
-	board_box.add_theme_constant_override("separation", Tokens.SPACE_S)
-	gate_box.add_child(board_box)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", Tokens.SPACE_S)
-	gate_tools = HBoxContainer.new()
-	gate_tools.name = "GateTools"
-	gate_tools.add_theme_constant_override("separation", Tokens.SPACE_S)
-	row.add_child(gate_tools)
-	var gap := Control.new()
-	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(gap)
-	cancel_button = _button("Cancel", "Leave without passing, back to the gate", func() -> void: _gate_action("puzzle.cancel", {}))
-	row.add_child(cancel_button)
-	proceed_button = _button("Proceed", "Go on once this is passed", proceed)
-	proceed_button.theme_type_variation = "AccentButton"
-	row.add_child(proceed_button)
-	gate_box.add_child(row)
-	add_child(gate_box)
-
-
 func _build_links() -> void:
 	links_box = HBoxContainer.new()
 	links_box.name = "Links"
@@ -391,8 +338,8 @@ func _process(_delta: float) -> void:
 		refresh()
 	elif _is_record(kind()) and record.get("searching", false):
 		_show_record()          # a search steps through the records over game time
-	elif gate_box.visible:
-		_show_gate()            # Decypher, the voice analysis and puzzles move over game time
+	elif panel != null and panel.has_method("tick"):
+		panel.tick()            # gates: Decypher, the voice analysis and puzzles move over game time
 
 
 func _run(cmd: String, args: Dictionary = {}) -> Dictionary:
@@ -473,14 +420,6 @@ func refresh() -> void:
 					list.set_item_custom_fg_color(list.item_count - 1, Tokens.c("warning"))
 		"links", "own_links":
 			_show_links(_run("remote.links"))
-		"highsecurity":
-			var hs := _run("highsec.systems")
-			gate = hs["result"] if hs.get("ok", false) else {}
-			rows = gate.get("systems", [])
-			for sy: Dictionary in rows:
-				list.add_item("%s   %s" % [str(sy.get("name", "")), "Passed" if sy.get("passed", false) else "Locked"])
-				if sy.get("passed", false):
-					list.set_item_custom_fg_color(list.item_count - 1, Tokens.c("success"))
 		"record":
 			var rl := _run("records.list")
 			if rl.get("ok", false):
@@ -506,16 +445,10 @@ func refresh() -> void:
 	link_button.visible = _is_links(k)
 	if not links_box.visible:
 		filter_edit.text = ""
-	gate_kind = "highsecurity" if k == "highsecurity" else ("cypher" if k == "cypher" else ("voice" if k == "voiceanalysis" else ""))
-	if gate_kind == "" and k == "reimagined" and _run("puzzle.view").get("ok", false):
-		gate_kind = "puzzle"
-	gate_box.visible = gate_kind != ""
-	if gate_box.visible:
-		_show_gate()
-	elif k != "highsecurity":
-		gate = {}
 	var was := panel
 	panel = panels.get(k, null)
+	if panel != null and panel.has_method("claims") and not panel.claims(screen):
+		panel = null            # e.g. a ReImagined screen that is not a puzzle
 	for p: Control in panels.values():
 		if p != panel:
 			p.visible = false
@@ -532,10 +465,10 @@ func refresh() -> void:
 	if overlay != null:
 		overlay.visible = true
 		overlay.show_screen(screen, overlay != was_overlay)
-	list.visible = k == "menu" or k == "fileserver" or k == "log" or k == "record" or _is_links(k) or k == "highsecurity"
+	list.visible = k == "menu" or k == "fileserver" or k == "log" or k == "record" or _is_links(k)
 	list.tooltip_text = "Double-click a record to show it" if k == "record" else \
 			("Computers on this links screen" if _is_links(k) else "What the screen lists; double-click a menu option to open it")
-	open_button.visible = k == "menu" or k == "highsecurity"
+	open_button.visible = k == "menu"
 	_update_buttons()
 	_follow_contact()
 
@@ -580,191 +513,6 @@ func _follow_contact() -> void:
 			break
 		open_option(opt)
 	_following = false
-
-
-## A high-security gate, the cypher, the voice print or a puzzle: what it needs and the tools for it.
-func _show_gate() -> void:
-	for c in gate_tools.get_children():
-		c.queue_free()
-	gate_bar.visible = false
-	cancel_button.visible = false
-	proceed_button.visible = true
-	proceed_button.text = "Proceed"
-	if gate_kind != "puzzle":
-		_show_board({}, "")
-	match gate_kind:
-		"highsecurity":
-			var n := int(gate.get("passed", 0))
-			gate_info.text = "Pass every system to get in (%d of %d passed). Select one and press Open." % [n, rows.size()]
-			gate_bar.visible = true
-			gate_bar.value = 100.0 * n / rows.size() if rows.size() > 0 else 0.0
-		"cypher":
-			var r := _run("cypher.view")
-			gate = r["result"] if r.get("ok", false) else {}
-			gate_info.text = "Elliptic-curve cypher: %d of %d characters locked. Decypher locks them over time." % [int(gate.get("locked", 0)), int(gate.get("total", 0))]
-			gate_bar.visible = true
-			gate_bar.value = float(gate.get("percent", 0))
-			_tool_button("Run Decypher", "Decypher", {"title": "Decypher", "screen": true})
-		"voice":
-			var r := _run("voice.view")
-			gate = r["result"] if r.get("ok", false) else {}
-			var st := str(gate.get("status", "none"))
-			gate_info.text = {"none": "Voice print: play a recording of the administrator's voice (Voice_Analyser).",
-					"listening": "Listening...", "analysing": "Analysing the voice...", "passed": "Voice print accepted.",
-					"failed": "Voice print rejected: that is not the administrator."}.get(st, "Voice print: " + st)
-			proceed_button.text = "Access"
-			var pid := _task_pid("Voice_Analyser")
-			if pid >= 0:
-				_tool_button("Play recording", "", {"pid": pid})
-		"puzzle":
-			var r := _run("puzzle.view")
-			gate = r["result"] if r.get("ok", false) else {}
-			var help: Array = gate.get("help", [])
-			gate_info.text = "%s (%s, %s)%s%s" % [str(gate.get("name", "Security system")), str(gate.get("kind", "")), str(gate.get("state", "")),
-					"\n" + str(gate.get("status", "")) if str(gate.get("status", "")) != "" else "",
-					"\n" + " ".join(PackedStringArray(help.map(func(x: Variant) -> String: return str(x)))) if not help.is_empty() else ""]
-			for t: Variant in gate.get("software", []):
-				_tool_button("Run " + str(t).replace("_", " "), str(t), {"title": str(t), "screen": true})
-			cancel_button.visible = gate.get("can_cancel", false)
-			proceed_button.visible = str(gate.get("state", "")) == "offline"
-			_show_board(gate.get("board", {}) if str(gate.get("state", "")) == "playing" else {}, str(gate.get("kind", "")))
-	_update_buttons()
-
-
-## Draws a puzzle board: every part the player presses is a button carrying its puzzle.press control.
-func _show_board(board: Dictionary, puzzle_kind: String) -> void:
-	var key := "" if board.is_empty() else puzzle_kind + JSON.stringify(board)
-	if key == board_key:
-		return
-	board_key = key
-	for c in board_box.get_children():
-		board_box.remove_child(c)
-		c.queue_free()
-	board_box.visible = not board.is_empty()
-	board_info.visible = board_box.visible
-	if board.is_empty():
-		board_info.text = ""
-		return
-	if puzzle_kind == "lightsout":
-		var n := int(board.get("size", 0))
-		board_info.text = "Turn every light off. A press flips that cell and its four neighbours. %d lit, move %d of %d." % [
-				int(board.get("lit", 0)), int(board.get("moves", 0)), int(board.get("move_limit", 0))]
-		var grid := GridContainer.new()
-		grid.name = "Cells"
-		grid.columns = maxi(n, 1)
-		grid.add_theme_constant_override("h_separation", Tokens.SPACE_XS)
-		grid.add_theme_constant_override("v_separation", Tokens.SPACE_XS)
-		var cells: Array = board.get("cells", [])
-		cells.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-			return int(a.get("y", 0)) * 100 + int(a.get("x", 0)) < int(b.get("y", 0)) * 100 + int(b.get("x", 0)))
-		for c: Dictionary in cells:
-			var lit: bool = c.get("lit", false)
-			var b := _board_button("" , str(c.get("control", "")), "Lit: press to flip it and its neighbours" if lit else "Dark")
-			b.custom_minimum_size = Vector2(34, 34)
-			if lit:
-				b.theme_type_variation = "AccentButton"
-			b.set_meta("lit", lit)
-			grid.add_child(b)
-		board_box.add_child(grid)
-	elif puzzle_kind == "progression":
-		board_info.text = "Pick a register, then the number that continues its sequence. Errors %d of %d." % [
-				int(board.get("errors", 0)), int(board.get("max_errors", 0))]
-		for r: Dictionary in board.get("registers", []):
-			var line := HBoxContainer.new()
-			line.add_theme_constant_override("separation", Tokens.SPACE_S)
-			var solved: bool = r.get("solved", false)
-			var b := _board_button("Register %d" % (int(r.get("index", 0)) + 1), str(r.get("control", "")),
-					"Solved" if solved else "Select this register")
-			if r.get("active", false):
-				b.theme_type_variation = "AccentButton"
-			line.add_child(b)
-			var shown := PackedStringArray()
-			for v: Variant in r.get("shown", []):
-				shown.append(str(int(v)) if (v is float or v is int) else str(v))
-			var seq := Label.new()
-			seq.text = "  ".join(shown) + ("  %s  (solved)" % str(r.get("answer", "")) if solved else "  ?")
-			seq.add_theme_color_override("font_color", Tokens.c("success") if solved else Tokens.c("text"))
-			line.add_child(seq)
-			board_box.add_child(line)
-		var choices := HFlowContainer.new()
-		choices.name = "Choices"
-		for c: Dictionary in board.get("choices", []):
-			var v: Variant = c.get("value", "")
-			choices.add_child(_board_button(str(int(v)) if (v is float or v is int) else str(v), str(c.get("control", "")), "Enter this number"))
-		board_box.add_child(choices)
-
-
-func _board_button(text: String, control: String, tip: String) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.tooltip_text = tip
-	b.name = "Ctl_" + control.validate_node_name()
-	b.set_meta("control", control)
-	b.pressed.connect(func() -> void: _gate_action("puzzle.press", {"control": control}))
-	return b
-
-
-func _board_text() -> String:
-	if not board_box.visible:
-		return "board=none\n"
-	var out := "board=%s\ninfo=%s\n" % [str(gate.get("kind", "")), board_info.text]
-	var grid := board_box.get_node_or_null("Cells")
-	if grid != null:
-		var n: int = (grid as GridContainer).columns
-		var line := ""
-		for i in grid.get_child_count():
-			var b: Button = grid.get_child(i)
-			line += "#" if b.get_meta("lit", false) else "."
-			if (i + 1) % n == 0:
-				out += line + "\n"
-				line = ""
-	for b in board_box.find_children("Ctl_*", "Button", true, false):
-		out += "control=%s|%s\n" % [b.get_meta("control"), (b as Button).text]
-	return out
-
-
-func _tool_button(text: String, title: String, args: Dictionary) -> void:
-	var b := _button(text, "Run %s here" % title.replace("_", " ") if title != "" else "Play the recorded voice into this screen", func() -> void:
-		var r := _run("tool.play" if title == "" else "tool.run", args)
-		if r.get("ok", false):
-			_set_status("", "%s started." % text.trim_prefix("Run "))
-		else:
-			var err: Dictionary = r.get("error", {})
-			_set_status(str(err.get("code", "error")), "You do not own %s. Buy it in Uplink services." % title.replace("_", " ")
-					if str(err.get("code", "")) == "not_owned" else str(err.get("message", "refused")))
-		_show_gate())
-	b.name = "Tool_" + (title if title != "" else "Play")
-	gate_tools.add_child(b)
-
-
-## The pid of a running task with this title, -1 when none.
-func _task_pid(title: String) -> int:
-	var r := _run("tools.list")
-	for t: Dictionary in (r["result"].get("tasks", []) if r.get("ok", false) else []):
-		if str(t.get("name", "")) == title:
-			return int(t.get("pid", -1))
-	return -1
-
-
-func proceed() -> void:
-	match gate_kind:
-		"highsecurity":
-			_gate_action("highsec.proceed", {})
-		"cypher":
-			_gate_action("cypher.proceed", {})
-		"voice":
-			_gate_action("voice.access", {})
-		"puzzle":
-			_gate_action("puzzle.proceed", {})
-
-
-func _gate_action(cmd: String, args: Dictionary) -> void:
-	var r := _run(cmd, args)
-	if r.get("ok", false):
-		_set_status("", "")
-	else:
-		_fail(r)
-	refresh()
 
 
 func _show_links(r: Dictionary) -> void:
@@ -854,17 +602,6 @@ func _update_buttons() -> void:
 	arrest_button.disabled = not ready_record
 	prev_button.disabled = not (ready_record and int(record.get("index", 0)) > 0)
 	next_button.disabled = not (ready_record and int(record.get("index", 0)) + 1 < int(record.get("count", 0)))
-	if k == "highsecurity":
-		open_button.disabled = not (sel.size() > 0 and sel[0] < rows.size() and not rows[sel[0]].get("passed", false))
-	match gate_kind:
-		"highsecurity":
-			proceed_button.disabled = not gate.get("all_passed", false)
-		"cypher":
-			proceed_button.disabled = int(gate.get("total", 0)) == 0 or int(gate.get("locked", 0)) < int(gate.get("total", 0))
-		"voice":
-			proceed_button.disabled = str(gate.get("status", "")) != "passed"
-		_:
-			proceed_button.disabled = false
 	var link_sel: bool = _is_links(k) and sel.size() > 0 and sel[0] < rows.size()
 	link_button.disabled = not link_sel or (links_type != "player" and rows[sel[0]].get("known", false))
 
@@ -1029,10 +766,6 @@ func open_option(i: int) -> void:
 		if i >= 0 and i < rows.size():
 			goto_record(int(rows[i].get("index", i)))
 		return
-	if kind() == "highsecurity":
-		if i >= 0 and i < rows.size():
-			_gate_action("highsec.open", {"index": int(rows[i].get("index", i))})
-		return
 	if kind() != "menu" or i < 0 or i >= rows.size():
 		return
 	var r := _run("remote.menu", {"option": int(rows[i].get("option", i))})
@@ -1061,6 +794,11 @@ func _set_status(code: String, text: String) -> void:
 	status.set_meta("code", code)
 	status.text = text
 	status.add_theme_color_override("font_color", Tokens.c("danger") if code != "" else Tokens.c("text_dim"))
+
+
+## The gate the shown panel is (highsecurity, cypher, voice, puzzle), "" when none.
+func _gate_kind() -> String:
+	return panel.gate_kind() if panel != null and panel.has_method("gate_kind") else ""
 
 
 ## The kind the shown panel draws ("" when the screen has no panel).
@@ -1096,10 +834,12 @@ func bot(args: String) -> String:
 					int(cracking_pid >= 0), user_edit.text, password_edit.text, int(continue_button.visible), continue_button.text, str(status.get_meta("code", "")), status.text, refreshes] \
 					+ "search_shown=%d\nrecord_shown=%d\nsearching=%d\nlinks_type=%s\nlink_action=%s\n" % [int(search_box.visible), int(record_box.visible),
 					int(record.get("searching", false)), links_type, link_button.text if link_button.visible else ""] \
-					+ "gate=%s\nproceed_enabled=%d\n" % [gate_kind, int(gate_box.visible and proceed_button.visible and not proceed_button.disabled)] \
+					+ "gate=%s\nproceed_enabled=%d\n" % [_gate_kind(), int(_gate_kind() != "" and panel.proceed_ready())] \
 					+ "contact_wanted=%d\n" % int(not contact_wanted.is_empty()) + "panel=%s\n" % k_panel() + (panel.state() if panel != null else "") \
 					+ "overlay=%s\n" % (",".join(overlay.kinds()) if overlay != null else "") + (overlay.state() if overlay != null else "")
 		"rows":
+			if panel != null and panel.has_method("rows_text"):
+				return panel.rows_text()
 			var out := ""
 			for i in list.item_count:
 				out += "%d|%s\n" % [i, list.get_item_text(i)]
@@ -1117,7 +857,9 @@ func bot(args: String) -> String:
 			user_edit.text = words[1] if words.size() >= 2 else ""   # no name: admin
 			return _press(crack_button, "crack")
 		"open":
-			if kind() != "menu" and kind() != "highsecurity":
+			if kind() != "menu":
+				if panel != null:      # a panel's own open (the high-security gate's systems)
+					return panel.bot(words)
 				return "error: open is not available on this screen\n"
 			var want := " ".join(words.slice(1))
 			var idx := -1
@@ -1181,39 +923,6 @@ func bot(args: String) -> String:
 			list.select(int(words[1]))
 			list.item_activated.emit(int(words[1]))
 			return bot("state")
-		"gate":
-			if not gate_box.visible:
-				return "error: no security gate is shown\n"
-			var tools := PackedStringArray()
-			for b in gate_tools.get_children():
-				if not b.is_queued_for_deletion():
-					tools.append(b.text)
-			return "gate=%s\ninfo=%s\nprogress=%d\ntools=%s\nproceed=%s\ncancel_shown=%d\n" % [gate_kind, gate_info.text.replace("\n", " / "),
-					int(gate_bar.value) if gate_bar.visible else -1, ",".join(tools),
-					(proceed_button.text if not proceed_button.disabled else "disabled") if proceed_button.visible else "hidden", int(cancel_button.visible)]
-		"proceed":
-			if not gate_box.visible:
-				return "error: proceed is not available on this screen\n"
-			return _press(proceed_button, proceed_button.text)
-		"cancel":
-			return _press(cancel_button, "cancel")
-		"board":
-			return _board_text()
-		"press":
-			# press <control>: a lights-out cell, a register or a choice on the puzzle board
-			if words.size() < 2:
-				return "error: press <control>\n"
-			var ctl := " ".join(words.slice(1))     # control names can hold spaces ("ri_b2_lo 0 1")
-			for b in board_box.find_children("Ctl_*", "Button", true, false):
-				if str(b.get_meta("control")) == ctl:
-					return _press(b as Button, ctl)
-			return "error: no control '%s' on the board\n" % ctl
-		"tool":
-			var want := " ".join(words.slice(1)).replace("_", " ").to_lower()
-			for b: Button in gate_tools.get_children():
-				if not b.is_queued_for_deletion() and (b.text.to_lower() == want or b.text.to_lower() == "run " + want):
-					return _press(b, b.text)
-			return "error: no tool '%s' on this screen\n" % want
 		"filter":
 			if not links_box.visible:
 				return "error: filter is not available on this screen\n"
@@ -1235,4 +944,11 @@ func bot(args: String) -> String:
 		return overlay.bot(words.slice(1))
 	if panel != null:   # the shown screen's panel: its own words (see the panel's bot())
 		return panel.bot(words)
+	match cmd:          # the gate words, on a screen that is not a gate
+		"gate":
+			return "error: no security gate is shown\n"
+		"proceed":
+			return "error: proceed is not available on this screen\n"
+		"cancel", "board", "press", "tool":
+			return "error: %s is not available on this screen\n" % cmd
 	return "error: unknown browser command '%s' (state|rows|message|login|crack|open|back|continue|refresh|search|record|set|convict|clearhistory|arrest|prev|next|goto|filter|link|gate|proceed|cancel|tool)\n" % cmd
