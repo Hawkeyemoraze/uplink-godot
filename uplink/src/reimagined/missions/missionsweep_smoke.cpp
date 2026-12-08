@@ -394,6 +394,11 @@ std::string RunContract ( Mission *m, std::string &detail, int &pay )
         }
     }
     for ( size_t i = 0; i < g_wiped.size (); ++i ) if ( g_wiped [i] == m->completionA ) wipedBefore = true;
+    if ( m->TYPE == MISSION_CHANGEACCOUNT ) {   // an earlier transfer touching the same account moves its balance, so this contract can already look done
+        std::string a = std::string ( "acct:" ) + m->completionA, b = std::string ( "acct:" ) + m->completionB;
+        for ( size_t i = 0; i < g_wiped.size (); ++i ) if ( g_wiped [i] == a || g_wiped [i] == b ) wipedBefore = true;
+        g_wiped.push_back ( a ); g_wiped.push_back ( b );
+    }
     if ( m->TYPE == MISSION_REMOVECOMPUTER || ( m->TYPE == MISSION_DESTROYFILE && !strcmp ( m->completionB, "ALL" ) ) ) g_wiped.push_back ( m->completionA );
     if ( refuseCheck && m->TYPE != MISSION_CHANGEDATA && !wipedBefore ) {
         if ( Mail ( m, "", NULL ) ) return "the employer paid before any work was done";
