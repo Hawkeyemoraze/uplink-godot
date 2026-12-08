@@ -67,6 +67,8 @@ var proceed_button: Button    # the gate's or the screen's Proceed / Access
 var cancel_button: Button     # a puzzle's Cancel
 var gate := {}                # highsec.systems, cypher.view, voice.view or puzzle.view
 var gate_kind := ""           # highsecurity, cypher, voice, puzzle
+var contact_wanted := {}      # the contract (employer, description, pay) the Uplink app's Contact asked about
+var _following := false
 var board_box: VBoxContainer  # a Security v2 puzzle's board: lights-out cells or progression registers + choices
 var board_info: Label
 var board_key := ""           # the board last drawn (rebuilt only when it changes, so a click is never lost)
@@ -535,6 +537,49 @@ func refresh() -> void:
 			("Computers on this links screen" if _is_links(k) else "What the screen lists; double-click a menu option to open it")
 	open_button.visible = k == "menu" or k == "highsecurity"
 	_update_buttons()
+	_follow_contact()
+
+
+## The Uplink app's Contact employer: once on Uplink Internal Services (after the agent logs in), open the
+## mission list and press the board's Contact on that contract, as a player would.
+func contact_contract(want: Dictionary) -> void:
+	contact_wanted = want
+	_set_status("", "Log in to Uplink Internal Services: the mission board opens the employer's conference.")
+	refresh()
+
+
+func _follow_contact() -> void:
+	if contact_wanted.is_empty() or _following or not str(screen.get("computer", "")).contains("Uplink Internal Services"):
+		return
+	_following = true
+	for step in 3:
+		var k := kind()
+		if k == "bbs":
+			var want := contact_wanted
+			contact_wanted = {}
+			var index := -1
+			for it: Dictionary in _run("bbs.view").get("result", {}).get("items", []):
+				if str(it.get("employer", "")) == str(want.get("employer", "")) and str(it.get("description", "")) == str(want.get("description", "")) \
+						and int(it.get("pay", 0)) == int(want.get("pay", 0)):
+					index = int(it.get("index", -1))
+			var r := _run("bbs.contact", {"index": index}) if index >= 0 else \
+					{"ok": false, "error": {"code": "gone", "message": "That contract is no longer on this board."}}
+			if r.get("ok", false):
+				_set_status("", "Connected to the employer.")
+			else:
+				_fail(r)
+			refresh()
+			break
+		if k != "menu":
+			break
+		var opt := -1
+		for i in rows.size():
+			if str(rows[i].get("caption", "")).to_lower() == "mission list" and rows[i].get("allowed", true):
+				opt = i
+		if opt < 0:
+			break
+		open_option(opt)
+	_following = false
 
 
 ## A high-security gate, the cypher, the voice print or a puzzle: what it needs and the tools for it.
@@ -1052,7 +1097,7 @@ func bot(args: String) -> String:
 					+ "search_shown=%d\nrecord_shown=%d\nsearching=%d\nlinks_type=%s\nlink_action=%s\n" % [int(search_box.visible), int(record_box.visible),
 					int(record.get("searching", false)), links_type, link_button.text if link_button.visible else ""] \
 					+ "gate=%s\nproceed_enabled=%d\n" % [gate_kind, int(gate_box.visible and proceed_button.visible and not proceed_button.disabled)] \
-					+ "panel=%s\n" % k_panel() + (panel.state() if panel != null else "") \
+					+ "contact_wanted=%d\n" % int(not contact_wanted.is_empty()) + "panel=%s\n" % k_panel() + (panel.state() if panel != null else "") \
 					+ "overlay=%s\n" % (",".join(overlay.kinds()) if overlay != null else "") + (overlay.state() if overlay != null else "")
 		"rows":
 			var out := ""
