@@ -9,6 +9,7 @@ extends VBoxContainer
 
 const Tokens := preload("res://shell/theme/tokens.gd")
 
+const LABELS := {"pending": "Being fitted", "cpu": "CPU", "ram": "RAM", "hud": "HUD upgrades", "task_manager": "Task manager"}
 const ROWS := ["model", "pending", "cpu", "ram", "memory", "modem", "power", "security", "threat", "hud", "task_manager"]
 
 var client: Node = null
@@ -70,7 +71,7 @@ func _init() -> void:
 	grid.add_theme_constant_override("v_separation", Tokens.SPACE_XS)
 	for key: String in ROWS:
 		var k := Label.new()
-		k.text = key.capitalize()
+		k.text = LABELS.get(key, key.capitalize())
 		k.theme_type_variation = "DimLabel"
 		grid.add_child(k)
 		var v := Label.new()

@@ -60,6 +60,8 @@ func test_status_shows_what_agent_status_reports() -> void:
 	# s4 #17, #24: every label starts on its value's first line (no conviction under Credit rating)
 	await _wait_frames(2)
 	var app: Control = desk.desktop.wm.content_of("status").get_child(0)
+	app.rows["criminal"].text = "Unauthorised systems access\nUnauthorised systems access\nUnauthorised systems access"
+	await _wait_frames(2)
 	for key in ["criminal", "credit", "grade"]:
 		var k: Control = app.find_child("Label_" + key, true, false)
 		var v: Control = app.find_child("Value_" + key, true, false)

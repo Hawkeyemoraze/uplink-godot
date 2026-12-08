@@ -96,6 +96,7 @@ func _init() -> void:
 	agents_list.name = "Agents"
 	agents_list.tooltip_text = "Saved agents"
 	agents_list.custom_minimum_size = Vector2(0, 180)
+	agents_list.size_flags_vertical = Control.SIZE_EXPAND_FILL     # fills the tab (sized by New agent)
 	agents_list.item_selected.connect(func(_i: int) -> void: _update_buttons())
 	agents_list.item_activated.connect(func(_i: int) -> void: continue_selected())
 	cont.add_child(agents_list)
