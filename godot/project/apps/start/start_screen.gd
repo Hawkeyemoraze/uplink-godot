@@ -39,7 +39,7 @@ func _init() -> void:
 
 	var scrim := ColorRect.new()
 	scrim.name = "Scrim"
-	scrim.color = Tokens.SCRIM
+	scrim.color = Tokens.c("scrim")
 	scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(scrim)
@@ -319,7 +319,7 @@ func _set_shown(on: bool, animate: bool) -> void:
 func _set_status(code: String, text: String) -> void:
 	status.set_meta("code", code)
 	status.text = text
-	status.modulate = Tokens.DANGER if code != "" else Tokens.TEXT_DIM
+	status.add_theme_color_override("font_color", Tokens.c("danger") if code != "" else Tokens.c("text_dim"))
 
 
 ## Bot: state | agents | choices | select <n> | continue | new <handle> <password>

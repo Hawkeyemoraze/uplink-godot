@@ -222,7 +222,7 @@ func refresh() -> void:
 				list.add_item(str(opt.get("caption", "")))
 				var i := list.item_count - 1
 				if not opt.get("allowed", true):
-					list.set_item_custom_fg_color(i, Tokens.TEXT_DISABLED)
+					list.set_item_custom_fg_color(i, Tokens.c("text_disabled"))
 					list.set_item_tooltip(i, "Needs security level %d" % int(opt.get("security", 0)))
 		"fileserver":
 			var f := _run("remote.files")
@@ -239,7 +239,7 @@ func refresh() -> void:
 			for log: Dictionary in rows:
 				list.add_item("%s   %s   %s" % [str(log.get("date", "")), str(log.get("from_ip", "")), str(log.get("text", ""))])
 				if int(log.get("suspicious", 0)) > 0:
-					list.set_item_custom_fg_color(list.item_count - 1, Tokens.WARNING)
+					list.set_item_custom_fg_color(list.item_count - 1, Tokens.c("warning"))
 	message_label.visible = k == "message"
 	message_label.text = str(screen.get("text", "")).strip_edges()
 	continue_button.visible = k == "message" and str(screen.get("button", "")) != ""
@@ -352,7 +352,7 @@ func _fail(r: Dictionary) -> void:
 func _set_status(code: String, text: String) -> void:
 	status.set_meta("code", code)
 	status.text = text
-	status.modulate = Tokens.DANGER if code != "" else Tokens.TEXT_DIM
+	status.add_theme_color_override("font_color", Tokens.c("danger") if code != "" else Tokens.c("text_dim"))
 
 
 func _press(b: Button, what: String) -> String:

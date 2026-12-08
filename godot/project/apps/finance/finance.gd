@@ -251,7 +251,7 @@ func _report(r: Dictionary) -> void:
 func _set_status(code: String, text: String) -> void:
 	status.set_meta("code", code)
 	status.text = text
-	status.modulate = Tokens.DANGER if code != "" else Tokens.TEXT_DIM
+	status.add_theme_color_override("font_color", Tokens.c("danger") if code != "" else Tokens.c("text_dim"))
 
 
 func _money(v: Variant) -> String:

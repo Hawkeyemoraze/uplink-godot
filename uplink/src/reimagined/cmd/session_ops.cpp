@@ -20,6 +20,7 @@
 #include "mainmenu/mainmenu.h"
 #include "options/options.h"
 #include "world/agent.h"
+#include "world/connection.h"
 #include "world/world.h"
 #include "world/player.h"
 #include "world/vlocation.h"
@@ -127,17 +128,26 @@ RiSessionResult RiSessionNew ( const RiNewAgent &a, std::string &why )
     app->GetOptions ()->SetOptionValue ( "game_firsttime", 0 );   // the first game happened (Script42 does this in the intro)
     if ( a.opening ) RiStorySetFlag ( "c6.opening_opted_in", 1 );  // as answering Yes to the tutorial question
 
+    RiSessionResult result = RI_SESSION_OK;
     if ( !a.city.empty () ) {
         bool def = game->GetWorldMapType () == Game::defconworldmap;
-        int n = def ? NUM_PHYSICALGATEWAYLOCATIONS_DEFCON : NUM_PHYSICALGATEWAYLOCATIONS;
-        for ( int k = 0; k < n; ++k ) {
+        int n = def ? NUM_PHYSICALGATEWAYLOCATIONS_DEFCON : NUM_PHYSICALGATEWAYLOCATIONS, k = 0;
+        for ( ; k < n; ++k ) {
             const PhysicalGatewayLocation &p = def ? PHYSICALGATEWAYLOCATIONS_DEFCON [k] : PHYSICALGATEWAYLOCATIONS [k];
-            if ( RI_STRICMP ( p.city, a.city.c_str () ) == 0 ) { pl->GetLocalHost ()->SetPLocation ( p.x, p.y ); return RI_SESSION_OK; }
+            if ( RI_STRICMP ( p.city, a.city.c_str () ) == 0 ) { pl->GetLocalHost ()->SetPLocation ( p.x, p.y ); break; }
         }
-        why = "unknown city " + a.city + " (agent created at the default city)";
-        return RI_SESSION_UNKNOWN_CITY;
+        if ( k == n ) { why = "unknown city " + a.city + " (agent created at the default city)"; result = RI_SESSION_UNKNOWN_CITY; }
     }
-    return RI_SESSION_OK;
+
+    // The rest of registration, as the game's short path does it (Script36 then Script42, without the
+    // start-up animation): leave the Uplink registration server for the agent's own gateway, then the
+    // HUD. The gateway location was set above, as clicking a city on the gateway screen does.
+    pl->GetConnection ()->Disconnect ();
+    pl->GetConnection ()->Reset ();
+    game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
+    game->GetInterface ()->GetRemoteInterface ()->RunScreen ( 5 );
+    ScriptLibrary::RunScript ( 42 );
+    return result;
 }
 
 RiSessionResult RiSessionLoad ( const std::string &handle, std::string &why )

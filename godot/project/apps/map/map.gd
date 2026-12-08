@@ -203,18 +203,18 @@ func _draw_overlay() -> void:
 		if not l.is_empty():
 			points.append(to_screen(l))
 	if points.size() >= 2:
-		overlay.draw_polyline(points, Tokens.WARNING if data.get("connected", false) else Tokens.TEXT_DIM, 2.0, true)
+		overlay.draw_polyline(points, Tokens.WARNING if data.get("connected", false) else Tokens.TEXT_DIM, 2.0, true)   # fixed palette: drawn over the dark world map
 	for l: Dictionary in locations():
 		var p := to_screen(l)
-		var c: Color = Tokens.WARNING if l.get("in_route", false) else (accent if l.get("colored", false) else Tokens.TEXT)
+		var c: Color = Tokens.WARNING if l.get("in_route", false) else (accent if l.get("colored", false) else Tokens.TEXT)   # fixed palette: drawn over the dark world map
 		overlay.draw_circle(p, DOT, c)
 		if str(l["ip"]) == selected:
-			overlay.draw_arc(p, DOT + 4.0, 0.0, TAU, 24, Tokens.FOCUS, 2.0, true)
+			overlay.draw_arc(p, DOT + 4.0, 0.0, TAU, 24, Tokens.FOCUS, 2.0, true)   # fixed palette: drawn over the dark world map
 		elif str(l["ip"]) == hovered:
-			overlay.draw_arc(p, DOT + 3.0, 0.0, TAU, 24, Tokens.TEXT_DIM, 1.0, true)
+			overlay.draw_arc(p, DOT + 3.0, 0.0, TAU, 24, Tokens.TEXT_DIM, 1.0, true)   # fixed palette: drawn over the dark world map
 	if not gw.is_empty():
 		var g := to_screen(gw)
-		overlay.draw_rect(Rect2(g - Vector2(DOT, DOT), Vector2(DOT, DOT) * 2.0), Tokens.SUCCESS)
+		overlay.draw_rect(Rect2(g - Vector2(DOT, DOT), Vector2(DOT, DOT) * 2.0), Tokens.SUCCESS)   # fixed palette: drawn over the dark world map
 
 
 func _connect() -> void:

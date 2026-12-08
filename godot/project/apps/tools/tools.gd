@@ -235,7 +235,7 @@ func _show_tasks(fresh: Array) -> void:
 		var i := tasks_list.item_count - 1
 		tasks_list.set_item_metadata(i, int(t.get("pid", 0)))
 		if str(t.get("state", "")) == "waiting_for_target":
-			tasks_list.set_item_custom_fg_color(i, Tokens.SUCCESS)
+			tasks_list.set_item_custom_fg_color(i, Tokens.c("success"))
 		if int(t.get("pid", 0)) == keep:
 			tasks_list.select(i)
 	# nothing chosen: pick the first finished download, so Deliver is one press away
@@ -342,7 +342,7 @@ func _fail(r: Dictionary) -> void:
 func _set_status(code: String, text: String) -> void:
 	status.set_meta("code", code)
 	status.text = text
-	status.modulate = Tokens.DANGER if code != "" else Tokens.TEXT_DIM
+	status.add_theme_color_override("font_color", Tokens.c("danger") if code != "" else Tokens.c("text_dim"))
 
 
 func _num(v: Variant) -> String:
