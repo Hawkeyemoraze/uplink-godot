@@ -275,6 +275,10 @@ Close, Cycle Windows), `menu_help`; right: status labels from `main.gd`, `btn_se
 `btn_notifications`, `clock` ("Mon 7 Dec 11:30"). Bot: `ui menu list` (`Title|item,item`, then
 `active_app=`), `ui menu open <title>` (`open=<id>`, then `item|enabled|checked`), `ui menu close`,
 `ui menu choose <title> <item>` (`chose=<id>/<item>` and the action's `key=value`, or `error: `).
+Menu titles and bar buttons get a translucent rounded pill on hover (`MENU_PILL_*`, a stronger
+`MENU_PILL_OPEN_*` while the menu is open; high contrast keeps the Theme's styles), restyled on a
+palette switch. A popup menu fades in over `MENU_POPUP_FADE` (its internal panel's modulate;
+skipped with reduce motion): `menu_fade(id)` reads it, `finish_menu_fade()` jumps to the end.
 
 Visual check: `xvfb-run -a -s "-screen 0 1440x900x24" $GODOT_BIN --path godot/project
 --rendering-driver opengl3 -s res://tools/look_shot.gd -- --theme=light|dark --out=<png>
@@ -309,14 +313,19 @@ magnify: bool                       # hover magnification (setting dock_magnify,
 set_hover_x(x) / hover_app(id) / clear_hover()   # virtual pointer (global x); holds until clear_hover
 hovered() -> id|""  icon_scale(id) -> target scale  shown_scale(id) -> drawn scale (eases to target)
 bounce(id) -> bool                  # launch bounce; desktop.open_app calls it for a newly opened window
-is_bouncing(id), bounce_offset(id), is_settled(), bubble_text(), has_separator(), separator_index()
+attention(id, on := true, critical := true) -> bool   # the app wants attention: critical hops every
+                                    # DOCK_ATTENTION_PERIOD until set_focused(id)/click/attention(id, false);
+                                    # not critical = one hop. wants_attention(id)
+is_bouncing(id), bounce_offset(id), launch_hop(t) (static), is_settled(), bubble_text(), bubble_alpha(),
+dot_shown(id), has_separator(), separator_index()
 button_global_center(id) -> Vector2 # e.g. the minimise target; rest_center_x(id)
 advance(dt)                         # moves every animation; _process calls it unless auto_advance = false
-state() -> {count, ids, running, focused, badges, icons, magnify, hover, bouncing}
+state() -> {count, ids, running, focused, badges, icons, magnify, hover, bouncing, attention, settled}
 signal app_pressed(id)
 bot: list (id|running|focused|badge|title) | click <id> | badge <id> <n>
      | state (count=, running=a,b, focused=, icons=, magnify=0/1, hover=id|-, bouncing=a,b)
      | hover <id|x|off> -> hover= x= label= | scales -> id|scale lines | bounce <id> -> bouncing=id
+     | attention -> attention=a,b | attention <id> [once|off] -> attention=0/1 | settle -> settled=0/1
 ```
 Nodes: `slot_<id>` > `dock_<id>` (Button, tooltip = title, holds TextureRect `art_<id>` and Label
 `badge_<id>`) + `run_<id>` (ColorRect dot, transparent when not running); `dock_label` >
@@ -325,7 +334,14 @@ distance `d` between the hover x and each icon's rest centre (reach `DOCK_MAGNIF
 so it peaks under the pointer and falls off symmetrically; the art scales about its bottom centre
 and the slot widens, while the Button's hit area and node names stay put. Animations are visual
 only: tests turn `auto_advance` off and call `advance(dt)`; `Tokens.reduce_motion` makes scales
-instant and skips bounce and pop. The bot's `click` emits the Button's `pressed`, the same path as
+instant and skips bounce and pop. The launch bounce is `DOCK_BOUNCES` gravity hops, each
+`DOCK_BOUNCE_DECAY` of the last and lasting in proportion to sqrt(height), `DOCK_BOUNCE_TIME` in
+all. A toast for a docked app that is not focused asks for attention (desktop `_on_notified`:
+`danger` = critical, otherwise one hop). The running dot fades and grows in / shrinks and fades out
+over `DOCK_DOT_FADE` (shader uniform `vis`; `run_<id>.self_modulate.a` stays the logical 1/0 marker).
+The press tint eases in over `DOCK_PRESS_FADE`. The bubble (palette `surface_raised`, hairline,
+small arrow) fades in after the pointer rests `DOCK_LABEL_DELAY` on an icon and stays while moving
+to a neighbour; keyboard focus shows it at once. The bot's `click` emits the Button's `pressed`, the same path as
 a real click. The dock does not open windows itself: `main.gd` connects `app_pressed` to the
 window manager. Visual check: `godot/project/tools/dock_shot.gd` (real-window render).
 
@@ -333,7 +349,8 @@ window manager. Visual check: `godot/project/tools/dock_shot.gd` (real-window re
 
 ```
 notify(title, body := "", level := "info", opts := {}) -> int   # level: info, success, warning, danger (unknown -> info)
-                                    # opts: seconds (default TOAST_SECONDS, 0 = sticky), app (accent border)
+                                    # opts: seconds (default TOAST_SECONDS, 0 = sticky), app (icon tile)
+icon_for: Callable                  # app_id -> Texture2D|null; the desktop resolves apps.json icons
 dismiss(id) -> bool                 # close button: removes the toast, emits dismissed
 activate(id) -> bool                # click on the toast: dismisses, marks read, emits activated
 advance(seconds)                    # expiry clock; _process(delta) calls it unless auto_advance = false
@@ -343,15 +360,25 @@ history() -> Array[Dictionary]      # oldest first, last 50: {id, title, body, l
 unread_count() -> int
 set_panel_open(bool) / toggle_panel() -> bool / is_panel_open()   # opening marks all read
 state() -> Dictionary               # visible, history, unread, last, panel
+animate(dt) / finish_animations() / is_settled() / animations_running()   # _process unless auto_animate = false
+toast_offset(id) -> Vector2, leaving_ids(), set_hover_toast(id) (0 real mouse, -1 none), hovered_toast()
 signals: notified(id), dismissed(id), activated(id)
 bot: send <level> <title>[|body] -> id=N | list -> id|level|remaining|title ("-" when sticky)
      | history -> id|level|read(0/1)|title | dismiss <id> | activate <id> | advance <seconds> -> visible=N
      | clear -> cleared=N | panel -> panel=0/1 | state -> visible= history= unread= last= panel=
+     | anim [finish] -> running=N
 ```
-The overlay ignores the mouse; only toasts and the panel take it. Toasts (`toast_<id>`, close
-button `toast_close_<id>`, level-coloured `toast_stripe`) stack top-right under the menu bar,
-newest on top; at most 4 are visible, older ones leave the screen (emitting `dismissed`) but stay
-in history. Expiry is deterministic (no timers); the fade-in tween is cosmetic. The history side
+The overlay ignores the mouse; only toasts and the panel take it. Toasts (`toast_<id>`) stack
+top-right under the menu bar, newest on top; at most 4 are visible, older ones leave the screen
+(emitting `dismissed`) but stay in history. Expiry is deterministic (no timers). A toast is a
+frosted card (`toast_glass` blur under the palette `surface`, `toast_rim` hairline, soft
+`TOAST_SHADOW`, `TOAST_RADIUS`): `toast_icon` tile on the left (the app icon via `icon_for`, else a
+bell on the app accent or level colour; `toast_stripe` is the level dot on an app icon for
+warning/danger/success), bold `toast_title`, dim `toast_body`, and a round `toast_close_<id>` over the
+top-left corner that shows on hover. Toasts slide in from the right (`TOAST_SLIDE_IN`, ease-out);
+a dismissed or expired toast leaves the stack at once and an inert `leaving_<id>` ghost slides
+right and fades (`TOAST_SLIDE_OUT`, layer `toast_leaving`); the rest glide to their places
+(`TOAST_MOVE_RATE`). All instant under reduce motion. The history side
 panel is `notify_history` (list `notify_history_list`, button `notify_clear`). The bot's `send`
 rejects an unknown level; errors are `error: usage ...`, `error: unknown level`, `error: bad id`,
 `error: no toast N`, `error: bad seconds`.
