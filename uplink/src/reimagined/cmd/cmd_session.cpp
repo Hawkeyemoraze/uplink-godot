@@ -172,6 +172,10 @@ int Smoke_Stage ( int, std::string &, std::string &error )
     case 2: {
         RiJson st = Run ( "game.state" );
         FAILIF ( Res ( st ).GetString ( "handle", "" ) != SECOND, "game.state after session.new: %s", W ( st ).c_str () );
+        // registration is over: off the Uplink registration server, on the agent's own gateway
+        RiJson scr = Run ( "remote.screen" );
+        FAILIF ( Res ( scr ).GetBool ( "connected", true ) || Res ( scr ).GetString ( "kind", "" ) == "nearestgateway"
+                 || Res ( scr ).GetString ( "ip", "" ) != game->GetWorld ()->GetPlayer ()->localhost.str (), "remote.screen after session.new: %s", W ( scr ).c_str () );
         RiJson end = Run ( "session.end" );
         FAILIF ( !Ok ( end ), "session.end of the second agent: %s", W ( end ).c_str () );
         s_phase = 3;
