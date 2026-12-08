@@ -112,3 +112,55 @@ func test_errors() -> void:
 func test_clock_text_has_date() -> void:
 	var t: String = Desktop.clock_text({"weekday": 1, "day": 7, "month": 12, "hour": 9, "minute": 5})
 	assert_str(t).is_equal("Mon 7 Dec 09:05")
+
+
+# ---- menu bar feel, desktop wiring (polish-dock) ---------------------------------------
+
+func _pill(node: String, state: String) -> StyleBoxFlat:
+	var b := desk.menu_row.get_node(node) as Control
+	return b.get_theme_stylebox(state) as StyleBoxFlat if b.has_theme_stylebox_override(state) else null
+
+
+func test_menu_titles_get_a_soft_rounded_pill() -> void:
+	for n in ["menu_file", "menu_window", "logo", "btn_settings"]:
+		var hover := _pill(n, "hover")
+		assert_object(hover).override_failure_message(n).is_not_null()
+		assert_object(hover.bg_color).is_equal(Tokens.MENU_PILL_LIGHT)
+		assert_int(hover.corner_radius_top_left).is_equal(Tokens.RADIUS_S)
+		assert_object(_pill(n, "pressed").bg_color).is_equal(Tokens.MENU_PILL_OPEN_LIGHT)
+	desk.settings.set_value("theme", "dark")
+	assert_object(_pill("menu_file", "hover").bg_color).is_equal(Tokens.MENU_PILL_DARK)
+	assert_object(_pill("menu_file", "hover_pressed").bg_color).is_equal(Tokens.MENU_PILL_OPEN_DARK)
+	desk.settings.set_value("theme", "high_contrast")      # keeps the Theme's opaque styles
+	assert_object(_pill("menu_file", "hover")).is_null()
+	assert_str(desk.bot("theme", "check")).contains("violations=0")
+
+
+func test_popup_menu_fades_in() -> void:
+	desk.bot("menu", "open file")
+	assert_float(desk.menu_fade("file")).is_less(1.0)
+	desk.finish_menu_fade()
+	assert_float(desk.menu_fade("file")).is_equal(1.0)
+	desk.bot("menu", "close")
+	Tokens.reduce_motion = true
+	desk.bot("menu", "open edit")
+	assert_float(desk.menu_fade("edit")).is_equal(1.0)
+	desk.bot("menu", "close")
+
+
+func test_toast_for_a_background_app_asks_for_attention() -> void:
+	desk.open_app("mail")
+	desk.open_app("tools")                                  # mail is in the background now
+	desk.notify.notify("New mail", "", "info", {"app": "mail"})
+	assert_bool(desk.dock.wants_attention("mail")).is_true()  # one hop
+	desk.notify.notify("Trace", "", "danger", {"app": "missions"})
+	assert_str(desk.bot("dock", "attention")).contains("missions")
+	desk.notify.notify("Tools", "", "danger", {"app": "tools"})   # focused: no bounce
+	assert_bool(desk.dock.wants_attention("tools")).is_false()
+	desk.open_app("missions")
+	assert_bool(desk.dock.wants_attention("missions")).is_false()   # focusing answers it
+	# Toasts show the app's own icon.
+	var id: int = desk.notify.notify("Icon", "", "info", {"app": "mail"})
+	var art := desk.notify.find_child("toast_%d" % id, true, false).find_child("toast_icon_art", true, false) as TextureRect
+	assert_object(art.texture).is_not_null()
+	assert_object(art.texture).is_not_same(desk.notify.ShellTheme.glyph("bell"))

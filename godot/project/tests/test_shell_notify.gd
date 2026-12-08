@@ -14,6 +14,8 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	Tokens.reduce_motion = false
+	Tokens.set_theme(Tokens.DEFAULT_THEME)
 	nc.get_parent().remove_child(nc)
 	nc.free()
 	await Engine.get_main_loop().process_frame
@@ -121,12 +123,40 @@ func test_unknown_level_falls_back_to_info() -> void:
 	assert_object(stripe.color).is_equal(Tokens.INFO)
 
 
-func test_app_accent_border() -> void:
+func test_frosted_card_with_app_icon() -> void:
+	# A hairline border (no coloured app border), the app's accent on the icon tile, the level
+	# as a dot on the icon.
 	var id: int = nc.notify("mail", "", "danger", {"app": "mail"})
 	var sb := _toast(id).get_theme_stylebox("panel") as StyleBoxFlat
-	assert_object(sb.border_color).is_equal(Tokens.accent("mail"))
+	assert_object(sb.border_color).is_equal(Tokens.border())
+	assert_int(sb.corner_radius_top_left).is_equal(Tokens.TOAST_RADIUS)
+	assert_object(sb.shadow_color).is_equal(Tokens.TOAST_SHADOW)
+	assert_object(_toast(id).find_child("toast_glass", true, false)).is_not_null()
+	var tile := _toast(id).find_child("toast_icon_tile", true, false) as Panel
+	assert_object((tile.get_theme_stylebox("panel") as StyleBoxFlat).bg_color).is_equal(Tokens.accent("mail"))
 	var stripe := _toast(id).find_child("toast_stripe", true, false) as ColorRect
 	assert_object(stripe.color).is_equal(Tokens.DANGER)
+	assert_bool(stripe.visible).is_true()
+	var title := _toast(id).find_child("toast_title", true, false) as Label
+	assert_int(title.get_theme_font("font").font_weight).is_equal(Tokens.FONT_WEIGHT_BOLD)
+	# A plain toast's tile carries the level colour; no dot.
+	var plain: int = nc.notify("plain", "", "warning")
+	var ptile := _toast(plain).find_child("toast_icon_tile", true, false) as Panel
+	assert_object((ptile.get_theme_stylebox("panel") as StyleBoxFlat).bg_color).is_equal(Tokens.WARNING)
+	assert_bool((_toast(plain).find_child("toast_stripe", true, false) as Control).visible).is_false()
+
+
+func test_icon_for_draws_the_app_icon() -> void:
+	var tex := ImageTexture.create_from_image(Image.create(8, 8, false, Image.FORMAT_RGBA8))
+	var asked: Array[String] = []
+	nc.icon_for = func(app_id: String) -> Texture2D:
+		asked.append(app_id)
+		return tex if app_id == "mail" else null
+	var a: int = nc.notify("one", "", "info", {"app": "mail"})
+	nc.notify("two", "", "info", {"app": "mail"})
+	var art := _toast(a).find_child("toast_icon_art", true, false) as TextureRect
+	assert_object(art.texture).is_same(tex)
+	assert_array(asked).is_equal(["mail"])                # cached per app
 
 
 func test_bot_formats() -> void:
@@ -196,3 +226,121 @@ func test_mouse_passes_through_overlay() -> void:
 	assert_int((nc.get_node("toasts") as Control).mouse_filter).is_equal(Control.MOUSE_FILTER_IGNORE)
 	var id: int = nc.notify("t")
 	assert_int(_toast(id).mouse_filter).is_equal(Control.MOUSE_FILTER_STOP)
+
+
+# ---- slide in/out, stack glide, close on hover (polish-dock) ---------------------------
+
+func _settle() -> void:
+	for i in 200:
+		if nc.is_settled():
+			return
+		nc.animate(0.05)
+
+
+func test_toast_slides_in_from_the_right() -> void:
+	nc.auto_animate = false
+	var id: int = nc.notify("hello")
+	var start: Vector2 = nc.toast_offset(id)
+	assert_float(start.x).is_greater(float(NotificationCenter.TOAST_W))   # starts off screen
+	assert_float(_toast(id).modulate.a).is_equal(0.0)
+	nc.animate(Tokens.TOAST_SLIDE_IN * 0.25)
+	var mid: float = nc.toast_offset(id).x
+	assert_float(mid).is_less(start.x)
+	# Ease-out: most of the way there in the first quarter.
+	assert_float(mid).is_less(start.x * 0.5)
+	assert_int(nc.animations_running()).is_equal(1)
+	nc.animate(Tokens.TOAST_SLIDE_IN)
+	assert_float(nc.toast_offset(id).x).is_equal(0.0)
+	assert_float(_toast(id).modulate.a).is_equal(1.0)
+	assert_bool(nc.is_settled()).is_true()
+
+
+func test_dismissed_toast_slides_out_and_the_stack_glides() -> void:
+	nc.auto_animate = false
+	var old: int = nc.notify("old")
+	var top: int = nc.notify("top")
+	_settle()
+	var old_y: float = nc.toast_offset(old).y
+	assert_float(old_y).is_greater(0.0)
+	assert_float(nc.toast_offset(top).y).is_equal(0.0)
+	nc.dismiss(top)
+	# State changes at once: the toast is gone, a ghost slides out.
+	assert_object(_toast(top)).is_null()
+	assert_array(Array(nc.leaving_ids())).is_equal([top])
+	var ghost := nc.get_node("toast_leaving").get_node_or_null("leaving_%d" % top) as Control
+	assert_object(ghost).is_not_null()
+	assert_int(ghost.mouse_filter).is_equal(Control.MOUSE_FILTER_IGNORE)
+	assert_object(nc.find_child("toast_close_%d" % top, true, false)).is_null()
+	nc.animate(Tokens.TOAST_SLIDE_OUT * 0.5)
+	assert_float(ghost.position.x).is_greater(0.0)
+	assert_float(ghost.modulate.a).is_less(1.0)
+	var y: float = nc.toast_offset(old).y
+	assert_float(y).is_less(old_y)                          # gliding up
+	assert_float(y).is_greater(0.0)
+	nc.animate(Tokens.TOAST_SLIDE_OUT)
+	assert_array(Array(nc.leaving_ids())).is_empty()
+	_settle()
+	assert_float(nc.toast_offset(old).y).is_equal(0.0)
+	assert_str(nc.bot("anim")).is_equal("running=0")
+
+
+func test_new_toast_pushes_the_stack_down_smoothly() -> void:
+	nc.auto_animate = false
+	var a: int = nc.notify("a")
+	_settle()
+	nc.notify("b")
+	assert_float(nc.toast_offset(a).y).is_equal(0.0)       # has not jumped
+	nc.animate(0.05)
+	assert_float(nc.toast_offset(a).y).is_greater(0.0)
+	nc.finish_animations()
+	assert_bool(nc.is_settled()).is_true()
+
+
+func test_reduce_motion_toasts_are_instant() -> void:
+	nc.auto_animate = false
+	Tokens.reduce_motion = true
+	var a: int = nc.notify("a")
+	var b: int = nc.notify("b")
+	assert_float(nc.toast_offset(b).x).is_equal(0.0)
+	assert_float(nc.toast_offset(a).y).is_greater(0.0)
+	assert_bool(nc.is_settled()).is_true()
+	nc.dismiss(b)
+	assert_array(Array(nc.leaving_ids())).is_empty()
+	assert_float(nc.toast_offset(a).y).is_equal(0.0)
+	Tokens.reduce_motion = false
+
+
+func test_close_button_shows_on_hover() -> void:
+	nc.auto_animate = false
+	var id: int = nc.notify("hover me", "", "info", {"seconds": 0})
+	nc.set_hover_toast(-1)
+	nc.finish_animations()
+	var close := nc.find_child("toast_close_%d" % id, true, false) as Control
+	assert_float(close.modulate.a).is_equal(0.0)
+	nc.set_hover_toast(id)
+	assert_int(nc.hovered_toast()).is_equal(id)
+	nc.animate(Tokens.ANIM_FAST * 0.5)
+	assert_float(close.modulate.a).is_between(0.2, 0.8)
+	nc.animate(Tokens.ANIM_FAST)
+	assert_float(close.modulate.a).is_equal(1.0)
+	# It sits over the card's top-left corner.
+	assert_float(close.position.x).is_less(0.0)
+	assert_float(close.position.y).is_less(0.0)
+
+
+func test_bot_anim() -> void:
+	nc.auto_animate = false
+	nc.notify("a")
+	assert_str(nc.bot("anim")).is_equal("running=1")
+	assert_str(nc.bot("anim finish")).is_equal("running=0")
+	assert_str(nc.bot("anim later")).starts_with("error: usage")
+
+
+func test_restyle_follows_the_palette() -> void:
+	var id: int = nc.notify("x", "y")
+	Tokens.set_theme("dark")
+	nc.notification(Control.NOTIFICATION_THEME_CHANGED)
+	var sb := _toast(id).get_theme_stylebox("panel") as StyleBoxFlat
+	assert_object(sb.bg_color).is_equal(Tokens.surface())
+	assert_object((_toast(id).find_child("toast_body", true, false) as Label).get_theme_color("font_color")).is_equal(Tokens.text_dim())
+	Tokens.set_theme(Tokens.DEFAULT_THEME)
