@@ -1,16 +1,16 @@
 extends VBoxContainer
 ## ReImagined (Godot front end): the Tools app (apps.json id "tools"), the task manager.
-## Lists the programs in gateway memory (software.list). File_Copier and File_Deleter aim at a
-## row of the remote file server screen, Log_Deleter at an access log (remote.files / remote.logs,
-## which the Browser app opens); they start with tool.run. Other programs start with software.run.
+## Lists the programs in gateway memory (software.list). File_Copier, File_Deleter and Decrypter
+## aim at a row of the remote file server screen, Log_Deleter and Log_UnDeleter at an access log
+## (remote.files / remote.logs, which the Browser app opens); they start with tool.run. Other programs start with software.run.
 ## Running tasks show their state and progress (tools.list); a finished download goes into memory
 ## with Deliver (tool.deliver) and any task can be closed (tool.close). Talks to the game only
 ## through the CoreClient (docs/reimagined/COMMANDS.md). Bot: "ui app tools <args>", see bot().
 
 const Tokens := preload("res://shell/theme/tokens.gd")
 
-const FILE_TOOLS := ["File_Copier", "File_Deleter"]
-const LOG_TOOLS := ["Log_Deleter"]
+const FILE_TOOLS := ["File_Copier", "File_Deleter", "Decrypter"]
+const LOG_TOOLS := ["Log_Deleter", "Log_UnDeleter"]
 
 var client: Node = null
 var desktop: Control = null

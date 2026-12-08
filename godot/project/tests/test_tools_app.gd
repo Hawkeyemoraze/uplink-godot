@@ -120,3 +120,23 @@ func test_a_download_that_finishes_is_selected_for_deliver() -> void:
 	app._show_tasks([idle, done])
 	assert_int(app._selected_pid()).is_equal(91)
 	app._read_tasks(true)                       # back to what the core runs
+
+
+## Decrypter and Log_UnDeleter work on a file or log the player clicks; started without one
+## they sit idle, so Run waits for a target like the other file and log tools.
+func test_decrypter_and_log_undeleter_need_a_target() -> void:
+	desk.bot("ui open tools")
+	var app: Control = desk._app("tools")
+	assert_str(app._needs("Decrypter")).is_equal("file")
+	assert_str(app._needs("Log_UnDeleter")).is_equal("log")
+	desk.client.run("connection.disconnect")
+	var owned := false
+	for it: Dictionary in _programs():
+		owned = owned or str(it["title"]) == "Decrypter"
+	if not owned:
+		assert_bool(desk.client.run("shop.buy", {"title": "Decrypter"}).get("ok", false)).is_true()
+	desk.bot("ui app tools refresh")
+	var st: String = desk.bot("ui app tools select Decrypter")
+	assert_str(st).contains("target_kind=\n")
+	assert_str(st).contains("run_enabled=0\n")
+
