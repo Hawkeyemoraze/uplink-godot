@@ -738,13 +738,15 @@ func open_app(id: String, opts: Dictionary = {}) -> Control:
 	return win
 
 
-## What a dock click does: open a closed app, raise a background one, minimise the focused one.
+## What a dock click does (macOS): open a closed app, restore a minimised one, raise a background
+## one. Clicking the frontmost app's icon leaves it where it is (playtests s2 #45, s3 F19 found
+## minimising it there surprising); Ctrl+M / the yellow light minimise.
 func toggle_app(id: String) -> void:
 	var win: Control = wm.window(id)
 	if win == null:
 		open_app(id)
 	elif win.visible and wm.focused() == id:
-		wm.minimize(id)
+		return
 	else:
 		wm.focus(id)
 

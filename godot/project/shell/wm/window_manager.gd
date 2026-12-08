@@ -130,6 +130,7 @@ func open(id: String, title: String, content: Control = null, opts: Dictionary =
 	win.size = (opts.get("size", default_size) as Vector2).max(win.min_size)
 	move(id, opts.get("pos", default_pos))
 	resize(id, win.size)
+	_fit_above_dock(win)
 	window_opened.emit(id)
 	focus(id)
 	win.finish_fx()     # a new window starts with the focused look (the open animation covers it)
@@ -1086,6 +1087,21 @@ func _clamp_pos(pos: Vector2, win_size: Vector2) -> Vector2:
 	if size.y > 0.0:
 		p.y = clampf(p.y, top_inset, maxf(top_inset, size.y - win_size.y))
 	return p
+
+
+## A new window must not open with its bottom under the dock (playtest s2 #14: the Browser's
+## status line was hidden): lift it into the work area (zoom_area), shrinking it only when it is
+## taller than the area. Dragging a window over the dock later stays allowed, as on macOS.
+func _fit_above_dock(win: ShellWindow) -> void:
+	if size.y <= 0.0 or bottom_inset <= 0.0:
+		return
+	var area := zoom_area()
+	var bottom := area.end.y
+	if win.position.y + win.size.y <= bottom:
+		return
+	var h := minf(win.size.y, maxf(win.min_size.y, bottom - top_inset))
+	win.size = Vector2(win.size.x, h)
+	win.position = Vector2(win.position.x, maxf(top_inset, bottom - h))
 
 
 func _fit_size(win: ShellWindow, at: Vector2, new_size: Vector2) -> Vector2:

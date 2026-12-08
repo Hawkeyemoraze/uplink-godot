@@ -445,7 +445,8 @@ func _smoke_apps() -> void:
 		_check(want != "" and bot("ui mail open 0").contains(want), "Mail opens a row and shows its body")
 	_check(bot("ui mail open 9999").begins_with("error"), "Mail reports a missing row")
 	bot("ui click dock_mail")
-	_check(bot("ui state").contains("mail_window=0"), "dock minimises the focused Mail window")
+	_check(bot("ui state").contains("mail_window=1") and bot("ui state").contains("focused=mail"),
+			"dock click on the focused Mail window keeps it open (macOS)")
 	bot("ui wm close mail")
 
 	if client.result("missions.list").get("items", []).is_empty():
@@ -544,7 +545,9 @@ func _run_bot_smoke() -> void:
 	bot("ui click dock_hardware")
 	_check(bot("ui state").contains("focused=hardware"), "dock raises the 3D window", bot("ui wm state"))
 	bot("ui click dock_hardware")
-	_check(bot("ui state").contains("model_window=0"), "dock minimises the focused 3D window")
+	_check(bot("ui state").contains("model_window=1"), "dock click keeps the focused 3D window open")
+	bot("ui wm min hardware")
+	_check(bot("ui state").contains("model_window=0"), "the 3D window minimises")
 	bot("ui click dock_hardware")
 	_check(bot("ui state").contains("model_window=1"), "dock restores the 3D window")
 	_check(bot("ui click nosuch").begins_with("error"), "unknown ui button reported")

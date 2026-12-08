@@ -15,6 +15,10 @@ uniform float tint_start = 0.3;
 uniform float tint_end = 0.07;
 uniform vec4 bar_line : source_color = vec4(1.0, 1.0, 1.0, 0.12);
 uniform vec4 highlight : source_color = vec4(1.0, 1.0, 1.0, 0.12);
+// How opaque the body under the title bar is (1 = solid tint). Playtests (s3 F11, s4 #8) found
+// text of windows behind readable through a translucent body: like macOS, only the title bar
+// keeps the frosted vibrancy; the content area is solid.
+uniform float body_opaque = 1.0;
 
 float sd_round_box(vec2 p, vec2 b, float r) {
 	vec2 q = abs(p) - b + vec2(r);
@@ -35,7 +39,8 @@ void fragment() {
 			n += 1.0;
 		}
 	}
-	vec3 col = mix(sum / n, tint.rgb, tint.a);
+	float body = clamp(px.y - bar_h + 0.5, 0.0, 1.0) * body_opaque;
+	vec3 col = mix(sum / n, tint.rgb, mix(tint.a, 1.0, body));
 	if (px.y < bar_h) {
 		// Diagonal accent wash: strongest top-left, fading right and slightly downwards.
 		float a = mix(tint_start, tint_end, clamp(UV.x * 1.15, 0.0, 1.0));

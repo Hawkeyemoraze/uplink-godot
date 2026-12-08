@@ -50,12 +50,14 @@ func test_dock_lists_every_app() -> void:
 		assert_str(listing).contains(app + "|")
 
 
-func test_dock_hardware_raises_then_minimises_then_restores() -> void:
+func test_dock_hardware_raises_then_stays_then_restores() -> void:
 	desk.bot("ui wm focus classic")
 	desk.bot("ui click dock_hardware")
 	assert_str(_state()["focused"]).is_equal("hardware")
 	assert_str(_state()["last_click"]).is_equal("dock_hardware")
-	desk.bot("ui click dock_hardware")
+	desk.bot("ui click dock_hardware")              # frontmost: no change (macOS)
+	assert_str(_state()["model_window"]).is_equal("1")
+	desk.bot("ui wm min hardware")
 	assert_str(_state()["model_window"]).is_equal("0")
 	desk.bot("ui click dock_hardware")
 	assert_str(_state()["model_window"]).is_equal("1")

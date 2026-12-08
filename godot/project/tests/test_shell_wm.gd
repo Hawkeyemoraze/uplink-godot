@@ -269,3 +269,19 @@ func test_bot_errors() -> void:
 	assert_str(wm.bot("open")).starts_with("error: usage: ")
 	wm.minimize("a")
 	assert_str(wm.bot("cycle")).is_equal("error: no visible window")
+
+
+# Playtest s2 #14: a new window opened with its bottom under the dock.
+func test_new_window_opens_above_the_dock() -> void:
+	wm.set_top_inset(28)
+	wm.set_bottom_inset(100)
+	var w: Control = wm.open("tall", "Tall", null, {"pos": Vector2(40, 300), "size": Vector2(600, 560)})
+	var area: Rect2 = wm.zoom_area()
+	assert_float(w.position.y + w.size.y).is_less_equal(area.end.y)
+	assert_float(w.size.y).is_equal(560.0)                 # lifted, not shrunk
+	var huge: Control = wm.open("huge", "Huge", null, {"pos": Vector2(60, 40), "size": Vector2(600, 2000)})
+	assert_float(huge.position.y + huge.size.y).is_less_equal(area.end.y)
+	assert_float(huge.position.y).is_greater_equal(28.0)
+	# dragging over the dock afterwards stays allowed
+	wm.move("tall", Vector2(40, 340))
+	assert_float(w.position.y).is_equal(340.0)
