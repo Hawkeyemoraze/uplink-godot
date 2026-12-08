@@ -894,7 +894,7 @@ void SecurityOff ( Computer *c )
 {
     for ( int i = 0; c && i < c->security.NumSystems (); ++i ) if ( c->security.GetSystem ( i ) ) c->security.GetSystem ( i )->Disable ();
 }
-int s_copier = -1, s_deleter = -1, s_logDeleter = -1, s_logIndex = -1, s_wait = 0, s_modifier = -1, s_modIndex = -1, s_undeleter = -1, s_uploader = -1;
+int s_copier = -1, s_deleter = -1, s_logDeleter = -1, s_logIndex = -1, s_wait = 0, s_modifier = -1, s_modIndex = -1, s_undeleter = -1, s_uploader = -1, s_decrypter = -1;
 long long s_cursor = 0;
 
 Computer *TargetComputer ()
@@ -975,20 +975,20 @@ int Smoke_Stage ( int, std::string &, std::string &error )
         c->SetTraceAction ( COMPUTER_TRACEACTION_NONE );     // no passive trace from the logs the tools leave over game time
         p->GiveLink ( c->ip );
         FAILIF ( !ForceAccess ( c ), "%s has no admin record", c->name.c_str () );
-        const char *titles [2] = { "ri-smoke-copy", "ri-smoke-delete" };
-        for ( int k = 0; k < 2; ++k ) {
+        const char *titles [3] = { "ri-smoke-copy", "ri-smoke-delete", "ri-smoke-crypt" };
+        for ( int k = 0; k < 3; ++k ) {
             if ( c->databank.GetData ( (char *) titles [k] ) ) continue;
             Data *d = new Data ();
             d->SetTitle ( (char *) titles [k] );
-            d->SetDetails ( DATATYPE_DATA, 1 );
+            d->SetDetails ( DATATYPE_DATA, 1, k == 2 ? 1 : 0 );         // the third is encrypted, for Decrypter
             int at = c->databank.FindValidPlacement ( d );
             if ( at < 0 ) { c->databank.SetSize ( c->databank.GetSize () + 4 ); at = c->databank.FindValidPlacement ( d ); }
             c->databank.PutData ( d, at );
         }
         char why [] = "Smoke test: tools";
         p->ChangeBalance ( 100000, why );
-        const char *tools [5] = { "File_Copier", "File_Deleter", "Log_Deleter", "Log_Modifier", "Log_UnDeleter" };
-        for ( int k = 0; k < 5; ++k ) {
+        const char *tools [6] = { "File_Copier", "File_Deleter", "Log_Deleter", "Log_Modifier", "Log_UnDeleter", "Decrypter" };
+        for ( int k = 0; k < 6; ++k ) {
             if ( p->gateway.databank.GetData ( (char *) tools [k] ) ) continue;
             snprintf ( buf, sizeof ( buf ), "{\"title\":\"%s\"}", tools [k] );
             RiJson r = Run ( "shop.buy", buf );
@@ -1116,6 +1116,25 @@ int Smoke_Stage ( int, std::string &, std::string &error )
         RiJson d = Run ( "tool.deliver", buf );
         FAILIF ( !d.GetBool ( "ok", false ) || !Res ( d ).GetBool ( "uploaded", false ), "tool.deliver upload: %s", W ( d ).c_str () );
         FAILIF ( !TargetComputer ()->databank.GetData ( (char *) "ri-smoke-upload" ), "ri-smoke-upload is not on the file server" );
+        // Decrypter on the encrypted file
+        int crypt = RowOf ( TargetComputer (), "ri-smoke-crypt" );
+        FAILIF ( crypt < 0, "ri-smoke-crypt not on the file server" );
+        SecurityOff ( TargetComputer () );
+        snprintf ( buf, sizeof ( buf ), "{\"title\":\"Decrypter\",\"file\":%d}", crypt );
+        RiJson dc = Run ( "tool.run", buf );
+        FAILIF ( !dc.GetBool ( "ok", false ) || Res ( dc ).GetString ( "state", "" ).empty (), "tool.run Decrypter: %s", W ( dc ).c_str () );
+        s_decrypter = Res ( dc ).GetInt ( "pid", -1 );
+        s_wait = 0;
+        s_phase = 14;
+        return 250;
+    }
+    case 14: {
+        Data *d = TargetComputer ()->databank.GetData ( (char *) "ri-smoke-crypt" );
+        FAILIF ( !d, "ri-smoke-crypt is gone" );
+        if ( d->encrypted ) {
+            FAILIF ( ++s_wait > 240 || TaskState ( s_decrypter ) == "gone", "Decrypter never decrypted the file (state %s)", TaskState ( s_decrypter ).c_str () );
+            return 250;
+        }
         Run ( "connection.disconnect" );
         RiJson r = Run ( "connection.connect", "{\"ip\":\"" + s_paths.ip + "\",\"hops\":0}" );
         FAILIF ( !r.GetBool ( "ok", false ), "reconnect: %s", W ( r ).c_str () );
@@ -1205,8 +1224,8 @@ int Smoke_Stage ( int, std::string &, std::string &error )
     case 8: {
         // close the three tools; each one started by tool.run is reported once
         FAILIF ( Code ( Run ( "tool.close", "{\"pid\":-5}" ) ) != "no_task", "tool.close with no task not refused" );
-        int pids [6] = { s_copier, s_deleter, s_logDeleter, s_modifier, s_undeleter, s_uploader };
-        for ( int k = 0; k < 6; ++k ) {
+        int pids [7] = { s_copier, s_deleter, s_logDeleter, s_modifier, s_undeleter, s_uploader, s_decrypter };
+        for ( int k = 0; k < 7; ++k ) {
             if ( !SvbGetTaskWrapper ( pids [k] ) ) continue;            // a tool may close itself when done
             snprintf ( buf, sizeof ( buf ), "{\"pid\":%d}", pids [k] );
             RiJson r = Run ( "tool.close", buf );
@@ -1219,12 +1238,12 @@ int Smoke_Stage ( int, std::string &, std::string &error )
             if ( e.GetString ( "type", "" ) == "tool.ended" ) ++ended;
             const RiJson *d = e.Get ( "data" );
             std::string n = d ? d->GetString ( "name", "" ) : "";
-            if ( e.GetString ( "type", "" ) == "tool.finished" && ( n == "File_Deleter" || n == "Log_Deleter" || n == "Log_UnDeleter" ) ) ++finished;
+            if ( e.GetString ( "type", "" ) == "tool.finished" && ( n == "File_Deleter" || n == "Log_Deleter" || n == "Log_UnDeleter" || n == "Decrypter" ) ) ++finished;
         }
         SvbCreateInterface ( 335, 15 );        // the HUD's task manager back, as the harness had it
-        RiSmokeLog ( "cmdtools: %s, copied, uploaded, deleted a file and log %d (then undeleted it), rewrote log %d; %d tool.ended, %d tool.finished", TargetComputer ()->name.c_str (), s_logIndex, s_modIndex, ended, finished );
-        FAILIF ( ended != 6, "%d tool.ended events, want 6", ended );
-        FAILIF ( finished != 3, "%d tool.finished events from File_Deleter / Log_Deleter / Log_UnDeleter, want 3", finished );
+        RiSmokeLog ( "cmdtools: %s, copied, uploaded, decrypted, deleted a file and log %d (then undeleted it), rewrote log %d; %d tool.ended, %d tool.finished", TargetComputer ()->name.c_str (), s_logIndex, s_modIndex, ended, finished );
+        FAILIF ( ended != 7, "%d tool.ended events, want 7", ended );
+        FAILIF ( finished != 4, "%d tool.finished events from File_Deleter / Log_Deleter / Log_UnDeleter / Decrypter, want 4", finished );
         return 0;
     }
     }
