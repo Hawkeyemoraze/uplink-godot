@@ -1,5 +1,6 @@
 // ReImagined: agent actions shared by the game commands and the text bot (agent_ops.h).
 
+#include <algorithm>
 #include <math.h>
 #include <string.h>
 #include <string>
@@ -199,7 +200,72 @@ RiBuyResult RiShopBuy ( const std::string &title, int &version, int &cost, std::
     return RI_BUY_OK;
 }
 
-RiReplyResult RiMissionReply ( int index, const std::string &attach, int &paid, std::string &employer )
+static Data *GatewayFile ( Player *p, const std::string &title )
+{
+    DataBank *db = &p->gateway.databank;
+    for ( int i = 0; i < db->GetDataSize (); ++i )
+        if ( db->GetDataFile ( i ) && title == db->GetDataFile ( i )->title ) return db->GetDataFile ( i );
+    return NULL;
+}
+
+RiMailResult RiMailSend ( const std::string &toIn, const std::string &subjectIn, const std::string &bodyIn,
+                          const std::string &attach, RiMailOutcome &out )
+{
+    out = RiMailOutcome ();
+    Player *p = ThePlayer ();
+    if ( !p ) return RI_MAIL_NO_GAME;
+    std::string to = toIn;
+    if ( to.size () >= SIZE_PERSON_NAME ) to.resize ( SIZE_PERSON_NAME - 1 );     // as SendClick cuts the To box
+    if ( to.empty () ) return RI_MAIL_NO_TO;
+    Data *file = NULL;
+    if ( !attach.empty () && !( file = GatewayFile ( p, attach ) ) ) return RI_MAIL_NOT_OWNED;
+
+    std::vector<Message *> inbox;
+    for ( int i = 0; i < p->messages.Size (); ++i ) inbox.push_back ( p->messages.ValidIndex ( i ) ? p->messages.GetData ( i ) : NULL );
+    std::vector<Mission *> missions;
+    for ( int i = 0; i < p->missions.Size (); ++i ) missions.push_back ( p->missions.ValidIndex ( i ) ? p->missions.GetData ( i ) : NULL );
+
+    // As SendMailInterface::SendClick builds it.
+    Message *msg = new Message ();
+    CStr cto ( to ), subject ( subjectIn ), body ( bodyIn );
+    char from [] = "PLAYER";
+    msg->SetTo ( cto.get () );
+    msg->SetFrom ( from );
+    msg->SetSubject ( subject.get () );
+    msg->SetBody ( body.get () );
+    if ( file ) msg->AttachData ( new Data ( file ) );
+
+    int before = p->GetBalance ();
+    msg->Send ();                                   // the message now belongs to the recipient (or the mail server)
+
+    // The recipient reads its mail now, with the code World::Update runs for every person each tick.
+    Person *contact = game->GetWorld ()->GetPerson ( cto.get () );
+    if ( contact && contact != p )
+        for ( int guard = contact->messages.Size (); guard > 0 && contact->messages.Size () > 0; --guard )
+            contact->Person::Update ();
+
+    out.paid = p->GetBalance () - before;
+    out.delivered = true;
+    for ( int i = 0; i < p->messages.Size (); ++i ) {
+        Message *m = p->messages.ValidIndex ( i ) ? p->messages.GetData ( i ) : NULL;
+        if ( !m || std::find ( inbox.begin (), inbox.end (), m ) != inbox.end () ) continue;
+        out.replies.push_back ( i );
+        if ( strcmp ( m->from, "MAIL SERVER" ) == 0 ) out.delivered = false;
+    }
+    for ( size_t k = 0; k < missions.size (); ++k ) {
+        if ( !missions [k] ) continue;
+        bool still = false;
+        for ( int i = 0; i < p->missions.Size () && !still; ++i ) still = p->missions.ValidIndex ( i ) && p->missions.GetData ( i ) == missions [k];
+        if ( !still ) out.missionsDone.push_back ( (int) k );
+    }
+    for ( int i = 0; i < p->missions.Size (); ++i ) {
+        Mission *m = p->missions.ValidIndex ( i ) ? p->missions.GetData ( i ) : NULL;
+        if ( m && std::find ( missions.begin (), missions.end (), m ) == missions.end () ) out.missionsNew.push_back ( i );
+    }
+    return RI_MAIL_OK;
+}
+
+RiReplyResult RiMissionReply ( int index, const std::string &attach, int &paid, std::string &employer, const std::string &text )
 {
     paid = 0;
     Player *p = ThePlayer ();
@@ -207,38 +273,16 @@ RiReplyResult RiMissionReply ( int index, const std::string &attach, int &paid, 
     if ( !p->missions.ValidIndex ( index ) || !p->missions.GetData ( index ) ) return RI_REPLY_NO_MISSION;
     Mission *m = p->missions.GetData ( index );
     employer = m->employer;
-    Person *contact = game->GetWorld ()->GetPerson ( m->contact );
-    if ( !contact ) return RI_REPLY_NO_CONTACT;
+    if ( !game->GetWorld ()->GetPerson ( m->contact ) ) return RI_REPLY_NO_CONTACT;
+    if ( !attach.empty () && !GatewayFile ( p, attach ) ) return RI_REPLY_NOT_OWNED;
 
-    Data *file = NULL;
-    if ( !attach.empty () ) {
-        DataBank *db = &p->gateway.databank;
-        for ( int i = 0; i < db->GetDataSize () && !file; ++i )
-            if ( db->GetDataFile ( i ) && attach == db->GetDataFile ( i )->title ) file = db->GetDataFile ( i );
-        if ( !file ) return RI_REPLY_NOT_OWNED;
-    }
-
-    // As SendMailInterface::SendClick builds it.
-    Message *msg = new Message ();
-    CStr to ( m->contact.str () ), subject ( std::string ( "Re: " ) + m->description.str () ), body ( m->description.str () );
-    char from [] = "PLAYER";
-    msg->SetTo ( to.get () );
-    msg->SetFrom ( from );
-    msg->SetSubject ( subject.get () );
-    msg->SetBody ( body.get () );
-    if ( file ) msg->AttachData ( new Data ( file ) );
-
-    int before = p->GetBalance ();
-    msg->Send ();                                   // the message now belongs to the contact (or the mail server)
-
-    // The contact reads its mail now, with the code World::Update runs for every person each tick.
-    contact = game->GetWorld ()->GetPerson ( to.get () );
-    for ( int guard = contact ? contact->messages.Size () : 0; guard > 0 && contact->messages.Size () > 0; --guard )
-        contact->Person::Update ();
-
-    paid = p->GetBalance () - before;
-    // Done = the mission left the list (compared by address only; m is not read again, it may be deleted).
-    for ( int k = 0; k < p->missions.Size (); ++k )
-        if ( p->missions.ValidIndex ( k ) && p->missions.GetData ( k ) == m ) return RI_REPLY_NOT_ACCEPTED;
-    return RI_REPLY_OK;
+    // The employer recognises the job by its description in the body (Person::Update).
+    std::string description = m->description.str (), body = description;
+    if ( !text.empty () ) body = text.find ( description ) != std::string::npos ? text : description + "\n\n" + text;
+    RiMailOutcome out;
+    if ( RiMailSend ( m->contact.str (), "Re: " + description, body, attach, out ) != RI_MAIL_OK ) return RI_REPLY_NO_GAME;
+    paid = out.paid;
+    // Done = the mission left the list.
+    for ( size_t k = 0; k < out.missionsDone.size (); ++k ) if ( out.missionsDone [k] == index ) return RI_REPLY_OK;
+    return RI_REPLY_NOT_ACCEPTED;
 }
