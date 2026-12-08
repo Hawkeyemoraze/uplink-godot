@@ -181,3 +181,28 @@ func test_mail_fits_a_small_window() -> void:
 	assert_float(app.get_global_rect().end.y).is_less_equal(win.get_global_rect().end.y)
 	assert_bool(app.clip_contents).is_true()
 	desk.bot("ui wm resize mail 680 480")
+
+
+func test_complete_button_hands_the_mission_in() -> void:
+	desk.bot("ui open missions")
+	assert_str(desk.bot("job take")).starts_with("taken=1")
+	await _frames(2)
+	var row: int = desk.missions_app.rows.size() - 1
+	var mission: Dictionary = desk.missions_app.rows[row]
+	desk.missions_app.open(row)
+	var st: String = desk.bot("ui app missions state")
+	assert_str(st).contains("complete_enabled=1\n")
+	assert_str(desk.bot("ui app missions complete No_Such_File")).starts_with("error:")
+	var mails_before: int = _items("messages.list").size()
+	# not done yet: the employer refuses by mail, the mission stays and the status line says why
+	st = desk.bot("ui app missions complete")
+	assert_str(st).contains("code=not_accepted\n")
+	assert_str(st).contains("status=Not accepted: the employer explains why by mail.\n")
+	await _frames(2)
+	assert_int(_items("messages.list").size()).is_greater(mails_before)   # what mission.complete records: the reply mail
+	var still := false
+	for m: Dictionary in _items("missions.list"):
+		still = still or int(m["index"]) == int(mission["index"])
+	assert_bool(still).is_true()
+	# the Attach list offers the gateway's files
+	assert_int(int(desk.bot("ui app missions state").split("attachments=")[1].split("\n")[0])).is_equal(_items("software.list").size())

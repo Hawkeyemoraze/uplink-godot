@@ -4,7 +4,12 @@ extends VBoxContainer
 ## `missions_app.tscn` is the "scene" of "missions" in shell/apps/apps.json; shell_ready(desktop)
 ## hands over desktop.client. The list and the details pane come from `missions.list`, re-read
 ## when a `mission.*` or `session.*` event arrives (or after a resync), never per frame.
-## Bot: `ui app missions [rows | open <row>]` (bot()), `ui missions [open <row>]` in main.gd.
+## Complete hands a mission in (mission.complete: mails the contact, with a gateway file attached
+## when the job asks for one; the Attach list offers the files in gateway memory).
+## Bot: `ui app missions [rows | open <row> | complete [attachment title] | state]` (bot()),
+## `ui missions [open <row>]` in main.gd.
+
+const Tokens := preload("res://shell/theme/tokens.gd")
 
 var client: Node = null
 var desktop: Control = null
@@ -15,6 +20,9 @@ var refreshes := 0                 # list re-reads so far (tests check there is 
 
 var tree: Tree
 var details: RichTextLabel
+var attach: OptionButton
+var complete_button: Button
+var status: Label
 
 
 func _init() -> void:
@@ -22,6 +30,7 @@ func _init() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
+	clip_contents = true
 	var split := VSplitContainer.new()
 	split.name = "split"
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -38,7 +47,7 @@ func _init() -> void:
 	tree.set_column_expand_ratio(2, 3)
 	tree.hide_root = true
 	tree.select_mode = Tree.SELECT_ROW
-	tree.custom_minimum_size = Vector2(0, 150)
+	tree.custom_minimum_size = Vector2(0, 90)
 	tree.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	tree.item_selected.connect(_on_item_selected)
 	split.add_child(tree)
@@ -50,10 +59,37 @@ func _init() -> void:
 	details.name = "mission_details"
 	details.bbcode_enabled = false
 	details.selection_enabled = true
-	details.custom_minimum_size = Vector2(0, 120)
+	details.custom_minimum_size = Vector2(0, 60)
 	details.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	frame.add_child(details)
 	split.add_child(frame)
+
+	var bar := HBoxContainer.new()
+	bar.name = "mission_actions"
+	bar.add_theme_constant_override("separation", Tokens.SPACE_S)
+	var al := Label.new()
+	al.text = "Attach"
+	al.theme_type_variation = "DimLabel"
+	bar.add_child(al)
+	attach = OptionButton.new()
+	attach.name = "mission_attach"
+	attach.tooltip_text = "A file from your gateway memory to send with the mission (stolen data, a copy...)"
+	attach.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	attach.clip_text = true
+	bar.add_child(attach)
+	complete_button = Button.new()
+	complete_button.name = "mission_complete"
+	complete_button.text = "Complete"
+	complete_button.tooltip_text = "Hand the mission in: mails the contact, with the attachment"
+	complete_button.theme_type_variation = "AccentButton"
+	complete_button.pressed.connect(complete)
+	bar.add_child(complete_button)
+	add_child(bar)
+	status = Label.new()
+	status.name = "mission_status"
+	status.theme_type_variation = "DimLabel"
+	status.clip_text = true
+	add_child(status)
 	_clear()
 
 
@@ -88,7 +124,7 @@ func _disconnect() -> void:
 
 func _on_event(ev: Dictionary) -> void:
 	var t := str(ev.get("type", ""))
-	if t.begins_with("mission.") or t.begins_with("session."):
+	if t.begins_with("mission.") or t.begins_with("session.") or t.begins_with("software.") or t == "tool.ended":
 		refresh()
 
 
@@ -122,6 +158,7 @@ func refresh() -> void:
 		_show(selected)
 	else:
 		_clear()
+	_fill_attachments()
 
 
 ## Selects a row and shows its details. Returns the text shown, or "" when there is no such row.
@@ -151,6 +188,52 @@ func _show(row: int) -> void:
 	details.text = t
 
 
+## The gateway files a mission can carry (software.list data files first, programs after).
+func _fill_attachments() -> void:
+	var keep := attach.get_item_text(attach.selected) if attach.selected > 0 else ""
+	attach.clear()
+	attach.add_item("No attachment")
+	var r: Dictionary = client.run("software.list") if client != null else {}
+	var items: Array = r["result"].get("items", []) if r.get("ok", false) else []
+	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("type", "")) == "data" and str(b.get("type", "")) != "data")
+	for it: Dictionary in items:
+		attach.add_item(str(it.get("title", "")))
+		if str(it.get("title", "")) == keep:
+			attach.select(attach.item_count - 1)
+	complete_button.disabled = selected < 0
+
+
+## Hands the selected mission in (mission.complete) with the chosen attachment.
+func complete() -> void:
+	if selected < 0 or selected >= rows.size() or client == null:
+		return
+	var r0: Dictionary = rows[selected]
+	var args := {"index": int(r0.get("index", selected))}
+	if attach.selected > 0:
+		args["attach"] = attach.get_item_text(attach.selected)
+	var r: Dictionary = client.run("mission.complete", args)
+	if r.get("ok", false):
+		var res: Dictionary = r["result"]
+		if res.get("completed", false):
+			selected = -1          # it leaves the list: do not show the next row in its place
+			_note("", "Completed for %s. Paid %d c." % [str(res.get("employer", r0.get("employer", ""))), int(res.get("paid", r0.get("pay", 0)))])
+		else:
+			_note("not_accepted", "Sent. The employer has not accepted it yet: watch your mail.")
+	else:
+		var err: Dictionary = r.get("error", {})
+		var code := str(err.get("code", "error"))
+		_note(code, {"not_accepted": "Not accepted: the employer explains why by mail.",
+				"not_owned": "That file is no longer in your gateway memory.",
+				"no_contact": "This mission has no contact to send it to."}.get(code, str(err.get("message", "refused"))))
+	refresh()
+
+
+func _note(code: String, text: String) -> void:
+	status.set_meta("code", code)
+	status.text = text
+	status.add_theme_color_override("font_color", Tokens.c("danger") if code != "" and code != "not_accepted" else Tokens.c("text_dim"))
+
+
 func _clear() -> void:
 	selected = -1
 	details_text = ""
@@ -166,7 +249,26 @@ func bot(args: String) -> String:
 		return bot_rows()
 	if sub[0] == "open" and sub.size() == 2 and sub[1].is_valid_int():
 		return bot_open(int(sub[1]))
-	return "error: usage: missions [rows | open <row>]\n"
+	if sub[0] == "state":
+		return "selected=%d\nattach=%s\nattachments=%d\ncomplete_enabled=%d\ncode=%s\nstatus=%s\n" % [selected,
+				attach.get_item_text(attach.selected) if attach.selected > 0 else "", attach.item_count - 1,
+				int(not complete_button.disabled), str(status.get_meta("code", "")), status.text]
+	if sub[0] == "complete":
+		var want := " ".join(sub.slice(1))
+		attach.select(0)
+		if want != "":
+			var at := -1
+			for i in range(1, attach.item_count):
+				if attach.get_item_text(i) == want:
+					at = i
+			if at < 0:
+				return "error: no file '%s' in gateway memory\n" % want
+			attach.select(at)
+		if complete_button.disabled:
+			return "error: select a mission first\n"
+		complete_button.pressed.emit()
+		return bot("state")
+	return "error: usage: missions [rows | open <row> | complete [attachment] | state]\n"
 
 
 ## rows=<n> selected=<row>, then row|index|employer|pay|description per row the list shows.
