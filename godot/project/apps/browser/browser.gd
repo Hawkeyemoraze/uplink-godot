@@ -57,6 +57,10 @@ var filter_button: Button
 var link_button: Button      # Add to my links / Delete link
 var links_type := ""         # remote.links type: all, local, player
 
+# screens drawn by panel scripts (apps/browser/panels/*_panel.gd, see panels/README.md)
+var panels := {}             # kind -> panel Control
+var panel: Control = null    # the panel shown for this screen, null when none
+
 var screen := {}            # remote.screen
 var rows: Array = []        # menu options, files or logs as listed
 var refreshes := 0
@@ -155,6 +159,7 @@ func _init() -> void:
 
 	_build_records()
 	_build_links()
+	_build_panels()
 	# the list sits after the search and record panels, the Open / link buttons after it
 	move_child(list, get_child_count() - 1)
 	move_child(open_button, get_child_count() - 1)
@@ -166,6 +171,28 @@ func _init() -> void:
 	status.clip_text = true
 	add_child(status)
 	_set_status("", "")
+
+
+## Loads every apps/browser/panels/*_panel.gd: each draws the screen kinds its kinds() names.
+func _build_panels() -> void:
+	var dir := "res://apps/browser/panels/"
+	var files := DirAccess.get_files_at(dir)
+	files.sort()
+	for f in files:
+		f = f.trim_suffix(".remap")
+		if not f.ends_with("_panel.gd"):
+			continue
+		var script: GDScript = load(dir + f)
+		if script == null:
+			continue
+		var p: Control = script.new()
+		p.visible = false
+		p.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		add_child(p)
+		if p.has_method("setup"):
+			p.setup(self)
+		for k: String in p.kinds():
+			panels[k] = p
 
 
 func _build_records() -> void:
@@ -406,6 +433,14 @@ func refresh() -> void:
 	link_button.visible = _is_links(k)
 	if not links_box.visible:
 		filter_edit.text = ""
+	var was := panel
+	panel = panels.get(k, null)
+	for p: Control in panels.values():
+		if p != panel:
+			p.visible = false
+	if panel != null:
+		panel.visible = true
+		panel.show_screen(screen, panel != was)
 	list.visible = k == "menu" or k == "fileserver" or k == "log" or k == "record" or _is_links(k)
 	list.tooltip_text = "Double-click a record to show it" if k == "record" else \
 			("Computers on this links screen" if _is_links(k) else "What the screen lists; double-click a menu option to open it")
@@ -694,6 +729,11 @@ func _set_status(code: String, text: String) -> void:
 	status.add_theme_color_override("font_color", Tokens.c("danger") if code != "" else Tokens.c("text_dim"))
 
 
+## The kind the shown panel draws ("" when the screen has no panel).
+func k_panel() -> String:
+	return kind() if panel != null else ""
+
+
 func _press(b: Button, what: String) -> String:
 	if b.disabled or not b.is_visible_in_tree():
 		return "error: %s is not available on this screen\n" % what
@@ -706,6 +746,7 @@ func _press(b: Button, what: String) -> String:
 ## set <Field>=<value> (types it, \n for a new line, and presses Save changes) | convict <text> | clearhistory | arrest |
 ## prev | next | goto <row> (records screen) | filter [text] | link <ip> (Add to my links / Delete link)
 ## "crack" presses Crack; when the tool ends the boxes are filled in (state: user, password, cracking).
+## A screen drawn by a panel (state: panel=<kind> plus the panel's own lines) takes the panel's words too.
 func bot(args: String) -> String:
 	var words := args.strip_edges().split(" ", false)
 	var cmd := words[0] if words.size() > 0 else "state"
@@ -716,7 +757,8 @@ func bot(args: String) -> String:
 					list.item_count, int(not back_button.disabled), int(login_box.visible), int(not crack_button.disabled),
 					int(cracking_pid >= 0), user_edit.text, password_edit.text, int(continue_button.visible), continue_button.text, str(status.get_meta("code", "")), status.text, refreshes] \
 					+ "search_shown=%d\nrecord_shown=%d\nsearching=%d\nlinks_type=%s\nlink_action=%s\n" % [int(search_box.visible), int(record_box.visible),
-					int(record.get("searching", false)), links_type, link_button.text if link_button.visible else ""]
+					int(record.get("searching", false)), links_type, link_button.text if link_button.visible else ""] \
+					+ "panel=%s\n" % k_panel() + (panel.state() if panel != null else "")
 		"rows":
 			var out := ""
 			for i in list.item_count:
@@ -816,4 +858,6 @@ func bot(args: String) -> String:
 			list.select(at)
 			list.item_selected.emit(at)
 			return _press(link_button, link_button.text)
+	if panel != null:   # the shown screen's panel: its own words (see the panel's bot())
+		return panel.bot(words)
 	return "error: unknown browser command '%s' (state|rows|message|login|crack|open|back|continue|refresh|search|record|set|convict|clearhistory|arrest|prev|next|goto|filter|link)\n" % cmd
