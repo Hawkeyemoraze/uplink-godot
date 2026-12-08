@@ -9,6 +9,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string>
+#include <vector>
+#include <algorithm>
 
 #include "app/app.h"
 #include "app/globals.h"
@@ -76,6 +78,7 @@ struct Facts
     bool running;
     std::string handle, ip, computer, company, screenTitle, screenSubtitle;
     int balance, rating, messages, missions, screen, traceProgress, traceSize, day;
+    std::vector<std::string> missionKeys;   // one per mission: a story mission can replace another in one tick
     bool connected, tracing;
     Facts () : running ( false ), balance ( 0 ), rating ( 0 ), messages ( 0 ), missions ( 0 ), screen ( -1 ),
                traceProgress ( 0 ), traceSize ( 0 ), day ( -1 ), connected ( false ), tracing ( false ) {}
@@ -92,6 +95,12 @@ Facts Read ()
     f.rating = p->rating.uplinkrating;
     f.messages = p->messages.Size ();
     f.missions = p->missions.Size ();
+    for ( int i = 0; i < f.missions; ++i ) {
+        Mission *m = p->missions.ValidIndex ( i ) ? p->missions.GetData ( i ) : NULL;
+        char pay [32];
+        snprintf ( pay, sizeof ( pay ), "|%d|", m ? m->payment : 0 );
+        f.missionKeys.push_back ( m ? m->employer.str () + pay + m->description.str () : std::string () );
+    }
     f.day = game->GetWorld ()->date.GetDay () + 31 * ( game->GetWorld ()->date.GetMonth () + 12 * game->GetWorld ()->date.GetYear () );
     f.ip = Str ( p->remotehost );
     Connection *c = p->GetConnection ();
@@ -153,7 +162,7 @@ void Watch ()
         // balance is reported once; screen and connection are reported as changes below.
         was = Facts ();
         was.running = true; was.handle = now.handle;
-        was.balance = now.balance; was.rating = now.rating; was.messages = now.messages; was.missions = now.missions; was.day = now.day;
+        was.balance = now.balance; was.rating = now.rating; was.messages = now.messages; was.missions = now.missions; was.missionKeys = now.missionKeys; was.day = now.day;
         RiEventEmit ( "agent.balance", RiJson::Object ().Set ( "balance", RiJson::Num ( now.balance ) ).Set ( "change", RiJson::Num ( 0 ) ) );
     }
     if ( !now.running ) { s_last = now; return; }
@@ -167,10 +176,21 @@ void Watch ()
         for ( int i = was.messages; i < now.messages; ++i ) RiEventEmit ( "message.received", MessageJson ( p, i ) );
     else if ( now.messages < was.messages )
         RiEventEmit ( "message.removed", RiJson::Object ().Set ( "count", RiJson::Num ( now.messages ) ) );
-    if ( now.missions > was.missions )
-        for ( int i = was.missions; i < now.missions; ++i ) RiEventEmit ( "mission.added", MissionJson ( p, i ) );
-    else if ( now.missions < was.missions )
+    // By content, not count: the story removes a finished contract and gives the next one in the
+    // same tick, which leaves the count unchanged.
+    // Two contracts can look the same, so count copies: the last n copies of a key are new.
+    bool removed = false;
+    for ( size_t i = 0; i < was.missionKeys.size (); ++i )
+        if ( std::count ( now.missionKeys.begin (), now.missionKeys.end (), was.missionKeys [i] ) <
+             std::count ( was.missionKeys.begin (), was.missionKeys.end (), was.missionKeys [i] ) ) removed = true;
+    if ( removed )
         RiEventEmit ( "mission.removed", RiJson::Object ().Set ( "count", RiJson::Num ( now.missions ) ) );
+    for ( int i = 0; i < now.missions; ++i ) {
+        const std::string &k = now.missionKeys [i];
+        long before = (long) std::count ( was.missionKeys.begin (), was.missionKeys.end (), k );
+        long upto = (long) std::count ( now.missionKeys.begin (), now.missionKeys.begin () + i + 1, k );
+        if ( upto > before ) RiEventEmit ( "mission.added", MissionJson ( p, i ) );
+    }
     if ( now.ip != was.ip || now.connected != was.connected )
         RiEventEmit ( "connection.changed", RiJson::Object ().Set ( "ip", RiJson::Str ( now.ip ) ).Set ( "computer", RiJson::Str ( now.computer ) )
                                                  .Set ( "connected", RiJson::Bool ( now.connected ) ).Set ( "hops", RiJson::Num ( now.traceSize ) ) );
@@ -295,6 +315,24 @@ struct BotReg
 
 #define FAILIF(cond, ...) do { if ( cond ) { char b_ [900]; snprintf ( b_, sizeof ( b_ ), __VA_ARGS__ ); error = b_; return -1; } } while (0)
 
+void GiveSmokeMission ( Player *p, const char *description )
+{
+    Mission *m = new Mission ();
+    m->SetEmployer ( "Uplink" );
+    m->SetDescription ( description );
+    m->SetPayment ( 1 );
+    p->missions.PutData ( m );
+}
+
+bool TakeSmokeMission ( Player *p, const char *description )
+{
+    for ( int i = 0; i < p->missions.Size (); ++i ) {
+        Mission *m = p->missions.ValidIndex ( i ) ? p->missions.GetData ( i ) : NULL;
+        if ( m && m->description == description ) { p->missions.RemoveData ( i ); delete m; return true; }
+    }
+    return false;
+}
+
 bool HasEvent ( const RiJson &r, const char *type )
 {
     const RiJson *events = r.Get ( "events" );
@@ -354,8 +392,30 @@ int Smoke_Stage ( int stage, std::string &, std::string &error )
         FAILIF ( HasEvent ( again, "agent.balance" ), "event delivered twice: %s", RiJsonWrite ( again ).c_str () );
         std::string viaBot = RiBotExecute ( "events 0" );
         FAILIF ( viaBot.find ( "\"type\":\"agent.balance\"" ) == std::string::npos, "bot events: %s", viaBot.c_str () );
-        RiSmokeLog ( "commands: %d commands, events up to %lld", RiCommandCount (), next );
         s_cursor = next;
+        GiveSmokeMission ( p, "Smoke contract A" );
+        return 300;
+    }
+    if ( stage == 2 ) {
+        s_cursor = (long long) RiEventsSince ( 0 ).Get ( "next" )->number;     // A's mission.added is read
+        // one contract replaces another in one tick (as the story does): the count stays the same
+        FAILIF ( !TakeSmokeMission ( p, "Smoke contract A" ), "smoke contract A was not given" );
+        GiveSmokeMission ( p, "Smoke contract B" );
+        return 300;
+    }
+    if ( stage == 3 ) {
+        RiJson r = RiEventsSince ( s_cursor );
+        const RiJson *events = r.Get ( "events" );
+        bool addedB = false;
+        for ( size_t i = 0; events && i < events->items.size (); ++i ) {
+            const RiJson &e = events->items [i];
+            const RiJson *d = e.Get ( "data" );
+            if ( e.GetString ( "type", "" ) == "mission.added" && d && d->GetString ( "description", "" ) == "Smoke contract B" ) addedB = true;
+        }
+        FAILIF ( !HasEvent ( r, "mission.removed" ) || !addedB, "a swapped contract gave no mission.removed + mission.added: %s", RiJsonWrite ( r ).c_str () );
+        TakeSmokeMission ( p, "Smoke contract B" );
+        s_cursor = (long long) RiEventsSince ( 0 ).Get ( "next" )->number;
+        RiSmokeLog ( "commands: %d commands, events up to %lld", RiCommandCount (), s_cursor );
         return 0;
     }
     return 0;

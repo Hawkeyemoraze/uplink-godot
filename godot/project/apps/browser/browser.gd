@@ -16,10 +16,14 @@ var title_label: Label
 var subtitle_label: Label
 var back_button: Button
 var refresh_button: Button
+var message_label: Label      # a message screen's text
+var continue_button: Button   # a message screen's own button (Continue, OK, ...), same as Back
 var login_box: GridContainer
 var user_edit: LineEdit
 var password_edit: LineEdit
 var login_button: Button
+var crack_button: Button
+var cracking_pid := -1          # a cracker aimed at this login screen (tool.run login:true), -1 when none
 var list: ItemList
 var open_button: Button
 var status: Label
@@ -60,6 +64,17 @@ func _init() -> void:
 	subtitle_label.clip_text = true
 	add_child(subtitle_label)
 
+	message_label = Label.new()
+	message_label.name = "Message"
+	message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	message_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	add_child(message_label)
+	continue_button = _button("Continue", "Go on to the next screen", go_back)
+	continue_button.name = "Continue"
+	continue_button.theme_type_variation = "AccentButton"
+	continue_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	add_child(continue_button)
+
 	login_box = GridContainer.new()
 	login_box.name = "Login"
 	login_box.columns = 2
@@ -87,7 +102,13 @@ func _init() -> void:
 	login_box.add_child(Control.new())
 	login_button = _button("Log in", "Log in with the name and password", log_in)
 	login_button.name = "LogIn"
-	login_box.add_child(login_button)
+	var login_row := HBoxContainer.new()
+	login_row.add_theme_constant_override("separation", Tokens.SPACE_S)
+	login_row.add_child(login_button)
+	crack_button = _button("Crack", "Run your Password Breaker (or Dictionary Hacker) on this login", crack)
+	crack_button.name = "Crack"
+	login_row.add_child(crack_button)
+	login_box.add_child(login_row)
 	add_child(login_box)
 
 	list = ItemList.new()
@@ -141,6 +162,8 @@ func _exit_tree() -> void:
 
 func _on_event(ev: Dictionary) -> void:
 	var t := str(ev.get("type", ""))
+	if t == "tool.ended":
+		_cracker_ended(ev.get("data", {}))
 	if t.begins_with("connection.") or t.begins_with("session.") or t.begins_with("tool."):
 		refresh()
 
@@ -172,7 +195,12 @@ func kind() -> String:
 func refresh() -> void:
 	refreshes += 1
 	var r := _run("remote.screen")
+	var was_ip := str(screen.get("ip", ""))
 	screen = r["result"] if r.get("ok", false) else {}
+	if str(screen.get("ip", "")) != was_ip:
+		# another computer: a name and password typed (or cracked) for the last one do not belong here
+		user_edit.text = ""
+		password_edit.text = ""
 	_shown_key = _key(screen)
 	rows = []
 	list.clear()
@@ -212,6 +240,10 @@ func refresh() -> void:
 				list.add_item("%s   %s   %s" % [str(log.get("date", "")), str(log.get("from_ip", "")), str(log.get("text", ""))])
 				if int(log.get("suspicious", 0)) > 0:
 					list.set_item_custom_fg_color(list.item_count - 1, Tokens.WARNING)
+	message_label.visible = k == "message"
+	message_label.text = str(screen.get("text", "")).strip_edges()
+	continue_button.visible = k == "message" and str(screen.get("button", "")) != ""
+	continue_button.text = str(screen.get("button", "")).strip_edges() if continue_button.visible else "Continue"
 	login_box.visible = k == "userid" or k == "password"
 	user_edit.visible = k == "userid"
 	login_box.get_child(0).visible = k == "userid"
@@ -224,6 +256,7 @@ func _update_buttons() -> void:
 	var k := kind()
 	back_button.disabled = k == "not_connected" or k == "menu" or k == "userid" or k == "password"
 	login_button.disabled = not (k == "userid" or k == "password")
+	crack_button.disabled = login_button.disabled or cracking_pid >= 0
 	var sel := list.get_selected_items()
 	open_button.disabled = not (k == "menu" and sel.size() > 0 and rows[sel[0]].get("allowed", true))
 
@@ -239,6 +272,56 @@ func log_in() -> void:
 	else:
 		_fail(r)
 	refresh()
+
+
+## The cracker the agent owns, best first: Password_Breaker, else Dictionary_Hacker ("" = none).
+func cracker() -> Dictionary:
+	var r := _run("software.list")
+	var best := {}
+	for it: Dictionary in (r["result"].get("items", []) if r.get("ok", false) else []):
+		var t := str(it.get("title", ""))
+		if t == "Password_Breaker" and (best.is_empty() or str(best["title"]) != t or float(it.get("version", 0)) > float(best.get("version", 0))):
+			best = it
+		elif t == "Dictionary_Hacker" and best.is_empty():
+			best = it
+	return best
+
+
+func crack() -> void:
+	var k := kind()
+	if k != "userid" and k != "password":
+		return
+	var tool := cracker()
+	if tool.is_empty():
+		_set_status("not_owned", "You have no password cracker. Buy Password_Breaker in Uplink services.")
+		return
+	var args := {"title": str(tool["title"]), "version": float(tool.get("version", 0)), "login": true}
+	if k == "userid" and user_edit.text.strip_edges() != "":
+		args["user"] = user_edit.text.strip_edges()
+	var r := _run("tool.run", args)
+	if r.get("ok", false):
+		cracking_pid = int(r["result"].get("pid", -1))
+		_set_status("", "%s is working on the password..." % str(tool["title"]).replace("_", " "))
+	else:
+		_fail(r)
+	_update_buttons()
+
+
+## A cracker finished: fill in what it found, ready for Log in.
+func _cracker_ended(data: Dictionary) -> void:
+	if not data.get("login", false):
+		return
+	if cracking_pid >= 0 and data.has("pid") and int(data["pid"]) != cracking_pid:
+		return
+	cracking_pid = -1
+	if data.get("cracked", false):
+		if str(data.get("user", "")) != "":
+			user_edit.text = str(data["user"])
+		password_edit.text = str(data.get("password", ""))
+		_set_status("", "Cracked: %s / %s. Press Log in." % [user_edit.text, password_edit.text])
+	else:
+		_set_status("not_cracked", "The cracker stopped before it found the password.")
+	_update_buttons()
 
 
 func open_option(i: int) -> void:
@@ -279,15 +362,18 @@ func _press(b: Button, what: String) -> String:
 	return bot("state")
 
 
-## Bot: state | rows | login [user] <password> | open <n|caption> | back | refresh
+## Bot: state | rows | message | login [user] <password> | crack [user] | open <n|caption> | back |
+## continue (a message screen's own button) | refresh
+## "crack" presses Crack; when the tool ends the boxes are filled in (state: user, password, cracking).
 func bot(args: String) -> String:
 	var words := args.strip_edges().split(" ", false)
 	var cmd := words[0] if words.size() > 0 else "state"
 	match cmd:
 		"state":
-			return "connected=%d\nkind=%s\nscreen=%s\ntitle=%s\nsubtitle=%s\nrows=%d\nback_enabled=%d\nlogin_shown=%d\ncode=%s\nstatus=%s\nrefreshes=%d\n" % [
+			return "connected=%d\nkind=%s\nscreen=%s\ntitle=%s\nsubtitle=%s\nrows=%d\nback_enabled=%d\nlogin_shown=%d\ncrack_enabled=%d\ncracking=%d\nuser=%s\npassword=%s\ncontinue_shown=%d\ncontinue_text=%s\ncode=%s\nstatus=%s\nrefreshes=%d\n" % [
 					int(screen.get("connected", false)), kind(), str(int(screen.get("screen", -1))), title_label.text, subtitle_label.text,
-					list.item_count, int(not back_button.disabled), int(login_box.visible), str(status.get_meta("code", "")), status.text, refreshes]
+					list.item_count, int(not back_button.disabled), int(login_box.visible), int(not crack_button.disabled),
+					int(cracking_pid >= 0), user_edit.text, password_edit.text, int(continue_button.visible), continue_button.text, str(status.get_meta("code", "")), status.text, refreshes]
 		"rows":
 			var out := ""
 			for i in list.item_count:
@@ -302,6 +388,9 @@ func bot(args: String) -> String:
 			else:
 				password_edit.text = words[1]
 			return _press(login_button, "login")
+		"crack":
+			user_edit.text = words[1] if words.size() >= 2 else ""   # no name: admin
+			return _press(crack_button, "crack")
 		"open":
 			if kind() != "menu":
 				return "error: open is not available on this screen\n"
@@ -320,7 +409,13 @@ func bot(args: String) -> String:
 			return _press(open_button, "open")
 		"back":
 			return _press(back_button, "back")
+		"continue":
+			if not continue_button.visible:
+				return "error: continue is not available on this screen\n"
+			return _press(continue_button, "continue")
+		"message":
+			return message_label.text + "\n"
 		"refresh":
 			refresh_button.pressed.emit()
 			return "refreshed=%d\n" % refreshes
-	return "error: unknown browser command '%s' (state|rows|login|open|back|refresh)\n" % cmd
+	return "error: unknown browser command '%s' (state|rows|message|login|crack|open|back|continue|refresh)\n" % cmd

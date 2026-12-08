@@ -47,3 +47,4 @@ cmdbbs|uplink/src/reimagined/cmd/cmd_bbs.cpp uplink/src/interface/remoteinterfac
 cmdcrack|uplink/src/reimagined/cmd/cmd_crack_smoke.cpp uplink/src/interface/taskmanager/passwordbreaker.cpp uplink/src/interface/taskmanager/dictionaryhacker.cpp|password crackers on a login screen (tool.run login)
 uitour|uplink/src/reimagined/uiqa uplink/src/reimagined/ui uplink/src/reimagined/zephyr|UI QA screen tour
 uiinteract|uplink/src/reimagined/uiqa uplink/src/reimagined/ui uplink/src/reimagined/zephyr|UI QA interaction harness
+fastclock|uplink/src/world/date.cpp uplink/src/reimagined/world/fastclock_smoke.cpp|Fast game speed clock (no backward jump to overdue events)

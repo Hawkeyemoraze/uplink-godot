@@ -210,7 +210,21 @@ func _read_tasks(force: bool = false) -> void:
 	if not force and key == _tasks_key:
 		return
 	_tasks_key = key
+	_show_tasks(fresh)
+
+
+## Lists `fresh` (tools.list tasks), keeping the selection, or moving it to a download that has
+## just finished.
+func _show_tasks(fresh: Array) -> void:
 	var keep := _selected_pid()
+	var was_waiting := {}
+	for t: Dictionary in tasks:
+		if str(t.get("state", "")) == "waiting_for_target":
+			was_waiting[int(t.get("pid", 0))] = true
+	# a download that has just finished is what the player wants next: select it
+	for t: Dictionary in fresh:
+		if str(t.get("state", "")) == "waiting_for_target" and not was_waiting.has(int(t.get("pid", 0))):
+			keep = int(t.get("pid", 0))
 	tasks = fresh
 	tasks_list.clear()
 	for t: Dictionary in tasks:
@@ -224,6 +238,12 @@ func _read_tasks(force: bool = false) -> void:
 			tasks_list.set_item_custom_fg_color(i, Tokens.SUCCESS)
 		if int(t.get("pid", 0)) == keep:
 			tasks_list.select(i)
+	# nothing chosen: pick the first finished download, so Deliver is one press away
+	if tasks_list.get_selected_items().is_empty():
+		for i in tasks.size():
+			if str(tasks[i].get("state", "")) == "waiting_for_target":
+				tasks_list.select(i)
+				break
 	_update_buttons()
 
 

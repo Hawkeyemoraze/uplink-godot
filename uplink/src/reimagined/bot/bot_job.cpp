@@ -35,6 +35,7 @@
 #include "world/company/companyuplink.h"
 #include "world/company/mission.h"
 #include "world/generator/missiongenerator.h"
+#include "reimagined/cmd/agent_ops.h"
 #include "reimagined/bot/bot.h"
 
 namespace {
@@ -168,12 +169,10 @@ std::string Do ( int index, int hops )
     act->SetData1 ( (char *) ( type == MISSION_STEALFILE ? "File copied" : "File deleted" ) );
     comp->logbank.AddLog ( act );
 
-    Data *carry = NULL;
     if ( type == MISSION_STEALFILE ) {
-        carry = new Data ( onTarget );
-        carry->encrypted = 0;                                   // the Decrypter's job
-        Data *toGateway = new Data ( carry );
-        if ( !p->gateway.databank.PutData ( toGateway ) ) { delete toGateway; delete carry; c->Disconnect (); return Fail ( "gateway memory is full" ); }
+        Data *toGateway = new Data ( onTarget );
+        toGateway->encrypted = 0;                               // the Decrypter's job
+        if ( !p->gateway.databank.PutData ( toGateway ) ) { delete toGateway; c->Disconnect (); return Fail ( "gateway memory is full" ); }
     } else {
         int mem = comp->databank.GetMemoryIndex ( 0 ), found = -1;
         for ( int i = 0; i < comp->databank.GetSize (); ++i ) if ( comp->databank.GetData ( i ) == onTarget ) { found = i; break; }
@@ -190,20 +189,11 @@ std::string Do ( int index, int hops )
     }
     c->Disconnect ();
 
-    // mail the employer
-    int before = p->GetBalance ();
-    Message *msg = new Message ();
-    msg->SetTo ( m->contact );
-    msg->SetFrom ( (char *) "PLAYER" );
-    msg->SetSubject ( (char *) "done" );
-    msg->SetBody ( m->description );
-    if ( carry ) msg->AttachData ( carry );
-    bool ok = MissionGenerator::IsMissionComplete ( m, p, msg );
-    delete msg;
-    if ( !ok ) return Fail ( "the employer did not accept the job" );
-    for ( int k = 0; k < p->missions.Size (); ++k ) if ( p->missions.GetData ( k ) == m ) { p->missions.RemoveData ( k ); break; }
-    delete m;
-    int paid = p->GetBalance () - before;
+    // mail the employer through mission.complete's path (RiMissionReply, as the Send Mail screen does)
+    int paid = 0;
+    std::string replyEmployer;
+    if ( RiMissionReply ( index, type == MISSION_STEALFILE ? title : std::string (), paid, replyEmployer ) != RI_REPLY_OK )
+        return Fail ( "the employer did not accept the job" );
     ++g_stats.done; g_stats.earned += paid;
     g_stats.companies.insert ( comp->companyname.str () );
     RiBotLedgerHacked ( comp->companyname ); RiBotLedgerJob ( employer.c_str (), comp->companyname, paid > 0 ? paid : pay, "job" ); RiBotLedgerSampleHeat ();

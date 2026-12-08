@@ -407,7 +407,7 @@ void Date::Update ()
 
 				Date *nextevent = game->GetWorld ()->scheduler.GetDateOfNextEvent ();
 				
-				if ( nextevent && nextevent->Before (&newdate) ) {
+				if ( nextevent && nextevent->Before (&newdate) && !nextevent->Before ( this ) ) {	// ReImagined: never jump back to an overdue event (the clock went backwards and stuck when fast speed was set before the scheduler caught up)
 					nextevent->AdvanceSecond ( 1 );
 					SetDate ( nextevent->GetSecond () + 1, nextevent->GetMinute (), nextevent->GetHour (),
 							  nextevent->GetDay (), nextevent->GetMonth (), nextevent->GetYear () );
