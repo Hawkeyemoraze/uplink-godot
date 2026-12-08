@@ -93,3 +93,25 @@ func test_bad_commands_are_reported() -> void:
 	assert_str(desk.bot("ui app connection add 1.2.3.4.5")).starts_with("error: no link")
 	assert_str(desk.bot("ui app connection remove 1.2.3.4.5")).starts_with("error:")
 	assert_str(desk.bot("ui app connection fly")).starts_with("error: unknown connection command")
+
+
+## A central mainframe only takes connections from its own company's computers: the status line
+## says so (internal_only), not just "could not connect". The cheat adds the link behind the app's
+## back, so "target" also proves the list catches up without a refresh.
+func test_a_closed_computer_says_why_it_refused() -> void:
+	OS.set_environment("RI_CHEATS", "1")
+	desk.bot("ui open connection")
+	if int(_state()["connected"]) == 1:
+		desk.bot("ui app connection disconnect")
+	var said: String = desk.bot("cheat mainframe")
+	var m := RegEx.create_from_string("\\(([0-9.]+)\\) is on your links").search(said)
+	assert_object(m).override_failure_message(said).is_not_null()
+	var ip := m.get_string(1)
+	desk.bot("ui app connection clear")
+	assert_str(desk.bot("ui app connection target " + ip)).contains("target=%s\n" % ip)
+	desk.bot("ui app connection hops 0")
+	var st: String = desk.bot("ui app connection connect")
+	assert_str(st).contains("connected=0\n")
+	assert_str(st).contains("code=internal_only\n")
+	assert_str(st).contains("Internal Services Machine")
+	assert_bool(desk.client.result("connection.state")["connected"]).is_false()

@@ -320,3 +320,175 @@ func test_record_database_search_and_change() -> void:
 	assert_str(desk.bot("ui theme check")).contains("violations=0")
 	desk.client.run("connection.disconnect")
 	OS.set_environment("RI_CHEATS", "0")
+
+
+## Reaches a computer through InterNIC's listing when it is not in the links yet.
+func _connect_via_internic(name_part: String) -> String:
+	var ip := _connect_to(name_part)
+	if ip != "":
+		return ip
+	if _connect_to("InterNIC") == "":
+		return ""
+	desk.bot("ui app browser refresh")
+	if _state()["kind"] == "message":
+		desk.bot("ui app browser continue")
+	desk.bot("ui app browser open Browse/Search")
+	desk.bot("ui app browser filter %s" % name_part)
+	var rows: String = desk.bot("ui app browser rows")
+	if not rows.contains("   "):
+		return ""
+	desk.bot("ui app browser link %s" % rows.split("   ")[1].strip_edges())
+	return _connect_to(name_part)
+
+
+func test_high_security_gate_login_and_cypher() -> void:
+	OS.set_environment("RI_CHEATS", "1")
+	desk.bot("ui open browser")
+	desk.client.run("game.speed", {"speed": 1})
+	assert_str(_connect_via_internic("Global Criminal Database")).is_not_empty()
+	desk.bot("ui app browser refresh")
+	if _state()["kind"] == "message":
+		desk.bot("ui app browser continue")
+	var st := _state()
+	assert_str(st["kind"]).override_failure_message(str(st)).is_equal("highsecurity")
+	assert_str(st["gate"]).is_equal("highsecurity")
+	assert_str(st["proceed_enabled"]).is_equal("0")             # nothing passed yet
+	var rows: String = desk.bot("ui app browser rows")
+	assert_str(rows).contains("UserID / password verification   Locked")
+	assert_str(rows).contains("Cypher   Locked")
+	assert_str(desk.bot("ui app browser proceed")).starts_with("error:")
+	# the login system: its own user ID screen, then back to the gate on its own
+	assert_str(desk.bot("ui app browser open UserID / password verification")).contains("kind=userid\n")
+	# the computer changes its codes after a failed or suspicious login: read the password right before using it
+	var said: String = desk.bot("cheat opencomp")
+	var pw := said.substr(said.find("admin password: ") + "admin password: ".length()).strip_edges()
+	var back: String = desk.bot("ui app browser login admin %s" % pw)
+	assert_str(back).contains("kind=highsecurity\n")
+	assert_str(desk.bot("ui app browser rows")).contains("UserID / password verification   Passed")
+	var hs: Dictionary = desk.client.result("highsec.systems")
+	assert_bool(hs["systems"][0]["passed"]).is_true()          # what the gate itself records
+	# the cypher: Decypher locks it over time; Proceed waits for all of it
+	desk.bot("cheat credits10k")
+	var owned := false
+	for it: Dictionary in desk.client.result("software.list").get("items", []):
+		owned = owned or str(it["title"]) == "Decypher"
+	if not owned:
+		var b: Dictionary = desk.client.run("shop.buy", {"title": "Decypher"})
+		assert_bool(b.get("ok", false)).override_failure_message(JSON.stringify(b)).is_true()
+	var cy: String = desk.bot("ui app browser open 1")
+	assert_str(cy).contains("kind=cypher\n")
+	var gate: String = desk.bot("ui app browser gate")
+	assert_str(gate).contains("tools=Run Decypher\n")
+	assert_str(gate).contains("proceed=disabled\n")
+	assert_str(desk.bot("ui app browser tool Decypher")).contains("status=Decypher started.\n")
+	var locked0 := int(desk.client.result("cypher.view").get("locked", 0))
+	var until := Time.get_ticks_msec() + 20000
+	while Time.get_ticks_msec() < until and int(desk.client.result("cypher.view").get("locked", 0)) <= locked0:
+		await _wait_frames(5)
+	await _wait_frames(25)              # the panel follows the cypher without being told
+	assert_int(int(desk.client.result("cypher.view").get("locked", 0))).is_greater(locked0)
+	gate = desk.bot("ui app browser gate")
+	assert_str(gate).not_contains("cypher: 0 of")      # the panel shows the characters locked so far
+	assert_str(gate).contains("proceed=disabled\n")
+	for t: Dictionary in desk.client.result("tools.list").get("tasks", []):
+		if str(t.get("name", "")) == "Decypher":
+			desk.client.run("tool.close", {"pid": int(t["pid"])})
+	assert_str(desk.bot("ui theme check")).contains("violations=0")
+	desk.client.run("connection.disconnect")
+	OS.set_environment("RI_CHEATS", "0")
+
+
+## Presses that turn a lights-out board dark (Gaussian elimination over GF(2), as the cmdhighsec smoke).
+func _lights_out_presses(board: Dictionary) -> Array:
+	var n := int(board["size"])
+	var N := n * n
+	var names := []
+	names.resize(N)
+	var m := []
+	for k in N:
+		var r := []
+		r.resize(N + 1)
+		r.fill(0)
+		m.append(r)
+	for c: Dictionary in board["cells"]:
+		var k := int(c["y"]) * n + int(c["x"])
+		names[k] = str(c["control"])
+		m[k][N] = 1 if c["lit"] else 0
+	for y in n:
+		for x in n:
+			for d: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var px := x + d.x
+				var py := y + d.y
+				if px >= 0 and py >= 0 and px < n and py < n:
+					m[y * n + x][py * n + px] = 1
+	var pivots := []
+	var row := 0
+	for col in N:
+		var r := row
+		while r < N and m[r][col] == 0:
+			r += 1
+		if r == N:
+			continue
+		var t: Array = m[r]
+		m[r] = m[row]
+		m[row] = t
+		for i in N:
+			if i != row and m[i][col] == 1:
+				for j in N + 1:
+					m[i][j] ^= m[row][j]
+		pivots.append(col)
+		row += 1
+	var out := []
+	for i in pivots.size():
+		if m[i][N] == 1:
+			out.append(names[pivots[i]])
+	return out
+
+
+## Security v2 puzzles on a gate are played on their boards: lights-out cells and progression
+## registers/choices are buttons that send their puzzle.press control.
+func test_security_v2_puzzle_boards_play_by_hand() -> void:
+	OS.set_environment("RI_CHEATS", "1")
+	desk.bot("ui open browser")
+	desk.client.run("game.speed", {"speed": 1})
+	assert_str(_connect_via_internic("Global Criminal Database")).is_not_empty()
+	desk.bot("cheat opencomp")                                    # no trace while we play
+	desk.bot("cheat puzzles")
+	desk.bot("ui app browser refresh")
+	if _state()["kind"] == "message":
+		desk.bot("ui app browser continue")
+	assert_str(desk.bot("ui app browser rows")).contains("Vault Door PIN lattice   Locked")
+	# lights-out: solve it through the board's own buttons
+	assert_str(desk.bot("ui app browser open Vault Door PIN lattice")).contains("gate=puzzle\n")
+	var v: Dictionary = desk.client.result("puzzle.view")
+	assert_str(str(v["kind"])).is_equal("lightsout")
+	var b: String = desk.bot("ui app browser board")
+	assert_str(b).contains("board=lightsout\n")
+	var n := int(v["board"]["size"])
+	assert_int(b.count("control=")).is_equal(n * n)
+	assert_str(desk.bot("ui app browser press nope")).starts_with("error: no control")
+	for ctl: String in _lights_out_presses(v["board"]):
+		assert_str(desk.bot("ui app browser press " + ctl)).not_contains("error")
+	var until := Time.get_ticks_msec() + 15000
+	while Time.get_ticks_msec() < until and not desk.bot("ui app browser rows").contains("Vault Door PIN lattice   Passed"):
+		await _wait_frames(10)
+		desk.bot("ui app browser refresh")
+	assert_str(desk.bot("ui app browser rows")).contains("Vault Door PIN lattice   Passed")
+	# progression: a register and its choices; entering one changes the board (solved or an error)
+	assert_str(desk.bot("ui app browser open Progression lock")).contains("gate=puzzle\n")
+	v = desk.client.result("puzzle.view")
+	assert_str(str(v["kind"])).is_equal("progression")
+	b = desk.bot("ui app browser board")
+	assert_str(b).contains("board=progression\n")
+	assert_str(b).contains("|Register 1\n")
+	var choices: Array = v["board"]["choices"]
+	assert_bool(choices.is_empty()).is_false()
+	var before := JSON.stringify(v["board"])
+	assert_str(desk.bot("ui app browser press " + str(choices[0]["control"]))).not_contains("error")
+	var after: Dictionary = desk.client.result("puzzle.view")
+	assert_str(JSON.stringify(after.get("board", {}))).is_not_equal(before)
+	assert_str(desk.bot("ui theme check")).contains("violations=0")
+	if desk.bot("ui app browser gate").contains("cancel_shown=1"):
+		desk.bot("ui app browser cancel")
+	desk.client.run("connection.disconnect")
+	OS.set_environment("RI_CHEATS", "0")
