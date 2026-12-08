@@ -181,3 +181,94 @@ func test_mail_fits_a_small_window() -> void:
 	assert_float(app.get_global_rect().end.y).is_less_equal(win.get_global_rect().end.y)
 	assert_bool(app.clip_contents).is_true()
 	desk.bot("ui wm resize mail 680 480")
+
+
+func test_complete_button_hands_the_mission_in() -> void:
+	desk.bot("ui open missions")
+	assert_str(desk.bot("job take")).starts_with("taken=1")
+	await _frames(2)
+	var row: int = desk.missions_app.rows.size() - 1
+	var mission: Dictionary = desk.missions_app.rows[row]
+	desk.missions_app.open(row)
+	var st: String = desk.bot("ui app missions state")
+	assert_str(st).contains("complete_enabled=1\n")
+	assert_str(desk.bot("ui app missions complete No_Such_File")).starts_with("error:")
+	var mails_before: int = _items("messages.list").size()
+	# not done yet: the employer refuses by mail, the mission stays and the status line says why
+	st = desk.bot("ui app missions complete")
+	assert_str(st).contains("code=not_accepted\n")
+	assert_str(st).contains("status=Not accepted: the employer explains why by mail.\n")
+	await _frames(2)
+	assert_int(_items("messages.list").size()).is_greater(mails_before)   # what mission.complete records: the reply mail
+	var still := false
+	for m: Dictionary in _items("missions.list"):
+		still = still or int(m["index"]) == int(mission["index"])
+	assert_bool(still).is_true()
+	# the Attach list offers the gateway's files
+	assert_int(int(desk.bot("ui app missions state").split("attachments=")[1].split("\n")[0])).is_equal(_items("software.list").size())
+
+
+## A mail's links show as buttons under the body and its codes after the body; a link button opens
+## the Connection app with that computer as the target.
+func test_mail_links_open_in_connection() -> void:
+	OS.set_environment("RI_CHEATS", "1")
+	desk.bot("cheat clearinbox")
+	desk.bot("cheat fillinbox")                 # the first filler mail carries the InterNIC link and a code
+	await _frames(2)
+	OS.set_environment("RI_CHEATS", "0")
+	var read: Dictionary = desk.client.result("message.read", {"index": int(desk.mail_app.rows[0]["index"])})
+	assert_array(read.get("links", [])).has_size(1)
+	var ip := str(read["links"][0])
+	var body: String = desk.bot("ui app mail open 0")
+	assert_str(body).contains("Codes included:")
+	assert_str(body).contains("[InterNIC")
+	assert_str(body).contains("- cheat-code")
+	var links: String = desk.bot("ui app mail links")
+	assert_str(links).starts_with("links=1\n")
+	assert_str(links).contains("0|%s|InterNIC" % ip)
+	assert_bool(desk.mail_app.links_bar.visible).is_true()
+	assert_str(desk.bot("ui app mail link 3")).starts_with("error: no link 3")
+	assert_str(desk.bot("ui app mail link 0")).contains("target=%s" % ip)
+	assert_object(desk.desktop.wm.window("connection")).is_not_null()
+	assert_str(desk.bot("ui app connection state")).contains("target=%s\n" % ip)
+	desk.bot("ui app mail open 1")                 # a mail without links hides the bar
+	assert_str(desk.bot("ui app mail links")).starts_with("links=0\n")
+	assert_bool(desk.mail_app.links_bar.visible).is_false()
+	assert_str(desk.bot("ui theme check")).contains("violations=0")
+
+
+## New mail and Reply write through the compose form and message.send; the status line says what the
+## mail server did with it (an unknown address bounces).
+func test_mail_compose_and_reply_send_through_message_send() -> void:
+	OS.set_environment("RI_CHEATS", "1")
+	desk.bot("cheat clearinbox")
+	desk.bot("cheat fillinbox")
+	await _frames(2)
+	OS.set_environment("RI_CHEATS", "0")
+	desk.bot("ui open mail")
+	assert_str(desk.bot("ui app mail send")).starts_with("error:")      # no form open yet
+	var st: String
+	assert_str(desk.bot("ui app mail compose")).contains("composing=1\n")
+	assert_str(desk.bot("ui app mail state")).contains("reply_to=-1\n")
+	st = desk.bot("ui app mail send")                           # no address yet
+	assert_str(st).contains("code=no_recipient\n")
+	assert_str(st).contains("composing=1\n")
+	desk.bot("ui app mail to nobody@nowhere-at-all.net")
+	desk.bot("ui app mail subject Hello")
+	desk.bot("ui app mail body Line one\\nLine two")
+	assert_str(desk.mail_app.body_edit.text).is_equal("Line one\nLine two")
+	assert_str(desk.bot("ui app mail attach No_Such_File")).starts_with("error:")
+	st = desk.bot("ui app mail send")
+	assert_str(st).contains("composing=0\n")
+	assert_str(st).contains("code=bounced\n")
+	assert_str(st).contains("there is no nobody@nowhere-at-all.net")
+	# Reply fills To and "Re: ..." from the open mail; Cancel leaves without sending
+	desk.mail_app.open(0)
+	assert_str(desk.bot("ui app mail state")).contains("reply_enabled=1\n")
+	st = desk.bot("ui app mail reply")
+	assert_str(st).contains("composing=1\n")
+	assert_str(st).contains("to=Cheat Menu\n")
+	assert_str(st).contains("subject=Re: Cheat menu test mail 1\n")
+	assert_str(st).contains("reply_to=%d\n" % int(desk.mail_app.rows[0]["index"]))
+	assert_str(desk.bot("ui theme check")).contains("violations=0")
+	assert_str(desk.bot("ui app mail cancel")).contains("composing=0\n")

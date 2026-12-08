@@ -35,6 +35,11 @@ var software: Array = []      # shop.list items
 var hardware: Array = []      # hardware.list items
 var pending: Array = []
 var news: Array = []          # news.list items
+var news_total := 0           # stories on the board (news.list count); the list shows the newest news_shown
+var news_page := 50           # stories added per "Show older stories" press
+var news_shown := 50
+var news_older: Button
+var news_count: Label
 var contracts: Array = []     # missions.available items
 var rankings := {}            # uplink.rankings result
 var refreshes := 0
@@ -104,7 +109,24 @@ func _init() -> void:
 	news_list.tooltip_text = "Uplink news headlines, newest first"
 	news_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	news_list.item_selected.connect(func(_i: int) -> void: _show_news())
-	nw.add_child(news_list)
+	news_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var news_side := VBoxContainer.new()
+	news_side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	news_side.add_child(news_list)
+	var news_foot := HBoxContainer.new()
+	news_count = Label.new()
+	news_count.name = "NewsCount"
+	news_count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	news_count.add_theme_color_override("font_color", Tokens.c("text_dim"))
+	news_foot.add_child(news_count)
+	news_older = Button.new()
+	news_older.name = "NewsOlder"
+	news_older.text = "Show older stories"
+	news_older.tooltip_text = "Older stories stay on the board: plot news from earlier days included"
+	news_older.pressed.connect(show_older_news)
+	news_foot.add_child(news_older)
+	news_side.add_child(news_foot)
+	nw.add_child(news_side)
 	var news_scroll := ScrollContainer.new()
 	news_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	news_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -276,7 +298,11 @@ func refresh() -> void:
 
 func _fill_news() -> void:
 	var keep := news_list.get_selected_items()
-	news = _items(client.result("news.list", {"max": 50})) if client != null else []
+	var r: Dictionary = client.result("news.list", {"max": news_shown}) if client != null else {}
+	news = _items(r)
+	news_total = int(r.get("count", news.size()))
+	news_count.text = "%d of %d stories" % [news.size(), news_total]
+	news_older.disabled = news.size() >= news_total
 	news_list.clear()
 	for n: Dictionary in news:
 		news_list.add_item(str(n.get("headline", "")))
@@ -286,6 +312,12 @@ func _fill_news() -> void:
 	elif news_list.item_count > 0:
 		news_list.select(0)
 	_show_news()
+
+
+## Loads the next page of older stories (the list keeps the story that was selected).
+func show_older_news() -> void:
+	news_shown += news_page
+	_fill_news()
 
 
 func _show_news() -> void:
@@ -330,7 +362,7 @@ const WHY_TEXT := {
 
 
 func _contract_key(m: Dictionary) -> String:
-	return "" if m.is_empty() else "%s|%s" % [m.get("employer", ""), m.get("description", "")]
+	return "" if m.is_empty() else "%s|%s|%s" % [m.get("employer", ""), m.get("description", ""), m.get("pay", m.get("payment", ""))]
 
 
 func _selected_contract() -> Dictionary:
@@ -368,7 +400,20 @@ func _accept_contract() -> void:
 	var m := _selected_contract()
 	if m.is_empty() or client == null:
 		return
-	var r: Dictionary = client.run("mission.accept", {"index": int(m.get("index", 0))})
+	# The board changes under the list (new contracts go on top), so the cached row index can name another
+	# contract: read the board again and accept the one that matches what the player selected.
+	var want := _contract_key(m)
+	var index := -1
+	for now: Dictionary in _items(client.result("missions.available")):
+		if _contract_key(now) == want:
+			index = int(now.get("index", -1))
+			break
+	if index < 0:
+		status.text = "That contract is no longer on the board."
+		status.set_meta("code", "gone")
+		_fill_contracts()
+		return
+	var r: Dictionary = client.run("mission.accept", {"index": index})
 	if r.get("ok", false):
 		status.text = "Accepted: %s. It is in the Missions app." % str(m.get("description", "")).strip_edges()
 		status.set_meta("code", "ok")
@@ -547,12 +592,18 @@ func bot(args: String) -> String:
 				_tab_name(), contracts.size(), int(not bbs_accept.disabled), news.size(), rankings.get("items", []).size(), int(rankings.get("player", {}).get("rank", 0)), software.size(), hardware.size(), pending.size(),
 				_selected_title(hw_list if _tab_name() == "hardware" else sw_list),
 				int(not (hw_buy if _tab_name() == "hardware" else sw_buy).disabled),
-				str(status.get_meta("code", "")), status.text, balance_label.text]
+				str(status.get_meta("code", "")), status.text, balance_label.text] + "news_total=%d\nolder_enabled=%d\n" % [news_total, int(not news_older.disabled)]
 		"tab":
 			_open_tab((words[1] if words.size() > 1 else "news").capitalize())
 			return bot("state")
 		"news":
-			# headlines, newest first; "news <n>" selects story n and prints it as shown
+			# headlines, newest first; "news <n>" selects story n and prints it as shown; "news older" pages back
+			if words.size() > 1 and words[1] == "older":
+				_open_tab("News")
+				if news_older.disabled:
+					return "error: no older stories\n" + bot("state")
+				news_older.pressed.emit()
+				return bot("state")
 			if words.size() > 1:
 				var n := int(words[1])
 				if n < 0 or n >= news_list.item_count:
