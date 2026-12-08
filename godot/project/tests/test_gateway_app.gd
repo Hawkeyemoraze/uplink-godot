@@ -94,11 +94,15 @@ func test_memory_tab_lists_and_deletes_a_file() -> void:
 	var st: String = desk.bot("ui app gateway delete Trace_Tracker")
 	assert_str(st).contains("deleting=1\n")
 	assert_str(st).contains("status=Deleting Trace_Tracker...\n")
-	var until := Time.get_ticks_msec() + 30000
+	# File_Deleter works in game time: normal speed, waited in real time
+	desk.client.run("game.speed", {"speed": 1})
+	var until := Time.get_ticks_msec() + 60000
 	while Time.get_ticks_msec() < until and desk.bot("ui app gateway state").contains("deleting=1"):
 		await Engine.get_main_loop().process_frame
 	st = desk.bot("ui app gateway state")
-	assert_str(st).contains("deleting=0\n")
+	assert_str(st).override_failure_message("still deleting: %s\ntools %s\nspeed %s\nsoftware %s\nremote %s" % [st,
+			JSON.stringify(desk.client.result("tools.list")), JSON.stringify(desk.client.result("game.speed")),
+			JSON.stringify(desk.client.result("software.list")), JSON.stringify(desk.client.result("remote.screen"))]).contains("deleting=0\n")
 	assert_str(st).contains("status=Deleted Trace_Tracker.\n")
 	# what File_Deleter records: the file is gone from gateway memory, and its task was closed
 	var titles: Array = desk.client.result("software.list").get("items", []).map(func(it: Dictionary) -> String: return str(it["title"]))
