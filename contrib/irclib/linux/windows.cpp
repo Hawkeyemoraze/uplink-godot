@@ -68,6 +68,9 @@ namespace Windows {
     pthread_mutex_init(&mutex, NULL);
     pthread_cond_init(&cond, NULL);
     id = pthread_create(&thr, NULL /* Attributes */, Thread::run, this);
+    // ReImagined: nobody joins these threads; detach so their resources go when they end.
+    if (id == 0)
+      pthread_detach(thr);
   }
 
   void *Thread::run( void *a )
@@ -154,7 +157,12 @@ void TerminateThread(HANDLE thread, INT result)
 void CloseHandle(HANDLE thread)
 {
   /* Supposed to free up the thread */
-  delete (Thread *) thread;
+  // ReImagined: do not delete the Thread. irclib closes a thread's handle from inside that thread
+  // (CIrcSession::ThreadProc, CIrcIdentServer::ListenProc), and Thread::run still uses the object
+  // after the thread function returns (heap-use-after-free, ASan smoke cmdirc). Another thread can
+  // also be waiting on it (CIrcSession::Disconnect) or close it a second time. The object is a few
+  // dozen bytes per IRC connection, so it is kept for the life of the process.
+  (void) thread;
 }
 
 int WaitForSingleObject( HANDLE object, DWORD timeout )
