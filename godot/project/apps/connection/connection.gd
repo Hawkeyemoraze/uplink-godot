@@ -4,8 +4,10 @@ extends VBoxContainer
 ## (connection.connect {ip, route}) or through automatic hops, watch the trace (connection.state,
 ## trace.state: progress, time left, response, which hops are traced) and disconnect. Talks to the
 ## game only through the CoreClient (docs/reimagined/COMMANDS.md). Bot: "ui app connection <args>".
+## The route and target are kept for the session in RouteStore, shared with the Network map (R26/R52).
 
 const Tokens := preload("res://shell/theme/tokens.gd")
+const RouteStore := preload("res://apps/connection/route_store.gd")
 
 var client: Node = null
 var desktop: Control = null
@@ -114,6 +116,7 @@ func _init() -> void:
 	target_label = Label.new()
 	target_label.name = "Target"
 	target_label.clip_text = true
+	target_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	right.add_child(target_label)
 
 	var bottom := HBoxContainer.new()
@@ -163,15 +166,36 @@ func shell_ready(desk: Control) -> void:
 func open(core_client: Node) -> void:
 	if client != null and client.event.is_connected(_on_event):
 		client.event.disconnect(_on_event)
+	RouteStore.unlisten(client, _on_route_changed)
 	client = core_client
 	if client != null:
 		client.event.connect(_on_event)
+		RouteStore.listen(client, _on_route_changed)
+	_load_route()
 	refresh()
 
 
 func _exit_tree() -> void:
 	if client != null and is_instance_valid(client) and client.event.is_connected(_on_event):
 		client.event.disconnect(_on_event)
+	RouteStore.unlisten(client, _on_route_changed)
+
+
+func _load_route() -> void:
+	var st := RouteStore.read(client)
+	route = PackedStringArray(st["route"])
+	target = str(st["target"])
+
+
+func _save_route() -> void:
+	RouteStore.write(client, Array(route), target)
+
+
+## The map (or another Connection window) changed the shared route.
+func _on_route_changed() -> void:
+	_load_route()
+	_show_route()
+	_update_buttons()
 
 
 func _on_event(ev: Dictionary) -> void:
@@ -336,6 +360,7 @@ func add_bounce(ip: String) -> bool:
 	if ip == "" or ip == target or route.has(ip) or conn.get("connected", false):
 		return false
 	route.append(ip)
+	_save_route()
 	_show_route()
 	_update_buttons()
 	return true
@@ -346,6 +371,7 @@ func remove_bounce(ip: String) -> bool:
 	if i < 0 or conn.get("connected", false):
 		return false
 	route.remove_at(i)
+	_save_route()
 	_show_route()
 	_update_buttons()
 	return true
@@ -353,6 +379,7 @@ func remove_bounce(ip: String) -> bool:
 
 func clear_route() -> void:
 	route.clear()
+	_save_route()
 	_show_route()
 	_update_buttons()
 
@@ -364,6 +391,7 @@ func set_target(ip: String) -> bool:
 	var i := route.find(ip)
 	if i >= 0:
 		route.remove_at(i)
+	_save_route()
 	_show_route()
 	_update_buttons()
 	return true
