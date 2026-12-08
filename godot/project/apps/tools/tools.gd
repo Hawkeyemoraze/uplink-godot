@@ -357,7 +357,7 @@ func _press(b: Button, what: String) -> String:
 	return bot("state")
 
 
-## Bot: state | programs | targets | tasks | select <title> | target <n> | run | task <pid> |
+## Bot: state | programs | targets | tasks | select <title> [version] | target <n> | run | task <pid> |
 ##      deliver | close | refresh. select/target/task pick rows; run/deliver/close press buttons.
 func bot(args: String) -> String:
 	var words := args.strip_edges().split(" ", false)
@@ -375,8 +375,14 @@ func bot(args: String) -> String:
 				out += l.get_item_text(i) + "\n"
 			return out
 		"select":
+			# a trailing number picks that version when the agent owns several
+			var title := arg
+			var version := ""
+			if words.size() > 2 and words[-1].is_valid_float():
+				title = " ".join(words.slice(1, words.size() - 1))
+				version = _num(words[-1])
 			for i in programs.size():
-				if str(programs[i].get("title", "")) == arg:
+				if str(programs[i].get("title", "")) == title and (version == "" or _num(programs[i].get("version", 0)) == version):
 					programs_list.select(i)
 					programs_list.item_selected.emit(i)
 					return bot("state")

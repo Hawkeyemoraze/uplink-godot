@@ -140,3 +140,17 @@ func test_decrypter_and_log_undeleter_need_a_target() -> void:
 	assert_str(st).contains("target_kind=\n")
 	assert_str(st).contains("run_enabled=0\n")
 
+
+## Two versions of one program are two rows: "select <title> <version>" picks the version.
+func test_select_picks_a_version() -> void:
+	desk.bot("ui open tools")
+	for v in [1, 2]:
+		var have := false
+		for it: Dictionary in _programs():
+			have = have or (str(it["title"]) == "Trace_Tracker" and int(it["version"]) == v)
+		if not have:
+			assert_bool(desk.client.run("shop.buy", {"title": "Trace_Tracker", "version": v}).get("ok", false)).is_true()
+	desk.bot("ui app tools refresh")
+	assert_str(desk.bot("ui app tools select Trace_Tracker 2")).contains("selected=Trace_Tracker|2\n")
+	assert_str(desk.bot("ui app tools select Trace_Tracker 1")).contains("selected=Trace_Tracker|1\n")
+	assert_str(desk.bot("ui app tools select Trace_Tracker 7")).starts_with("error: no program")
