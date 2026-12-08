@@ -77,6 +77,10 @@ func _init() -> void:
 	tabs = TabContainer.new()
 	tabs.name = "Tabs"
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# the status line belongs to the tab it came from: "Accepted: ..." stayed under Software (R5)
+	tabs.tab_changed.connect(func(_t: int) -> void:
+		_clear_status()
+		_clear_confirm())
 	add_child(tabs)
 
 	# ---- contracts (the BBS) ----

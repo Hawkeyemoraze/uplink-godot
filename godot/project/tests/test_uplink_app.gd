@@ -507,3 +507,14 @@ func test_hardware_details_title_once_and_reason() -> void:
 			assert_str(st["buy_text"]).is_equal("Buy for %d c" % int(it["cost"]))
 		else:
 			assert_str(st["hw_why"]).is_equal(str(it["reason"]))
+
+
+## R5: a status line belongs to its tab ("Accepted: ..." from Contracts stayed under Software).
+func test_switching_tabs_clears_the_status_line() -> void:
+	var app: Node = await _app()
+	desk.bot("ui app uplink tab contracts")
+	app.status.text = "Accepted: Day one: a quiet connection. It is in the Missions app."
+	app.status.set_meta("code", "ok")
+	desk.bot("ui app uplink tab software")
+	assert_str(_state()["status"]).is_equal("")
+	assert_str(_state()["code"]).is_equal("")

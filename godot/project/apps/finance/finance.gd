@@ -23,6 +23,7 @@ var open_name: LineEdit
 var open_password: LineEdit
 var open_button: Button
 var status: Label
+var _sent := {}     # the last transfer the status line reports: text, key, account, left (balance after)
 
 var accounts: Array = []        # bank.accounts items
 var connected_bank := ""        # ip of the bank connected to, "" when none
@@ -189,6 +190,7 @@ func refresh() -> void:
 		bank_label.text = "Connected to %s (%s)" % [bank_name, connected_bank]
 		if to_ip.text == "":
 			to_ip.text = connected_bank
+	_follow_sent()
 	_update_buttons()
 
 
@@ -223,11 +225,32 @@ func transfer() -> void:
 	var r: Dictionary = client.run("bank.transfer", {"from_ip": str(a["ip"]), "from_account": str(a["account"]),
 			"to_ip": to_ip.text.strip_edges(), "to_account": to_account.text.strip_edges(), "amount": int(amount.value)})
 	if r.get("ok", false):
-		_set_status("", "Sent %s to %s. %s left in #%s." % [_money(int(amount.value)), to_account.text.strip_edges(),
-				_money(r["result"].get("balance", 0)), a["account"]])
+		_sent = {"text": "Sent %s to %s." % [_money(int(amount.value)), to_account.text.strip_edges()],
+				"key": _key(a), "account": str(a["account"]), "left": int(r["result"].get("balance", 0))}
+		_set_status("", _sent_text(int(_sent["left"])))
 	else:
 		_report(r)
 	refresh()
+
+
+## The last transfer's line, with the balance the account row shows now: "Sent 100 c to X. 2100 c left
+## in #Y." right after; once more money lands (a mission pays), "#Y now holds 2600 c." (R5: the line
+## kept the old balance while the row moved on).
+func _sent_text(balance: int) -> String:
+	var t := str(_sent.get("text", ""))
+	if balance == int(_sent.get("left", 0)):
+		return "%s %s left in #%s." % [t, _money(balance), _sent.get("account", "")]
+	return "%s #%s now holds %s." % [t, _sent.get("account", ""), _money(balance)]
+
+
+func _follow_sent() -> void:
+	if _sent.is_empty() or str(status.get_meta("code", "")) != "" or not status.text.begins_with(str(_sent["text"])):
+		_sent = {}
+		return
+	for a: Dictionary in accounts:
+		if _key(a) == str(_sent["key"]):
+			status.text = _sent_text(int(a.get("balance", 0)))
+			return
 
 
 func open_account() -> void:
