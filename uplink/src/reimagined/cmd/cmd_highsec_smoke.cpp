@@ -12,6 +12,7 @@
 #include <string.h>
 #include <string>
 #include <vector>
+#include <algorithm>
 
 #include "eclipse.h"
 #include "vanbakel.h"
@@ -242,6 +243,12 @@ int Smoke_Stage ( int, std::string &, std::string &error )
         }
         RiJson sys = Run ( "highsec.systems" );
         FAILIF ( !Ok ( sys ) || Res ( sys ).GetInt ( "passed", -1 ) != 0 || Res ( sys ).GetBool ( "all_passed", true ), "highsec.systems at first: %s", W ( sys ).c_str () );
+        {                                                       // each system says what its screen is
+            const RiJson *list = Res ( sys ).Get ( "systems" );
+            FAILIF ( !list || (int) list->items.size () <= std::max ( s_login, s_other ), "highsec.systems list: %s", W ( sys ).c_str () );
+            std::string lk = list->items [s_login].GetString ( "kind", "" ), ok = list->items [s_other].GetString ( "kind", "" );
+            FAILIF ( ( lk != "userid" && lk != "password" ) || ok != "cypher", "highsec.systems kinds (%s, %s): %s", lk.c_str (), ok.c_str (), W ( sys ).c_str () );
+        }
         FAILIF ( Code ( Run ( "highsec.proceed" ) ) != "locked", "proceed with nothing passed not refused" );
         FAILIF ( Code ( Run ( "highsec.open", "{\"index\":99}" ) ) != "no_system", "an unknown system not refused" );
         FAILIF ( Code ( Run ( "cypher.view" ) ) != "wrong_screen", "cypher.view on the gate not refused" );
@@ -285,6 +292,17 @@ int Smoke_Stage ( int, std::string &, std::string &error )
         Ease ( Comp ( s_ip ) );
         RiJson v = Run ( "cypher.view" );
         FAILIF ( !Ok ( v ), "cypher.view: %s", W ( v ).c_str () );
+        {                                                       // the grid the Godot cypher panel draws
+            const RiJson *rows = Res ( v ).Get ( "rows" ), *locks = Res ( v ).Get ( "locks" );
+            int h = (int) Res ( v ).GetInt ( "height", 0 ), w = (int) Res ( v ).GetInt ( "width", 0 ), hashes = 0;
+            FAILIF ( !rows || !locks || h <= 0 || (int) rows->items.size () != h || (int) locks->items.size () != h, "cypher.view grid: %s", W ( v ).c_str () );
+            for ( int y = 0; y < h; ++y ) {
+                std::string lk = locks->items [y].string;
+                FAILIF ( (int) rows->items [y].string.size () != w || (int) lk.size () != w, "cypher.view row %d: %s", y, W ( v ).c_str () );
+                hashes += (int) std::count ( lk.begin (), lk.end (), '#' );
+            }
+            FAILIF ( hashes != Res ( v ).GetInt ( "locked", -1 ), "cypher.view locks (%d) disagree with locked: %s", hashes, W ( v ).c_str () );
+        }
         if ( Res ( v ).GetInt ( "locked", 0 ) < Res ( v ).GetInt ( "total", 1 ) ) { FAILIF ( ++s_wait > 240, "the cypher is not locked after 2 minutes: %s", W ( v ).c_str () ); return 500; }
         RiJson pr = Run ( "cypher.proceed" );
         FAILIF ( !Ok ( pr ) || Res ( pr ).GetInt ( "type", -1 ) != SCREEN_HIGHSECURITYSCREEN, "cypher.proceed: %s", W ( pr ).c_str () );
@@ -378,6 +396,7 @@ int Smoke_Stage ( int, std::string &, std::string &error )
         Ease ( Comp ( s_ip ) );
         RiJson v = Run ( "voice.view" );
         std::string st = Res ( v ).GetString ( "status", "" );
+        FAILIF ( !Res ( v ).Get ( "samples" ) || Res ( v ).Get ( "samples" )->items.size () != 25, "voice.view samples: %s", W ( v ).c_str () );
         if ( st != "passed" ) { FAILIF ( st == "failed" || ++s_wait > 60, "the voice print did not pass: %s", W ( v ).c_str () ); return 500; }
         RiJson a = Run ( "voice.access" );
         FAILIF ( !Ok ( a ) || Res ( a ).GetInt ( "type", -1 ) != SCREEN_HIGHSECURITYSCREEN, "voice.access: %s", W ( a ).c_str () );
