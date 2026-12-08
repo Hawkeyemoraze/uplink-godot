@@ -16,6 +16,7 @@ var tabs: TabContainer
 var bbs_list: ItemList
 var bbs_details: Label
 var bbs_accept: Button
+var bbs_contact: Button       # talk to the employer: opens the Browser on Uplink Internal Services' board
 var news_list: ItemList
 var news_details: Label
 var rank_list: ItemList
@@ -97,6 +98,12 @@ func _init() -> void:
 	bbs_accept.tooltip_text = "Take the selected contract (it moves to the Missions app)"
 	bbs_accept.pressed.connect(_accept_contract)
 	bb_side.add_child(bbs_accept)
+	bbs_contact = Button.new()
+	bbs_contact.name = "ContactEmployer"
+	bbs_contact.text = "Contact employer"
+	bbs_contact.tooltip_text = "Talk to the employer (ask questions, haggle) in the Browser, on Uplink Internal Services"
+	bbs_contact.pressed.connect(_contact_contract)
+	bb_side.add_child(bbs_contact)
 	bb.add_child(bb_side)
 	tabs.add_child(bb)
 
@@ -375,6 +382,7 @@ func _selected_contract() -> Dictionary:
 func _show_contract() -> void:
 	var m := _selected_contract()
 	bbs_accept.disabled = m.is_empty() or not m.get("can_accept", true)
+	bbs_contact.disabled = not _can_contact(m)
 	if m.is_empty():
 		bbs_details.text = "No contracts on the board right now."
 		return
@@ -394,6 +402,52 @@ func _show_contract() -> void:
 		var why := str(m.get("why", m.get("reason", "")))
 		lines.append(WHY_TEXT.get(why, why))
 	bbs_details.text = "\n".join(lines)
+
+
+## The board's Contact works for a contract the agent may read, unless the employer refuses them. Only Uplink
+## Internal Services' own board is walked to; a black-market contract is talked over on the Underground Exchange.
+func _can_contact(m: Dictionary) -> bool:
+	return not m.is_empty() and m.get("readable", true) and not str(m.get("why", "")) in ["hidden", "refused"] \
+			and str(m.get("hub", "legal")) != "black_market"
+
+
+## Contact: the conference runs on Uplink Internal Services' mission board, as in the classic game. Connect there
+## (unless already connected elsewhere: leaving a computer mid-hack is the player's call), open the Browser and
+## let it walk to the board and press Contact once the agent has logged in.
+func _contact_contract() -> void:
+	var m := _selected_contract()
+	if not _can_contact(m) or client == null:
+		return
+	var conn: Dictionary = client.result("connection.state")
+	if conn.get("connected", false) and not str(conn.get("computer", "")).contains("Uplink Internal Services"):
+		_say("busy", "You are connected to %s: disconnect first, then contact the employer." % str(conn.get("computer", "")))
+		return
+	if not conn.get("connected", false):
+		var ip := ""
+		for l: Dictionary in client.result("links.list").get("links", []):
+			if str(l.get("computer", "")).contains("Uplink Internal Services"):
+				ip = str(l.get("ip", ""))
+				break
+		var r: Dictionary = client.run("connection.connect", {"ip": ip, "hops": 0}) if ip != "" else {"ok": false, "error": {"code": "no_link", "message": "Uplink Internal Services is not on your links."}}
+		if not r.get("ok", false):
+			var err: Dictionary = r.get("error", {})
+			_say(str(err.get("code", "error")), str(err.get("message", err.get("code", "error"))))
+			return
+	var browser: Node = null
+	if desktop != null and desktop.has_method("open_app"):
+		var win: Control = desktop.open_app("browser")
+		browser = win.find_child("BrowserApp", true, false) if win != null else null
+	if browser == null or not browser.has_method("contact_contract"):
+		_say("no_browser", "Open the Browser to talk to the employer.")
+		return
+	# the board keeps changing while the agent logs in, so hand over the contract itself, not its row
+	browser.call("contact_contract", {"employer": m.get("employer", ""), "description": m.get("description", ""), "pay": m.get("pay", m.get("payment", 0))})
+	_say("ok", "Talking to %s in the Browser (log in first if it asks)." % str(m.get("employer", "the employer")))
+
+
+func _say(code: String, text: String) -> void:
+	status.text = text
+	status.set_meta("code", code)
 
 
 func _accept_contract() -> void:
@@ -592,7 +646,7 @@ func bot(args: String) -> String:
 				_tab_name(), contracts.size(), int(not bbs_accept.disabled), news.size(), rankings.get("items", []).size(), int(rankings.get("player", {}).get("rank", 0)), software.size(), hardware.size(), pending.size(),
 				_selected_title(hw_list if _tab_name() == "hardware" else sw_list),
 				int(not (hw_buy if _tab_name() == "hardware" else sw_buy).disabled),
-				str(status.get_meta("code", "")), status.text, balance_label.text] + "news_total=%d\nolder_enabled=%d\n" % [news_total, int(not news_older.disabled)]
+				str(status.get_meta("code", "")), status.text, balance_label.text] + "news_total=%d\nolder_enabled=%d\ncontact_enabled=%d\n" % [news_total, int(not news_older.disabled), int(not bbs_contact.disabled)]
 		"tab":
 			_open_tab((words[1] if words.size() > 1 else "news").capitalize())
 			return bot("state")
@@ -637,6 +691,12 @@ func bot(args: String) -> String:
 			if bbs_accept.disabled:
 				return "error: Accept is disabled\n" + bot("state")
 			bbs_accept.pressed.emit()
+			return bot("state")
+		"contact":
+			_open_tab("Contracts")
+			if bbs_contact.disabled:
+				return "error: Contact is disabled\n" + bot("state")
+			bbs_contact.pressed.emit()
 			return bot("state")
 		"rankings":
 			var out := ""
