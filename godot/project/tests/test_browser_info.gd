@@ -385,7 +385,11 @@ func test_software_screen_sorted_filtered_and_confirms() -> void:
 func test_mission_board_readable_first_with_reasons() -> void:
 	desk.bot("ui open browser")
 	assert_bool(await _uplink_services()).is_true()
-	var st := _open("Mission list", "bbs")
+	# Earlier suites can leave the remote host about to cut a connection (an admin noticing an old break-in);
+	# log in again once if the menu went away under us.
+	if not desk.bot("ui app browser open Mission list").contains("panel=bbs\n"):
+		assert_bool(await _uplink_services()).is_true()
+	var st := _open("Mission list", "bbs") if _state().get("panel", "") != "bbs" else _state()
 	var panel: Node = desk.desktop.wm.window("browser").find_child("ShopPanel", true, false)
 	var items: Array = desk.client.result("bbs.view").get("items", [])
 	assert_int(int(st["items"])).is_equal(items.size())
