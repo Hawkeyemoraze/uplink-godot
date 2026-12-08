@@ -7,7 +7,11 @@ extends VBoxContainer
 ## when a `message.*` or `session.*` event arrives (or after a resync), never per frame.
 ## Links a mail carries show as buttons under the body (press one: the Connection app opens with it
 ## as the target); access codes are listed after the body, as the classic mail view does.
-## Bot: `ui app mail [rows | open <row> | links | link <n>]` (bot()), `ui mail [open <row>]` in main.gd.
+## New mail / Reply open the compose form (To, Subject, body, a gateway file to attach); Send runs
+## message.send (Reply passes the inbox index, so the game fills To and "Re: ...") and the status line
+## says whether it was delivered and what came back.
+## Bot: `ui app mail [rows | open <row> | links | link <n> | compose | reply | to <addr> | subject <text> |
+## body <text> | attach <title> | send | cancel | state]` (bot()), `ui mail [open <row>]` in main.gd.
 
 const Tokens := preload("res://shell/theme/tokens.gd")
 
@@ -23,6 +27,18 @@ var header: Label
 var body: RichTextLabel
 var links_bar: HFlowContainer      # "Links:" then one button per link of the open mail
 var mail_links: Array[Dictionary] = []   # {ip, name} of the open mail's links, in button order
+var split: VSplitContainer
+var new_button: Button
+var reply_button: Button
+var compose: VBoxContainer         # the compose form, shown in place of the list and reading pane
+var to_edit: LineEdit
+var subject_edit: LineEdit
+var body_edit: TextEdit
+var attach: OptionButton
+var send_button: Button
+var cancel_button: Button
+var status: Label
+var reply_to := -1                 # inbox index being answered, -1 for a new mail
 
 
 func _init() -> void:
@@ -31,7 +47,22 @@ func _init() -> void:
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	clip_contents = true          # a window resized below the minimums clips instead of spilling out
-	var split := VSplitContainer.new()
+	var bar := HBoxContainer.new()
+	bar.name = "mail_toolbar"
+	bar.add_theme_constant_override("separation", Tokens.SPACE_S)
+	new_button = _mk_button("mail_new", "New mail", "Write a new mail", start_compose.bind(-1))
+	bar.add_child(new_button)
+	reply_button = _mk_button("mail_reply", "Reply", "Answer the open mail", func() -> void: start_compose(selected))
+	bar.add_child(reply_button)
+	status = Label.new()             # the status line shares the toolbar row: the window stays short
+	status.name = "mail_status"
+	status.clip_text = true
+	status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	status.add_theme_color_override("font_color", Tokens.c("text_dim"))
+	bar.add_child(status)
+	add_child(bar)
+	split = VSplitContainer.new()
 	split.name = "split"
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(split)
@@ -47,7 +78,7 @@ func _init() -> void:
 	tree.set_column_expand_ratio(1, 2)
 	tree.hide_root = true
 	tree.select_mode = Tree.SELECT_ROW
-	tree.custom_minimum_size = Vector2(0, 80)
+	tree.custom_minimum_size = Vector2(0, 56)
 	tree.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	tree.item_selected.connect(_on_item_selected)
 	split.add_child(tree)
@@ -68,7 +99,7 @@ func _init() -> void:
 	body.name = "mail_body"
 	body.bbcode_enabled = false
 	body.selection_enabled = true
-	body.custom_minimum_size = Vector2(0, 50)    # room for the links row in a small window
+	body.custom_minimum_size = Vector2(0, 40)    # room for the links row in a small window
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	frame.add_child(body)
 	pane.add_child(frame)
@@ -77,7 +108,131 @@ func _init() -> void:
 	links_bar.visible = false
 	pane.add_child(links_bar)
 	split.add_child(pane)
+	_build_compose()
 	_clear()
+
+
+func _mk_button(nm: String, text: String, tip: String, cb: Callable) -> Button:
+	var b := Button.new()
+	b.name = nm
+	b.text = text
+	b.tooltip_text = tip
+	b.pressed.connect(cb)
+	return b
+
+
+func _build_compose() -> void:
+	compose = VBoxContainer.new()
+	compose.name = "mail_compose"
+	compose.visible = false
+	compose.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	compose.add_theme_constant_override("separation", Tokens.SPACE_S)
+	to_edit = LineEdit.new()
+	to_edit.name = "mail_to"
+	to_edit.placeholder_text = "To (e.g. internal@Uplink.net)"
+	compose.add_child(to_edit)
+	subject_edit = LineEdit.new()
+	subject_edit.name = "mail_subject"
+	subject_edit.placeholder_text = "Subject"
+	compose.add_child(subject_edit)
+	body_edit = TextEdit.new()
+	body_edit.name = "mail_compose_body"
+	body_edit.placeholder_text = "Message"
+	body_edit.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	body_edit.custom_minimum_size = Vector2(0, 60)
+	body_edit.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	compose.add_child(body_edit)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", Tokens.SPACE_S)
+	attach = OptionButton.new()
+	attach.name = "mail_attach"
+	attach.tooltip_text = "A file from your gateway memory to send with the mail"
+	attach.clip_text = true
+	attach.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(attach)
+	cancel_button = _mk_button("mail_cancel", "Cancel", "Close without sending", cancel_compose)
+	row.add_child(cancel_button)
+	send_button = _mk_button("mail_send", "Send", "Send the mail", send)
+	send_button.theme_type_variation = "AccentButton"
+	row.add_child(send_button)
+	compose.add_child(row)
+	add_child(compose)
+
+
+## Opens the compose form: a new mail (row -1) or a reply to inbox row `row`.
+func start_compose(row: int) -> void:
+	reply_to = -1
+	to_edit.text = ""
+	subject_edit.text = ""
+	body_edit.text = ""
+	if row >= 0 and row < rows.size():
+		reply_to = int(rows[row].get("index", row))
+		to_edit.text = str(rows[row].get("from", ""))
+		var subj := str(rows[row].get("subject", ""))
+		subject_edit.text = subj if subj.begins_with("Re: ") else "Re: " + subj
+	_fill_attachments()
+	split.visible = false
+	compose.visible = true
+	reply_button.disabled = true
+	new_button.disabled = true
+	_note("", "Replying to %s" % to_edit.text if reply_to >= 0 else "New mail")
+	(body_edit if reply_to >= 0 else to_edit).grab_focus.call_deferred()
+
+
+func cancel_compose() -> void:
+	compose.visible = false
+	split.visible = true
+	new_button.disabled = false
+	reply_button.disabled = selected < 0
+	reply_to = -1
+
+
+func _fill_attachments() -> void:
+	attach.clear()
+	attach.add_item("No attachment")
+	var items: Array = client.result("software.list").get("items", []) if client != null else []
+	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("type", "")) == "data" and str(b.get("type", "")) != "data")
+	for it: Dictionary in items:
+		attach.add_item(str(it.get("title", "")))
+
+
+## Sends the form with message.send and says what happened.
+func send() -> void:
+	if client == null:
+		return
+	var args := {"subject": subject_edit.text, "body": body_edit.text}
+	if reply_to >= 0:
+		args["reply"] = reply_to
+	if to_edit.text.strip_edges() != "" or reply_to < 0:
+		args["to"] = to_edit.text.strip_edges()
+	if attach.selected > 0:
+		args["attach"] = attach.get_item_text(attach.selected)
+	var r: Dictionary = client.run("message.send", args)
+	if not r.get("ok", false):
+		var err: Dictionary = r.get("error", {})
+		var code := str(err.get("code", "error"))
+		_note(code, {"no_recipient": "Who is it to? Fill in To.", "not_owned": "That file is no longer in your gateway memory."}.get(code, str(err.get("message", "refused"))))
+		return
+	var res: Dictionary = r["result"]
+	var to := str(res.get("to", ""))
+	if not res.get("delivered", true):
+		_note("bounced", "The mail server bounced it: there is no %s." % to)
+	else:
+		var said := "Sent to %s." % to
+		var replies: Array = res.get("replies", [])
+		if int(res.get("paid", 0)) > 0:
+			said += " Paid %d c." % int(res.get("paid", 0))
+		if not replies.is_empty():
+			said += " %d new mail in reply." % replies.size()
+		_note("", said)
+	cancel_compose()
+	refresh()
+
+
+func _note(code: String, text: String) -> void:
+	status.set_meta("code", code)
+	status.text = text
+	status.add_theme_color_override("font_color", Tokens.c("danger") if code != "" else Tokens.c("text_dim"))
 
 
 ## Shell hook: called once after the window opens.
@@ -169,6 +324,7 @@ func _show(row: int) -> void:
 	if m.has("attachment"):
 		h += "\nAttachment: %s" % m["attachment"]
 	header.text = h
+	reply_button.disabled = compose.visible
 	body_text = str(m.get("body", ""))
 	var names := _link_names()
 	var codes: Array = m.get("codes", [])
@@ -237,6 +393,8 @@ func _clear() -> void:
 	body_text = ""
 	header.text = "No mail selected" if not rows.is_empty() else "No mail"
 	body.text = ""
+	if reply_button != null:
+		reply_button.disabled = true
 	_show_links([], {})
 
 
@@ -249,6 +407,38 @@ func bot(args: String) -> String:
 		return bot_rows()
 	if sub[0] == "open" and sub.size() == 2 and sub[1].is_valid_int():
 		return bot_open(int(sub[1]))
+	match sub[0]:
+		"compose":
+			return _bot_press(new_button, "New mail")
+		"reply":
+			return _bot_press(reply_button, "Reply")
+		"to", "subject", "body":
+			if not compose.visible:
+				return "error: no mail is being written (compose or reply first)\n"
+			var text := args.strip_edges().substr(sub[0].length()).strip_edges().replace("\\n", "\n")
+			if sub[0] == "to":
+				to_edit.text = text
+			elif sub[0] == "subject":
+				subject_edit.text = text
+			else:
+				body_edit.text = text
+			return bot("state")
+		"attach":
+			var want := " ".join(sub.slice(1))
+			for i in attach.item_count:
+				if attach.get_item_text(i) == want or (want == "" and i == 0):
+					attach.select(i)
+					return bot("state")
+			return "error: no file '%s' in gateway memory\n" % want
+		"send":
+			return _bot_press(send_button, "Send")
+		"cancel":
+			return _bot_press(cancel_button, "Cancel")
+		"state":
+			return "rows=%d\nselected=%d\ncomposing=%d\nreply_to=%d\nto=%s\nsubject=%s\nattach=%s\nreply_enabled=%d\ncode=%s\nstatus=%s\n" % [
+					rows.size(), selected, int(compose.visible), reply_to, to_edit.text, subject_edit.text,
+					attach.get_item_text(attach.selected) if attach.selected > 0 else "", int(not reply_button.disabled),
+					str(status.get_meta("code", "")), status.text]
 	if sub[0] == "links":
 		var out := "links=%d\n" % mail_links.size()
 		for i in mail_links.size():
@@ -260,7 +450,14 @@ func bot(args: String) -> String:
 		if b == null:
 			return "error: no link %d (links=%d)\n" % [n, mail_links.size()]
 		return open_link(n) + "\n"        # what the button's pressed signal runs
-	return "error: usage: mail [rows | open <row> | links | link <n>]\n"
+	return "error: usage: mail [rows | open <row> | links | link <n> | compose | reply | to | subject | body | attach | send | cancel | state]\n"
+
+
+func _bot_press(b: Button, what: String) -> String:
+	if b.disabled or not b.is_visible_in_tree():
+		return "error: %s is not available now\n" % what
+	b.pressed.emit()
+	return bot("state")
 
 
 ## rows=<n> selected=<row>, then row|index|from|subject|date per row the list shows.

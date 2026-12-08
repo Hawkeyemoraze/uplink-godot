@@ -6,7 +6,7 @@ extends VBoxContainer
 ## when a `mission.*` or `session.*` event arrives (or after a resync), never per frame.
 ## Complete hands a mission in (mission.complete: mails the contact, with a gateway file attached
 ## when the job asks for one; the Attach list offers the files in gateway memory).
-## Bot: `ui app missions [rows | open <row> | complete [attachment title] | state]` (bot()),
+## Bot: `ui app missions [rows | open <row> | answer <text> | complete [attachment title] | state]` (bot()),
 ## `ui missions [open <row>]` in main.gd.
 
 const Tokens := preload("res://shell/theme/tokens.gd")
@@ -21,6 +21,7 @@ var refreshes := 0                 # list re-reads so far (tests check there is 
 var tree: Tree
 var details: RichTextLabel
 var attach: OptionButton
+var answer: LineEdit            # text for the mail body (a balance, a name) when the mission asks for one
 var complete_button: Button
 var status: Label
 
@@ -77,6 +78,13 @@ func _init() -> void:
 	attach.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	attach.clip_text = true
 	bar.add_child(attach)
+	answer = LineEdit.new()
+	answer.name = "mission_answer"
+	answer.placeholder_text = "Answer (if asked)"
+	answer.tooltip_text = "Some missions want an answer in the mail: a balance, a name or a code"
+	answer.custom_minimum_size = Vector2(120, 0)
+	answer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(answer)
 	complete_button = Button.new()
 	complete_button.name = "mission_complete"
 	complete_button.text = "Complete"
@@ -211,11 +219,14 @@ func complete() -> void:
 	var args := {"index": int(r0.get("index", selected))}
 	if attach.selected > 0:
 		args["attach"] = attach.get_item_text(attach.selected)
+	if answer.text.strip_edges() != "":
+		args["body"] = answer.text.strip_edges()
 	var r: Dictionary = client.run("mission.complete", args)
 	if r.get("ok", false):
 		var res: Dictionary = r["result"]
 		if res.get("completed", false):
 			selected = -1          # it leaves the list: do not show the next row in its place
+			answer.text = ""
 			_note("", "Completed for %s. Paid %d c." % [str(res.get("employer", r0.get("employer", ""))), int(res.get("paid", r0.get("pay", 0)))])
 		else:
 			_note("not_accepted", "Sent. The employer has not accepted it yet: watch your mail.")
@@ -253,6 +264,9 @@ func bot(args: String) -> String:
 		return "selected=%d\nattach=%s\nattachments=%d\ncomplete_enabled=%d\ncode=%s\nstatus=%s\n" % [selected,
 				attach.get_item_text(attach.selected) if attach.selected > 0 else "", attach.item_count - 1,
 				int(not complete_button.disabled), str(status.get_meta("code", "")), status.text]
+	if sub[0] == "answer":
+		answer.text = " ".join(sub.slice(1))      # typed into the Answer box; Complete sends it in the mail body
+		return "answer=%s\n" % answer.text
 	if sub[0] == "complete":
 		var want := " ".join(sub.slice(1))
 		attach.select(0)

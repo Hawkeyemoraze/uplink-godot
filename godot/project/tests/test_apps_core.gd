@@ -235,3 +235,40 @@ func test_mail_links_open_in_connection() -> void:
 	assert_str(desk.bot("ui app mail links")).starts_with("links=0\n")
 	assert_bool(desk.mail_app.links_bar.visible).is_false()
 	assert_str(desk.bot("ui theme check")).contains("violations=0")
+
+
+## New mail and Reply write through the compose form and message.send; the status line says what the
+## mail server did with it (an unknown address bounces).
+func test_mail_compose_and_reply_send_through_message_send() -> void:
+	OS.set_environment("RI_CHEATS", "1")
+	desk.bot("cheat clearinbox")
+	desk.bot("cheat fillinbox")
+	await _frames(2)
+	OS.set_environment("RI_CHEATS", "0")
+	desk.bot("ui open mail")
+	assert_str(desk.bot("ui app mail send")).starts_with("error:")      # no form open yet
+	var st: String
+	assert_str(desk.bot("ui app mail compose")).contains("composing=1\n")
+	assert_str(desk.bot("ui app mail state")).contains("reply_to=-1\n")
+	st = desk.bot("ui app mail send")                           # no address yet
+	assert_str(st).contains("code=no_recipient\n")
+	assert_str(st).contains("composing=1\n")
+	desk.bot("ui app mail to nobody@nowhere-at-all.net")
+	desk.bot("ui app mail subject Hello")
+	desk.bot("ui app mail body Line one\\nLine two")
+	assert_str(desk.mail_app.body_edit.text).is_equal("Line one\nLine two")
+	assert_str(desk.bot("ui app mail attach No_Such_File")).starts_with("error:")
+	st = desk.bot("ui app mail send")
+	assert_str(st).contains("composing=0\n")
+	assert_str(st).contains("code=bounced\n")
+	assert_str(st).contains("there is no nobody@nowhere-at-all.net")
+	# Reply fills To and "Re: ..." from the open mail; Cancel leaves without sending
+	desk.mail_app.open(0)
+	assert_str(desk.bot("ui app mail state")).contains("reply_enabled=1\n")
+	st = desk.bot("ui app mail reply")
+	assert_str(st).contains("composing=1\n")
+	assert_str(st).contains("to=Cheat Menu\n")
+	assert_str(st).contains("subject=Re: Cheat menu test mail 1\n")
+	assert_str(st).contains("reply_to=%d\n" % int(desk.mail_app.rows[0]["index"]))
+	assert_str(desk.bot("ui theme check")).contains("violations=0")
+	assert_str(desk.bot("ui app mail cancel")).contains("composing=0\n")
