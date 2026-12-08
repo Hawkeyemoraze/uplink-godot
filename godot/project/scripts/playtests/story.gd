@@ -4,9 +4,8 @@ extends "res://scripts/playtests/base.gd"
 ##   act 1  the ARC news in Uplink services (News tab), Agent Hol's "Warning about ARC" in Mail; the
 ##          link it carries is in the Connection app, and dialling ARC counts as poking around their
 ##          systems (the central mainframe itself refuses outside connections);
-##   act 2  ARC's "An offer you can't refuse" in Mail. Joining a side means replying to it (or later
-##          mailing internal@Arunmor.net with Revelation attached), and neither Mail nor any core
-##          command can send a mail yet: see BLOCKER below. The agent stays without a side;
+##   act 2  ARC's "An offer you can't refuse" in Mail. This agent never answers and stays without a
+##          side (story_arc.gd replies from Mail and joins ARC);
 ##   act 3  the Arunmor outbreak, Faith and the federal findings in the news;
 ##   act 4  Arunmor's Tracer special mission on the Contracts board, readable but not for the board's
 ##          Accept (the employer must be contacted by mail); the other agents' special missions in
@@ -193,10 +192,7 @@ func act2() -> bool:
 	var text := ui("mail open %d" % row)
 	check(text.contains("internal@ARC.net") and text.to_lower().contains("reply to this email"), "the offer reads in Mail and asks for a reply", text)
 
-	# BLOCKER: accepting is a reply to internal@ARC.net (plot replies.json, act 2 scene 1). Mail only
-	# lists and reads; no core command sends a mail either (only mission.complete, for missions).
-	var reply := ui("app mail reply %d" % row)
-	print("BLOCKER  [act 2] no way to reply to ARC's offer (Mail: \"%s\"); joining ARC or Arunmor needs a mail to internal@ARC.net / internal@Arunmor.net" % reply.strip_edges())
+	# this agent does not answer: joining ARC by a Mail reply is story_arc.gd
 	check(plot().get("playerloyalty", "") == "0", "the agent is still without a side", str(plot()))
 	return true
 
