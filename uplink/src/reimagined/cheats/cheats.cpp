@@ -183,6 +183,23 @@ static void OpenComputer ( std::string &r )
     r = b;
 }
 
+static void LinkMainframe ( std::string &r )
+{
+    // a computer closed to the outside (a company's central mainframe): only reachable through its own company
+    DArray<VLocation *> *locs = game->GetWorld ()->locations.ConvertToDArray ();
+    Computer *found = NULL;
+    for ( int i = 0; locs && i < locs->Size () && !found; ++i ) {
+        Computer *c = locs->ValidIndex ( i ) && locs->GetData ( i ) ? locs->GetData ( i )->GetComputer () : NULL;
+        if ( c && c->isrunning && !c->isexternallyopen && c->TYPE == COMPUTER_TYPE_CENTRALMAINFRAME ) found = c;
+    }
+    delete locs;
+    if ( !found ) { r = UT ( "reimagined.cheats.r_nomainframe", "No central mainframe in this world." ); return; }
+    ThePlayer ()->GiveLink ( (char *) found->ip.c_str () );
+    char b [160];
+    snprintf ( b, sizeof ( b ), UT ( "reimagined.cheats.r_mainframe", "%s (%s) is on your links." ), found->name.c_str (), found->ip.c_str () );
+    r = b;
+}
+
 static void SpawnMissions ( std::string &r )
 {
     int made = 0;
@@ -239,6 +256,7 @@ static const RiCheatAction kActions [] = {
     { "strike",      2, "Defence strike",       "Start the next C1 strike type against you (intrusion, backtrace, flood, frame, bounty, raid)", Strike },
 
     { "opencomp",    3, "Open this computer",   "Connected computer: security and trace off, shows the admin password", OpenComputer },
+    { "mainframe",   3, "Link a mainframe",     "Add a company central mainframe (closed to the outside) to your links", LinkMainframe },
     { "missions",    3, "Spawn 5 contracts",    "Generate five random contracts on the BBS",              SpawnMissions },
     { "fillinbox",   3, "Fill inbox",           "Send ten filler mails to your inbox",                    FillInbox },
     { "clearinbox",  3, "Clear inbox",          "Delete every mail in your inbox",                        ClearInbox },
