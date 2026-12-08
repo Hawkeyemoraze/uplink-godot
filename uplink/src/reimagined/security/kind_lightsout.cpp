@@ -150,6 +150,21 @@ public:
 		if ( host ) host->CheckSolved ();
 	}
 
+	void Board ( RiJson &out ) const
+	{
+		int n = grid.Size ();
+		RiJson cells = RiJson::Array ();
+		for ( int y = 0; y < n; ++y )
+			for ( int x = 0; x < n; ++x ) {
+				char name [64];
+				CellName ( name, sizeof ( name ), x, y );
+				cells.Push ( RiJson::Object ().Set ( "control", RiJson::Str ( name ) ).Set ( "x", RiJson::Num ( x ) )
+				                              .Set ( "y", RiJson::Num ( y ) ).Set ( "lit", RiJson::Bool ( grid.Lit ( x, y ) ) ) );
+			}
+		out.Set ( "size", RiJson::Num ( n ) ).Set ( "lit", RiJson::Num ( grid.LitCount () ) )
+		   .Set ( "moves", RiJson::Num ( moves ) ).Set ( "move_limit", RiJson::Num ( movelimit ) ).Set ( "cells", cells );
+	}
+
 	// ---- manual play ----
 
 	void PlayerPress ( int x, int y )
