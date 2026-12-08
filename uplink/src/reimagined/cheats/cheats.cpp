@@ -10,6 +10,7 @@
 
 #include "app/app.h"
 #include "game/game.h"
+#include "game/data/data.h"
 #include "options/options.h"
 #include "world/world.h"
 #include "world/player.h"
@@ -23,8 +24,6 @@
 #include "world/computer/securitysystem.h"
 #include "interface/interface.h"
 #include "interface/localinterface/localinterface.h"
-#include "interface/remoteinterface/remoteinterface.h"
-#include "world/computer/computerscreen/genericscreen.h"
 
 #include "reimagined/bot/bot.h"
 #include "reimagined/core/saveext.h"
@@ -33,6 +32,7 @@
 #include "reimagined/cheats/cheats_ids.h"
 #include "reimagined/defense/defense_game.h"
 #include "reimagined/heat/heat.h"
+#include "reimagined/security/securityv2.h"
 #include "reimagined/localization/localization.h"
 #include "reimagined/market/market.h"
 
@@ -185,6 +185,37 @@ static void OpenComputer ( std::string &r )
     r = b;
 }
 
+// Puts both Security v2 puzzles (lights-out "vdpin", progression "patternlock") on the connected
+// computer's high-security gate at the easiest difficulty, so a tester can play them anywhere.
+static void AddPuzzles ( std::string &r )
+{
+    Player *p = ThePlayer ();
+    VLocation *vl = p->IsConnected () ? p->GetRemoteHost () : NULL;
+    Computer *c = vl ? vl->GetComputer () : NULL;
+    if ( !c ) { r = UT ( "reimagined.cheats.r_open_none", "Not connected to a computer." ); return; }
+    int n = RiSecurityV2InstallSystem ( c, "vdpin", 1 ) + RiSecurityV2InstallSystem ( c, "patternlock", 1 );
+    char b [160];
+    snprintf ( b, sizeof ( b ), UT ( "reimagined.cheats.r_puzzles", "%d puzzle systems added to the gate of %s." ), n, c->name.c_str () );
+    r = b;
+}
+
+static void LinkMainframe ( std::string &r )
+{
+    // a computer closed to the outside (a company's central mainframe): only reachable through its own company
+    DArray<VLocation *> *locs = game->GetWorld ()->locations.ConvertToDArray ();
+    Computer *found = NULL;
+    for ( int i = 0; locs && i < locs->Size () && !found; ++i ) {
+        Computer *c = locs->ValidIndex ( i ) && locs->GetData ( i ) ? locs->GetData ( i )->GetComputer () : NULL;
+        if ( c && c->isrunning && !c->isexternallyopen && c->TYPE == COMPUTER_TYPE_CENTRALMAINFRAME ) found = c;
+    }
+    delete locs;
+    if ( !found ) { r = UT ( "reimagined.cheats.r_nomainframe", "No central mainframe in this world." ); return; }
+    ThePlayer ()->GiveLink ( (char *) found->ip.c_str () );
+    char b [160];
+    snprintf ( b, sizeof ( b ), UT ( "reimagined.cheats.r_mainframe", "%s (%s) is on your links." ), found->name.c_str (), found->ip.c_str () );
+    r = b;
+}
+
 // Screens a test cannot reach in play: the local-gateway map (shown only while registering, on the Uplink Public
 // Access Server) and a security screen (behind a cypher or high-security screen). On the connected computer,
 // open its first screen of that type (cmd_security.cpp, tests/test_browser_security.gd).
@@ -229,6 +260,11 @@ static void FillInbox ( std::string &r )
         msg->SetFrom ( (char *) "Cheat Menu" );
         msg->SetSubject ( subject );
         msg->SetBody ( body );
+        if ( i == 0 ) {                       // one mail carries a link and an access code, as story mails do
+            char code [] = "cheat-code";
+            msg->GiveLink ( IP_INTERNIC );
+            msg->GiveCode ( IP_INTERNIC, code );
+        }
         msg->Send ();
     }
     r = UT ( "reimagined.cheats.r_fill", "Ten mails sent." );
@@ -268,10 +304,12 @@ static const RiCheatAction kActions [] = {
     { "strike",      2, "Defence strike",       "Start the next C1 strike type against you (intrusion, backtrace, flood, frame, bounty, raid)", Strike },
 
     { "opencomp",    3, "Open this computer",   "Connected computer: security and trace off, shows the admin password", OpenComputer },
+    { "puzzles",     3, "Add gate puzzles",     "Put both Security v2 puzzles on the connected computer's high-security gate", AddPuzzles },
+    { "mainframe",   3, "Link a mainframe",     "Add a company central mainframe (closed to the outside) to your links", LinkMainframe },
     { "gatewaymap",  3, "Gateway map",          "Uplink Public Access Server: open its local gateway picker (registration only)", GatewayMap },
     { "secscreen",   3, "Security screen",      "Connected computer: open its security systems screen", SecurityScreen },
     { "missions",    3, "Spawn 5 contracts",    "Generate five random contracts on the BBS",              SpawnMissions },
-    { "fillinbox",   3, "Fill inbox",           "Send ten filler mails to your inbox",                    FillInbox },
+    { "fillinbox",   3, "Fill inbox",           "Send ten filler mails to your inbox (the first carries a link and a code)",                    FillInbox },
     { "clearinbox",  3, "Clear inbox",          "Delete every mail in your inbox",                        ClearInbox },
 };
 
