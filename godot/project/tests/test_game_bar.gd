@@ -176,6 +176,12 @@ func test_connection_footer_drops_connected_text_on_disconnect() -> void:
 
 
 func test_game_over_sheet_then_start_a_new_agent() -> void:
+	# Game over a throwaway agent, then load the suite's agent back afterwards: later suites share this game
+	# and expect the agent (rating, links, missions) the earlier suites built, not a brand-new one.
+	var original := str(desk.client.result("game.state").get("handle", ""))
+	desk.client.run("session.end")
+	await _ensure_session("gdgameover")
+	desk.client.run("game.save")          # on file, so Continue lists it (and marks it disavowed)
 	OS.set_environment("RI_CHEATS", "1")
 	var handle := str(desk.client.result("game.state").get("handle", ""))
 	assert_str(desk.bot("gameover hacking into the test suite")).starts_with("ok")
@@ -208,4 +214,14 @@ func test_game_over_sheet_then_start_a_new_agent() -> void:
 		if desk.client.result("game.state").get("running", false):
 			break
 	assert_bool(desk.client.result("game.state").get("running", false)).is_true()
+	if original != "":
+		desk.client.run("session.end")
+		for i in 60:
+			await Engine.get_main_loop().process_frame
+		var r: Dictionary = desk.client.run("session.load", {"handle": original})
+		assert_bool(r.get("ok", false)).override_failure_message("could not load %s back: %s" % [original, r]).is_true()
+		for i in 600:
+			await Engine.get_main_loop().process_frame
+			if desk.client.result("game.state").get("running", false):
+				break
 	await _ensure_session("gdgamebar2")
