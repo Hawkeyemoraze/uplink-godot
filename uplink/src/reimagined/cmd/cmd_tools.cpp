@@ -47,6 +47,7 @@
 #include "interface/taskmanager/logundeleter.h"
 #include "interface/taskmanager/passwordbreaker.h"
 #include "interface/taskmanager/proxydisable.h"
+#include "interface/taskmanager/taskmanager.h"
 #include "interface/taskmanager/uplinktask.h"
 #include "interface/taskmanager/voiceanalyser.h"
 #include "world/world.h"
@@ -596,6 +597,32 @@ bool Cmd_ToolDeliver ( const RiJson &args, RiCmdReply &reply )
     if ( Str ( w->name ) != "File_Copier" ) return reply.Fail ( "wrong_tool", "only File_Copier delivers files" );
     FileCopier *t = (FileCopier *) w->task;
     if ( t->GetState () != FILECOPIER_WAITINGFORTARGET ) return reply.Fail ( "not_ready", "the download has not finished" );
+    if ( args.Has ( "file" ) ) {
+        // Upload: click a free row of the remote file server, as the player does (the screen's own
+        // handler checks the firewall and logs the access).
+        if ( args.Has ( "slot" ) ) return reply.Fail ( "bad_args", "give slot (gateway memory) or file (a free remote.files row), not both" );
+        if ( !p->IsConnected () ) return reply.Fail ( "not_connected", "not connected to a computer" );
+        VLocation *vl = p->GetRemoteHost ();
+        Computer *comp = vl ? vl->GetComputer () : NULL;
+        RemoteInterfaceScreen *ui = ScreenPeek::Of ( Remote () );
+        if ( !comp || !ui || !ui->IsVisible () || ui->ScreenID () != SCREEN_FILESERVERSCREEN ) return reply.Fail ( "wrong_screen", "open the file server screen first" );
+        std::vector<RiFileRow> rows;
+        RiFileRows ( &comp->databank, rows );
+        int row = args.GetInt ( "file", -1 );
+        if ( row < 0 || row >= (int) rows.size () || !rows [row].free ) return reply.Fail ( "not_free", "that row is not free space (see remote.files)" );
+        if ( comp->security.IsRunning_Firewall () ) return reply.Fail ( "blocked", "denied access by the firewall" );
+        std::string button;
+        if ( !AimButton ( true, row, -1, button ) ) return reply.Fail ( "not_ready", "the row is not on screen" );
+        game->GetInterface ()->GetTaskManager ()->SetTargetProgram ( pid );     // as clicking the copier's window
+        Button *b = EclGetButton ( (char *) button.c_str () );
+        if ( b ) b->MouseUp ();
+        w = SvbGetTaskWrapper ( pid );
+        if ( !w ) return reply.Fail ( "refused", "File_Copier stopped" );
+        if ( t->GetState () != FILECOPIER_FINISHED ) return reply.Fail ( "no_memory", "the file does not fit in that free space" );
+        reply.result = TaskJson ( w );
+        reply.result.Set ( "uploaded", RiJson::Bool ( true ) ).Set ( "ip", RiJson::Str ( Str ( comp->ip.c_str () ) ) );
+        return true;
+    }
     int slot = args.GetInt ( "slot", -1 );
     if ( slot < -1 || slot >= p->gateway.databank.GetSize () ) return reply.Fail ( "bad_slot", "no such memory slot" );
     char none [] = "";
@@ -604,8 +631,8 @@ bool Cmd_ToolDeliver ( const RiJson &args, RiCmdReply &reply )
     reply.result = TaskJson ( w );
     return true;
 }
-RI_REGISTER_COMMAND ( "tool.deliver", Cmd_ToolDeliver, "pid:int,slot:int?", RI_CMD_NEEDS_GAME | RI_CMD_ACTION,
-                      "Put a finished File_Copier download into gateway memory (slot, or -1/omitted for the first place it fits)" );
+RI_REGISTER_COMMAND ( "tool.deliver", Cmd_ToolDeliver, "pid:int,slot:int?,file:int?", RI_CMD_NEEDS_GAME | RI_CMD_ACTION,
+                      "Put a finished File_Copier copy into gateway memory (slot, or the first place it fits) or upload it to the remote file server (file = a free remote.files row)" );
 
 // ---- tool.close ----
 
@@ -861,7 +888,13 @@ bool ForceAccess ( Computer *c )
     admin->ChangeField ( (char *) RECORDBANK_PASSWORD, (char *) s_pass.c_str () );
     return true;
 }
-int s_copier = -1, s_deleter = -1, s_logDeleter = -1, s_logIndex = -1, s_wait = 0, s_modifier = -1, s_modIndex = -1, s_undeleter = -1;
+// The computer re-arms its security at its updates (Computer::ChangeSecurityCodes): off again right
+// before each click that the proxy or firewall would refuse.
+void SecurityOff ( Computer *c )
+{
+    for ( int i = 0; c && i < c->security.NumSystems (); ++i ) if ( c->security.GetSystem ( i ) ) c->security.GetSystem ( i )->Disable ();
+}
+int s_copier = -1, s_deleter = -1, s_logDeleter = -1, s_logIndex = -1, s_wait = 0, s_modifier = -1, s_modIndex = -1, s_undeleter = -1, s_uploader = -1;
 long long s_cursor = 0;
 
 Computer *TargetComputer ()
@@ -961,6 +994,14 @@ int Smoke_Stage ( int, std::string &, std::string &error )
             RiJson r = Run ( "shop.buy", buf );
             FAILIF ( !r.GetBool ( "ok", false ), "shop.buy %s: %s", tools [k], W ( r ).c_str () );
         }
+        if ( !p->gateway.databank.GetData ( (char *) "ri-smoke-upload" ) ) {
+            Data *d = new Data ();
+            d->SetTitle ( (char *) "ri-smoke-upload" );
+            d->SetDetails ( DATATYPE_DATA, 1 );
+            int at = p->gateway.databank.FindValidPlacement ( d );
+            if ( at < 0 ) { p->gateway.databank.SetSize ( p->gateway.databank.GetSize () + 2 ); at = p->gateway.databank.FindValidPlacement ( d ); }
+            p->gateway.databank.PutData ( d, at );
+        }
         RiJson r = Run ( "connection.connect", "{\"ip\":\"" + s_paths.ip + "\",\"hops\":0}" );
         FAILIF ( !r.GetBool ( "ok", false ), "connect: %s", W ( r ).c_str () );
         SvbRemoveInterface ();                  // as under the Godot front end: no task manager on screen
@@ -985,6 +1026,7 @@ int Smoke_Stage ( int, std::string &, std::string &error )
     }
     case 2: {
         Computer *c = TargetComputer ();
+        SecurityOff ( c );
         FAILIF ( Code ( Run ( "tool.run", "{\"title\":\"File_Copier\",\"file\":999}" ) ) != "no_file", "row 999 not refused" );
         FAILIF ( Code ( Run ( "tool.run", "{\"title\":\"Log_Deleter\",\"log\":0}" ) ) != "wrong_screen", "log on the file server not refused" );
         FAILIF ( Code ( Run ( "tool.run", "{\"title\":\"No_Such_Tool\",\"file\":0}" ) ) != "not_owned", "an unowned tool not refused" );
@@ -1015,6 +1057,7 @@ int Smoke_Stage ( int, std::string &, std::string &error )
         RiJson r = Run ( "tool.deliver", buf );
         FAILIF ( !r.GetBool ( "ok", false ), "tool.deliver: %s", W ( r ).c_str () );
         FAILIF ( !p->gateway.databank.GetData ( (char *) "ri-smoke-copy" ), "the copy is not in gateway memory" );
+        SecurityOff ( TargetComputer () );
         int row = RowOf ( TargetComputer (), "ri-smoke-delete" );
         FAILIF ( row < 0, "ri-smoke-delete not on the file server" );
         snprintf ( buf, sizeof ( buf ), "{\"title\":\"File_Deleter\",\"file\":%d}", row );
@@ -1032,6 +1075,47 @@ int Smoke_Stage ( int, std::string &, std::string &error )
             FAILIF ( ++s_wait > 240, "File_Deleter never deleted the file (state %s)", TaskState ( s_deleter ).c_str () );
             return 250;
         }
+        // Upload: File_Copier from a gateway memory slot, then onto a free row of the file server
+        int slot = -1;
+        for ( int i = 0; i < p->gateway.databank.GetSize () && slot < 0; ++i )
+            if ( p->gateway.databank.GetData ( i ) && p->gateway.databank.GetData ( i )->title.str () == "ri-smoke-upload" ) slot = i;
+        FAILIF ( slot < 0, "ri-smoke-upload is not in gateway memory" );
+        snprintf ( buf, sizeof ( buf ), "{\"title\":\"File_Copier\",\"memory\":%d}", slot );
+        RiJson u = Run ( "tool.run", buf );
+        FAILIF ( !u.GetBool ( "ok", false ), "tool.run File_Copier from memory: %s", W ( u ).c_str () );
+        s_uploader = Res ( u ).GetInt ( "pid", -1 );
+        s_wait = 0;
+        s_phase = 13;
+        return 250;
+    }
+    case 13: {
+        std::string st = TaskState ( s_uploader );
+        if ( st != "waiting_for_target" ) {
+            FAILIF ( ++s_wait > 240 || st == "gone", "File_Copier never finished copying from memory (state %s)", st.c_str () );
+            return 250;
+        }
+        std::vector<RiFileRow> rows;
+        RiFileRows ( &TargetComputer ()->databank, rows );
+        int file = -1, free = -1;
+        for ( size_t i = 0; i < rows.size (); ++i ) {
+            if ( !rows [i].free && file < 0 ) file = (int) i;
+            if ( rows [i].free && rows [i].size >= 1 && free < 0 ) free = (int) i;
+        }
+        FAILIF ( free < 0, "the file server has no free row" );
+        if ( file >= 0 ) {
+            snprintf ( buf, sizeof ( buf ), "{\"pid\":%d,\"file\":%d}", s_uploader, file );
+            FAILIF ( Code ( Run ( "tool.deliver", buf ) ) != "not_free", "delivering onto a file's row not refused" );
+        }
+        // the firewall refuses it, as the screen does; off, it goes through
+        Computer *tc = TargetComputer ();
+        if ( !tc->security.IsRunning_Firewall () ) tc->security.AddSystem ( SECURITY_TYPE_FIREWALL, 1 );
+        for ( int i = 0; i < tc->security.NumSystems (); ++i ) if ( tc->security.GetSystem ( i ) ) tc->security.GetSystem ( i )->Enable ();
+        snprintf ( buf, sizeof ( buf ), "{\"pid\":%d,\"file\":%d}", s_uploader, free );
+        FAILIF ( Code ( Run ( "tool.deliver", buf ) ) != "blocked", "an upload past a running firewall not refused" );
+        SecurityOff ( tc );
+        RiJson d = Run ( "tool.deliver", buf );
+        FAILIF ( !d.GetBool ( "ok", false ) || !Res ( d ).GetBool ( "uploaded", false ), "tool.deliver upload: %s", W ( d ).c_str () );
+        FAILIF ( !TargetComputer ()->databank.GetData ( (char *) "ri-smoke-upload" ), "ri-smoke-upload is not on the file server" );
         Run ( "connection.disconnect" );
         RiJson r = Run ( "connection.connect", "{\"ip\":\"" + s_paths.ip + "\",\"hops\":0}" );
         FAILIF ( !r.GetBool ( "ok", false ), "reconnect: %s", W ( r ).c_str () );
@@ -1041,6 +1125,7 @@ int Smoke_Stage ( int, std::string &, std::string &error )
     case 6: {
         // Log_Modifier on another log: aim it, then its editor (tool.edit) rewrites the log's source address
         LogBank &bank = TargetComputer ()->logbank;
+        SecurityOff ( TargetComputer () );
         s_modIndex = s_logIndex == 0 ? 1 : 0;
         FAILIF ( !bank.logs.ValidIndex ( s_modIndex ), "no second log to modify" );
         FAILIF ( Code ( Run ( "tool.edit", "{\"pid\":-5}" ) ) != "no_task", "tool.edit on no task not refused" );
@@ -1074,6 +1159,7 @@ int Smoke_Stage ( int, std::string &, std::string &error )
         return 500;
     }
     case 11: {
+        SecurityOff ( TargetComputer () );
         FAILIF ( Code ( Run ( "tool.run", "{\"title\":\"Log_Deleter\",\"log\":99999}" ) ) != "no_log", "log 99999 not refused" );
         snprintf ( buf, sizeof ( buf ), "{\"title\":\"Log_Deleter\",\"log\":%d}", s_logIndex );
         RiJson r = Run ( "tool.run", buf );
@@ -1095,8 +1181,7 @@ int Smoke_Stage ( int, std::string &, std::string &error )
         // Log_UnDeleter brings the deleted log back from the internal copy
         FAILIF ( bank.logs.GetData ( s_logIndex )->TYPE != LOG_TYPE_DELETED || !bank.internallogs.ValidIndex ( s_logIndex ),
                  "log %d after Log_Deleter: type %d, internal copy %d", s_logIndex, bank.logs.GetData ( s_logIndex )->TYPE, (int) bank.internallogs.ValidIndex ( s_logIndex ) );
-        for ( int i = 0; i < TargetComputer ()->security.NumSystems (); ++i )          // the proxy may have re-armed meanwhile
-            if ( TargetComputer ()->security.GetSystem ( i ) ) TargetComputer ()->security.GetSystem ( i )->Disable ();
+        SecurityOff ( TargetComputer () );
         snprintf ( buf, sizeof ( buf ), "{\"title\":\"Log_UnDeleter\",\"log\":%d}", s_logIndex );
         RiJson u = Run ( "tool.run", buf );
         FAILIF ( !u.GetBool ( "ok", false ), "tool.run Log_UnDeleter: %s", W ( u ).c_str () );
@@ -1120,8 +1205,8 @@ int Smoke_Stage ( int, std::string &, std::string &error )
     case 8: {
         // close the three tools; each one started by tool.run is reported once
         FAILIF ( Code ( Run ( "tool.close", "{\"pid\":-5}" ) ) != "no_task", "tool.close with no task not refused" );
-        int pids [5] = { s_copier, s_deleter, s_logDeleter, s_modifier, s_undeleter };
-        for ( int k = 0; k < 5; ++k ) {
+        int pids [6] = { s_copier, s_deleter, s_logDeleter, s_modifier, s_undeleter, s_uploader };
+        for ( int k = 0; k < 6; ++k ) {
             if ( !SvbGetTaskWrapper ( pids [k] ) ) continue;            // a tool may close itself when done
             snprintf ( buf, sizeof ( buf ), "{\"pid\":%d}", pids [k] );
             RiJson r = Run ( "tool.close", buf );
@@ -1137,8 +1222,8 @@ int Smoke_Stage ( int, std::string &, std::string &error )
             if ( e.GetString ( "type", "" ) == "tool.finished" && ( n == "File_Deleter" || n == "Log_Deleter" || n == "Log_UnDeleter" ) ) ++finished;
         }
         SvbCreateInterface ( 335, 15 );        // the HUD's task manager back, as the harness had it
-        RiSmokeLog ( "cmdtools: %s, copied, deleted a file and log %d (then undeleted it), rewrote log %d; %d tool.ended, %d tool.finished", TargetComputer ()->name.c_str (), s_logIndex, s_modIndex, ended, finished );
-        FAILIF ( ended != 5, "%d tool.ended events, want 5", ended );
+        RiSmokeLog ( "cmdtools: %s, copied, uploaded, deleted a file and log %d (then undeleted it), rewrote log %d; %d tool.ended, %d tool.finished", TargetComputer ()->name.c_str (), s_logIndex, s_modIndex, ended, finished );
+        FAILIF ( ended != 6, "%d tool.ended events, want 6", ended );
         FAILIF ( finished != 3, "%d tool.finished events from File_Deleter / Log_Deleter / Log_UnDeleter, want 3", finished );
         return 0;
     }
