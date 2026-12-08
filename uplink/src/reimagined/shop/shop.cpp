@@ -64,7 +64,8 @@ RiShopResult Failed ( const char *code, const std::string &message )
     return r;
 }
 
-// The hardware screen's checks, in its order. Empty code = can buy.
+// The hardware screen's checks. Empty code = can buy. Fit and ownership come before money, so a part the gateway
+// cannot take says why even when the agent is also short of credits.
 std::string HardwareRefusal ( Player *p, Sale *sale, std::string &message )
 {
     SaleVersion *sv = sale->GetVersion ( 1 );
@@ -72,10 +73,6 @@ std::string HardwareRefusal ( Player *p, Sale *sale, std::string &message )
     Gateway *gateway = &p->gateway;
     GatewayDef *gd = gateway->curgatewaydef;
 
-    if ( p->GetBalance () < RiLocScaleI ( "shop_hardware", sv->cost ) ) {
-        message = UT("remote.hwsalesscreen.you_do_not_have_enough", "You do not have enough credits to purchase this device.");
-        return "no_money";
-    }
     std::string hwreason;
     if ( !RiHwCanBuy ( sale, &hwreason ) ) { message = hwreason; return "no_fit"; }
 
@@ -108,6 +105,11 @@ std::string HardwareRefusal ( Player *p, Sale *sale, std::string &message )
     if ( sale->swhwTYPE == GATEWAYUPGRADETYPE_MODEM && gd && gd->bandwidth < sv->data ) {
         message = UT("remote.hwsalesscreen.your_gateway_does_not_have", "Your gateway does not have sufficient bandwidth to run a modem of that speed.");
         return "no_fit";
+    }
+    // money last: a part that cannot fit says so whatever the balance (the reason a player can act on)
+    if ( p->GetBalance () < RiLocScaleI ( "shop_hardware", sv->cost ) ) {
+        message = UT("remote.hwsalesscreen.you_do_not_have_enough", "You do not have enough credits to purchase this device.");
+        return "no_money";
     }
     return "";
 }

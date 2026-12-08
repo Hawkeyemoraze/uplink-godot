@@ -1,13 +1,20 @@
 extends VBoxContainer
 ## ReImagined (Godot front end): the world map app (apps.json id "network").
-## Draws what map.locations returns (gateway, known links, the route) over the GlassWire world
-## map, and connects with connection.connect / connection.disconnect. Talks to the game only
-## through the CoreClient (docs/reimagined/COMMANDS.md). Bot: "ui app network <args>", see bot().
+## Draws what map.locations returns (gateway, known links with their names, the route) over the GlassWire
+## world map, and connects with connection.connect / connection.disconnect. Click a dot to pick the target;
+## right-click (or Shift+click) a dot to add it to the bounce route, as the Connection app's Add does; the
+## route goes to connection.connect as "route" (empty: the core picks up to two bounces). The map re-reads
+## map.locations on link events and every POLL_FRAMES while shown (new links have no event of their own).
+## Talks to the game only through the CoreClient (docs/reimagined/COMMANDS.md). Bot: "ui app network <args>".
 
 const Tokens := preload("res://shell/theme/tokens.gd")
+const HELP := "World map: click a location to pick it as the target, right-click to add it as a bounce, double-click to connect"
 const MAP_TEXTURE := "res://assets/maps/worldmap.png"
 const DOT := 4.0            # location dot radius
 const PICK := 9.0           # click distance for a dot
+const LABEL_SIZE := 11      # dot name font size
+const LABEL_MAX := 24       # longer names are cut with an ellipsis
+const POLL_FRAMES := 120    # re-read the links this often while the map is shown
 
 var client: Node = null
 var desktop: Control = null
@@ -15,7 +22,9 @@ var desktop: Control = null
 var map_rect: TextureRect
 var overlay: Control
 var info: Label
-var hops: SpinBox
+var route_label: Label
+var add_button: Button
+var clear_button: Button
 var connect_button: Button
 var disconnect_button: Button
 var status: Label
@@ -24,6 +33,9 @@ var data := {}              # last map.locations result
 var selected := ""          # selected ip
 var hovered := ""
 var refreshes := 0
+var route: Array = []       # bounces picked on the map, in order (not the gateway, not the target)
+var labels_drawn := 0       # dot names drawn last frame (bot/tests)
+var _signature := ""        # the last map.locations read, to redraw only when it changed
 
 
 func _init() -> void:
@@ -46,7 +58,7 @@ func _init() -> void:
 	overlay.name = "Overlay"
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	overlay.tooltip_text = "World map: click a location to select it, double-click to connect"
+	overlay.tooltip_text = HELP
 	overlay.draw.connect(_draw_overlay)
 	overlay.gui_input.connect(_on_map_input)
 	map_rect.add_child(overlay)
@@ -58,20 +70,22 @@ func _init() -> void:
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.clip_text = true
 	row.add_child(info)
-	var hops_label := Label.new()
-	hops_label.text = "Bounces"
-	hops_label.theme_type_variation = "DimLabel"
-	row.add_child(hops_label)
-	hops = SpinBox.new()
-	hops.name = "Hops"
-	hops.min_value = 0
-	hops.max_value = 16
-	hops.value = 2
-	hops.tooltip_text = "Bounces: how many known computers the route goes through"
-	row.add_child(hops)
+	add_button = Button.new()
+	add_button.name = "AddBounce"
+	add_button.text = "Add bounce"
+	add_button.tooltip_text = "Add the selected computer to your bounce route (or right-click a dot)"
+	add_button.pressed.connect(func() -> void: toggle_bounce(selected))
+	row.add_child(add_button)
+	clear_button = Button.new()
+	clear_button.name = "ClearRoute"
+	clear_button.text = "Clear route"
+	clear_button.tooltip_text = "Forget the bounces picked on the map"
+	clear_button.pressed.connect(clear_route)
+	row.add_child(clear_button)
 	connect_button = Button.new()
 	connect_button.name = "Connect"
 	connect_button.text = "Connect"
+	connect_button.theme_type_variation = "AccentButton"
 	connect_button.pressed.connect(_connect)
 	row.add_child(connect_button)
 	disconnect_button = Button.new()
@@ -80,6 +94,12 @@ func _init() -> void:
 	disconnect_button.pressed.connect(_disconnect)
 	row.add_child(disconnect_button)
 	add_child(row)
+
+	route_label = Label.new()
+	route_label.name = "Route"
+	route_label.theme_type_variation = "DimLabel"
+	route_label.clip_text = true
+	add_child(route_label)
 
 	status = Label.new()
 	status.name = "Status"
@@ -108,9 +128,17 @@ func _exit_tree() -> void:
 
 
 func _on_event(ev: Dictionary) -> void:
-	match str(ev.get("type", "")):
-		"connection.changed", "session.started", "mission.added", "message.received":
-			refresh()
+	var t := str(ev.get("type", ""))
+	# links arrive with mail, missions, InterNIC and the links screens (no event of their own for every path)
+	if t.begins_with("connection.") or t.begins_with("session.") or t.begins_with("link") or t.begins_with("message.") \
+			or t.begins_with("mission.") or t == "screen.changed":
+		refresh()
+
+
+## New links have no event of their own: re-read while the map is on screen, redraw when it changed.
+func _process(_delta: float) -> void:
+	if client != null and is_visible_in_tree() and Engine.get_process_frames() % POLL_FRAMES == 0:
+		refresh()
 
 
 func refresh() -> void:
@@ -118,8 +146,16 @@ func refresh() -> void:
 	data = client.result("map.locations") if client != null else {}
 	if selected != "" and _find(selected).is_empty():
 		selected = ""
+	var kept: Array = []
+	for ip in route:
+		if not _find(str(ip)).is_empty():
+			kept.append(ip)
+	route = kept
 	_update_controls()
-	overlay.queue_redraw()
+	var sig := JSON.stringify(data)
+	if sig != _signature:
+		_signature = sig
+		overlay.queue_redraw()
 
 
 func locations() -> Array:
@@ -157,11 +193,15 @@ func _on_map_input(ev: InputEvent) -> void:
 		if h != hovered:
 			hovered = h
 			var l := _find(h)
-			overlay.tooltip_text = "%s\n%s" % [l["computer"], l["ip"]] if not l.is_empty() else "World map: click a location to select it, double-click to connect"
+			overlay.tooltip_text = "%s\n%s%s" % [l["computer"], l["ip"], "\nIn your bounce route" if route.has(h) else ""] if not l.is_empty() else HELP
 			overlay.queue_redraw()
 	elif ev is InputEventMouseButton:
 		var mb := ev as InputEventMouseButton
-		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+		if mb.pressed and (mb.button_index == MOUSE_BUTTON_RIGHT or (mb.button_index == MOUSE_BUTTON_LEFT and mb.shift_pressed)):
+			var ip := pick(mb.position)
+			if ip != "":
+				toggle_bounce(ip)
+		elif mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 			select(pick(mb.position))
 			if mb.double_click and selected != "":
 				_connect()
@@ -169,34 +209,85 @@ func _on_map_input(ev: InputEvent) -> void:
 
 func select(ip: String) -> void:
 	selected = ip
+	if route.has(ip):
+		route.erase(ip)       # the target cannot also be a bounce
 	_update_controls()
 	overlay.queue_redraw()
 
 
+## Adds a computer to the bounce route, or takes it out again. The target is never a bounce.
+func toggle_bounce(ip: String) -> bool:
+	if ip == "" or _find(ip).is_empty() or bool(data.get("connected", false)):
+		return false
+	var i := route.find(ip)
+	if i >= 0:
+		route.remove_at(i)
+		status.text = "Removed %s from the route" % _name(ip)
+	else:
+		route.append(ip)
+		if selected == ip:
+			selected = ""
+		status.text = "Added %s as bounce %d" % [_name(ip), route.size()]
+	status.set_meta("code", "route")
+	_update_controls()
+	overlay.queue_redraw()
+	return true
+
+
+func clear_route() -> void:
+	route = []
+	_update_controls()
+	overlay.queue_redraw()
+
+
+func _name(ip: String) -> String:
+	var l := _find(ip)
+	return str(l.get("computer", ip)) if not l.is_empty() else ip
+
+
 func _update_controls() -> void:
 	var connected := bool(data.get("connected", false))
-	var route: Array = data.get("route", [])
+	var live: Array = data.get("route", [])
 	var l := _find(selected)
 	if not l.is_empty():
 		info.text = "%s  (%s)" % [l["computer"], l["ip"]]
-	elif connected and route.size() > 0:
-		var target := _find(str(route.back()))
-		info.text = "Connected to %s" % (target.get("computer", route.back()))
+	elif connected and live.size() > 0:
+		var target := _find(str(live.back()))
+		info.text = "Connected to %s" % (target.get("computer", live.back()))
 	else:
-		info.text = "Click a location to select it."
+		info.text = "Click a location to pick a target."
+	var names := PackedStringArray(["Gateway"])
+	if connected:
+		for k in range(1, live.size()):
+			names.append(_name(str(live[k])))
+		route_label.text = "Route: " + "  >  ".join(names)
+	else:
+		for ip in route:
+			names.append(_name(str(ip)))
+		names.append(_name(selected) if selected != "" else "(target)")
+		route_label.text = "Route: " + "  >  ".join(names) + ("" if not route.is_empty() else "   (no bounces picked: up to 2 known computers are used)")
 	connect_button.disabled = l.is_empty() or connected
 	disconnect_button.disabled = not connected
+	add_button.disabled = l.is_empty() or connected
+	clear_button.disabled = route.is_empty() or connected
+
+
+## A dot's label: the computer name, cut to LABEL_MAX.
+static func short_name(n: String) -> String:
+	return n if n.length() <= LABEL_MAX else n.left(LABEL_MAX - 1).strip_edges() + "…"
 
 
 func _draw_overlay() -> void:
 	if data.is_empty():
 		return
 	var accent: Color = Tokens.ACCENTS.get("network", Tokens.ACCENT_DEFAULT)
-	# the route: gateway first, target last
-	var route: Array = data.get("route", [])
-	var points := PackedVector2Array()
+	# the route: gateway first, target last (the live one; before connecting, the one picked on the map)
 	var gw: Dictionary = data.get("gateway", {})
-	for ip in route:
+	var live: Array = data.get("route", [])
+	if not data.get("connected", false) and not route.is_empty():
+		live = [str(gw.get("ip", ""))] + route + ([selected] if selected != "" else [])
+	var points := PackedVector2Array()
+	for ip in live:
 		var l := _find(str(ip))
 		if l.is_empty() and str(ip) == str(gw.get("ip", "")):
 			l = gw
@@ -215,12 +306,68 @@ func _draw_overlay() -> void:
 	if not gw.is_empty():
 		var g := to_screen(gw)
 		overlay.draw_rect(Rect2(g - Vector2(DOT, DOT), Vector2(DOT, DOT) * 2.0), Tokens.SUCCESS)   # fixed palette: drawn over the dark world map
+	# the picked bounces, numbered in route order
+	var font := get_theme_default_font()
+	for k in route.size():
+		var b := _find(str(route[k]))
+		if not b.is_empty():
+			var p := to_screen(b)
+			overlay.draw_arc(p, DOT + 4.0, 0.0, TAU, 24, Tokens.WARNING, 2.0, true)   # fixed palette: drawn over the dark world map
+			var at := p + Vector2(-4, -DOT - 7)
+			overlay.draw_rect(Rect2(at + Vector2(-2, -LABEL_SIZE + 1), Vector2(LABEL_SIZE, LABEL_SIZE + 2)), Color(0, 0, 0, 0.7))   # fixed palette: number plate
+			overlay.draw_string(font, at, str(k + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, Tokens.WARNING)   # fixed palette
+	_draw_labels(font)
+
+
+## Names next to the dots. Selected, hovered and route dots first; a label that would overlap one already
+## drawn is left out (hover shows it), so a crowded map stays readable.
+func _draw_labels(font: Font) -> void:
+	var order: Array = []
+	for ip in [selected, hovered] + route:
+		if str(ip) != "" and not order.has(str(ip)):
+			order.append(str(ip))
+	for l: Dictionary in locations():
+		if not order.has(str(l["ip"])):
+			order.append(str(l["ip"]))
+	var taken: Array[Rect2] = []
+	var gw: Dictionary = data.get("gateway", {})
+	if not gw.is_empty():
+		taken.append(Rect2(to_screen(gw) - Vector2(DOT, DOT), Vector2(DOT, DOT) * 2.0))
+	labels_drawn = 0
+	for ip: String in order:
+		var l := _find(ip)
+		if l.is_empty():
+			continue
+		var text := short_name(str(l.get("computer", ip)))
+		var sz := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE)
+		var p := to_screen(l)
+		var at := p + Vector2(DOT + 3.0, sz.y * 0.35)
+		if at.x + sz.x > overlay.size.x:
+			at.x = p.x - DOT - 3.0 - sz.x      # near the right edge: label on the left of the dot
+		var box := Rect2(at - Vector2(2, sz.y * 0.8), sz + Vector2(4, 2))
+		var priority := ip == selected or ip == hovered or route.has(ip)
+		var clash := false
+		for r in taken:
+			if r.intersects(box):
+				clash = true
+				break
+		if clash and not priority:
+			continue
+		taken.append(box)
+		overlay.draw_rect(box, Color(0, 0, 0, 0.55))   # fixed palette: label plate over the dark world map
+		overlay.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, Tokens.FOCUS if ip == selected else Tokens.TEXT)   # fixed palette
+		labels_drawn += 1
 
 
 func _connect() -> void:
 	if selected == "" or client == null:
 		return
-	_report(client.run("connection.connect", {"ip": selected, "hops": int(hops.value)}), "Connected to %s" % selected)
+	var args := {"ip": selected}
+	if not route.is_empty():
+		args["route"] = route.duplicate()
+	var r: Dictionary = client.run("connection.connect", args)
+	var hops := int(r.get("result", {}).get("hops", route.size())) if r.get("ok", false) else 0
+	_report(r, "Connected to %s through %d bounce%s" % [_name(selected), hops, "" if hops == 1 else "s"])
 
 
 func _disconnect() -> void:
@@ -236,16 +383,17 @@ func _report(r: Dictionary, ok_text: String) -> void:
 	refresh()
 
 
-## Bot: state | list | select <ip> | click <ip> (clicks the dot on the map) | hops <n> | connect | disconnect | refresh
+## Bot: state | list | select <ip> | click <ip> (clicks the dot on the map) | bounce <ip> (right-clicks the dot) |
+## add (Add bounce: the selected dot) | clear | connect | disconnect | refresh
 func bot(args: String) -> String:
 	var words := args.strip_edges().split(" ", false)
 	var cmd := words[0] if words.size() > 0 else "state"
 	match cmd:
 		"state":
-			return "locations=%d\nselected=%s\nconnected=%d\nroute=%s\nconnect_enabled=%d\ndisconnect_enabled=%d\nhops=%d\ncode=%s\nstatus=%s\ninfo=%s\n" % [
+			return "locations=%d\nselected=%s\nconnected=%d\nroute=%s\nconnect_enabled=%d\ndisconnect_enabled=%d\nbounces=%s\ncode=%s\nstatus=%s\ninfo=%s\nroute_text=%s\nlabels=%d\n" % [
 				locations().size(), selected, int(data.get("connected", false)), ",".join(PackedStringArray(data.get("route", []))),
-				int(not connect_button.disabled), int(not disconnect_button.disabled), int(hops.value),
-				str(status.get_meta("code", "")), status.text, info.text]
+				int(not connect_button.disabled), int(not disconnect_button.disabled), ",".join(PackedStringArray(route)),
+				str(status.get_meta("code", "")), status.text, info.text, route_label.text, labels_drawn]
 		"list":
 			var out := ""
 			for l: Dictionary in locations():
@@ -268,8 +416,23 @@ func bot(args: String) -> String:
 			mb.position = to_screen(l)
 			_on_map_input(mb)
 			return bot("state")
-		"hops":
-			hops.value = int(words[1]) if words.size() > 1 else 2
+		"bounce":
+			var b := _find(words[1] if words.size() > 1 else "")
+			if b.is_empty():
+				return "error: no location '%s' on the map\n" % (words[1] if words.size() > 1 else "")
+			var rc := InputEventMouseButton.new()
+			rc.button_index = MOUSE_BUTTON_RIGHT
+			rc.pressed = true
+			rc.position = to_screen(b)
+			_on_map_input(rc)
+			return bot("state")
+		"add":
+			if add_button.disabled:
+				return "error: Add bounce is disabled\n" + bot("state")
+			add_button.pressed.emit()
+			return bot("state")
+		"clear":
+			clear_button.pressed.emit()
 			return bot("state")
 		"connect":
 			if connect_button.disabled:

@@ -74,7 +74,13 @@ func test_buying_software_pays_the_listed_price() -> void:
 	var before := _balance()
 	var sel: String = desk.bot("ui app uplink select software %s 1" % title)
 	assert_str(sel).contains("selected=" + title)
+	if before < cost:
+		# Purchase says why instead of letting the core refuse
+		assert_str(sel).contains("buy_enabled=0")
+		assert_str(_state()["buy_why"]).contains("Not enough credits")
+		return
 	assert_str(sel).contains("buy_enabled=1")
+	assert_str(_state()["buy_text"]).is_equal("Buy v1 for %d c" % cost)
 	desk.bot("ui app uplink buy")
 	var st := _state()
 	if before >= cost:
@@ -303,3 +309,199 @@ func test_older_news_pages_back_through_the_whole_board() -> void:
 	app.news_page = 50
 	app.news_shown = 50
 	app._fill_news()
+
+
+# ---- playtest follow-up: contracts readable first, why Accept is off, shop rows, versions, confirm ----
+
+func _app() -> Node:
+	desk.bot("ui open uplink")
+	return desk.desktop.wm.window("uplink").find_child("UplinkApp", true, false)
+
+
+## Contracts you can take come first, then readable ones, then the locked ones under one header row
+## (s2 #8, s3 F14); a locked one says what rating it needs next to the disabled Accept (s3 F24).
+func test_contract_list_puts_takeable_first_and_says_why_accept_is_off() -> void:
+	var app: Node = await _app()
+	desk.bot("ui app uplink tab contracts")
+	desk.bot("ui app uplink refresh")
+	var items: Array = desk.client.result("missions.available").get("items", [])
+	if items.is_empty():
+		return
+	var seen_locked := false
+	var headers := 0
+	for row in app.bbs_order.size():
+		var i: int = app.bbs_order[row]
+		if i < 0:
+			headers += 1
+			assert_bool(app.bbs_list.is_item_selectable(row)).is_false()
+			continue
+		var hidden: bool = str(items[i].get("why", "")) == "hidden"
+		if seen_locked:
+			assert_bool(hidden).override_failure_message("readable contract after the locked block").is_true()
+		seen_locked = seen_locked or hidden
+	assert_int(headers).is_less_equal(1)
+	for i in items.size():
+		if items[i].get("can_accept", true):
+			continue
+		desk.bot("ui app uplink contract %d" % i)
+		var st := _state()
+		assert_str(st["accept_enabled"]).is_equal("0")
+		assert_str(st["accept_why"]).is_not_empty()
+		if str(items[i].get("why", "")) == "hidden":
+			assert_str(st["accept_why"]).is_equal("Needs %s rating to read" % UplinkApp.rating_name(int(items[i]["min_rating"])))
+		elif str(items[i].get("why", "")) == "rating_too_low":
+			assert_str(st["accept_why"]).is_equal("Needs %s rating" % str(items[i]["accept_rating_name"]))
+		break
+
+
+## With nothing readable the board says why and points at the Uplink Test Mission when the agent has it.
+func test_locked_board_hint_points_at_the_test_mission() -> void:
+	var app: Node = await _app()
+	var keep: Array = app.contracts
+	app.contracts = [{"employer": "X", "min_rating": 2, "why": "hidden", "can_accept": false}]
+	var hint: String = app._board_hint({"rating": 1}, 0, 1)
+	app.contracts = keep
+	assert_str(hint).contains("Your rating is Registered: every contract here needs Beginner or better.")
+	var has_test := false
+	for m: Dictionary in desk.client.result("missions.list").get("items", []):
+		has_test = has_test or str(m.get("description", "")).begins_with("Uplink Test Mission")
+	if has_test:
+		assert_str(hint).contains("Uplink Test Mission (Missions app)")
+	else:
+		assert_str(hint).contains("Complete the missions you already have")
+	assert_str(app._board_hint({"rating": 1}, 1, 1)).is_empty()
+
+
+## The details pane shows what the core knows before Accept: employer, ratings, the BBS text and the target.
+func test_contract_details_show_text_target_and_ratings() -> void:
+	OS.set_environment("RI_CHEATS", "1")
+	await _app()
+	if int(desk.client.result("missions.available").get("rating", 0)) < 3:
+		desk.bot("cheat ratingnext")
+		desk.bot("cheat ratingnext")
+	desk.bot("cheat missions")
+	desk.bot("ui app uplink refresh")
+	var items: Array = desk.client.result("missions.available").get("items", [])
+	OS.set_environment("RI_CHEATS", "0")
+	var pick := -1
+	for i in items.size():
+		if items[i].get("readable", false):
+			pick = i
+			break
+	assert_int(pick).override_failure_message("no readable contract").is_greater_equal(0)
+	if pick < 0:
+		return
+	var shown: String = desk.bot("ui app uplink contract %d" % pick)
+	var m: Dictionary = items[pick]
+	assert_str(shown).contains("Employer: %s" % m["employer"])
+	assert_str(shown).contains("Rating needed to read: ")
+	if str(m.get("details", "")).strip_edges() != "":
+		assert_str(shown).contains(str(m["details"]).strip_edges().left(40))
+	if str(m.get("target", "")) != "":
+		assert_str(shown).contains("Target computer: %s" % m["target"])
+
+
+## Software: A to Z, one row per program with a price, a filter, a description, and the version picker
+## always holding the selected program's prices (s3 F2, s2 #20, #30).
+func test_software_rows_sorted_priced_filtered_and_described() -> void:
+	var app: Node = await _app()
+	desk.bot("ui app uplink filter")
+	var rows: PackedStringArray = desk.bot("ui app uplink rows software").split("\n", false)
+	assert_int(rows.size()).is_equal(app.software.size())
+	var prev := ""
+	for r in rows:
+		var name := r.split("|")[1].split("   ")[0]
+		assert_bool(prev.naturalnocasecmp_to(name) <= 0).override_failure_message("%s before %s" % [prev, name]).is_true()
+		prev = name
+		assert_bool(r.contains(" c") or r.contains("owned v")).override_failure_message(r).is_true()
+	var st := _parse(desk.bot("ui app uplink filter password"))
+	assert_int(int(st["shown"])).is_greater(0)
+	for r in desk.bot("ui app uplink rows software").split("\n", false):
+		var t: String = app.sw_list.get_item_metadata(int(r.split("|")[0]))
+		assert_bool(t.to_lower().contains("password") or UplinkApp.software_info(t).to_lower().contains("password")).override_failure_message(r).is_true()
+	# select a program hidden by the filter: the filter clears so it can be shown
+	assert_str(desk.bot("ui app uplink select software Dictionary_Hacker")).contains("selected=Dictionary_Hacker")
+	assert_str(_state()["filter"]).is_equal("")
+	assert_str(desk.bot("ui app uplink details")).contains(UplinkApp.software_info("Dictionary_Hacker"))
+	desk.bot("ui app uplink select software Password_Breaker")
+	var core := {}
+	for it: Dictionary in desk.client.result("shop.list")["items"]:
+		if it["title"] == "Password_Breaker":
+			core = it
+	var vs: PackedStringArray = desk.bot("ui app uplink versions").split("\n", false)
+	assert_int(vs.size()).is_equal(core["versions"].size())
+	for k in vs.size():
+		assert_str(vs[k]).contains("%d c" % int(core["versions"][k]["cost"]))
+
+
+## Owned versions say so, newer ones stay buyable; File_Copier v1 comes with every gateway (s3 F4).
+func test_owned_version_marked_and_upgrade_buyable() -> void:
+	await _app()
+	var own := 0.0
+	for f: Dictionary in desk.client.result("software.list")["items"]:
+		if f["title"] == "File_Copier":
+			own = maxf(own, float(f["version"]))
+	if own <= 0.0:
+		return
+	desk.bot("ui app uplink select software File_Copier")
+	var vs: PackedStringArray = desk.bot("ui app uplink versions").split("\n", false)
+	assert_str(vs[0]).contains("(owned)")
+	if vs.size() > int(own):
+		assert_str(vs[int(own)]).not_contains("(owned)")
+		# the picker suggests a newer version than the one owned
+		var sel := ""
+		for v in vs:
+			if v.ends_with("|selected"):
+				sel = v
+		assert_str(sel).not_contains("(owned)")
+	desk.bot("ui app uplink select software File_Copier 1")
+	var st := _state()
+	assert_str(st["buy_enabled"]).is_equal("0")
+	assert_str(st["buy_why"]).is_equal("You already own this version.")
+
+
+## A purchase from 3000 c needs a second press; another selection drops the pending confirm and the old
+## status line (s3 F3, F26). Nothing is bought here.
+func test_expensive_purchase_asks_to_confirm_and_selection_clears_status() -> void:
+	OS.set_environment("RI_CHEATS", "1")
+	await _app()
+	if _balance() < 3000:
+		desk.bot("cheat credits10k")
+	OS.set_environment("RI_CHEATS", "0")
+	var pick := {}
+	for it: Dictionary in desk.client.result("shop.list")["items"]:
+		for v: Dictionary in it["versions"]:
+			if int(v["cost"]) >= 3000 and int(v["cost"]) <= _balance() and not it["owned"] and pick.is_empty():
+				pick = {"title": it["title"], "version": int(v["version"]), "cost": int(v["cost"])}
+	assert_bool(pick.is_empty()).is_false()
+	if pick.is_empty():
+		return
+	desk.bot("ui app uplink select software %s %d" % [pick["title"], pick["version"]])
+	var before := _balance()
+	var st := _parse(desk.bot("ui app uplink buy"))
+	assert_str(st["code"]).is_equal("confirm")
+	assert_str(st["confirm"]).is_equal("1")
+	assert_str(st["buy_text"]).is_equal("Confirm: pay %d c" % pick["cost"])
+	assert_int(_balance()).is_equal(before)
+	st = _parse(desk.bot("ui app uplink select software Trace_Tracker"))
+	assert_str(st["confirm"]).is_equal("0")
+	assert_str(st["code"]).is_equal("")
+	assert_str(st["status"]).is_equal("")
+
+
+## Hardware details name the part once and give the core's reason when it cannot be bought (s3 F7).
+func test_hardware_details_title_once_and_reason() -> void:
+	await _app()
+	for it: Dictionary in desk.client.result("hardware.list")["items"]:
+		desk.bot("ui app uplink select hardware %s" % it["title"])
+		var text: String = desk.bot("ui app uplink details")
+		var title := str(it["title"]).strip_edges()
+		var lines := text.split("\n")
+		assert_str(lines[0].replace(" ", "")).starts_with(title.replace(" ", ""))
+		assert_bool(lines.size() > 1 and lines[1].replace(" ", "").begins_with(title.replace(" ", ""))).override_failure_message(text).is_false()
+		var st := _state()
+		if it["can_buy"]:
+			assert_str(st["hw_why"]).is_empty()
+			assert_str(st["buy_text"]).is_equal("Buy for %d c" % int(it["cost"]))
+		else:
+			assert_str(st["hw_why"]).is_equal(str(it["reason"]))

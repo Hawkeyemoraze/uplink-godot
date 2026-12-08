@@ -145,9 +145,15 @@ func test_gateway_exchange_confirms_and_cancels() -> void:
 		if not g.get("current", false) and (pick.is_empty() or int(g["price"]) < int(pick["price"])):
 			pick = g
 	assert_bool(pick.is_empty()).is_false()
-	if int(list.get("balance", 0)) < int(pick["price"]):
-		desk.bot("cheat credits10k")
 	var shown: String = desk.bot("ui app browser gateway %d" % int(pick["index"]))
+	if int(list.get("balance", 0)) < int(pick["price"]):
+		# Upgrade is off and the panel says why (s3 F9)
+		assert_str(shown).contains("gateway_upgrade_enabled=0\n")
+		assert_str(_state()["gateway_why"]).starts_with("Not enough credits: this exchange costs %d c" % int(pick["price"]))
+		desk.bot("cheat credits10k")
+		desk.bot("ui app browser refresh")
+		shown = desk.bot("ui app browser state")
+		assert_str(shown).contains("gateway_why=\n")
 	assert_str(shown).contains("gateway_selected=%s\n" % str(pick["name"]).strip_edges())
 	assert_int(int(desk.client.result("changegateway.list")["selected"])).is_equal(int(pick["index"]))
 	assert_str(desk.bot("ui app browser order")).starts_with("error:")       # nothing to confirm yet
@@ -189,3 +195,12 @@ func test_local_gateway_map_moves_the_gateway() -> void:
 	assert_str(str(desk.client.result("gateway.location").get("city", ""))).is_equal(nearest)
 	desk.client.run("connection.disconnect")
 	OS.set_environment("RI_CHEATS", "0")
+
+
+func test_gateway_upgrade_reason_lines() -> void:
+	var GatewayPanel := load("res://apps/browser/panels/gateway_panel.gd")
+	assert_str(GatewayPanel.upgrade_reason({}, {})).starts_with("Select a gateway")
+	assert_str(GatewayPanel.upgrade_reason({"current": true, "affordable": true}, {})).is_equal("This is the gateway you have.")
+	assert_str(GatewayPanel.upgrade_reason({"price": 8750, "affordable": false}, {"balance": 3600})).is_equal(
+			"Not enough credits: this exchange costs 8750 c and you have 3600 c (5150 c short).")
+	assert_str(GatewayPanel.upgrade_reason({"price": 100, "affordable": true}, {"balance": 3600})).is_empty()
