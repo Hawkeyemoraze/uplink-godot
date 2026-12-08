@@ -12,6 +12,10 @@ extends "res://scripts/playtests/story.gd"
 ##          firewall in the Analyser app, crack the admin login, Upload Revelation onto their file server,
 ##          run it from Admin > Console ("cd usr", "run revelation"), hand the mission in from Missions.
 ##          The plot records the infection, ARC pays, playerloyalty -1 and the plot moves to 2.4.
+##   acts 3-5: the days pass; ARC's act 4 jobs (Darwin, Save it for the Jury, Shiny Hammer) arrive in
+##          Missions and lapse; act 5 brings Grand Tour, the final Revelation and its tracker; the plot runs
+##          to its ending (Federal Agents bust ARC 15 game minutes after the launch, or the outbreak runs
+##          away first): the game is over and the Godot build is back on the start screen.
 ## Setup by cheat (RI_CHEATS=1), not under test: `ratingmax` and `skipday` (plot dates), as story.gd,
 ## and `credits100k` for the tools (the money a run of contracts would earn).
 ## Progress is read from what the plot records (`plot describe`: act, scene, playerloyalty) and
@@ -37,8 +41,8 @@ func run() -> int:
 	cheat("ratingmax")
 	ui("open uplink")
 	ui("open mail")
-	if await act1() and await join_arc():
-		await maiden_flight()
+	if await act1() and await join_arc() and await maiden_flight():
+		await arc_endgame()
 	print("story_arc: scenes run: " + " ".join(scenes))
 	return finish("story_arc")
 
@@ -297,3 +301,54 @@ func _task_state(title: String) -> String:
 		if str(t.get("title", t.get("name", ""))) == title:
 			return str(t.get("state", ""))
 	return ""
+
+
+## Acts 3-5 as ARC's agent: the days pass (news of the test run, Faith), ARC's act 4 jobs arrive in
+## Missions (this agent lets them lapse: the plot has another agent do them), then act 5 brings Grand
+## Tour with the final Revelation and its tracker by mail. The agent releases it once more and the plot
+## runs to an ending: the uncontrolled outbreak (ARC wins) or Federal Agents busting ARC. Either one ends
+## the game, and the Godot build must show it.
+func arc_endgame() -> bool:
+	step = "acts 3-4 ARC"
+	if not check(await days_until(func() -> bool: return reached(4, 1), 40), "the plot reached act 4", scene_id()):
+		return false
+	var jobs := {}
+	var at5 := await days_until(func() -> bool:
+		for line in missions_text().split("\n", false):
+			if line.get_slice("|", 2) == "ARC":
+				jobs[line.get_slice("|", 4)] = true
+		return reached(5, 2), 40)
+	print("info  [acts 3-4 ARC] ARC's jobs seen in Missions: %s" % str(jobs.keys()))
+	check(jobs.size() >= 3, "ARC's act 4 jobs (Darwin, Save it for the Jury, Shiny Hammer) reached the Missions app", str(jobs.keys()))
+	if not check(at5, "the plot reached act 5 scene 2 (the launch)", scene_id()):
+		return false
+
+	step = "act 5 Grand Tour"
+	speed(1)
+	var listed := await wait_for(func() -> bool: return missions_text().to_lower().contains("grand") or missions_text().to_lower().contains("revelation"), 300)
+	check(listed, "Grand Tour is in the Missions app", missions_text())
+	check(mail_row("Revelation Tracker") >= 0, "ARC's \"Revelation Tracker\" mail is in Mail", ui("mail"))
+	check(owns("Revelation_Tracker"), "Revelation_Tracker is in gateway memory", str(main.client.result("software.list").get("items", [])).left(400))
+	print("info  [act 5] plot at launch: " + str(plot()))
+
+	# the ending: ARC busted 15 game minutes after the launch, or the outbreak runs away first
+	step = "ending"
+	speed(2)        # not connected: fast is safe (megafast skips days)
+	var last := {}
+	var over := await wait_for(func() -> bool:
+		var p := plot()
+		if not p.is_empty():
+			last["p"] = p
+			last["status"] = ui("status")
+			var sid := "%s.%s" % [p.get("act", "?"), p.get("scene", "?")]
+			if scenes[-1] != sid:
+				scenes.append(sid)
+		return p.get("revelation_arcbusted", "0") != "0" or p.get("revelation_releaseuncontrolled", "0") != "0" \
+				or ui("start state").contains("shown=1"), 60 * 60 * 25)
+	var p: Dictionary = last.get("p", {})
+	print("info  [ending] last plot: %s | status: %s | start: %s" % [str(p), str(last.get("status", "")).replace("\n", " "), ui("start state").replace("\n", " | ")])
+	print("info  [ending] scenes: " + " ".join(scenes) + " now " + scene_id())
+	if not check(over, "the plot reached an ending (ARC busted or uncontrolled release)", str(p)):
+		return false
+	var shown := await wait_for(func() -> bool: return ui("start state").contains("shown=1"), 600)
+	return check(shown, "the game ended and the Godot build shows it (start screen back)", ui("start state") + ui("status"))

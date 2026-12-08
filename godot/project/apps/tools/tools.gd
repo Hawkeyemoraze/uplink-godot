@@ -10,6 +10,7 @@ extends VBoxContainer
 ## slot, tool.run {memory}); once copied, Deliver puts it on a free row of the file server the Browser
 ## shows (tool.deliver {file}).
 
+const CRACKERS := ["Password_Breaker", "Dictionary_Hacker"]           # aimed at the login screen shown
 const GO_TOOLS := ["Proxy_Disable", "Firewall_Disable", "Defrag"]   # tools whose window has only a Go button
 const Tokens := preload("res://shell/theme/tokens.gd")
 
@@ -331,7 +332,13 @@ func run_selected() -> void:
 	var title := str(it.get("title", ""))
 	var need := _needs(title)
 	var r: Dictionary
-	if GO_TOOLS.has(title):
+	if CRACKERS.has(title):
+		# a cracker works on the login screen the Browser shows: aim it there (as Crack does), instead of
+		# leaving an idle copy that nothing can point at a password box
+		r = _run("tool.run", {"title": title, "version": float(it.get("version", 0)), "login": true})
+		if not r.get("ok", false) and str(r.get("error", {}).get("code", "")) in ["not_connected", "not_ready", "wrong_screen"]:
+			r = {"ok": false, "error": {"code": "no_login", "message": "Open a login screen in the Browser, then run %s" % title}}
+	elif GO_TOOLS.has(title):
 		# Proxy_Disable / Firewall_Disable / Defrag: start it and press its Go, as the player does in its window
 		r = _run("tool.go", {"title": title, "version": float(it.get("version", 0))})
 	elif need == "":

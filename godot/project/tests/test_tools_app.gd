@@ -120,6 +120,30 @@ func test_run_presses_go_on_the_disable_tools() -> void:
 	OS.set_environment("RI_CHEATS", "0")
 
 
+## A cracker's Run aims it at the login screen the Browser shows; with none it says so and starts
+## nothing (it used to leave an idle Password_Breaker nothing could aim).
+func test_cracker_run_needs_a_login_screen() -> void:
+	if desk.client.result("connection.state").get("connected", false):
+		desk.client.run("connection.disconnect")
+	var owned := false
+	for it: Dictionary in _programs():
+		owned = owned or str(it["title"]) == "Password_Breaker"
+	if not owned:
+		OS.set_environment("RI_CHEATS", "1")
+		desk.bot("cheat credits10k")
+		OS.set_environment("RI_CHEATS", "0")
+		assert_bool(desk.client.run("shop.buy", {"title": "Password_Breaker"}).get("ok", false)).is_true()
+	desk.bot("ui open tools")
+	desk.bot("ui app tools refresh")
+	var before: int = desk.client.result("tools.list")["tasks"].size()
+	desk.bot("ui app tools select Password_Breaker")
+	var st := _state()
+	desk.bot("ui app tools run")
+	st = _state()
+	assert_str(st["code"]).is_equal("no_login")
+	assert_int(desk.client.result("tools.list")["tasks"].size()).is_equal(before)
+
+
 func test_file_tools_need_a_file_target() -> void:
 	desk.bot("ui open tools")
 	desk.client.run("connection.disconnect")
