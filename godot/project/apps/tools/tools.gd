@@ -1,16 +1,16 @@
 extends VBoxContainer
 ## ReImagined (Godot front end): the Tools app (apps.json id "tools"), the task manager.
-## Lists the programs in gateway memory (software.list). File_Copier and File_Deleter aim at a
-## row of the remote file server screen, Log_Deleter at an access log (remote.files / remote.logs,
-## which the Browser app opens); they start with tool.run. Other programs start with software.run.
+## Lists the programs in gateway memory (software.list). File_Copier, File_Deleter and Decrypter
+## aim at a row of the remote file server screen, Log_Deleter and Log_UnDeleter at an access log
+## (remote.files / remote.logs, which the Browser app opens); they start with tool.run. Other programs start with software.run.
 ## Running tasks show their state and progress (tools.list); a finished download goes into memory
 ## with Deliver (tool.deliver) and any task can be closed (tool.close). Talks to the game only
 ## through the CoreClient (docs/reimagined/COMMANDS.md). Bot: "ui app tools <args>", see bot().
 
 const Tokens := preload("res://shell/theme/tokens.gd")
 
-const FILE_TOOLS := ["File_Copier", "File_Deleter"]
-const LOG_TOOLS := ["Log_Deleter"]
+const FILE_TOOLS := ["File_Copier", "File_Deleter", "Decrypter"]
+const LOG_TOOLS := ["Log_Deleter", "Log_UnDeleter"]
 
 var client: Node = null
 var desktop: Control = null
@@ -357,7 +357,7 @@ func _press(b: Button, what: String) -> String:
 	return bot("state")
 
 
-## Bot: state | programs | targets | tasks | select <title> | target <n> | run | task <pid> |
+## Bot: state | programs | targets | tasks | select <title> [version] | target <n> | run | task <pid> |
 ##      deliver | close | refresh. select/target/task pick rows; run/deliver/close press buttons.
 func bot(args: String) -> String:
 	var words := args.strip_edges().split(" ", false)
@@ -375,8 +375,14 @@ func bot(args: String) -> String:
 				out += l.get_item_text(i) + "\n"
 			return out
 		"select":
+			# a trailing number picks that version when the agent owns several
+			var title := arg
+			var version := ""
+			if words.size() > 2 and words[-1].is_valid_float():
+				title = " ".join(words.slice(1, words.size() - 1))
+				version = _num(words[-1])
 			for i in programs.size():
-				if str(programs[i].get("title", "")) == arg:
+				if str(programs[i].get("title", "")) == title and (version == "" or _num(programs[i].get("version", 0)) == version):
 					programs_list.select(i)
 					programs_list.item_selected.emit(i)
 					return bot("state")
