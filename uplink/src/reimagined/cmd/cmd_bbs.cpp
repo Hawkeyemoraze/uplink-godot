@@ -69,7 +69,9 @@ RiJson MissionJson ( CompanyUplink *cu, int i, Player *p )
      .Set ( "readable", RiJson::Bool ( readable ) )
      .Set ( "description", RiJson::Str ( readable ? m->description.str () : std::string () ) )
      .Set ( "can_accept", RiJson::Bool ( why.empty () ) );
-    if ( m->acceptrating >= 0 ) j.Set ( "accept_rating_name", RiJson::Str ( Rating::GetUplinkRatingString ( m->acceptrating ) ) );
+    // the plot's special missions use 99 (nobody auto-accepts them): no rating has that name
+    if ( m->acceptrating >= 0 && m->acceptrating < NUM_UPLINKRATINGS )
+        j.Set ( "accept_rating_name", RiJson::Str ( Rating::GetUplinkRatingString ( m->acceptrating ) ) );
     if ( !why.empty () ) j.Set ( "why", RiJson::Str ( why ) );
     return j;
 }
@@ -142,8 +144,9 @@ void Bbs_Tick ()
 RI_REGISTER_TICK ( Bbs_Tick );
 
 // ---- smoke "cmdbbs" ----
-// Forces three contracts onto the legal board (accept rating 0, -1 and above the agent's) and one
-// the agent cannot read, then checks the listing, every refusal, an accept and the events.
+// Forces three contracts onto the legal board (accept rating 0, -1 and 99, past the last rating, as
+// the Revelation special missions have) and one the agent cannot read, then checks the listing,
+// every refusal, an accept and the events.
 
 #define FAILIF(cond, ...) do { if ( cond ) { char b_ [900]; snprintf ( b_, sizeof ( b_ ), __VA_ARGS__ ); error = b_; return -1; } } while (0)
 
@@ -189,7 +192,7 @@ int Smoke_Stage ( int, std::string &, std::string &error )
         int r = p->rating.uplinkrating;
         s_ok->minuplinkrating = 0;      s_ok->acceptrating = 0;
         s_contact->minuplinkrating = 0; s_contact->acceptrating = -1;
-        s_high->minuplinkrating = 0;    s_high->acceptrating = r + 1;
+        s_high->minuplinkrating = 0;    s_high->acceptrating = 99;     // the plot's special missions (missions.json)
         s_hidden->minuplinkrating = r + 1; s_hidden->acceptrating = r + 1;
         s_cursor = RiEventLastSeq ();
         s_phase = 1;
@@ -205,7 +208,7 @@ int Smoke_Stage ( int, std::string &, std::string &error )
                  || ok->GetInt ( "pay", -1 ) != s_ok->payment || ok->GetString ( "description", "" ) != s_ok->description.str (),
                  "acceptable contract listed wrong: %s", W ( *ok ).c_str () );
         FAILIF ( contact->GetString ( "why", "" ) != "contact_employer", "contact contract: %s", W ( *contact ).c_str () );
-        FAILIF ( high->GetString ( "why", "" ) != "rating_too_low", "high contract: %s", W ( *high ).c_str () );
+        FAILIF ( high->GetString ( "why", "" ) != "rating_too_low" || high->Has ( "accept_rating_name" ), "high contract: %s", W ( *high ).c_str () );
         FAILIF ( hidden->GetBool ( "readable", true ) || !hidden->GetString ( "description", "x" ).empty (), "unreadable contract shows its text: %s", W ( *hidden ).c_str () );
         FAILIF ( Code ( RiCmdRun ( "missions.available", RiJson::Object ().Set ( "hub", RiJson::Str ( "nope" ) ) ) ) != "bad_args", "bad hub not refused" );
         FAILIF ( Code ( Accept ( IndexOf ( cu, s_contact ) ) ) != "contact_employer", "contact contract accepted" );

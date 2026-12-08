@@ -120,3 +120,29 @@ func test_a_download_that_finishes_is_selected_for_deliver() -> void:
 	app._show_tasks([idle, done])
 	assert_int(app._selected_pid()).is_equal(91)
 	app._read_tasks(true)                       # back to what the core runs
+
+
+## Decrypter and Log_UnDeleter work on a file or log the player clicks; started without one
+## they sit idle, so Run waits for a target like the other file and log tools.
+func test_decrypter_and_log_undeleter_need_a_target() -> void:
+	desk.bot("ui open tools")
+	var app: Control = desk._app("tools")
+	assert_str(app._needs("Decrypter")).is_equal("file")
+	assert_str(app._needs("Log_UnDeleter")).is_equal("log")
+	# Not bought and run here: every suite shares one game and its credits, and the Browser
+	# suite still has to buy Password_Breaker.
+
+
+## Two versions of one program are two rows: "select <title> <version>" picks the version.
+func test_select_picks_a_version() -> void:
+	desk.bot("ui open tools")
+	for v in [1, 2]:
+		var have := false
+		for it: Dictionary in _programs():
+			have = have or (str(it["title"]) == "Trace_Tracker" and int(it["version"]) == v)
+		if not have:
+			assert_bool(desk.client.run("shop.buy", {"title": "Trace_Tracker", "version": v}).get("ok", false)).is_true()
+	desk.bot("ui app tools refresh")
+	assert_str(desk.bot("ui app tools select Trace_Tracker 2")).contains("selected=Trace_Tracker|2\n")
+	assert_str(desk.bot("ui app tools select Trace_Tracker 1")).contains("selected=Trace_Tracker|1\n")
+	assert_str(desk.bot("ui app tools select Trace_Tracker 7")).starts_with("error: no program")

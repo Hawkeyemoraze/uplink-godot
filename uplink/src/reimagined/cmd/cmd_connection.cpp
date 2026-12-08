@@ -28,6 +28,7 @@
 #include "world/computer/logbank.h"
 #include "world/computer/computerscreen/computerscreen.h"
 #include "world/computer/computerscreen/messagescreen.h"
+#include "world/computer/computerscreen/dialogscreen.h"
 
 #include "reimagined/bot/bot.h"
 #include "reimagined/bot/filerows.h"
@@ -273,6 +274,14 @@ bool Cmd_RemoteScreen ( const RiJson &, RiCmdReply &reply )
     if ( MessageScreen *m = dynamic_cast<MessageScreen *> ( cs ) )      // the text and the button a message screen shows
         reply.result.Set ( "text", RiJson::Str ( m->textmessage ? Str ( m->textmessage ) : std::string () ) )
                     .Set ( "button", RiJson::Str ( m->buttonmessage ? Str ( m->buttonmessage ) : std::string () ) );
+    if ( DialogScreen *d = dynamic_cast<DialogScreen *> ( cs ) ) {     // a record database's search dialog (scripts 15-17): record.search
+        bool search = false;
+        for ( int w = 0; w < d->widgets.Size (); ++w ) {
+            DialogScreenWidget *dw = d->widgets.ValidIndex ( w ) ? d->widgets.GetData ( w ) : NULL;
+            if ( dw && dw->WIDGETTYPE == WIDGET_SCRIPTBUTTON && dw->data1 >= 15 && dw->data1 <= 17 ) search = true;
+        }
+        reply.result.Set ( "search", RiJson::Bool ( search ) );
+    }
     return true;
 }
 RI_REGISTER_COMMAND ( "remote.screen", Cmd_RemoteScreen, "", RI_CMD_NEEDS_GAME,
