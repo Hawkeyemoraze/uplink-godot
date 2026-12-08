@@ -142,8 +142,13 @@ func test_game_mail_and_mission_show_up_after_their_events() -> void:
 	await _frames(2)
 	assert_int(desk.mail_app.rows.size()).is_greater(mails_before)
 	assert_int(desk.mail_app.rows.size()).is_equal(_items("messages.list").size())
-	var reply: Dictionary = desk.mail_app.rows.back()
-	assert_str(str(reply["from"])).is_equal(str(mission["contact"]))
+	# the employer's reply is among the new rows (suites share the game: another mail, e.g. from
+	# Uplink Corporation after a plot suite, can land in the same frames)
+	var replied := false
+	for i in range(mails_before, desk.mail_app.rows.size()):
+		if str(desk.mail_app.rows[i]["from"]) == str(mission["contact"]):
+			replied = true
+	assert_bool(replied).override_failure_message("no new mail from %s" % str(mission["contact"])).is_true()
 	var got := false
 	for ev in desk.client.seen("message.received"):
 		if str(ev["data"]["from"]) == str(mission["contact"]):
