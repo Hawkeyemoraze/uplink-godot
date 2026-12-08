@@ -78,3 +78,37 @@ func test_upgrade_opens_the_shop_and_bad_command_is_reported() -> void:
 		assert_object(desk.desktop.wm.window("uplink")).is_not_null()
 		desk.bot("ui wm close uplink")
 	assert_str(desk.bot("ui app gateway fly")).starts_with("error: unknown gateway command")
+
+
+func test_memory_tab_lists_and_deletes_a_file() -> void:
+	desk.bot("ui open gateway")
+	var items: Array = desk.client.result("software.list").get("items", [])
+	if not items.any(func(it: Dictionary) -> bool: return str(it["title"]) == "File_Deleter"):
+		desk.client.run("shop.buy", {"title": "File_Deleter"})
+	# something to delete: Trace_Tracker from the shop
+	var b: Dictionary = desk.client.run("shop.buy", {"title": "Trace_Tracker"})
+	if not b.get("ok", false):
+		return            # no money or no room in this shared game: nothing to check
+	desk.bot("ui app gateway refresh")
+	assert_str(desk.bot("ui app gateway files")).contains("Trace_Tracker")
+	# another suite may have bought one too: count the copies
+	var copies := func() -> int:
+		return desk.client.result("software.list").get("items", []).filter(func(it: Dictionary) -> bool: return str(it["title"]) == "Trace_Tracker").size()
+	var before: int = copies.call()
+	var st: String = desk.bot("ui app gateway delete Trace_Tracker")
+	assert_str(st).contains("deleting=1\n")
+	assert_str(st).contains("status=Deleting Trace_Tracker...\n")
+	# File_Deleter works in game time: normal speed, waited in real time
+	desk.client.run("game.speed", {"speed": 1})
+	var until := Time.get_ticks_msec() + 60000
+	while Time.get_ticks_msec() < until and desk.bot("ui app gateway state").contains("deleting=1"):
+		await Engine.get_main_loop().process_frame
+	st = desk.bot("ui app gateway state")
+	assert_str(st).override_failure_message("still deleting: %s\ntools %s\nspeed %s\nsoftware %s\nremote %s" % [st,
+			JSON.stringify(desk.client.result("tools.list")), JSON.stringify(desk.client.result("game.speed")),
+			JSON.stringify(desk.client.result("software.list")), JSON.stringify(desk.client.result("remote.screen"))]).contains("deleting=0\n")
+	assert_str(st).contains("status=Deleted Trace_Tracker.\n")
+	# what File_Deleter records: the file is gone from gateway memory, and its task was closed
+	assert_int(copies.call()).is_equal(before - 1)
+	assert_int(desk.bot("ui app gateway files").count("Trace_Tracker")).is_equal(before - 1)
+	assert_str(desk.bot("ui app gateway delete Nothing_Here")).starts_with("error:")

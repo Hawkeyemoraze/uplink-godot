@@ -166,3 +166,18 @@ func test_removed_and_new_mail_follow_events() -> void:
 func test_theme_check_with_apps_open() -> void:
 	desk.mail_app.open(0)
 	assert_str(desk.bot("ui theme check")).contains("violations=0")
+
+
+func test_mail_fits_a_small_window() -> void:
+	desk.bot("ui open mail")
+	if desk.mail_app.rows.size() > 0:
+		desk.mail_app.open(0)
+	assert_str(desk.bot("ui wm resize mail 480 360")).starts_with("mail|")
+	await _frames(3)
+	var app: Control = desk.mail_app
+	# everything the app needs fits in the window's content area: nothing spills past the bottom
+	assert_float(app.get_combined_minimum_size().y).is_less_equal(app.size.y)
+	var win: Control = desk.desktop.wm.window("mail")
+	assert_float(app.get_global_rect().end.y).is_less_equal(win.get_global_rect().end.y)
+	assert_bool(app.clip_contents).is_true()
+	desk.bot("ui wm resize mail 680 480")
