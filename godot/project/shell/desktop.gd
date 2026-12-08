@@ -762,6 +762,8 @@ func open_app(id: String, opts: Dictionary = {}) -> Control:
 		o["size"] = saved["size"]
 	if not o.has("size"):
 		o["size"] = Vector2(app.get("size", Tokens.WINDOW_MIN * 3))
+	if bool(app.get("floating", false)):
+		o["floating"] = true
 	win = wm.open(id, str(app.get("title", id)), content, o)
 	dock.bounce(id)   # launch bounce (visual only; a no-op for apps not in the dock)
 	if content.has_method("shell_ready"):

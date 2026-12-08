@@ -15,5 +15,6 @@
 	{"id": "irc", "title": "IRC", "icon": "irc", "scene": "res://apps/irc/irc.tscn", "size": [760, 520], "dock": true},
 	{"id": "classic", "title": "Classic gateway", "icon": "terminal", "scene": "", "size": [840, 680], "dock": true, "builtin": true},
 	{"id": "hardware", "title": "Hardware (3D)", "icon": "hardware", "scene": "", "size": [480, 420], "dock": true, "builtin": true},
+	{"id": "tracetracker", "title": "Trace Tracker", "icon": "tracetracker", "scene": "res://apps/tracetracker/tracetracker.tscn", "size": [360, 300], "dock": false, "floating": true},
 	{"id": "settings", "title": "Settings", "icon": "settings", "scene": "", "size": [520, 460], "dock": false, "builtin": true}
 ]

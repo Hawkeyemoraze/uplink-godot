@@ -25,6 +25,7 @@ const SNAP_MODES := ["left", "right", "max", "restore"]
 var _windows: Dictionary[String, ShellWindow] = {}   # id -> its own window (merged ones stay hidden children)
 var _group_of := {}                                  # tabbed id -> host id (only windows with 2+ tabs)
 var _focused: String = ""
+var _floating := {}                                  # ids of windows kept above the others (utility panels)
 var top_inset := 0.0
 var bottom_inset := 0.0          # space kept free at the bottom by zoom and snap (the dock)
 var _opened_count: int = 0
@@ -85,7 +86,8 @@ func _input(event: InputEvent) -> void:
 
 ## Opens a window (or restores and focuses the open one with this id).
 ## opts: pos, size (Vector2), accent (Color, or an app id / hex String), min_size (Vector2),
-## resizable, closable (bool). `content` may already have a parent: it is adopted (reparented).
+## resizable, closable, floating (bool: kept above normal windows, like a macOS utility panel).
+## `content` may already have a parent: it is adopted (reparented).
 func open(id: String, title: String, content: Control = null, opts: Dictionary = {}) -> Control:
 	if _windows.has(id):
 		var existing := _win(id)
@@ -122,6 +124,8 @@ func open(id: String, title: String, content: Control = null, opts: Dictionary =
 		content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		win.content().add_child(content)
 	_windows[id] = win
+	if bool(opts.get("floating", false)):
+		_floating[id] = true
 	add_child(win)
 	var step := float(Tokens.TITLE_BAR_H * (_opened_count % CASCADE_STEPS))
 	_opened_count += 1
@@ -157,6 +161,7 @@ func close(id: String) -> bool:
 		return _close_tab(id)
 	_ghost_out(win, "close", id)
 	_windows.erase(id)
+	_floating.erase(id)
 	remove_child(win)
 	win.queue_free()
 	window_closed.emit(id)
@@ -179,6 +184,7 @@ func focus(id: String) -> bool:
 	if win.active_tab != id:
 		win.select_tab(id)
 	move_child(win, get_child_count() - 1)
+	_raise_floating(win)
 	_raise_ghosts()
 	if restored:
 		_anim_restore(win, id)
@@ -1033,6 +1039,18 @@ func bot(args: String) -> String:
 # ---- helpers ---------------------------------------------------------------------------
 
 ## The window showing id (its own, or the window holding it as a tab); null when unknown.
+## Keeps floating windows above the others (in their own order), whichever window was raised.
+func _raise_floating(raised: ShellWindow) -> void:
+	for fid: String in _floating:
+		var fw := _win(fid)
+		if fw != null and fw != raised and fw.get_parent() == self:
+			move_child(fw, get_child_count() - 1)
+
+
+func is_floating(id: String) -> bool:
+	return _floating.has(id)
+
+
 func _win(id: String) -> ShellWindow:
 	if not _windows.has(id):
 		return null

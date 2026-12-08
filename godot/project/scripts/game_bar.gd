@@ -3,7 +3,11 @@ extends Node
 ## are being traced and can change the game speed without the Classic gateway.
 ##
 ## - Trace alarm: a red pill "Trace 42% · 18 s" while a trace runs (trace.* events, trace.state for
-##   the time left); it pulses past 75%. Clicking it raises the Connection window.
+##   the time left); it pulses past 75%. Clicking it raises the Trace Tracker window when the agent
+##   owns Trace_Tracker (apps/tracetracker), else the Connection window.
+## - Trace Tracker: the window opens by itself, without taking focus, when a trace starts and the
+##   agent owns Trace_Tracker, and when Trace_Tracker starts running (tools.list, e.g. Run in Tools);
+##   Window > Trace Tracker opens it at any time.
 ## - Toasts: "You are being traced" when a trace starts; an alarm when the link is cut by a trace
 ##   ("Traced: <computer> cut the connection") or by the remote host (connection.lost).
 ##   It pulses with an amber ring past 75% or with 8 s or less left.
@@ -19,6 +23,8 @@ const SpeedControl := preload("res://scripts/speed_control.gd")
 const URGENT_PCT := 75          # past this (or with URGENT_SECONDS left) the pill pulses
 const URGENT_SECONDS := 8
 const POLL_SECONDS := 0.5       # trace.state while a trace runs (time left moves without events)
+const TOOLS_POLL_SECONDS := 1.0 # tools.list: a Trace_Tracker started from Tools or elsewhere
+const TRACKER := "tracetracker" # the Trace Tracker app id (apps.json)
 const SPEED_NAMES: PackedStringArray = ["Paused", "Normal speed", "Fast", "Mega fast"]
 
 var desktop: Control
@@ -36,6 +42,8 @@ var running := false
 var last_toast := ""             # title of the last toast this bar sent (bot)
 var _trace_toast := -1           # the "being traced" toast, dismissed when the trace stops
 var _poll := 0.0
+var _tools_poll := 0.0
+var _tracker_pids := {}          # Trace_Tracker tasks already seen running (pid -> true)
 var _pulse: Tween
 
 
@@ -51,9 +59,9 @@ func _ready() -> void:
 	pill = Button.new()
 	pill.name = "trace_pill"
 	pill.focus_mode = Control.FOCUS_NONE
-	pill.tooltip_text = "A trace is running: open Connection to watch it or disconnect (Ctrl+D)"
+	pill.tooltip_text = "A trace is running: open the Trace Tracker (or Connection) to watch it; Ctrl+D disconnects"
 	pill.visible = false
-	pill.pressed.connect(raise_connection)
+	pill.pressed.connect(pill_pressed)
 	row.add_child(pill)
 	row.move_child(pill, spacer.get_index() + 1)
 	speed = SpeedControl.new()
@@ -71,6 +79,8 @@ func _ready() -> void:
 		desktop.add_menu_item("view", SPEED_NAMES[i], "speed_%d" % i, set_speed.bind(i),
 			_speed_item_state.bind(i), true, first)
 		first = false
+	desktop.add_menu_item("window", "Trace Tracker", "tracetracker", func() -> void: open_tracker(true),
+		func() -> Dictionary: return {"disabled": not running}, false, true)
 	desktop.shortcuts.register("disconnect", ["ctrl+d"], "Disconnect from the remote computer", disconnect_now)
 	if client != null:
 		client.event.connect(_on_event)
@@ -109,7 +119,14 @@ func _read_trace() -> void:
 
 
 func _process(delta: float) -> void:
-	if not tracing or client == null:
+	if client == null:
+		return
+	if running:
+		_tools_poll += delta
+		if _tools_poll >= TOOLS_POLL_SECONDS:
+			_tools_poll = 0.0
+			_watch_tracker_tasks()
+	if not tracing:
 		return
 	_poll += delta
 	if _poll >= POLL_SECONDS:
@@ -142,8 +159,12 @@ func _on_event(ev: Dictionary) -> void:
 			trace_left = -1
 			_read_trace()
 			_show()
+			var watch := "Connection"
+			if tracker_version() > 0:
+				open_tracker(false)
+				watch = "the Trace Tracker"
 			var who := trace_computer if trace_computer != "" else "The remote computer"
-			_trace_toast = _toast("You are being traced", "%s is tracing your connection back to your gateway. Watch the trace in Connection; Ctrl+D disconnects." % who,
+			_trace_toast = _toast("You are being traced", "%s is tracing your connection back to your gateway. Watch the trace in %s; Ctrl+D disconnects." % [who, watch],
 				"warning", 8.0)
 		"trace.progress":
 			_read_trace()
@@ -227,6 +248,60 @@ func _style_pill() -> void:
 		pill.add_theme_stylebox_override(st, sb)
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
 		pill.add_theme_color_override(c, fg)
+
+
+## The newest Trace_Tracker on the gateway (software.list), 0 when the agent has none.
+func tracker_version() -> int:
+	if client == null or not running:
+		return 0
+	var best := 0.0
+	for it: Dictionary in client.result("software.list").get("items", []):
+		if str(it.get("title", "")) == "Trace_Tracker" and str(it.get("type", "program")) == "program":
+			best = maxf(best, float(it.get("version", 0)))
+	return int(best)
+
+
+## The pill: the Trace Tracker when owned, else the Connection window.
+func pill_pressed() -> String:
+	if tracker_version() > 0:
+		return open_tracker(true)
+	return raise_connection()
+
+
+## Opens (or raises) the Trace Tracker, a floating window in the bottom right corner (above the
+## dock, clear of the toasts) the first time.
+## With focus false the focused window keeps the keyboard (a trace starting mid-crack).
+func open_tracker(focus: bool) -> String:
+	var wm: Control = desktop.wm
+	var prev: String = wm.focused()
+	var opts := {}
+	if wm.window(TRACKER) == null and desktop.settings.layout_for(TRACKER).is_empty():
+		var app: Dictionary = desktop.apps.get_app(TRACKER)
+		var sz := Vector2(app.get("size", Vector2i(340, 300)))
+		var area: Rect2 = wm.zoom_area()
+		opts = {"size": sz, "pos": Vector2(maxf(0.0, area.end.x - sz.x - Tokens.SPACE_XL),
+			maxf(area.position.y, area.end.y - sz.y - Tokens.SPACE_M))}
+	var win: Control = desktop.open_app(TRACKER, opts)
+	if win == null:
+		return "error: no tracetracker app"
+	if focus:
+		wm.focus(TRACKER)
+	elif prev != "" and prev != TRACKER and wm.window(prev) != null:
+		wm.focus(prev)
+	return "focused=" + str(wm.focused())
+
+
+## Opens the Trace Tracker when a new Trace_Tracker task appears (Run in Tools, software.run).
+func _watch_tracker_tasks() -> void:
+	var seen := {}
+	for t: Dictionary in client.result("tools.list").get("tasks", []):
+		if str(t.get("name", "")).begins_with("Trace_Tracker"):
+			seen[int(t.get("pid", 0))] = true
+	for pid: int in seen:
+		if not _tracker_pids.has(pid):
+			open_tracker(true)
+			break
+	_tracker_pids = seen
 
 
 func raise_connection() -> String:

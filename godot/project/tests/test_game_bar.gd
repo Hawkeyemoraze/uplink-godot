@@ -107,8 +107,9 @@ func test_trace_pill_toast_click_and_megafast_while_connected() -> void:
 	assert_str(st["trace_text"]).starts_with("Trace ")
 	assert_str(st["last_toast"]).is_equal("You are being traced")
 	assert_str(desk.bot("ui notify list")).contains("You are being traced")
-	# the pill raises the Connection window
-	assert_str(desk.bot("ui trace click")).contains("focused=connection")
+	# the pill raises the Connection window (the Trace Tracker when the agent owns Trace_Tracker)
+	var raised := "tracetracker" if desk.game_bar.tracker_version() > 0 else "connection"
+	assert_str(desk.bot("ui trace click")).contains("focused=" + raised)
 	assert_str(desk.bot("ui theme check")).contains("violations=0")
 	desk.bot("trace end")
 	await _frames(5)

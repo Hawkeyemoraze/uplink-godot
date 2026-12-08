@@ -547,6 +547,13 @@ func _run_bot_smoke() -> void:
 		_check(sp.contains("speed=2") and int(client.result("game.speed").get("speed", -1)) == 2
 				and bot("ui status").contains("trace=0\n"), "menu bar speed control sets game.speed", sp)
 		bot("ui speed 1")
+		# the Trace Tracker (apps/tracetracker): Window > Trace Tracker opens it; idle, it says no trace
+		# or where to buy Trace_Tracker
+		bot("ui menu choose window Trace Tracker")
+		var tt := bot("ui app tracetracker state")
+		_check(tt.begins_with("version=") and (tt.contains("status=No trace\n") or tt.contains("status=Trace_Tracker not installed\n")),
+				"Window > Trace Tracker opens the Trace Tracker", tt)
+		bot("ui wm close tracetracker")
 		_check(bot("ui cmd no.such").contains("unknown_command"), "unknown command through the client reported")
 		_check(bot("ui cmd game.state").contains("\"ok\":true"), "ui cmd reaches the core")
 		await _smoke_apps()

@@ -5,7 +5,7 @@ const AppRegistry := preload("res://shell/apps/app_registry.gd")
 const DOCK_ORDER := ["monitor", "network", "connection", "tools", "mail", "missions", "browser",
 	"gateway", "market", "finance", "uplink", "status", "analyser", "irc", "classic", "hardware"]
 const ALL_APPS := ["monitor", "network", "connection", "tools", "mail", "missions", "browser",
-	"gateway", "market", "finance", "uplink", "status", "analyser", "irc", "classic", "hardware", "settings"]   # settings: dock false, opened from the menu bar
+	"gateway", "market", "finance", "uplink", "status", "analyser", "irc", "classic", "hardware", "tracetracker", "settings"]   # not docked: tracetracker (opens on demand), settings (menu bar)
 const BAD_PATH := "user://test_shell_apps_bad.json"
 
 
@@ -27,7 +27,7 @@ func test_real_file_loads_in_dock_order() -> void:
 	var ids: Array[String] = []
 	for app in reg.apps():
 		ids.append(String(app["id"]))
-		assert_bool(bool(app["dock"])).is_equal(String(app["id"]) != "settings")
+		assert_bool(bool(app["dock"])).is_equal(String(app["id"]) not in ["settings", "tracetracker"])
 	assert_array(ids).is_equal(ALL_APPS)
 
 

@@ -62,6 +62,11 @@ The shell owns the desktop; each app is a scene that the shell puts in a window.
    accessible name. Make the first control that should take typing `FOCUS_ALL`: focusing the
    window gives it keyboard focus.
 
+An app entry may add `"floating": true` (Trace Tracker): its window stays above normal windows
+(`wm.open` option `floating`, `wm.is_floating(id)`), like a macOS utility panel. Adding an app id
+changes the lists in `tests/test_shell_apps.gd` (and the dock counts in `test_shell_dock.gd` /
+`test_shell_icons.gd` when it is docked); its icon is drawn by `tools/art/zephyr_icons.py`.
+
 Stable API for apps: `open_app`, `toggle_app`, `register_content`, `wm.window/focus/close`,
 `notify.notify`, `dock.set_badge`, `assets.resolve/load_icon`, the model viewer, `tokens.gd`.
 Changing these is a breaking change: update this file and tell the app threads.

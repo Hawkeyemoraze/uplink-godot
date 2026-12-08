@@ -114,6 +114,7 @@ const ACCENTS := {
 	"tools": Color("#a55eea"), "mail": Color("#ff4d4f"), "missions": Color("#ffc928"),
 	"browser": Color("#1fc0e6"), "gateway": Color("#6c63ff"), "market": Color("#ff4f8b"),
 	"finance": Color("#e0a526"), "status": Color("#00a3a3"), "analyser": Color("#ff6b3d"), "irc": Color("#c86dd7"),
+	"tracetracker": Color("#e8335f"),
 }
 const ACCENT_DEFAULT := Color("#8e8e99")
 
