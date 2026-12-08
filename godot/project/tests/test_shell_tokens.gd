@@ -5,7 +5,7 @@ const Tokens := preload("res://shell/theme/tokens.gd")
 
 
 func test_every_dock_app_has_an_accent() -> void:
-	for id in ["monitor", "network", "connection", "tools", "mail", "missions", "browser", "gateway", "market", "finance"]:
+	for id in ["monitor", "network", "connection", "tools", "mail", "missions", "browser", "gateway", "market", "finance", "status", "analyser", "irc"]:
 		assert_bool(Tokens.ACCENTS.has(id)).is_true()
 
 
