@@ -17,6 +17,10 @@
 #include "world/generator/worldgenerator.h"
 #include "world/generator/missiongenerator.h"
 #include "world/company/company.h"
+#include "world/vlocation.h"
+#include "world/computer/computer.h"
+#include "world/computer/recordbank.h"
+#include "world/computer/securitysystem.h"
 #include "interface/interface.h"
 #include "interface/localinterface/localinterface.h"
 
@@ -160,6 +164,25 @@ static void Strike ( std::string &r )
     r = b;
 }
 
+// The computer the agent is connected to: every security system off, no trace, and its admin password
+// (for testers and the Godot bot tests, which reach record databases without cracking them first).
+// Security re-arms on the computer's own update, so run it again right before a change a proxy would refuse.
+static void OpenComputer ( std::string &r )
+{
+    Player *p = ThePlayer ();
+    VLocation *vl = p->IsConnected () ? p->GetRemoteHost () : NULL;
+    Computer *c = vl ? vl->GetComputer () : NULL;
+    if ( !c ) { r = UT ( "reimagined.cheats.r_open_none", "Not connected to a computer." ); return; }
+    for ( int i = 0; i < c->security.NumSystems (); ++i )
+        if ( c->security.GetSystem ( i ) ) c->security.GetSystem ( i )->Disable ();
+    c->SetTraceSpeed ( -1 );
+    Record *admin = c->recordbank.GetRecordFromName ( RECORDBANK_ADMIN );
+    const char *pw = admin ? admin->GetField ( RECORDBANK_PASSWORD ) : NULL;
+    char b [160];
+    snprintf ( b, sizeof ( b ), UT ( "reimagined.cheats.r_open", "%s is open. admin password: %s" ), c->name.c_str (), pw ? pw : "(none)" );
+    r = b;
+}
+
 static void SpawnMissions ( std::string &r )
 {
     int made = 0;
@@ -215,6 +238,7 @@ static const RiCheatAction kActions [] = {
     { "boom",        2, "Market calm / lift",   "Clear panic and lift every sector",                      MarketCalm },
     { "strike",      2, "Defence strike",       "Start the next C1 strike type against you (intrusion, backtrace, flood, frame, bounty, raid)", Strike },
 
+    { "opencomp",    3, "Open this computer",   "Connected computer: security and trace off, shows the admin password", OpenComputer },
     { "missions",    3, "Spawn 5 contracts",    "Generate five random contracts on the BBS",              SpawnMissions },
     { "fillinbox",   3, "Fill inbox",           "Send ten filler mails to your inbox",                    FillInbox },
     { "clearinbox",  3, "Clear inbox",          "Delete every mail in your inbox",                        ClearInbox },
