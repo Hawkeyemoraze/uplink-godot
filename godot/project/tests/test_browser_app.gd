@@ -63,9 +63,14 @@ func test_shows_the_core_screen_and_follows_it() -> void:
 	if s.get("connected", false):
 		assert_str(st["kind"]).is_equal(str(s["kind"]))
 		assert_str(st["title"]).is_equal(str(s["title"]))
+	_connect_to("InterNIC")
 	desk.client.run("connection.disconnect")
 	await _wait_frames(25)      # the app follows the core without being told
 	assert_str(_state()["kind"]).is_equal("not_connected")
+	# disconnected: Back leaves the gateway's disconnected screen for your own links
+	var back: String = desk.bot("ui app browser back")
+	assert_str(back).contains("kind=own_links\n")
+	assert_str(back).contains("links_type=player\n")
 	assert_str(desk.bot("ui app browser back")).starts_with("error:")
 	assert_str(desk.bot("ui theme check")).contains("violations=0")
 
@@ -176,3 +181,138 @@ func test_bad_commands_are_reported() -> void:
 	desk.bot("ui open browser")
 	assert_str(desk.bot("ui app browser login")).starts_with("error:")
 	assert_str(desk.bot("ui app browser fly")).starts_with("error: unknown browser command")
+
+
+func _wait_state(key: String, want: String, ms: int) -> Dictionary:
+	var until := Time.get_ticks_msec() + ms
+	var st := _state()
+	while Time.get_ticks_msec() < until and st.get(key, "") != want:
+		await _wait_frames(5)
+		st = _state()
+	return st
+
+
+## Continue through message screens up to the login, then log in as admin with the password the
+## "opencomp" cheat reports (it also turns the computer's security and trace off).
+func _admin_login() -> bool:
+	var said: String = desk.bot("cheat opencomp")
+	var at := said.find("admin password: ")
+	if at < 0:
+		return false
+	var pw := said.substr(at + "admin password: ".length()).strip_edges()
+	for i in 10:
+		desk.bot("ui app browser refresh")
+		var st := _state()
+		if st["kind"] == "message" and st["continue_shown"] == "1":
+			desk.bot("ui app browser continue")
+		elif st["kind"] == "userid" or st["kind"] == "password":
+			break
+	return desk.bot("ui app browser login admin %s" % pw).contains("kind=menu\n")
+
+
+func _has_link(ip: String) -> bool:
+	for l: Dictionary in desk.client.result("links.list").get("links", []):
+		if str(l["ip"]) == ip:
+			return true
+	return false
+
+
+func test_links_screen_filters_adds_and_deletes() -> void:
+	OS.set_environment("RI_CHEATS", "1")
+	desk.bot("ui open browser")
+	assert_str(_connect_to("InterNIC")).is_not_empty()
+	desk.bot("ui app browser refresh")
+	if _state()["kind"] == "message":
+		desk.bot("ui app browser continue")
+	var opened: String = desk.bot("ui app browser open Browse/Search")
+	assert_str(opened).contains("kind=links\n")
+	assert_str(opened).contains("links_type=all\n")
+	assert_str(opened).contains("link_action=Add to my links\n")
+	var f: String = desk.bot("ui app browser filter International Academic")
+	assert_str(f).contains("rows=1\n")
+	var row: String = desk.bot("ui app browser rows")
+	assert_str(row).contains("International Academic Database")
+	var ip: String = row.split("   ")[1].strip_edges()
+	if _has_link(ip):        # an earlier run of the shared game added it: start from scratch
+		desk.client.run("connection.disconnect")
+		desk.client.run("remote.back")
+		desk.client.run("link.delete", {"ip": ip})
+		assert_str(_connect_to("InterNIC")).is_not_empty()
+		desk.bot("ui app browser refresh")
+		if _state()["kind"] == "message":
+			desk.bot("ui app browser continue")
+		desk.bot("ui app browser open Browse/Search")
+		desk.bot("ui app browser filter International Academic")
+	assert_bool(_has_link(ip)).is_false()
+	var added: String = desk.bot("ui app browser link %s" % ip)
+	assert_str(added).contains("code=\n")
+	assert_str(added).contains("status=Added International Academic Database to your links.\n")
+	assert_bool(_has_link(ip)).is_true()                   # what link.add records: the agent's links
+	assert_str(desk.bot("ui app browser rows")).contains("(in your links)")
+	assert_str(desk.bot("ui app browser link %s" % ip)).starts_with("error:")   # already known: button off
+	# your own links while disconnected: Delete link
+	desk.client.run("connection.disconnect")
+	await _wait_frames(25)
+	var own: String = desk.bot("ui app browser back")
+	assert_str(own).contains("kind=own_links\n")
+	assert_str(own).contains("link_action=Delete link\n")
+	desk.bot("ui app browser filter International Academic")
+	var gone: String = desk.bot("ui app browser link %s" % ip)
+	assert_str(gone).contains("status=Deleted International Academic Database from your links.\n")
+	assert_bool(_has_link(ip)).is_false()
+	OS.set_environment("RI_CHEATS", "0")
+
+
+func test_record_database_search_and_change() -> void:
+	OS.set_environment("RI_CHEATS", "1")
+	desk.bot("ui open browser")
+	# the database's address from InterNIC, as a player finds it
+	if _connect_to("International Academic Database") == "":
+		assert_str(_connect_to("InterNIC")).is_not_empty()
+		desk.bot("ui app browser refresh")
+		if _state()["kind"] == "message":
+			desk.bot("ui app browser continue")
+		desk.bot("ui app browser open Browse/Search")
+		desk.bot("ui app browser filter International Academic")
+		var ip: String = desk.bot("ui app browser rows").split("   ")[1].strip_edges()
+		desk.bot("ui app browser link %s" % ip)
+		assert_str(_connect_to("International Academic Database")).is_not_empty()
+	desk.client.run("game.speed", {"speed": 1})
+	assert_bool(await _admin_login()).override_failure_message(desk.bot("ui app browser state")).is_true()
+	var dialog: String = desk.bot("ui app browser open Search Records")
+	assert_str(dialog).contains("kind=dialog\n")
+	assert_str(dialog).contains("search_shown=1\n")
+	# a name nobody has: the search steps through the records over game time; note one it passes
+	var started: String = desk.bot("ui app browser search Nobody Of That Name")
+	assert_str(started).contains("record_shown=1\n")
+	assert_str(started).contains("searching=1\n")
+	var who := ""
+	var until := Time.get_ticks_msec() + 30000
+	while Time.get_ticks_msec() < until and who == "":
+		await _wait_frames(5)
+		var v: Dictionary = desk.client.result("record.view")
+		if v.get("searching", false) and int(v.get("index", -1)) >= 4:
+			who = str(v.get("name", ""))
+	assert_str(who).is_not_empty()
+	assert_str(desk.bot("ui app browser record")).contains("name=Searching...\n")
+	# back to the menu and search for that person
+	desk.bot("ui app browser back")
+	desk.bot("ui app browser open Search Records")
+	desk.bot("ui app browser search %s" % who)
+	var st := await _wait_state("searching", "0", 60000)
+	assert_str(st["searching"]).is_equal("0")
+	var rec: String = desk.bot("ui app browser record")
+	assert_str(rec).contains("name=%s\n" % who)
+	assert_str(rec).not_contains("index=-1\n")
+	assert_str(rec).contains("field.Other=")
+	# change a field through the screen's Commit; the record itself holds it
+	desk.bot("cheat opencomp")          # security re-arms on the computer's update
+	var saved: String = desk.bot("ui app browser set Other=Uplink bot certificate")
+	assert_str(saved).contains("code=\n")
+	var view: Dictionary = desk.client.result("record.view")
+	assert_str(str(view.get("fields", {}).get("Other", ""))).contains("Uplink bot certificate")
+	assert_str(desk.bot("ui app browser record")).contains("field.Other=Uplink bot certificate\n")
+	assert_str(desk.bot("ui app browser set Nonsense=1")).starts_with("error:")
+	assert_str(desk.bot("ui theme check")).contains("violations=0")
+	desk.client.run("connection.disconnect")
+	OS.set_environment("RI_CHEATS", "0")
