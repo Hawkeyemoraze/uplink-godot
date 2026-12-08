@@ -116,6 +116,11 @@ void RiSecurityV2OnPlayerConnect ( Computer *comp );
 // the number of screens added.
 int RiSecurityV2Install ( Computer *comp, bool force );
 
+// Places one system by its data id ("vdpin", "patternlock") on every high-security gate of
+// 'comp' that does not have it yet, at 'difficulty' (the dev cheat "puzzles" and bot tests).
+// Returns the number of screens added (0: unknown id, no gate, or already there).
+int RiSecurityV2InstallSystem ( Computer *comp, const char *id, int difficulty );
+
 
 // ---- Trace -------------------------------------------------------------------
 

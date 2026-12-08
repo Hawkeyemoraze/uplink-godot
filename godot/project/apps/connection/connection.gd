@@ -176,7 +176,9 @@ func _exit_tree() -> void:
 
 func _on_event(ev: Dictionary) -> void:
 	var t := str(ev.get("type", ""))
-	if t.begins_with("connection.") or t.begins_with("trace.") or t.begins_with("session.") or t.begins_with("links."):
+	# links arrive with mail, missions, InterNIC and the links screens (no event of their own for every path)
+	if t.begins_with("connection.") or t.begins_with("trace.") or t.begins_with("session.") or t.begins_with("links.") \
+			or t.begins_with("link.") or t.begins_with("message.") or t.begins_with("mission."):
 		refresh()
 
 
@@ -374,16 +376,17 @@ func _set_status(code: String, text: String) -> void:
 
 
 func _select_link(ip: String) -> bool:
-	for pass_no in 2:
+	for pass_no in 3:
+		if pass_no == 2:
+			refresh()       # a link added since the list was read (no event for every path)
 		for i in links_list.item_count:
 			if str(links_list.get_item_metadata(i)) == ip:
 				links_list.select(i)
 				links_list.item_selected.emit(i)
 				return true
-		if filter_edit.text == "":
-			break
-		filter_edit.text = ""
-		_show_links()
+		if filter_edit.text != "":
+			filter_edit.text = ""
+			_show_links()
 	return false
 
 

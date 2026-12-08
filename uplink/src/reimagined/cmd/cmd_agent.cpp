@@ -123,9 +123,21 @@ bool Cmd_MessageRead ( const RiJson &args, RiCmdReply &reply )
     RiJson links = RiJson::Array ();
     for ( int k = 0; k < m->links.Size (); ++k ) if ( m->links.ValidIndex ( k ) && m->links.GetData ( k ) ) links.Push ( RiJson::Str ( m->links.GetData ( k ) ) );
     reply.result.Set ( "links", links );
+    RiJson codes = RiJson::Array ();          // access codes the mail carries, keyed by computer ip (as the classic mail view lists them)
+    DArray<char *> *cv = m->codes.ConvertToDArray ();
+    DArray<char *> *ci = m->codes.ConvertIndexToDArray ();
+    for ( int k = 0; cv && ci && k < cv->Size (); ++k ) {
+        if ( !cv->ValidIndex ( k ) || !ci->ValidIndex ( k ) || !cv->GetData ( k ) || !ci->GetData ( k ) ) continue;
+        RiJson c = RiJson::Object ();
+        c.Set ( "ip", RiJson::Str ( ci->GetData ( k ) ) ).Set ( "code", RiJson::Str ( cv->GetData ( k ) ) );
+        codes.Push ( c );
+    }
+    delete cv;
+    delete ci;
+    reply.result.Set ( "codes", codes );
     return true;
 }
-RI_REGISTER_COMMAND ( "message.read", Cmd_MessageRead, "index:int", RI_CMD_NEEDS_GAME, "One mail in full: from, to, subject, date, body, attachment, links" );
+RI_REGISTER_COMMAND ( "message.read", Cmd_MessageRead, "index:int", RI_CMD_NEEDS_GAME, "One mail in full: from, to, subject, date, body, attachment, links, codes [{ip, code}]" );
 
 // ---- missions ----
 
@@ -377,6 +389,9 @@ int Smoke_Stage ( int stage, std::string &, std::string &error )
         char to [] = "PLAYER", from [] = "internal@Uplink.net", subject [] = "Smoke test: cmdagent", body [64];
         snprintf ( body, sizeof ( body ), "%s", MAILBODY );
         mail->SetTo ( to ); mail->SetFrom ( from ); mail->SetSubject ( subject ); mail->SetBody ( body );
+        char code [] = "smoke-code";
+        mail->GiveLink ( IP_INTERNIC );
+        mail->GiveCode ( IP_INTERNIC, code );
         mail->Send ();
         RiJson ml = RiCmdRun ( "messages.list", RiJson::Object () );
         const RiJson *mitems = ml.GetBool ( "ok", false ) ? ml.Get ( "result" )->Get ( "items" ) : NULL;
@@ -385,6 +400,10 @@ int Smoke_Stage ( int stage, std::string &, std::string &error )
         RiJson rd = RiCmdRun ( "message.read", RiJson::Object ().Set ( "index", RiJson::Num ( last ) ) );
         FAILIF ( !rd.GetBool ( "ok", false ) || rd.Get ( "result" )->GetString ( "body", "" ).find ( MAILBODY ) == std::string::npos
                  || rd.Get ( "result" )->GetString ( "subject", "" ) != subject, "message.read %d: %s", last, W ( rd ).c_str () );
+        const RiJson *rl = rd.Get ( "result" )->Get ( "links" ), *rc = rd.Get ( "result" )->Get ( "codes" );
+        FAILIF ( !rl || rl->items.size () != 1 || rl->items [0].string != IP_INTERNIC, "message.read links: %s", W ( rd ).c_str () );
+        FAILIF ( !rc || rc->items.size () != 1 || rc->items [0].GetString ( "ip", "" ) != IP_INTERNIC
+                 || rc->items [0].GetString ( "code", "" ) != code, "message.read codes: %s", W ( rd ).c_str () );
 
         // a mission we know: deliver a file to internal@Uplink.net
         Mission *m = new Mission ();
