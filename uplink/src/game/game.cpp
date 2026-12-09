@@ -94,6 +94,7 @@ void Game::NewGame ()
 	if ( view )    delete view;
 	if ( world )   delete world;
 	if ( gob )	   delete gob;
+	ui = NULL; view = NULL; world = NULL; gob = NULL;		// ReImagined: the reset hooks below must not see the deleted world (use-after-free; crashed Windows runs at random)
 
 	RiSaveExtResetAll ();								// ReImagined: feature state back to defaults for the new game
 

@@ -448,6 +448,7 @@ void SetColour ( char *colourName )
 // compile for x64 (MSVC has no x64 __asm) or modern GCC. Use the OS facilities.
 #ifdef WIN32
 #include <windows.h>
+#include <dbghelp.h>		// ReImagined: function names and lines for the frames (the PDB sits next to the exe)
 #else
 #include <execinfo.h>
 #endif
@@ -460,7 +461,39 @@ void PrintStackTrace()
 #else
 	int count = backtrace ( frames, 64 );
 #endif
+#ifdef WIN32
+	// ReImagined: name each frame (module+offset, function, file:line) so a crash on a CI runner can be read from debug.log
+	HANDLE proc = GetCurrentProcess ();
+	static bool symInit = false;
+	if ( !symInit ) { SymSetOptions ( SYMOPT_LOAD_LINES | SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS ); symInit = SymInitialize ( proc, NULL, TRUE ) != FALSE; }
+	for ( int i = 0; i < count; ++i ) {
+		char module [MAX_PATH] = "?";
+		MEMORY_BASIC_INFORMATION mbi;
+		DWORD64 offset = 0;
+		if ( VirtualQuery ( frames [i], &mbi, sizeof ( mbi ) ) && mbi.AllocationBase ) {
+			GetModuleFileNameA ( (HMODULE) mbi.AllocationBase, module, sizeof ( module ) );
+			offset = (DWORD64) ( (char *) frames [i] - (char *) mbi.AllocationBase );
+		}
+		const char *base = strrchr ( module, '\\' ); base = base ? base + 1 : module;
+		char symbuf [sizeof ( SYMBOL_INFO ) + 256];
+		SYMBOL_INFO *sym = (SYMBOL_INFO *) symbuf;
+		memset ( symbuf, 0, sizeof ( symbuf ) );
+		sym->SizeOfStruct = sizeof ( SYMBOL_INFO );
+		sym->MaxNameLen = 255;
+		DWORD64 disp = 0;
+		const char *fn = symInit && SymFromAddr ( proc, (DWORD64) frames [i], &disp, sym ) ? sym->Name : "?";
+		IMAGEHLP_LINE64 line;
+		memset ( &line, 0, sizeof ( line ) );
+		line.SizeOfStruct = sizeof ( line );
+		DWORD ldisp = 0;
+		if ( symInit && SymGetLineFromAddr64 ( proc, (DWORD64) frames [i], &ldisp, &line ) && line.FileName )
+			printf ( "retAddress = %p  %s+0x%llx  %s  %s:%lu\n", frames [ i ], base, (unsigned long long) offset, fn, line.FileName, (unsigned long) line.LineNumber );
+		else
+			printf ( "retAddress = %p  %s+0x%llx  %s\n", frames [ i ], base, (unsigned long long) offset, fn );
+	}
+#else
 	for ( int i = 0; i < count; ++i )
 		printf ( "retAddress = %p\n", frames [ i ] );
+#endif
 }
 

@@ -12,6 +12,7 @@
 #include "world/company/company.h"
 #include "world/company/companyuplink.h"
 #include "world/company/mission.h"
+#include "world/generator/missiongenerator.h"
 #include "world/company/news.h"
 
 #include "reimagined/bot/bot.h"
@@ -275,19 +276,46 @@ static std::string Contracts ( int n )
     return out;
 }
 
+// The days a bot step skips are days a player would have played: pay each fine the agent can afford, as a
+// player does from the bank (the balance playtest does the same). Left unpaid, a fine from a backtrace or a
+// trace disavows the agent halfway through a long step and every later bot scenario sees no game.
+static int PayFines ()
+{
+    Player *pl = game->GetWorld ()->GetPlayer ();
+    LList <Mission *> &l = pl->missions;
+    int paid = 0;
+    for ( int i = l.Size () - 1; i >= 0; --i ) {
+        Mission *m = l.ValidIndex ( i ) ? l.GetData ( i ) : NULL;
+        if ( !m || m->TYPE != MISSION_PAYFINE ) continue;
+        int amount = m->completionC ? atoi ( m->completionC ) : 0;
+        if ( amount <= 0 || amount > pl->GetBalance () ) continue;
+        pl->ChangeBalance ( -amount, (char *) "fine" );
+        l.RemoveData ( i );
+        delete m;
+        ++paid;
+    }
+    return paid;
+}
+
 static std::string Step ( int hours )
 {
     if ( hours < 1 || hours > 24 * 60 ) return "error: hours 1..1440";
+    if ( game->GameSpeed () == GAMESPEED_GAMEOVER ) return "error: game over\n";
     World *world = game->GetWorld ();
+    int fines = 0;
     for ( int h = 0; h < hours; ++h ) {
+        fines += PayFines ();
         for ( int k = 0; k < 6; ++k ) {
             world->date.AdvanceMinute ( 10 );
             world->Update ();
             RiRunTicks ();
+            // the agent can still lose the game (arrested, gateway seized): stop there, never simulate on
+            if ( game->GameSpeed () == GAMESPEED_GAMEOVER || !GameUp () )
+                return F ( "error: game over after %d hours (%s)\n", h, world->date.GetLongString () );
         }
     }
     RiWorldEconTick ();
-    return F ( "advanced %d hours; now %s\n", hours, world->date.GetLongString () );
+    return F ( "advanced %d hours; now %s; fines paid %d\n", hours, world->date.GetLongString (), fines );
 }
 
 static std::string BotEcon ( const std::string &args )
