@@ -189,8 +189,14 @@ func test_real_trace_opens_the_tracker_and_shows_the_owned_version() -> void:
 	assert_str(st["status"]).starts_with("Trace")
 	# floating: raising another window keeps the tracker above it
 	desk.desktop.wm.focus("mail")
-	var top: Node = desk.desktop.wm.get_child(desk.desktop.wm.get_child_count() - 1)
-	assert_str(String(top.name)).is_equal("win_tracetracker")
+	# the topmost window (an effect node of an animation still running may sit above the windows)
+	var top_name := ""
+	for i in range(desk.desktop.wm.get_child_count() - 1, -1, -1):
+		var n := String(desk.desktop.wm.get_child(i).name)
+		if n.begins_with("win_"):
+			top_name = n
+			break
+	assert_str(top_name).is_equal("win_tracetracker")
 	# the menu-bar pill raises it
 	assert_str(desk.bot("ui trace click")).contains("focused=tracetracker")
 	# the best version shows the route, hop by hop
