@@ -283,7 +283,7 @@ std::string DoWork ( Mission *m, Work &w )
         Record *r = t->recordbank.GetRecordFromName ( m->completionB );
         if ( !r ) return Fmt ( "record '%s' is not on %s (the mission check would abort)", m->completionB, t->ip );
         if ( !m->completionD || !m->completionE ) return "the mission has no target strings";
-        r->ChangeField ( m->completionC, (char *) ( std::string ( m->completionD ) + " " + m->completionE ).c_str () );
+        r->ChangeField ( (char *) m->completionC.c_str (), (char *) ( std::string ( m->completionD ) + " " + m->completionE ).c_str () );
         return "";
     }
 
@@ -399,7 +399,7 @@ std::string RunContract ( Mission *m, std::string &detail, int &pay )
         for ( size_t i = 0; i < g_wiped.size (); ++i ) if ( g_wiped [i] == a || g_wiped [i] == b ) wipedBefore = true;
         g_wiped.push_back ( a ); g_wiped.push_back ( b );
     }
-    if ( m->TYPE == MISSION_REMOVECOMPUTER || ( m->TYPE == MISSION_DESTROYFILE && !strcmp ( m->completionB, "ALL" ) ) ) g_wiped.push_back ( m->completionA );
+    if ( m->TYPE == MISSION_REMOVECOMPUTER || ( m->TYPE == MISSION_DESTROYFILE && !strcmp ( m->completionB, "ALL" ) ) ) g_wiped.push_back ( std::string ( m->completionA ) );
     if ( refuseCheck && m->TYPE != MISSION_CHANGEDATA && !wipedBefore ) {
         if ( Mail ( m, "", NULL ) ) return "the employer paid before any work was done";
     }
