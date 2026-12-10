@@ -191,11 +191,11 @@ std::string DoWork ( Mission *m, Work &w )
     switch ( m->TYPE ) {
 
     case MISSION_STEALFILE: {
-        if ( !t ) return Fmt ( "target %s is not a computer", m->completionA );
+        if ( !t ) return Fmt ( "target %s is not a computer", m->completionA.c_str () );
         w.note = Protection ( t );
         if ( strcmp ( m->completionB, "ALL" ) == 0 ) {
             Computer *dump = CompOf ( m->completionC );
-            if ( !dump ) return Fmt ( "dump server %s is not a computer", m->completionC );
+            if ( !dump ) return Fmt ( "dump server %s is not a computer", m->completionC.c_str () );
             int numfiles = 0, datasize = 0;
             sscanf ( m->completionD, "%d %d", &numfiles, &datasize );
             // the files the mission check looks for: "<first four letters of the company>-<type> <n>.dat"
@@ -208,7 +208,7 @@ std::string DoWork ( Mission *m, Work &w )
                 int used = 0; for ( int i = 0; i < dump->databank.GetDataSize (); ++i ) { Data *x = dump->databank.GetDataFile ( i ); if ( x ) used += x->size; }
                 int onTarget = 0, nOnTarget = 0;
                 for ( int i = 0; i < t->databank.GetDataSize (); ++i ) { Data *x = t->databank.GetDataFile ( i ); if ( x && strstr ( x->title, pre.c_str () ) ) { onTarget += x->size; ++nOnTarget; } }
-                RiSmokeLog ( "missionsweep: steal-all dump %s memory=%d used=%d files=%d needs=%d (%d files); on target %d GQ in %d files", dump->ip, dump->databank.GetSize (), used, dump->databank.NumDataFiles (), datasize, numfiles, onTarget, nOnTarget );
+                RiSmokeLog ( "missionsweep: steal-all dump %s memory=%d used=%d files=%d needs=%d (%d files); on target %d GQ in %d files", dump->ip.c_str (), dump->databank.GetSize (), used, dump->databank.NumDataFiles (), datasize, numfiles, onTarget, nOnTarget );
             }
             // two steal-all contracts on one target and type leave files with the same names (original game); take the smallest of each name
             std::vector<Data *> pick ( numfiles > 0 ? numfiles : 1, (Data *) NULL );
@@ -226,15 +226,15 @@ std::string DoWork ( Mission *m, Work &w )
                 if ( d->encrypted ) w.needsDecrypter = true;
                 Data *c = new Data ( d );
                 c->encrypted = 0;
-                if ( !dump->databank.PutData ( c ) ) { delete c; return Fmt ( "dump server %s (%s, memory %d, %d files) has no room for %s (%d GQ)", dump->ip, dump->name, dump->databank.GetSize (), dump->databank.NumDataFiles (), d->title, d->size ); }
+                if ( !dump->databank.PutData ( c ) ) { delete c; return Fmt ( "dump server %s (%s, memory %d, %d files) has no room for %s (%d GQ)", dump->ip.c_str (), dump->name.c_str (), dump->databank.GetSize (), dump->databank.NumDataFiles (), d->title.c_str (), d->size ); }
                 ++copied;
             }
-            if ( copied == 0 ) return Fmt ( "no files named %s on %s", pre.c_str (), t->ip );
+            if ( copied == 0 ) return Fmt ( "no files named %s on %s", pre.c_str (), t->ip.c_str () );
             w.note += Fmt ( " files=%d/%d size=%dGQ", copied, numfiles, datasize );
             return "";
         }
         Data *d = t->databank.GetData ( m->completionB );
-        if ( !d ) return Fmt ( "file '%s' is not on %s", m->completionB, t->ip );
+        if ( !d ) return Fmt ( "file '%s' is not on %s", m->completionB.c_str (), t->ip.c_str () );
         w.note += Fmt ( " file=%dGQ%s", d->size, d->encrypted ? " encrypted" : "" );
         Data probe ( d );
         int room = P ()->gateway.databank.FindValidPlacement ( &probe );
@@ -246,7 +246,7 @@ std::string DoWork ( Mission *m, Work &w )
     }
 
     case MISSION_DESTROYFILE: {
-        if ( !t ) return Fmt ( "target %s is not a computer", m->completionA );
+        if ( !t ) return Fmt ( "target %s is not a computer", m->completionA.c_str () );
         w.note = Protection ( t );
         if ( strcmp ( m->completionB, "ALL" ) == 0 ) {
             for ( int i = t->databank.GetDataSize () - 1; i >= 0; --i ) if ( t->databank.GetDataFile ( i ) ) t->databank.RemoveDataFile ( i );
@@ -255,7 +255,7 @@ std::string DoWork ( Mission *m, Work &w )
             return "";
         }
         Data *d = t->databank.GetData ( m->completionB );
-        if ( !d ) return Fmt ( "file '%s' is not on %s", m->completionB, t->ip );
+        if ( !d ) return Fmt ( "file '%s' is not on %s", m->completionB.c_str (), t->ip.c_str () );
         int idx = -1;
         for ( int i = 0; i < t->databank.GetSize (); ++i ) if ( t->databank.GetData ( i ) == d ) { idx = i; break; }
         if ( idx < 0 ) return "file has no memory slot";
@@ -265,7 +265,7 @@ std::string DoWork ( Mission *m, Work &w )
 
     case MISSION_FINDDATA: {
         char ip [64]; int acc = 0;
-        if ( sscanf ( m->completionA, "%63s %d", ip, &acc ) != 2 ) return Fmt ( "bad account reference '%s'", m->completionA );
+        if ( sscanf ( m->completionA, "%63s %d", ip, &acc ) != 2 ) return Fmt ( "bad account reference '%s'", m->completionA.c_str () );
         char accs [16]; snprintf ( accs, sizeof accs, "%d", acc );
         BankAccount *a = BankAccount::GetAccount ( ip, accs );
         if ( !a ) return Fmt ( "account %s %d does not exist", ip, acc );
@@ -273,15 +273,15 @@ std::string DoWork ( Mission *m, Work &w )
         if ( !strcmp ( m->completionB, "Balance" ) ) w.body = Fmt ( "Balance %d", a->balance );
         else if ( !strcmp ( m->completionB, "Loan" ) ) w.body = Fmt ( "Loan %d", a->loan );
         else if ( !strcmp ( m->completionB, "TraceTransfer" ) ) w.body = m->completionC ? m->completionC : "";
-        else return Fmt ( "unknown field '%s'", m->completionB );
+        else return Fmt ( "unknown field '%s'", m->completionB.c_str () );
         return "";
     }
 
     case MISSION_CHANGEDATA: {
-        if ( !t ) return Fmt ( "target %s is not a computer", m->completionA );
+        if ( !t ) return Fmt ( "target %s is not a computer", m->completionA.c_str () );
         w.note = Protection ( t );
         Record *r = t->recordbank.GetRecordFromName ( m->completionB );
-        if ( !r ) return Fmt ( "record '%s' is not on %s (the mission check would abort)", m->completionB, t->ip );
+        if ( !r ) return Fmt ( "record '%s' is not on %s (the mission check would abort)", m->completionB.c_str (), t->ip.c_str () );
         if ( !m->completionD || !m->completionE ) return "the mission has no target strings";
         r->ChangeField ( (char *) m->completionC.c_str (), (char *) ( std::string ( m->completionD ) + " " + m->completionE ).c_str () );
         return "";
@@ -299,7 +299,7 @@ std::string DoWork ( Mission *m, Work &w )
     }
 
     case MISSION_REMOVECOMPUTER: {
-        if ( !t ) return Fmt ( "target %s is not a computer", m->completionA );
+        if ( !t ) return Fmt ( "target %s is not a computer", m->completionA.c_str () );
         w.note = Protection ( t );
         t->databank.Format ();
         t->SetIsRunning ( false );
@@ -308,14 +308,14 @@ std::string DoWork ( Mission *m, Work &w )
     }
 
     case MISSION_REMOVEUSER:
-        if ( !Arrest ( m->completionA, NULL ) ) return Fmt ( "person '%s' does not exist", m->completionA );
+        if ( !Arrest ( m->completionA, NULL ) ) return Fmt ( "person '%s' does not exist", m->completionA.c_str () );
         return "";
 
     case MISSION_FRAMEUSER: {
         const char *what = m->completionB ? m->completionB : "";
         const char *ip = m->completionC;
         w.note = what;
-        if ( !game->GetWorld ()->GetPerson ( m->completionA ) ) return Fmt ( "person '%s' does not exist", m->completionA );
+        if ( !game->GetWorld ()->GetPerson ( m->completionA ) ) return Fmt ( "person '%s' does not exist", m->completionA.c_str () );
         if ( !strcmp ( what, "FINANCIAL" ) ) {
             Computer *bank = CompOf ( ip );
             if ( !bank ) return Fmt ( "bank %s is not a computer", ip ? ip : "" );
@@ -342,7 +342,7 @@ std::string DoWork ( Mission *m, Work &w )
                 bool trail = false;
                 for ( int i = 0; i < hacked->logbank.logs.Size (); ++i )
                     if ( hacked->logbank.logs.ValidIndex ( i ) && strcmp ( hacked->logbank.logs.GetData ( i )->fromname, m->completionA ) == 0 ) trail = true;
-                if ( !trail ) return Fmt ( "no log naming %s on %s", m->completionA, hacked->name );
+                if ( !trail ) return Fmt ( "no log naming %s on %s", m->completionA.c_str (), hacked->name.c_str () );
                 w.note = Protection ( hacked );
             }
         }
@@ -363,7 +363,7 @@ std::string DoWork ( Mission *m, Work &w )
             char *n = r ? r->GetField ( (char *) RECORDBANK_NAME ) : NULL;
             if ( n && strcmp ( n, m->completionB ) == 0 ) rec = r;
         }
-        if ( !rec ) return Fmt ( "host %s not found on %s", m->completionB, m->completionA );
+        if ( !rec ) return Fmt ( "host %s not found on %s", m->completionB.c_str (), m->completionA.c_str () );
         w.note = Protection ( root );
         rec->ChangeField ( (char *) "Address", m->completionC ? m->completionC : (char *) "0.0.0.0" );
         return "";
@@ -446,7 +446,7 @@ void RunCase ( const Case &cs, int n )
         if ( !m ) { Note ( cs.name, "SKIP", "no contract of this kind could be generated in this world", 0 ); return; }
         std::string d, why;
         int pay = 0;
-        std::string head = Fmt ( "%s employer=%s", m->description, emp ? emp->name : "?" );
+        std::string head = Fmt ( "%s employer=%s", m->description.c_str (), emp ? emp->name : "?" );
         why = RunContract ( m, d, pay );
         if ( why.empty () ) Note ( cs.name, "PASS", d, pay );
         else Note ( cs.name, "FAIL", why + " | " + head + " | " + d, pay );
@@ -470,7 +470,7 @@ void RunChain ( const char *id )
         int pay = 0;
         char prefix [64];
         UtFormat ( prefix, sizeof ( prefix ), UT ( "missions.b6.chain.prefix", "Part {1} of {2}: " ), UtArg ( stage ), UtArg ( total ) );
-        if ( strncmp ( cur->description, prefix, strlen ( prefix ) ) != 0 ) { Note ( std::string ( "chain:" ) + id, "FAIL", Fmt ( "stage %d is described as '%s'", stage, cur->description ), 0 ); return; }
+        if ( strncmp ( cur->description, prefix, strlen ( prefix ) ) != 0 ) { Note ( std::string ( "chain:" ) + id, "FAIL", Fmt ( "stage %d is described as '%s'", stage, cur->description.c_str () ), 0 ); return; }
         std::string why = RunContract ( cur, d, pay );
         RiSmokeLog ( "missionsweep: chain %s stage %d done, chains open=%d; %s", id, stage, RiMissionChainCount (), RiMissionBot ( "tracked" ).substr ( 0, 300 ).c_str () );
         if ( !why.empty () ) { Note ( std::string ( "chain:" ) + id, "FAIL", Fmt ( "stage %d/%d (%s): ", stage, total, def->stages [stage - 1].c_str () ) + why + " | " + d, pay ); return; }
@@ -491,7 +491,7 @@ void RunChain ( const char *id )
                     if ( mm && mm->GetSubject () && strstr ( mm->GetSubject (), "ontract" ) ) last = mm->GetSubject ();
                 }
                 RiSmokeLog ( "missionsweep: chains open=%d tracked=%d", RiMissionChainCount (), RiMissionTrackedCount () );
-                for ( int i = P ()->messages.Size () - 1; i >= 0 && i > P ()->messages.Size () - 4; --i ) { Message *mm = P ()->messages.GetData ( i ); if ( mm ) RiSmokeLog ( "missionsweep: mail '%s' from %s", mm->GetSubject () ? mm->GetSubject () : "", mm->from ); }
+                for ( int i = P ()->messages.Size () - 1; i >= 0 && i > P ()->messages.Size () - 4; --i ) { Message *mm = P ()->messages.GetData ( i ); if ( mm ) RiSmokeLog ( "missionsweep: mail '%s' from %s", mm->GetSubject () ? mm->GetSubject () : "", mm->from.c_str () ); }
                 Note ( std::string ( "chain:" ) + id, "FAIL", Fmt ( "stage %d was not handed over after stage %d (%s)", stage + 1, stage, trail.c_str () ) + " mail: " + last, 0 );
                 return;
             }
