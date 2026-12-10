@@ -169,7 +169,7 @@ std::string Start ()
     int idx = -1;
     if ( S.adopt && p->missions.Size () > 0 ) { idx = p->missions.Size () - 1; S.adopt = 0; }   // the time trial took it already
     else {
-        t = X ( "job take" );
+        t = X ( "job take real" );      // ReImagined: only targets the starting tools can open (a person at this rating picks those too)
         if ( t.compare ( 0, 5, "error" ) == 0 ) return t;
         idx = Field ( t, "index", -1 );
     }
@@ -286,7 +286,7 @@ std::string Step ()
             if ( S.phase == FILEWORK ) {
                 bool gone = row < 0, onGate = p->gateway.databank.GetData ( (char *) S.cur.file.c_str () ) != NULL;
                 std::string tool = FindPrefix ( S.cur.type == MISSION_STEALFILE ? "filecopier_title " : "filedeleter_title " );
-                if ( ( S.cur.type == MISSION_DESTROYFILE && gone ) || ( S.cur.type == MISSION_STEALFILE && onGate && tool.empty () ) ) { S.cur.fileSec = GameSec (); S.phase = TOADMIN; S.toolStage = 0; return std::string ( head ) + "file done\n"; }
+                if ( ( S.cur.type == MISSION_DESTROYFILE && gone ) || ( S.cur.type == MISSION_STEALFILE && onGate ) ) { /* ReImagined: File_Copier stays open after a finished copy; the file on the gateway is the proof */ S.cur.fileSec = GameSec (); S.phase = TOADMIN; S.toolStage = 0; return std::string ( head ) + "file done\n"; }
                 if ( S.toolStage == 1 ) {                            // the tool follows the mouse: click the file's row to start it
                     // ReImagined: the list may have moved since the row was picked: bring the row back into view first
                     if ( row - offset < 0 ) { X ( "click scrollup fileserverscreen_scroll" ); return std::string ( head ) + "scrolling up to the file\n"; }
@@ -345,7 +345,16 @@ std::string Step ()
         }
         std::string tool = FindPrefix ( "logdeleter_title " );
         if ( S.toolStage == 1 && !S.pendingLog.empty () ) { X ( "click " + S.pendingLog ); S.toolStage = 2; return std::string ( head ) + "aimed Log_Deleter\n"; }
-        if ( !tool.empty () ) return std::string ( head ) + "Log_Deleter working\n";
+        if ( !tool.empty () ) {
+            // ReImagined: a finished Log_Deleter stays open on "Finished" (like File_Copier). Waiting for it to go away stuck the
+            // bot in the log phase until the 60 s watchdog failed the job: close it and go on with the next log.
+            std::string prog = FindPrefix ( "logdeleter_progress " );
+            if ( !prog.empty () && Caption ( prog.c_str () ) == UT ( "taskmgr.logdeleter.finished", "Finished" ) ) {
+                std::string c = FindPrefix ( "logdeleter_close " );
+                if ( !c.empty () ) { X ( "click " + c ); S.toolStage = 0; return std::string ( head ) + "closed the finished Log_Deleter\n"; }
+            }
+            return std::string ( head ) + "Log_Deleter working\n";
+        }
         if ( FindPrefix ( "logscreen_log " ).empty () ) {
             Trace ( "LOGSCREEN no log rows, buttons: " + X ( "list" ) );
             if ( ++S.logWait > 8 ) { S.cur.logSec = GameSec (); S.phase = LEAVE; return std::string ( head ) + "no logs screen; leaving\n"; }
