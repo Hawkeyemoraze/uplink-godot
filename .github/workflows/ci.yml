@@ -364,7 +364,7 @@ jobs:
       # suite, and they already run without ASan in the Linux job). Pushes to main and manual runs run all modes.
       - name: Smoke tests under ASan/UBSan (pull request subset)
         if: github.event_name == 'pull_request'
-        run: tools/ci/smoke-linux.sh build/linux-asan/bin build/smoke-asan menu saveload security features missions pacing story b3 ngplus puzzles difficulty manual ui underground c7 ransom opening hardware bounce pursuit economy worldecon rivalgoals rivalsui missiontemplates savefixtures endgame endgame_nameless coverup swbalance playtest zephyr startscreen disconnect
+        run: tools/ci/smoke-linux.sh build/linux-asan/bin build/smoke-asan menu saveload security features missions pacing story b3 ngplus puzzles difficulty manual ui underground c7 ransom opening hardware bounce pursuit economy worldecon rivalgoals rivalsui missiontemplates missionsweep savefixtures endgame endgame_nameless coverup swbalance playtest zephyr startscreen gatewaylinks disconnect
 
       - name: Smoke tests under ASan/UBSan (all modes)
         if: github.event_name != 'pull_request'
@@ -438,6 +438,14 @@ jobs:
         shell: pwsh
         run: tools/ci/smoke-windows.ps1 -BinDir build\windows-x64\bin\RelWithDebInfo -OutDir build\smoke-gl -Renderer gl -Modes menu,saveload,features,ui
 
+      # ReImagined: the UI modes at 1920x1080 as well (the default window is 800x600, so layouts at a player's size were never
+      # checked on Windows). Advisory while the first runs show what the runner's desktop allows; findings land in the summary.
+      - name: UI tour and interaction at 1920x1080 (Windows)
+        continue-on-error: true
+        timeout-minutes: 15
+        shell: pwsh
+        run: tools/ci/smoke-windows.ps1 -BinDir build\windows-x64\bin\RelWithDebInfo -OutDir build\smoke-ui1080 -Renderer d3d11 -Modes uitour,uiinteract -Screen 1920x1080
+
       # The seeds the laptop playtests use: seed 3 is the time trial compare seed, 728014 is the world where the Windows build
       # crashed right after a mission completed. Advisory (continue-on-error) so a world-specific failure shows without blocking.
       - name: Smoke tests (Windows, laptop seeds)
@@ -449,7 +457,7 @@ jobs:
           tools/ci/smoke-windows.ps1 -BinDir build\windows-x64\bin\RelWithDebInfo -OutDir build\smoke-seed-3 -Renderer d3d11 -Modes timetrial
           $rc3 = $LASTEXITCODE
           $env:UPLINK_SEED = "728014"
-          tools/ci/smoke-windows.ps1 -BinDir build\windows-x64\bin\RelWithDebInfo -OutDir build\smoke-seed-728014 -Renderer d3d11 -Modes timetrial,botplay,missions
+          tools/ci/smoke-windows.ps1 -BinDir build\windows-x64\bin\RelWithDebInfo -OutDir build\smoke-seed-728014 -Renderer d3d11 -Modes timetrial,botplay,missions,missionsweep
           $rc7 = $LASTEXITCODE
           exit ([int]($rc3 -ne 0 -or $rc7 -ne 0))
 
@@ -483,6 +491,48 @@ jobs:
           # -Mode tutorial: menu, saveload and opening already ran in the Windows smoke step above.
           tools\playtest-all.ps1 -PlayDir $bin -SkipUpdate -Suite quick -Mode tutorial -Minutes 1
           $LASTEXITCODE | Out-Null
+
+      # Verify-build run (on demand: a PR whose title contains [verify-build], or Run workflow). Real play for several minutes
+      # (the bot cracks, copies or deletes and clears logs through the real screens, the trace is live, no shortcuts), after the
+      # bot scenarios. Report: money made, companies hacked, peak heat, paid / traced / bailed attempts.
+      - name: Verify build (real-play session, no shortcuts)
+        if: ${{ always() && (github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.title, '[verify-build]')) }}
+        timeout-minutes: 25
+        shell: pwsh
+        run: |
+          $bin = (Resolve-Path build\windows-x64\bin\RelWithDebInfo).Path
+          $out = Join-Path (Get-Location) "build\verify-play"
+          tools\bot\session.ps1 -PlayDir $bin -OutDir $out -Minutes 8 -ShortcutMinutes 0
+          $r = Get-Content (Join-Path $out "bot-results.json") -Raw | ConvertFrom-Json
+          $r.steps | ForEach-Object { "{0,-28} {1,-5} {2}" -f $_.name, $_.status, $_.detail }
+          $r.stats | ConvertTo-Json -Depth 4
+
+      - name: Upload verify-build report
+        if: ${{ always() && (github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.title, '[verify-build]')) }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: verify-play-windows
+          path: |
+            build/verify-play/*.json
+            build/verify-play/*.log
+            build/verify-play/*.txt
+            build/verify-play/*.dmp
+            build/verify-play/bot/*.png
+            build/verify-play/bot/*.txt
+          retention-days: 7
+          if-no-files-found: ignore
+
+      # ReImagined: symbols for a crash dump of the verify run (game-CRASH.DMP in verify-play-windows): the exe and its pdb of this build
+      - name: Upload verify-build symbols
+        if: ${{ always() && (github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.title, '[verify-build]')) }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: verify-symbols-windows
+          path: |
+            build/windows-x64/bin/RelWithDebInfo/uplink.exe
+            build/windows-x64/bin/RelWithDebInfo/uplink.pdb
+          retention-days: 3
+          if-no-files-found: ignore
 
       - name: Upload playtest-all report
         if: always()
@@ -529,6 +579,9 @@ jobs:
             build/smoke/**/*.bmp
             build/smoke/**/*.log
             build/smoke-gl/**/*.log
+            build/smoke-ui1080/**/*.log
+            build/smoke-ui1080/**/uiqa-findings.txt
+            build/smoke-ui1080/**/*.bmp
             build/smoke-seed-*/**/*.log
             build/smoke-seed-*/**/ERRORLOG.TXT
             build/smoke-seed-*/**/*.dmp

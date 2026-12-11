@@ -11,10 +11,12 @@ coreapi|uplink/src/reimagined/coreapi lib/gucci/gucci_sdl.cpp uplink/src/uplink.
 PLOT PARITY|uplink/content/data/plot uplink/src/reimagined/plot uplink/src/world/generator/plotgenerator.cpp tools/ci/plot-parity.sh tests/coreapi/plot_dump.cpp|plot scenes from data (phase 6)
 FAIL gdUnit4|godot/project tools/ci/godot-linux.sh|Godot unit tests (gdUnit4)
 GODOT BOT SMOKE|godot tools/ci/godot-linux.sh uplink/src/reimagined/coreapi|Godot front end
+missionsweep|uplink/src/reimagined/missions uplink/src/world/generator uplink/src/world/company|mission sweep (every kind finishable)
 missions|uplink/src/reimagined/missions uplink/src/mission|missions
 economy|uplink/src/reimagined/economy|economy (Batch 4)
 worldecon|uplink/src/reimagined/economy uplink/src/reimagined/market|living economy / stock market
 rivalsui|uplink/src/reimagined/rivals uplink/src/reimagined/zephyr|Rivals screen (trails, frames)
+gatewaylinks|uplink/src/reimagined/ui/gatewaylinks_smoke.cpp uplink/src/interface/remoteinterface/linksscreen_interface.cpp uplink/src/interface/taskmanager|Gateway link list rows and tool bars
 startscreen|uplink/src/reimagined/ui uplink/src/game/scriptlibrary.cpp uplink/src/interface/remoteinterface/linksscreen_interface.cpp|Start animation and Gateway link list (glass)
 disconnect|uplink/src/reimagined/zephyr|Menu bar Disconnect button and Ctrl+D
 rivalgoals|uplink/src/reimagined/rival|rival goals

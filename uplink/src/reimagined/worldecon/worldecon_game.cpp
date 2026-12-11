@@ -303,6 +303,9 @@ static std::string Step ( int hours )
     if ( game->GameSpeed () == GAMESPEED_GAMEOVER ) return "error: game over\n";
     World *world = game->GetWorld ();
     int fines = 0;
+    // ReImagined: the clock moves only by the steps below. With it running, World::Update advanced it by real time as well, and
+    // while the game is paused (a trace scenario or a dialog paused it) Date::Update aborted: "Unrecognised Game Speed"
+    world->date.DeActivate ();
     for ( int h = 0; h < hours; ++h ) {
         fines += PayFines ();
         for ( int k = 0; k < 6; ++k ) {
@@ -310,10 +313,13 @@ static std::string Step ( int hours )
             world->Update ();
             RiRunTicks ();
             // the agent can still lose the game (arrested, gateway seized): stop there, never simulate on
-            if ( game->GameSpeed () == GAMESPEED_GAMEOVER || !GameUp () )
+            if ( game->GameSpeed () == GAMESPEED_GAMEOVER || !GameUp () ) {
+                world->date.Activate ();
                 return F ( "error: game over after %d hours (%s)\n", h, world->date.GetLongString () );
+            }
         }
     }
+    world->date.Activate ();
     RiWorldEconTick ();
     return F ( "advanced %d hours; now %s; fines paid %d\n", hours, world->date.GetLongString (), fines );
 }

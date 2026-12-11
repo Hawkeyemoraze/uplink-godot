@@ -17,6 +17,7 @@
 #include "world/vlocation.h"
 #include "world/computer/computer.h"
 #include "world/computer/logbank.h"
+#include "world/computer/securitysystem.h"    // ReImagined: SecuritySystem::Enable
 #include "world/computer/lanmonitor.h"
 #include "world/computer/computerscreen/disconnectedscreen.h"
 
@@ -376,9 +377,11 @@ void Connection::Disconnect ()
 
         // Change admin passwords if trace is more than 50% complete
 
+        // ReImagined: only when a trace actually ran. With no trace, a short connection (e.g. gateway -> target)
+        // gave rumbledindex 0 and revoked the login on a plain connect/disconnect.
         int rumbledindex = traceprogress - (GetSize () - 1) / 2;
 
-        if ( rumbledindex >= 0 ) {
+        if ( traceinprogress && traceprogress > 0 && rumbledindex >= 0 ) {
 
             for ( int i = rumbledindex; i >= 0; --i ) {
 
@@ -399,6 +402,15 @@ void Connection::Disconnect ()
                 }
 
             }
+
+        }
+        else {
+
+            // ReImagined: the old code re-enabled the target's security here as a side effect of changing its
+            // codes. Keep that, without touching the login, so disabled monitors don't stay off after you leave.
+            if ( game->GetWorld ()->GetPlayer ()->HasAccount ( comp->ip ) != -1 )
+            for ( int s = 0; s < comp->security.NumSystems (); ++s )
+                if ( comp->security.GetSystem (s) ) comp->security.GetSystem (s)->Enable ();
 
         }
 
