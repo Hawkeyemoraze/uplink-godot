@@ -12,7 +12,12 @@ static void initialize_uplink(ModuleInitializationLevel level) {
 	GDREGISTER_CLASS(UplinkCore);
 }
 
-static void uninitialize_uplink(ModuleInitializationLevel level) {}
+// The core is one per process. Shut it down while the library is still loaded: on Windows a
+// hidden SDL window left open crashed Godot's exit in the unloaded SDL2.dll.
+static void uninitialize_uplink(ModuleInitializationLevel level) {
+	if (level != MODULE_INITIALIZATION_LEVEL_SCENE) return;
+	UplinkCore::shutdown_core();
+}
 
 extern "C" GDExtensionBool GDE_EXPORT uplink_library_init(
 		GDExtensionInterfaceGetProcAddress get_proc_address,
