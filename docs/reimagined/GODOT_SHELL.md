@@ -520,7 +520,11 @@ panels (DPI >= 192 = 2, >= 144 = 1.5); snapped to 0.25; never less than `AUTO_MI
 pixels on screen. A default-sized window on a hiDPI screen is grown to keep its physical size at
 startup. Env `UPLINK_SCREEN_SCALE=<n>` overrides the detected scale (screenshots, bots); headless
 runs treat auto as off unless it is set. `ShellTheme.set_display_scale(eff)` switches fonts to
-greyscale AA without hinting from `FONT_GRAY_AT` (LCD + light hinting below). Procedural widgets
+greyscale AA without hinting from `FONT_GRAY_AT` (LCD + light hinting below). Between whole scales
+(125%, 150%, 175%) the root window and every popup snap 2D vertices to device pixels
+(`DisplayScale.pixel_snap`, `apply_pixel_snap`): canvas_items stretch otherwise puts each glyph
+at a fraction of a pixel and the linear filter smears it (soft text, faint edge columns that
+read as clipped). Whole scales keep sub-pixel motion. Procedural widgets
 are painted at `Tokens.ICON_OVERSAMPLE` x with mipmaps and the project's default canvas filter is
 linear-with-mipmaps (icon PNGs import with mipmaps, `test_shell_icons.gd` checks), so art is sharp
 at 2x and smooth at 1x. `look_shot.gd --scale=2` (with `--resolution 2880x1800`) renders a 2x screen.
@@ -529,7 +533,7 @@ Bot: `ui settings list` (`key=value` lines, bools as 1/0) | `get <key>` | `set <
 (prints the stored `key=value`) | `reset` | `save` (`saved=<path>`) | `path` (`path=`, `exists=0|1`);
 failures start with `error: `. `ui app settings state` lists what the form shows.
 `ui settings scale`: `auto=` (setting), `auto_active=`, `screen_scale=`, `stretch=`,
-`content_scale_factor=`, `effective=`, `window=WxH`, `logical=WxH`.
+`content_scale_factor=`, `effective=`, `window=WxH`, `logical=WxH`, `pixel_snap=0|1`.
 
 ## 2D and 3D
 

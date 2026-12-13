@@ -81,6 +81,25 @@ static func content_factor(win_size: Vector2, base: Vector2, scr: float, auto: b
 	return auto_scale(win_size, scr) / stretch(win_size, base) * ui_scale
 
 
+## Whether drawing must snap to device pixels at this effective scale: true between whole
+## numbers (1.25, 1.5, 1.75). There canvas_items stretch puts every glyph quad at a fraction of
+## a device pixel (logical x 10 = device 12.5), and the linear filter smears the hinted glyph
+## over two pixels: text looks soft and its edge columns faint, as if clipped. Snapping each
+## vertex to a device pixel keeps glyphs 1:1 with the screen. At whole scales positions already
+## land on pixels, so motion keeps its sub-pixel smoothness there.
+static func pixel_snap(effective: float) -> bool:
+	return absf(effective - roundf(effective)) > 0.01
+
+
+## Snaps `vp` (the root window, a popup) to device pixels when `effective` needs it.
+static func apply_pixel_snap(vp: Viewport, effective: float) -> void:
+	if vp == null:
+		return
+	var on := pixel_snap(effective)
+	if vp.snap_2d_vertices_to_pixel != on:
+		vp.snap_2d_vertices_to_pixel = on
+
+
 ## Settings for `win` and a settings store: {auto, screen, stretch, factor, effective, logical, window}.
 static func info(win: Window, store: RefCounted) -> Dictionary:
 	var setting := bool(store.get_value("ui_scale_auto")) if store.has_key("ui_scale_auto") else false
@@ -96,7 +115,8 @@ static func info(win: Window, store: RefCounted) -> Dictionary:
 	var f := content_factor(ws, base_size(), scr, auto, ui)
 	var eff := st * f
 	return {"auto": setting, "active": auto, "screen": scr, "stretch": st, "factor": f, "effective": eff,
-		"logical": ws / maxf(eff, 0.01), "window": ws}
+		"logical": ws / maxf(eff, 0.01), "window": ws,
+		"snap": win.snap_2d_vertices_to_pixel if win != null else pixel_snap(eff)}
 
 
 ## Bot lines (`ui settings scale`).
@@ -107,7 +127,7 @@ static func lines(d: Dictionary) -> PackedStringArray:
 		"auto=%d" % int(d["auto"]), "auto_active=%d" % int(d["active"]), "screen_scale=%s" % _num(d["screen"]),
 		"stretch=%s" % _num(d["stretch"]), "content_scale_factor=%s" % _num(d["factor"]),
 		"effective=%s" % _num(d["effective"]), "window=%dx%d" % [roundi(ws.x), roundi(ws.y)],
-		"logical=%dx%d" % [roundi(lg.x), roundi(lg.y)],
+		"logical=%dx%d" % [roundi(lg.x), roundi(lg.y)], "pixel_snap=%d" % int(d.get("snap", false)),
 	])
 
 

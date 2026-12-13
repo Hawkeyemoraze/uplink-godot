@@ -69,6 +69,7 @@ var settings_path := ""           # "" = env UPLINK_SHELL_SETTINGS, else user://
 var _settings_loaded := false
 var _save_in := -1.0              # seconds until a pending settings/layout save; < 0 = none
 var _extra_menu := {}             # action -> {run: Callable -> String, state: Callable -> {checked, disabled}}
+var _effective_scale := 1.0       # last effective display scale (_apply_scale), for new popups
 var _extra_menu_ids := 1000       # popup item ids for add_menu_item (above the MENUS indexes)
 
 
@@ -149,6 +150,9 @@ func _ready() -> void:
 		DisplayScale.fit_window(get_window(), DisplayScale.screen_scale())
 	if not get_window().size_changed.is_connected(_apply_scale):
 		get_window().size_changed.connect(_apply_scale)
+	# Popups (menus, option lists, tooltips) are viewports of their own: snap them like the root.
+	if not get_tree().node_added.is_connected(_on_node_added):
+		get_tree().node_added.connect(_on_node_added)
 	apply_settings()
 
 
@@ -179,6 +183,16 @@ func _apply_scale() -> void:
 	var info := DisplayScale.info(get_window(), settings)
 	get_window().content_scale_factor = float(info["factor"])
 	ShellTheme.set_display_scale(float(info["effective"]))
+	# Crisp text at 125% / 150%: snap drawing to device pixels between whole scales.
+	_effective_scale = float(info["effective"])
+	DisplayScale.apply_pixel_snap(get_window(), _effective_scale)
+	for w: Node in get_window().find_children("*", "Window", true, false):
+		DisplayScale.apply_pixel_snap(w as Window, _effective_scale)
+
+
+func _on_node_added(n: Node) -> void:
+	if n is Window and is_inside_tree():
+		DisplayScale.apply_pixel_snap(n as Window, _effective_scale)
 
 
 func _on_setting_changed(key: String) -> void:
