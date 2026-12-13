@@ -32,6 +32,7 @@ func after_test() -> void:
 			d.free()
 	_desks.clear()
 	get_tree().root.content_scale_factor = 1.0
+	get_tree().root.snap_2d_vertices_to_pixel = false
 	Tokens.reduce_motion = false
 	Tokens.set_theme(Tokens.DEFAULT_THEME)
 	_rm(PATH)
@@ -397,3 +398,34 @@ func test_desktop_scale_bot_reading() -> void:
 	ShellTheme.set_display_scale(1.0)
 	assert_int((ShellTheme.font() as SystemFont).antialiasing).is_equal(TextServer.FONT_ANTIALIASING_LCD)
 	assert_int((ShellTheme.font() as SystemFont).hinting).is_equal(TextServer.HINTING_LIGHT)
+
+
+func test_pixel_snap_between_whole_scales() -> void:
+	# 125% / 150% / 175% put glyphs between device pixels (soft, faintly clipped text): snap there.
+	for e: float in [1.25, 1.5, 1.75, 2.5]:
+		assert_bool(DisplayScale.pixel_snap(e)).override_failure_message("snap at %s" % e).is_true()
+	for e: float in [1.0, 2.0, 3.0, 1.005]:
+		assert_bool(DisplayScale.pixel_snap(e)).override_failure_message("no snap at %s" % e).is_false()
+
+
+func test_desktop_snaps_to_pixels_at_fractional_scale() -> void:
+	var d := _desk()
+	d.settings.set_value("ui_scale_auto", false)
+	# ui_scale multiplies the window's stretch: aim at an effective 1.25 from a base-sized window.
+	var old_size := get_tree().root.size
+	get_tree().root.size = Vector2i(1440, 900)
+	var st: float = DisplayScale.info(d.get_window(), d.settings)["stretch"]
+	d.settings.set_value("ui_scale", 1.25 / st)
+	assert_float(float(DisplayScale.info(d.get_window(), d.settings)["effective"])).is_equal_approx(1.25, 0.001)
+	assert_bool(d.get_window().snap_2d_vertices_to_pixel).is_true()
+	assert_str(d.bot("settings", "scale")).contains("pixel_snap=1")
+	# A popup made afterwards (menus, option lists) snaps too.
+	var p := PopupMenu.new()
+	d.add_child(p)
+	assert_bool(p.snap_2d_vertices_to_pixel).is_true()
+	# Back at a whole scale nothing snaps, the existing popup included.
+	d.settings.set_value("ui_scale", 2.0 / st)
+	assert_bool(d.get_window().snap_2d_vertices_to_pixel).is_false()
+	assert_bool(p.snap_2d_vertices_to_pixel).is_false()
+	assert_str(d.bot("settings", "scale")).contains("pixel_snap=0")
+	get_tree().root.size = old_size
